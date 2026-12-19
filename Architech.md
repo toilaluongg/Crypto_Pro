@@ -47,9 +47,17 @@ nhiều .pcap/.pcapng hoặc .zip [+ sslkeylog.txt] [+ topology.json]
   → capture/reader   dpkt; Ethernet/SLL/loopback/raw; budget gói; file hỏng → warning
   → reassembly       TCP theo connection/direction; retransmit/out-of-order; cap byte/flow
   → tls / tls_session handshake metadata; giải mã TLS1.2 GCM/ChaCha20, TLS1.3 bằng keylog trong RAM
-  → http / observations JSON field → AEAD message, key material, key exchange, KMS expiry,
-                      decrypt error; raw bytes → HMAC fingerprint (khóa ngẫu nhiên theo scan)
-  → detectors        KN002/3/4/6/8/9–15, cross-file; evidence_scope = observed_in_supplied_capture_only
+                      + TLS1.2 GCM explicit nonce repeat (không cần keylog), renegotiation_info
+  → ssh              banner + KEXINIT (thuật toán đã thương lượng / được offer, strict KEX)
+  → dtls (UDP)       handshake DTLS 1.0/1.2 + pre-RFC 0x0100 → cùng detector TLS
+  → http / observations JSON/form/query/X-* field (tên chuẩn hóa) → AEAD message, key material,
+                      key exchange, KMS expiry, decrypt error, credential field
+  → cleartext        mọi luồng TCP không phải TLS/SSH (+ app data TLS đã giải mã): PEM private key,
+                      JWT alg, Authorization, FTP/POP3 PASS, AUTH PLAIN, IMAP LOGIN, LDAP simple bind,
+                      MySQL clear_password, PostgreSQL cleartext, Telnet, MQTT, Redis AUTH
+                      → mọi giá trị bí mật → HMAC fingerprint (khóa ngẫu nhiên theo scan)
+  → detectors        KN002/3/4/6/8/9–18, cross-file; evidence_scope = observed_in_supplied_capture_only
+  → stats            protocols + analysis_coverage (giao thức chỉ kiểm kê được báo rõ)
   → EvidenceStore    tool `capture-protocol-analyzer`, digest từng capture, keylog_provided
 ```
 

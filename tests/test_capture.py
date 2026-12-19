@@ -115,9 +115,16 @@ def test_reassembly_orders_and_drops_retransmissions() -> None:
         ("tls12-static-rsa", {"KN010"}),
         ("tls12-dhe-1024", {"KN012"}),
         ("tls-downgrade-rc4", {"KN010", "KN011"}),
+        ("ssh-weak-legacy", {"KN016"}),
+        ("tls12-gcm-explicit-nonce-reuse", {"KN004"}),
+        ("jwt-alg-none-cleartext", {"KN017", "KN018"}),
+        ("ftp-cleartext-login", {"KN018"}),
         ("hardened-tls13", set()),
         ("safe-counter-nonce-persistent", set()),
         ("safe-kms-wrapped-key-cleartext", set()),
+        ("ssh-modern-strict", set()),
+        ("tls12-gcm-counter-nonce", set()),
+        ("smtp-starttls-auth", set()),
     ],
 )
 def test_lab_scenarios_detect_injected_flaw_only(
@@ -200,7 +207,113 @@ def test_secret_canaries_never_reach_storage_response_or_ai_payload(tmp_path: Pa
     assert store.verify_evidence_integrity()["valid"] is True
 
 
+def _raw_capture(server_port: int, client_bytes: bytes, server_bytes: bytes = b"") -> bytes:
+    capture = Capture(datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
+    conn = TcpConnection(capture, "10.9.0.1", 40101, "10.9.0.2", server_port, 11)
+    if server_bytes:
+        conn.send("s", server_bytes)
+    conn.send("c", client_bytes)
+    conn.close()
+    return capture.write()
+
+
+def test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking(
+    tmp_path: Path,
+) -> None:
+    canary_password = b"CanaryPassw0rd-XYZ"
+    header = base64.urlsafe_b64encode(b'{"alg":"none"}').rstrip(b"=")
+    claims = base64.urlsafe_b64encode(b'{"sub":"canary-user"}').rstrip(b"=")
+    canary_jwt = header + b"." + claims + b"."
+    form = b"username=alice&password=" + canary_password
+    http = (b"POST /login?apiKey=CanaryApiKey1234 HTTP/1.1\r\nHost: x\r\n"
+            b"Content-Type: application/x-www-form-urlencoded\r\nAuthorization: Bearer "
+            + canary_jwt + b"\r\nContent-Length: " + str(len(form)).encode()
+            + b"\r\n\r\n" + form)
+    items = [
+        ("ftp.pcapng", _raw_capture(21, b"USER ops\r\nPASS " + canary_password + b"\r\n",
+                                    b"220 ready\r\n")),
+        ("http.pcapng", _raw_capture(8080, http)),
+    ]
+    cfg = settings(tmp_path)
+    store = EvidenceStore(cfg.db_path)
+    result = CaptureScanService(cfg, store).scan_uploads(items)
+    assert rules(result) == {"KN017", "KN018"}
+    reasons = {r for f in result.findings for r in f.evidence["reason_codes"]}
+    assert {"FTP_OR_POP3_PASS_COMMAND", "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE",
+            "JWT_ALG_NONE_UNSIGNED", "JWT_BEARER_TOKEN_IN_CLEARTEXT"} <= reasons
+    fields = {o.get("field") for f in result.findings for o in f.evidence["occurrences"]}
+    assert {"password", "apikey"} <= fields
+    database = cfg.db_path.read_bytes()
+    response = json.dumps([f.model_dump(mode="json") for f in result.findings]).encode()
+    for blob in (database, response):
+        for value in (canary_password, canary_jwt, b"CanaryApiKey1234", claims):
+            assert value not in blob
+
+
+def test_camel_case_field_names_are_normalized(tmp_path: Path) -> None:
+    nonce = "00112233445566778899aabb"
+    bodies = [{"keyId": "k9", "Algorithm": "AES-256-GCM", "nonceHex": nonce,
+               "cipherText": base64.b64encode(bytes([i]) * 32).decode()} for i in range(3)]
+    result = CaptureScanService(settings(tmp_path), None).scan_uploads(
+        [("camel.pcapng", _plain_capture(bodies))]
+    )
+    assert "KN003" in rules(result)
+
+
+def test_ssh_chacha_without_strict_kex_is_flagged_for_review(tmp_path: Path) -> None:
+    from lab.securevault import protocols
+
+    server = {"kex": ["curve25519-sha256"], "hostkey": ["ssh-ed25519"],
+              "enc": ["chacha20-poly1305@openssh.com"], "mac": ["hmac-sha2-256-etm@openssh.com"]}
+    client = dict(protocols.MODERN_CLIENT, kex=["curve25519-sha256"])
+    protocols._ssh_session(tmp_path, datetime(2026, 12, 1, tzinfo=UTC), 0,
+                           b"SSH-2.0-OpenSSH_9.3", client, server)
+    data = next(tmp_path.glob("*.pcapng")).read_bytes()
+    result = CaptureScanService(settings(tmp_path), None).scan_uploads([("ssh.pcapng", data)])
+    finding = next(f for f in result.findings if f.rule_id == "KN016")
+    assert finding.status == "needs_review"
+    assert finding.evidence["reason_codes"] == ["SSH_PREFIX_TRUNCATION_EXPOSURE_NO_STRICT_KEX"]
+    assert finding.evidence["occurrences"][0]["candidate_cve"] == "CVE-2023-48795"
+
+
+def test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog(tmp_path: Path) -> None:
+    result = CaptureScanService(settings(tmp_path), None).scan_uploads(
+        lab_items("tls12-gcm-explicit-nonce-reuse"))
+    finding = next(f for f in result.findings if f.rule_id == "KN004")
+    assert finding.status == "dynamic_confirmed"
+    assert finding.evidence["reason_codes"] == ["TLS_GCM_EXPLICIT_NONCE_REPEATED"]
+    assert result.stats.keylog_provided is False
+
+
 # ------------------------------------------------------------------ public datasets
+@pytest.mark.parametrize(
+    ("capture", "reason"),
+    [
+        ("ssh_coverage.pcap", "SSH_NEGOTIATED_CIPHER_3DES"),
+        ("pgsql_coverage.pcapng", "POSTGRES_CLEARTEXT_PASSWORD_AUTH"),
+        ("ldap_coverage.pcap", "LDAP_SIMPLE_BIND_CLEARTEXT"),
+        ("mqtt_coverage.pcap", "MQTT_CONNECT_PASSWORD_CLEARTEXT"),
+        ("snakeoil-dtls.pcap", "DTLS_VERSION_BELOW_1_2"),
+    ],
+)
+def test_foreign_public_captures_are_analyzed(tmp_path: Path, capture: str, reason: str) -> None:
+    data = (CORPUS / "public/wireshark-unseen" / capture).read_bytes()
+    result = CaptureScanService(settings(tmp_path), None).scan_uploads([(capture, data)])
+    assert reason in {r for f in result.findings for r in f.evidence["reason_codes"]}
+
+
+def test_protocol_inventory_reports_what_was_not_analyzed(tmp_path: Path) -> None:
+    folder = CORPUS / "public/wireshark-unseen"
+    items = [(n, (folder / n).read_bytes())
+             for n in ("kerberos-login-alias.pcap", "snakeoil-dtls.pcap", "ssh_robustness.pcapng")]
+    stats = CaptureScanService(settings(tmp_path), None).scan_uploads(items).stats
+    assert stats.protocols["udp/kerberos"] == 1
+    assert stats.analysis_coverage["udp/kerberos"] == "inventory only"
+    assert stats.analysis_coverage["udp/dtls"].startswith("handshake")
+    assert stats.dtls_sessions == 1 and stats.ssh_sessions >= 1
+
+
+
 def test_public_wireshark_capture_flags_rc4_and_small_rsa(tmp_path: Path) -> None:
     data = (CORPUS / "public/wireshark/tls_coverage.pcapng").read_bytes()
     result = CaptureScanService(settings(tmp_path), None).scan_uploads(
@@ -262,6 +375,9 @@ def test_mutated_captures_never_raise_unexpected_errors(tmp_path: Path) -> None:
     sources = [
         (CORPUS / "lab/development/hardened-tls13/02-encrypt-decrypt.pcapng").read_bytes(),
         (CORPUS / "public/wireshark/tls_coverage.pcapng").read_bytes(),
+        (CORPUS / "public/wireshark-unseen/ssh_robustness.pcapng").read_bytes(),
+        (CORPUS / "public/wireshark-unseen/pgsql_coverage.pcapng").read_bytes(),
+        (CORPUS / "lab/development/jwt-alg-none-cleartext/01-api-call.pcapng").read_bytes(),
     ]
     keylog = (CORPUS / "lab/development/hardened-tls13/sslkeylog.txt").read_bytes()
     rng = random.Random(1337)

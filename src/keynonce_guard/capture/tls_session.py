@@ -99,6 +99,10 @@ class TlsSession:
     decrypt_status: str = "no_keylog"  # no_keylog | decrypted | key_missing | failed | unsupported
     plaintext_to_server: HalfStream | None = field(default=None, repr=False)
     plaintext_to_client: HalfStream | None = field(default=None, repr=False)
+    protocol: str = "TLS"
+    dtls_version: int | None = None
+    # (direction, frame) of TLS 1.2 AES-GCM records whose explicit nonce repeats in-direction
+    explicit_nonce_repeats: list[tuple[str, int]] = field(default_factory=list)
 
     @property
     def tls13(self) -> bool:
@@ -140,6 +144,7 @@ def analyze_tls(conn: Connection, keylog: KeyLog) -> TlsSession:
     if session.client_hello is None or session.server_hello is None:
         session.decrypt_status = "unsupported"
         return session
+    _explicit_nonce_check(session, client_records, server_records)
     if not keylog:
         return session
     try:
@@ -150,6 +155,35 @@ def analyze_tls(conn: Connection, keylog: KeyLog) -> TlsSession:
     except (InvalidTag, ValueError, Malformed):
         session.decrypt_status = "failed"
     return session
+
+
+def _explicit_nonce_check(
+    session: TlsSession, client_records: list[TlsRecord], server_records: list[TlsRecord]
+) -> None:
+    """TLS 1.2 AES-GCM carries an 8-byte explicit nonce per record; a repeat under the same
+    connection key is a nonce reuse visible without any key material."""
+    assert session.server_hello is not None
+    suite = suite_info(session.server_hello.suite)
+    if session.tls13 or suite.cipher != "AES-GCM":
+        return
+    conn = session.connection
+    for direction, records, half in (
+        ("client", client_records, conn.to_server),
+        ("server", server_records, conn.to_client),
+    ):
+        encrypted = False
+        seen: set[bytes] = set()
+        for record in records:
+            if record.content_type == CT_CCS:
+                encrypted = True
+                seen = set()  # new keys after (re)negotiation
+                continue
+            if not encrypted or len(record.body) < 8 + 16:
+                continue
+            explicit = record.body[:8]
+            if explicit in seen:
+                session.explicit_nonce_repeats.append((direction, half.frame_at(record.offset)))
+            seen.add(explicit)
 
 
 def _plain_handshake(records: list[TlsRecord]) -> list[tuple[int, bytes, int]]:

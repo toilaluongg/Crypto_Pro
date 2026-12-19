@@ -71,7 +71,7 @@ document.getElementById('capture-form').addEventListener('submit', async (event)
   const body = await response.json();
   if (body.findings) {
     const lines = body.findings.map(f => `${f.rule_id} [${f.severity}/${f.status}] ${f.category} — ${f.evidence.reason_codes.join(', ')} @ ${f.location.path}#frame${f.location.line}`);
-    result.textContent = `Scan ${body.summary.scan_id}: ${body.stats.files} file, ${body.stats.packets} gói, ${body.stats.tls_sessions} phiên TLS (${body.stats.tls_decrypted} giải mã)\n\n` + (lines.join('\n') || 'Không có finding (không đồng nghĩa hệ thống an toàn).') + '\n\n' + JSON.stringify(body, null, 2);
+    result.textContent = `Scan ${body.summary.scan_id}: ${body.stats.files} file, ${body.stats.packets} gói, ${body.stats.tls_sessions} phiên TLS (${body.stats.tls_decrypted} giải mã), ${body.stats.ssh_sessions} SSH, ${body.stats.dtls_sessions} DTLS\nĐộ phủ: ${Object.entries(body.stats.analysis_coverage || {}).map(([p, l]) => `${p}×${body.stats.protocols[p]} → ${l}`).join('; ')}\n\n` + (lines.join('\n') || 'Không có finding (không đồng nghĩa hệ thống an toàn).') + '\n\n' + JSON.stringify(body, null, 2);
   } else {
     result.textContent = JSON.stringify(body, null, 2);
   }

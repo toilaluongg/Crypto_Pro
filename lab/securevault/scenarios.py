@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
 from .net import Capture, TcpConnection
+from .protocols import PROTOCOL_SCENARIOS
 from .system import APP_IP, CLIENT_IP, Profile, SecureVaultLab
 
 Phase = Callable[[SecureVaultLab, Capture, dict], None]
@@ -107,13 +108,23 @@ SCENARIOS: dict[str, tuple[Profile, list[tuple[str, Phase]]]] = {
     ),
 }
 
-HANDCRAFTED = {
+HANDCRAFTED: dict[str, list[str]] = {
     "tls-downgrade-rc4": ["KN010", "KN011"],
+    **{name: rules for name, (rules, _) in PROTOCOL_SCENARIOS.items()},
 }
+
+
+def expected_rules(name: str) -> list[str]:
+    if name in HANDCRAFTED:
+        return list(HANDCRAFTED[name])
+    return list(SCENARIOS[name][0].expected_rules)
 
 
 def generate_scenario(name: str, outdir: Path, seed: int, start: datetime) -> list[str]:
     outdir.mkdir(parents=True, exist_ok=True)
+    if name in PROTOCOL_SCENARIOS:
+        PROTOCOL_SCENARIOS[name][1](outdir, start)
+        return HANDCRAFTED[name]
     if name in HANDCRAFTED:
         _handcrafted_downgrade(outdir, start)
         return HANDCRAFTED[name]

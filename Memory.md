@@ -53,7 +53,8 @@ Phạm vi triển khai:
 - Thêm API tải report nhưng không để path traversal hoặc cho client chọn filesystem path.
 - Thêm tests chứng minh report không chứa source, raw key/nonce, keylog secret hoặc AI-only
   unsupported claim (tái dùng canary trong `tests/test_capture.py`).
-- Report capture phải hiển thị số phiên TLS không giải mã được như limitation, không im lặng.
+- Report capture phải hiển thị số phiên TLS không giải mã được như limitation, không im lặng, và
+  in bảng `stats.protocols`/`stats.analysis_coverage` (giao thức chỉ "inventory only" là limitation).
 - Chạy test, Ruff, corpus evaluator và AI contract harness sau thay đổi.
 
 Acceptance:
@@ -67,6 +68,23 @@ Acceptance:
 Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy code upload hoặc redesign UI.
 
 ## 4. Last completed work
+
+### P0-PCAP-07 generalization cho PCAP lạ — 2026-12-19
+
+- User: "dù có lấy các file pcap khác thì vẫn có thể pentest được" → ưu tiên PCAP lạ trước
+  CVE/ATT&CK/release gate/report.
+- Mới: `capture/ssh.py`, `capture/dtls.py`, `capture/cleartext.py`; reader trả cả UDP; TLS 1.2
+  AES-GCM explicit nonce repeat; renegotiation_info; SNI↔SAN/CN (bỏ qua SNI là IP); field name
+  chuẩn hóa + form/query/`X-*` header; rule KN016 (SSH), KN017 (JWT alg none), KN018 (credential
+  cleartext). Credential/token chỉ lưu HMAC fingerprint theo scan.
+- `stats.protocols` + `stats.analysis_coverage` cho biết giao thức nào chỉ được kiểm kê (QUIC,
+  Kerberos, IKE, SIP, SMB…) để "không có finding" không bị hiểu là "an toàn".
+- Lab: `lab/securevault/protocols.py` thêm 7 scenario hand-crafted (SSH yếu/mạnh, TLS1.2 GCM nonce
+  lặp/đúng, JWT alg none, FTP login, SMTP STARTTLS control). Generator giữ nguyên capture cũ (chỉ
+  sinh scenario thiếu, `--regenerate` để làm lại toàn bộ).
+- Corpus: thêm split `public-unseen` (23 file coverage Wireshark, cùng commit `160c0700…`, đã
+  đối chiếu byte với upstream, file `.gz` lưu dạng giải nén). Nhãn gán sau lần chạy đầu → chỉ là
+  regression/coverage, không phải đo accuracy blind.
 
 ### P0-PCAP capture pentest pipeline — 2026-12-19
 
@@ -109,17 +127,18 @@ Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy co
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 62 passed | verified |
+| Unit/integration + handoff contract tests | 79 passed | verified |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19 | verified on controlled corpus only |
-| Capture corpus — lab development | 19 cases; TP=15, FP=0, FN=0, TN=5 | verified on controlled lab only |
-| Capture corpus — lab heldout (seed khác) | 19 cases; TP=15, FP=0, FN=0, TN=5 | verified on controlled lab only; chưa blind |
-| Capture corpus — public Wireshark | 18 cases; TP=8, FP=0, FN=0, TN=13 | partially verified: nhãn chờ review độc lập |
-| Capture fuzz robustness | 3000 mutation, 0 unexpected exception | verified for this seed/corpus |
-| E2E demo qua uvicorn | vulnerable ZIP 53 file → 19 findings; hardened ZIP → 0; integrity valid | verified local |
+| Capture corpus — lab development | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only |
+| Capture corpus — lab heldout (seed khác) | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only; chưa blind |
+| Capture corpus — public Wireshark regression | 18 cases; TP=8, FP=0, FN=0, TN=13 | partially verified: nhãn chờ review độc lập |
+| Capture corpus — public-unseen (PCAP lạ) | 23 cases; TP=13, FP=0, FN=0, TN=11 | partially verified: nhãn post-hoc, không blind |
+| Capture fuzz robustness | 4000 mutation trên unseen + lab mới, 0 unexpected exception | verified for this seed/corpus |
+| E2E demo qua uvicorn | vulnerable ZIP → 28 findings (15 rule); hardened ZIP → 0; 3 file lạ → KN016/KN018; integrity valid | verified local |
 | AI contract harness | 6/6; unsafe acceptance rate 0 | verified on defined cases only |
-| Python wheel | built; có package `capture`, `Requires-Dist: dpkt`; không chứa `lab/` | verified |
-| Line coverage | 85% | verified (đạt target T09) |
+| Python wheel | built ở commit trước; chưa build lại sau P0-PCAP-07 (không đổi dependency) | partially verified |
+| Line coverage | 87% | verified (đạt target T09) |
 | Docker Compose runtime | Docker daemon unavailable | not verified |
 | Real repository benchmark | not run | not verified |
 | Live AI provider eval | not configured/run | not verified |
@@ -136,7 +155,8 @@ Không được diễn giải F1=1.0 trên corpus kiểm soát thành production
 - User không có PCAP riêng: dataset phải lấy từ nguồn public có license. Session này chỉ đọc được
   GitHub repo của dự án, nên nguồn public hiện tại là Wireshark test suite trên gitlab.com. Chưa có
   PCAP từ hệ thống thật ngoài lab.
-- Capture TLS không có keylog chỉ phân tích được metadata handshake; nội dung app layer không kiểm.
+- Capture TLS không có keylog chỉ phân tích được metadata handshake + explicit nonce; nội dung app
+  layer không kiểm. QUIC, Kerberos, IKE, SMB3, OpenVPN, SIP mới chỉ kiểm kê (inventory only).
 
 Nếu blocker chưa được giải quyết, chuyển sang task P0 khác không phụ thuộc blocker; không đánh dấu
 blocked toàn dự án.

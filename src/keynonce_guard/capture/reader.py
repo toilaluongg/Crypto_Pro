@@ -41,18 +41,39 @@ class TcpSegment:
         return bool(self.flags & dpkt.tcp.TH_ACK)
 
 
+@dataclass(frozen=True)
+class UdpDatagram:
+    file: str
+    frame: int
+    ts: float
+    src: str
+    sport: int
+    dst: str
+    dport: int
+    payload: bytes = field(repr=False)
+
+
 @dataclass
 class ReadStats:
     packets: int = 0
     tcp_segments: int = 0
+    udp_datagrams: int = 0
     ignored: int = 0
+    non_ip: int = 0
+    unsupported_linktype: int = 0
     warnings: list[str] = field(default_factory=list)
 
 
 def read_segments(
     capture: CaptureFile, packet_budget: int, stats: ReadStats
 ) -> list[TcpSegment]:
-    """Return TCP segments; malformed tails stop the file with a warning (never a traceback)."""
+    return read_packets(capture, packet_budget, stats)[0]
+
+
+def read_packets(
+    capture: CaptureFile, packet_budget: int, stats: ReadStats
+) -> tuple[list[TcpSegment], list[UdpDatagram]]:
+    """Return TCP segments and UDP datagrams; malformed tails stop the file with a warning."""
     stream = io.BytesIO(capture.data)
     try:
         reader = (
@@ -65,6 +86,7 @@ def read_segments(
         raise CaptureRejected(f"{capture.path}: header capture không hợp lệ") from exc
 
     segments: list[TcpSegment] = []
+    datagrams: list[UdpDatagram] = []
     frame = 0
     iterator = iter(reader)
     while True:
@@ -79,16 +101,21 @@ def read_segments(
         stats.packets += 1
         if stats.packets > packet_budget:
             raise CaptureRejected("Vượt ngân sách số gói tin")
-        segment = _decode(capture.path, frame, float(ts), buf, linktype)
-        if segment is None:
+        packet = _decode(capture.path, frame, float(ts), buf, linktype, stats)
+        if isinstance(packet, TcpSegment):
+            stats.tcp_segments += 1
+            segments.append(packet)
+        elif isinstance(packet, UdpDatagram):
+            stats.udp_datagrams += 1
+            datagrams.append(packet)
+        else:
             stats.ignored += 1
-            continue
-        stats.tcp_segments += 1
-        segments.append(segment)
-    return segments
+    return segments, datagrams
 
 
-def _decode(path: str, frame: int, ts: float, buf: bytes, linktype: int) -> TcpSegment | None:
+def _decode(
+    path: str, frame: int, ts: float, buf: bytes, linktype: int, stats: ReadStats
+) -> TcpSegment | UdpDatagram | None:
     try:
         if linktype == LINKTYPE_ETHERNET:
             ip = dpkt.ethernet.Ethernet(buf).data
@@ -99,25 +126,34 @@ def _decode(path: str, frame: int, ts: float, buf: bytes, linktype: int) -> TcpS
         elif linktype in (LINKTYPE_RAW, LINKTYPE_IPV4, LINKTYPE_IPV6):
             ip = dpkt.ip6.IP6(buf) if buf[:1] and buf[0] >> 4 == 6 else dpkt.ip.IP(buf)
         else:
+            stats.unsupported_linktype += 1
             return None
-    except (dpkt.dpkt.Error, ValueError, IndexError):
+    except (dpkt.dpkt.Error, ValueError, IndexError, struct.error):
         return None
     if isinstance(ip, dpkt.ip.IP):
         family = socket.AF_INET
     elif isinstance(ip, dpkt.ip6.IP6):
         family = socket.AF_INET6
     else:
+        stats.non_ip += 1
         return None
     tcp = ip.data
+    try:
+        src = socket.inet_ntop(family, ip.src)
+        dst = socket.inet_ntop(family, ip.dst)
+    except (ValueError, OSError):
+        return None
+    if isinstance(tcp, dpkt.udp.UDP):
+        return UdpDatagram(path, frame, ts, src, tcp.sport, dst, tcp.dport, bytes(tcp.data))
     if not isinstance(tcp, dpkt.tcp.TCP):
         return None
     return TcpSegment(
         file=path,
         frame=frame,
         ts=ts,
-        src=socket.inet_ntop(family, ip.src),
+        src=src,
         sport=tcp.sport,
-        dst=socket.inet_ntop(family, ip.dst),
+        dst=dst,
         dport=tcp.dport,
         seq=tcp.seq,
         flags=tcp.flags,

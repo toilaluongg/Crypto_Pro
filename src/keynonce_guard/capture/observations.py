@@ -17,25 +17,29 @@ from typing import Any
 from ..evidence import Fingerprinter
 from .http import HttpMessage
 
-NONCE_FIELDS = {"nonce", "iv", "nonce_b64", "iv_b64"}
-CIPHERTEXT_FIELDS = {"ciphertext", "ct", "ciphertext_b64", "encrypted_data"}
-KEY_ID_FIELDS = {"key_id", "kid", "keyid", "key_ref"}
-ALG_FIELDS = {"alg", "algorithm", "enc", "cipher", "mode"}
-KEY_FIELDS = {
-    "key",
-    "raw_key",
-    "secret",
-    "secret_key",
-    "private_key",
-    "dek",
-    "data_key",
-    "plaintext_key",
-    "symmetric_key",
-    "master_key",
-}
-PUBLIC_KEY_FIELDS = {"client_pub", "server_pub", "public_key", "pub", "ephemeral_pub", "y"}
-PRIME_FIELDS = {"p", "prime", "dh_p"}
-EXPIRY_FIELDS = {"expires_at", "not_after", "expiry"}
+# Field names are compared after normalize(): lowercase with "_", "-" and spaces removed, so
+# keyId / key_id / key-id / X-Key-Id all match.
+NONCE_FIELDS = {"nonce", "iv", "nonceb64", "ivb64", "noncehex", "ivhex", "initvector",
+                "initializationvector", "xnonce", "xiv", "salt_iv"}
+CIPHERTEXT_FIELDS = {"ciphertext", "ct", "ciphertextb64", "ciphertexthex", "encrypteddata",
+                     "encrypted", "encryptedpayload", "cipherblob", "xciphertext"}
+KEY_ID_FIELDS = {"keyid", "kid", "keyref", "keyalias", "keyname", "keyversion", "xkeyid"}
+ALG_FIELDS = {"alg", "algorithm", "enc", "cipher", "mode", "ciphersuite", "xalg"}
+KEY_FIELDS = {"key", "rawkey", "secret", "secretkey", "privatekey", "dek", "datakey",
+              "plaintextkey", "symmetrickey", "masterkey", "aeskey", "hmackey",
+              "encryptionkey", "sessionkey", "signingkey", "keymaterial"}
+CREDENTIAL_FIELDS = {"password", "passwd", "pwd", "apikey", "accesstoken", "refreshtoken",
+                     "clientsecret", "secretaccesskey", "xapikey"}
+PUBLIC_KEY_FIELDS = {"clientpub", "serverpub", "publickey", "pub", "ephemeralpub",
+                     "ephemeralkey", "y", "clientpublickey", "serverpublickey"}
+PRIME_FIELDS = {"p", "prime", "dhp", "modulusp"}
+EXPIRY_FIELDS = {"expiresat", "notafter", "expiry", "expiration", "validuntil"}
+
+
+def normalize(name: object) -> str:
+    return re.sub(r"[\s_\-]+", "", str(name).lower())[:64]
+
+
 PEM_PRIVATE = re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
 MAX_DEPTH = 5
 
@@ -104,6 +108,13 @@ class DecryptFailure:
     label: str
 
 
+@dataclass(frozen=True)
+class FieldCredential:
+    ctx: Context
+    field_name: str
+    value_fp: str
+
+
 @dataclass
 class ObservationSet:
     aead: list[AeadMessage] = field(default_factory=list)
@@ -112,6 +123,9 @@ class ObservationSet:
     key_exchange: list[KeyExchangeValue] = field(default_factory=list)
     expiries: list[KeyExpiry] = field(default_factory=list)
     decrypt_failures: list[DecryptFailure] = field(default_factory=list)
+    field_credentials: list[FieldCredential] = field(default_factory=list)
+    credentials: list[Any] = field(default_factory=list)  # cleartext.Credential
+    tokens: list[Any] = field(default_factory=list)  # cleartext.TokenObservation
 
 
 def decode_bytes(value: Any) -> bytes | None:
@@ -207,18 +221,18 @@ class Extractor:
             self.result.decrypt_failures.append(DecryptFailure(resp_ctx, response.status, label))
 
     def _message(self, message: HttpMessage, ctx: Context, direction: str) -> None:
-        if PEM_PRIVATE.search(message.body):
-            match = PEM_PRIVATE.search(message.body)
-            assert match is not None
-            self.result.key_material.append(
-                KeyMaterial(
-                    ctx, "<body>", "pem_private", len(message.body),
-                    self.fp.fingerprint("key", message.body[match.start() : match.start() + 4096]),
-                )
-            )
+        # PEM blocks, JWTs and Authorization headers are handled by cleartext.scan_stream.
         payload = _json(message.body)
         if payload is not None:
             self._walk(payload, ctx, direction, 0)
+        content_type = message.headers.get("content-type", "")
+        if "x-www-form-urlencoded" in content_type or _looks_like_form(message.body):
+            self._walk(_form(message.body.decode("latin-1")), ctx, direction, 0)
+        if message.path and "?" in message.path:
+            self._walk(_form(message.path.split("?", 1)[1]), ctx, direction, 0)
+        headers = {k: v for k, v in message.headers.items() if k.startswith("x-")}
+        if headers:
+            self._walk(headers, ctx, direction, 0)
 
     def _walk(self, node: Any, ctx: Context, direction: str, depth: int) -> None:
         if depth > MAX_DEPTH:
@@ -229,7 +243,7 @@ class Extractor:
             return
         if not isinstance(node, dict):
             return
-        lowered = {str(k).lower(): v for k, v in list(node.items())[:200]}
+        lowered = {normalize(k): v for k, v in list(node.items())[:200]}
         key_ref_raw = next((lowered[k] for k in KEY_ID_FIELDS if isinstance(lowered.get(k), str)),
                            None)
         key_ref = (
@@ -262,6 +276,13 @@ class Extractor:
                 )
         self._key_material(lowered, ctx)
         self._key_exchange(lowered, ctx)
+        if ctx.transport == "cleartext":
+            for name in CREDENTIAL_FIELDS & lowered.keys():
+                value = lowered[name]
+                if isinstance(value, str) and len(value) >= 4:
+                    self.result.field_credentials.append(
+                        FieldCredential(ctx, name, self.fp.fingerprint("source", value.encode()))
+                    )
         if key_ref_raw:
             expiry = next((_parse_time(lowered[k]) for k in EXPIRY_FIELDS if k in lowered), None)
             if expiry is not None:
@@ -313,6 +334,17 @@ class Extractor:
                 )
         if prime_bits and not found:
             self.result.key_exchange.append(KeyExchangeValue(ctx, "params", group, None, prime_bits))
+
+
+def _looks_like_form(body: bytes) -> bool:
+    return bool(re.fullmatch(rb"[A-Za-z0-9_.\-]+=[^&\s]*(?:&[A-Za-z0-9_.\-]+=[^&\s]*)*",
+                             body.strip()[:65536]))
+
+
+def _form(text: str) -> dict[str, str]:
+    from urllib.parse import parse_qsl
+
+    return dict(parse_qsl(text[:65536], keep_blank_values=False)[:200])
 
 
 def _json(body: bytes) -> Any:

@@ -168,6 +168,36 @@ RULES: dict[str, RuleDefinition] = {
         FindingStatus.DYNAMIC_CONFIRMED,
         "Dùng RSA >= 2048/ECDSA P-256, chữ ký SHA-256+, theo dõi hạn và rotate chứng chỉ.",
     ),
+    "KN016": RuleDefinition(
+        "KN016",
+        "weak_ssh_configuration",
+        "SSH thương lượng hoặc cho phép thuật toán yếu / phiên bản cũ",
+        "CWE-327",
+        Severity.MEDIUM,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Chỉ bật curve25519/ECDH, hostkey ed25519/rsa-sha2, AEAD hoặc CTR+ETM; bật strict KEX.",
+    ),
+    "KN017": RuleDefinition(
+        "KN017",
+        "unsigned_token",
+        "Token JWT không ký (alg none) hoặc dùng thuật toán yếu",
+        "CWE-347",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Từ chối alg=none, cố định danh sách thuật toán ở phía verify, dùng RS256/ES256/EdDSA.",
+    ),
+    "KN018": RuleDefinition(
+        "KN018",
+        "cleartext_credential",
+        "Thông tin xác thực đi qua kênh không mã hóa",
+        "CWE-319",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Bắt buộc TLS (STARTTLS/implicit TLS) trước khi xác thực; rotate credential đã lộ.",
+    ),
 }
 
 

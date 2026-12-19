@@ -32,6 +32,7 @@ phân tích, không phải security oracle.
 | T11 | Critical requirement có test/evidence | 100% | traceability matrix |
 | T12 | Capture corpus: lab scenario + public capture có provenance | >=15 scenario, >=10 public | `corpus/pcap/manifest.json` |
 | T13 | Capture parser chịu input hỏng | 0 unexpected exception | fuzz test |
+| T14 | PCAP lạ: split `public-unseen` + báo độ phủ giao thức | >=20 capture ngoài lab, FP=0 trên control | `corpus/pcap/manifest.json`, `stats.analysis_coverage` |
 
 T02–T04 chỉ được báo cáo chính thức trên held-out frozen set sau blind labeling; metric development
 không được dùng làm final claim.

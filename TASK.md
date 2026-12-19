@@ -31,6 +31,15 @@ lưu khóa. User ưu tiên chuỗi này trước P0-RPT-01.
   cross-file correlation; secret canary test (DB, response, AI payload).
 - [x] **P0-PCAP-06** `POST /api/v1/captures/scans`, CLI `capture-scan`/`evaluate-captures`, form UI;
   evidence `docs/evidence/capture-evaluation.json`.
+- [x] **P0-PCAP-07** Tổng quát hóa cho PCAP lạ (không phải từ lab): inventory giao thức TCP/UDP +
+  mức phân tích từng giao thức trong `stats` (`protocols`, `analysis_coverage`); nonce explicit GCM
+  lặp trong record TLS 1.2 không cần keylog (KN004); SSH banner/KEXINIT (KN016: thuật toán yếu đã
+  thương lượng = confirmed, chỉ được offer/Terrapin = needs_review); DTLS qua UDP (kể cả pre-RFC
+  `0x0100`); thiếu secure renegotiation (KN010); cert không khớp SNI (KN015 needs_review); credential
+  dạng rõ FTP/POP3/IMAP/SMTP/Telnet/LDAP/MySQL/PostgreSQL/MQTT/HTTP Basic/Bearer/form/query (KN018);
+  JWT `alg=none` (KN017); field name chuẩn hóa (camelCase/kebab). Evidence: split `public-unseen`
+  23 capture Wireshark coverage (TP=13 FP=0 FN=0 TN=11, nhãn gán sau lần chạy đầu — không blind),
+  7 scenario lab mới × 2 split, `tests/test_capture.py` (79 test toàn repo).
 
 ## Đã hoàn tất — MVP 0.1.0
 

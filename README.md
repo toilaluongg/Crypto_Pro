@@ -49,7 +49,10 @@ python -m keynonce_guard.cli evaluate-captures --corpus corpus/pcap
 
 Hoặc dùng form "Pentest từ capture mạng" trên UI / `POST /api/v1/captures/scans` (field `files`).
 Corpus: lab SecureVault tự dựng (`lab/securevault/`, ground truth = lỗi đã tiêm) và capture công
-khai từ Wireshark test suite (GPL-2.0-or-later, xem `corpus/pcap/manifest.json`).
+khai từ Wireshark test suite (GPL-2.0-or-later, xem `corpus/pcap/manifest.json`), gồm split
+`public-unseen` 23 capture lạ (SSH, FTP, SMTP, POP3, IMAP, Telnet, LDAP, MySQL, PostgreSQL, MQTT,
+DTLS, QUIC, Kerberos…). Kết quả scan có `stats.protocols`/`stats.analysis_coverage` cho biết giao
+thức nào được phân tích sâu và giao thức nào chỉ được kiểm kê.
 
 ## Chạy Docker
 

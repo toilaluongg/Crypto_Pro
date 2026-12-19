@@ -20,6 +20,7 @@ HS_FINISHED = 20
 EXT_SNI = 0
 EXT_SUPPORTED_VERSIONS = 43
 EXT_KEY_SHARE = 51
+EXT_RENEGOTIATION_INFO = 0xFF01
 
 VERSION_NAMES = {
     0x0300: "SSLv3",
@@ -188,6 +189,11 @@ class ClientHello:
     supported_versions: list[int]
     key_share_groups: list[int]
     sni: str | None = None
+    extensions: frozenset[int] = frozenset()
+
+    @property
+    def offers_secure_renegotiation(self) -> bool:
+        return 0x00FF in self.suites or EXT_RENEGOTIATION_INFO in self.extensions
 
     @property
     def max_version(self) -> int:
@@ -203,6 +209,7 @@ class ServerHello:
     selected_version: int | None
     key_share_group: int | None = None
     key_share_public: bytes | None = field(default=None, repr=False)
+    extensions: frozenset[int] = frozenset()
 
     @property
     def version(self) -> int:
@@ -249,7 +256,7 @@ def parse_client_hello(body: bytes) -> ClientHello:
             sni = names.vec(2).decode("ascii", "replace")[:253]
         except Malformed:
             sni = None
-    return ClientHello(legacy, random, suites, versions, groups, sni)
+    return ClientHello(legacy, random, suites, versions, groups, sni, frozenset(exts))
 
 
 def parse_server_hello(body: bytes) -> ServerHello:
@@ -274,7 +281,7 @@ def parse_server_hello(body: bytes) -> ServerHello:
             public = share.vec(2)
         except Malformed:
             group = public = None
-    return ServerHello(legacy, random, suite, selected, group, public)
+    return ServerHello(legacy, random, suite, selected, group, public, frozenset(exts))
 
 
 def parse_certificates(body: bytes, tls13: bool) -> list[bytes]:

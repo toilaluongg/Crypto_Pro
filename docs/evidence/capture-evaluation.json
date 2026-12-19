@@ -2,21 +2,21 @@
   "evaluator": "capture-corpus",
   "metrics_by_split": {
     "development": {
-      "cases": 19,
-      "tp": 15,
+      "cases": 26,
+      "tp": 20,
       "fp": 0,
       "fn": 0,
-      "tn": 5,
+      "tn": 8,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0
     },
     "heldout": {
-      "cases": 19,
-      "tp": 15,
+      "cases": 26,
+      "tp": 20,
       "fp": 0,
       "fn": 0,
-      "tn": 5,
+      "tn": 8,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0
@@ -27,6 +27,16 @@
       "fp": 0,
       "fn": 0,
       "tn": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "public-unseen": {
+      "cases": 23,
+      "tp": 13,
+      "fp": 0,
+      "fn": 0,
+      "tn": 11,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0
@@ -283,6 +293,94 @@
       "tls_decrypted": 0
     },
     {
+      "case_id": "lab-ssh-weak-legacy-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN016"
+      ],
+      "observed": [
+        "KN016"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-ssh-modern-strict-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-tls12-gcm-explicit-nonce-reuse-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN004"
+      ],
+      "observed": [
+        "KN004"
+      ],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-tls12-gcm-counter-nonce-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-jwt-alg-none-cleartext-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN017",
+        "KN018"
+      ],
+      "observed": [
+        "KN017",
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-ftp-cleartext-login-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-smtp-starttls-auth-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
       "case_id": "lab-hardened-tls13-hel",
       "split": "heldout",
       "label_source": "injected_lab_flaw",
@@ -531,6 +629,94 @@
       "tls_decrypted": 0
     },
     {
+      "case_id": "lab-ssh-weak-legacy-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN016"
+      ],
+      "observed": [
+        "KN016"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-ssh-modern-strict-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-tls12-gcm-explicit-nonce-reuse-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN004"
+      ],
+      "observed": [
+        "KN004"
+      ],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-tls12-gcm-counter-nonce-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-jwt-alg-none-cleartext-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN017",
+        "KN018"
+      ],
+      "observed": [
+        "KN017",
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-ftp-cleartext-login-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-smtp-starttls-auth-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
       "case_id": "ws-rsasnakeoil2",
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
@@ -730,6 +916,286 @@
       "case_id": "ws-http-ooo2",
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-ssh-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN016"
+      ],
+      "observed": [
+        "KN016"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-ssh-robustness",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN016"
+      ],
+      "observed": [
+        "KN016"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-ftp-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-pop-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-imap-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-smtp-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-telnet-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-ldap-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-mysql-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-pgsql-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-mqtt-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN018"
+      ],
+      "observed": [
+        "KN018"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-snakeoil-dtls",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [
+        "KN010",
+        "KN015"
+      ],
+      "observed": [
+        "KN010",
+        "KN015"
+      ],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-dtls12-aes128ccm8",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-tds-tls",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-quic-with-secrets",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-http2-data-reassembly",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-smb311-aes128gcm",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-kerberos-login-alias",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-ikev1-certs",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-openvpn-coverage",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-redis-cluster",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-sip",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "wsu-tftp",
+      "split": "public-unseen",
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [],
       "observed": [],
       "passed": true,

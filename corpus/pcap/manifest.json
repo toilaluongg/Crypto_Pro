@@ -4,7 +4,8 @@
   "notes": [
     "Lab keylogs and keys are synthetic secrets of throw-away lab sessions.",
     "Public keylogs are published Wireshark test vectors.",
-    "Only lab splits have ground truth; public labels await independent review."
+    "Only lab splits have ground truth; public labels await independent review.",
+    "public-unseen labels were assigned after the first run (not blind)."
   ],
   "cases": [
     {
@@ -519,6 +520,148 @@
       "seed": 1018
     },
     {
+      "case_id": "lab-ssh-weak-legacy-dev",
+      "family_id": "lab-ssh-weak-legacy",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/ssh-weak-legacy/01-ssh-admin-session.pcapng",
+        "lab/development/ssh-weak-legacy/02-ssh-admin-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN016"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/ssh-weak-legacy/01-ssh-admin-session.pcapng": "sha256:4284729005aee8fdb775e3fd06e0ab3a765f9800044f780aba2aa5acac99ec8e",
+        "lab/development/ssh-weak-legacy/02-ssh-admin-session.pcapng": "sha256:4223423db4ce83104a61e1d046d63fbe1c3394062f6b985f25999ed59508629f"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1019
+    },
+    {
+      "case_id": "lab-ssh-modern-strict-dev",
+      "family_id": "lab-ssh-modern-strict",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/ssh-modern-strict/01-ssh-admin-session.pcapng",
+        "lab/development/ssh-modern-strict/02-ssh-admin-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/ssh-modern-strict/01-ssh-admin-session.pcapng": "sha256:f6d11a2f51daa9c10bc44fd1bc6f21b799538b183ab7aa33def94c08100fe5bf",
+        "lab/development/ssh-modern-strict/02-ssh-admin-session.pcapng": "sha256:792527fd2113db982fc6560012f7a172b5617dc2a7180224034c2ad28cc946d6"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1020
+    },
+    {
+      "case_id": "lab-tls12-gcm-explicit-nonce-reuse-dev",
+      "family_id": "lab-tls12-gcm-explicit-nonce-reuse",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/tls12-gcm-explicit-nonce-reuse/01-kms-tls12-session.pcapng",
+        "lab/development/tls12-gcm-explicit-nonce-reuse/02-kms-tls12-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN004"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/tls12-gcm-explicit-nonce-reuse/01-kms-tls12-session.pcapng": "sha256:b8a3780f7ab24054a8a02e17e655cccdfadae7b20884a69976f865daff39051f",
+        "lab/development/tls12-gcm-explicit-nonce-reuse/02-kms-tls12-session.pcapng": "sha256:7b0c9a5660828700b19fc85855bce1e23c3c581e834078a8fd337658c4d49e11"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1021
+    },
+    {
+      "case_id": "lab-tls12-gcm-counter-nonce-dev",
+      "family_id": "lab-tls12-gcm-counter-nonce",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/tls12-gcm-counter-nonce/01-kms-tls12-session.pcapng",
+        "lab/development/tls12-gcm-counter-nonce/02-kms-tls12-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/tls12-gcm-counter-nonce/01-kms-tls12-session.pcapng": "sha256:90a64f62f57bc2ac7bbf10904c1110140e0fe185c942e3aa18c2d9609edd72d4",
+        "lab/development/tls12-gcm-counter-nonce/02-kms-tls12-session.pcapng": "sha256:e838d3f8083f36a03485e2372840d800ca54e1c4f1ed5c6152e00fdcc2a47d39"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1022
+    },
+    {
+      "case_id": "lab-jwt-alg-none-cleartext-dev",
+      "family_id": "lab-jwt-alg-none-cleartext",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/jwt-alg-none-cleartext/01-api-call.pcapng",
+        "lab/development/jwt-alg-none-cleartext/02-api-call.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN017",
+        "KN018"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/jwt-alg-none-cleartext/01-api-call.pcapng": "sha256:f57415989316e8e5fa6a8e557bb6bfe5c9c934e1da0f8a3baa51a84b2192aac8",
+        "lab/development/jwt-alg-none-cleartext/02-api-call.pcapng": "sha256:dc10b173ca46f5f45e523f597b5c80459bd6cc93ec0a1b43437f5647229c43ed"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1023
+    },
+    {
+      "case_id": "lab-ftp-cleartext-login-dev",
+      "family_id": "lab-ftp-cleartext-login",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/ftp-cleartext-login/01-key-backup-ftp.pcapng",
+        "lab/development/ftp-cleartext-login/02-key-backup-ftp.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/ftp-cleartext-login/01-key-backup-ftp.pcapng": "sha256:cce81670d78a09431d5c0c9fb60e46db0e4db7e4e02effa44317630026cd4ace",
+        "lab/development/ftp-cleartext-login/02-key-backup-ftp.pcapng": "sha256:f02e3ddb0cf51cc74b11f9a01c3eaa193dcd09bd4d50adb1316352add3cf2be8"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1024
+    },
+    {
+      "case_id": "lab-smtp-starttls-auth-dev",
+      "family_id": "lab-smtp-starttls-auth",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/smtp-starttls-auth/01-alert-mail.pcapng",
+        "lab/development/smtp-starttls-auth/02-alert-mail.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/smtp-starttls-auth/01-alert-mail.pcapng": "sha256:d20effe631f35888b1e9a743824edfbb0df5d442017cea75cc16a08ebc131c35",
+        "lab/development/smtp-starttls-auth/02-alert-mail.pcapng": "sha256:489c8cc4f7bdc1508ac8354247b219b4ac57ced0b87dba4fc769e87145c38f1b"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1025
+    },
+    {
       "case_id": "lab-hardened-tls13-hel",
       "family_id": "lab-hardened-tls13",
       "split": "heldout",
@@ -1030,6 +1173,148 @@
       "seed": 5018
     },
     {
+      "case_id": "lab-ssh-weak-legacy-hel",
+      "family_id": "lab-ssh-weak-legacy",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/ssh-weak-legacy/01-ssh-admin-session.pcapng",
+        "lab/heldout/ssh-weak-legacy/02-ssh-admin-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN016"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/ssh-weak-legacy/01-ssh-admin-session.pcapng": "sha256:7fb92d7496dc5d1af0cdda656a13130ba975bc03950e7293aa94dbbad6ee38d8",
+        "lab/heldout/ssh-weak-legacy/02-ssh-admin-session.pcapng": "sha256:f378a784204844603cd49167c79b6b60f918f5fb8c5cb9021330b656c80db795"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5019
+    },
+    {
+      "case_id": "lab-ssh-modern-strict-hel",
+      "family_id": "lab-ssh-modern-strict",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/ssh-modern-strict/01-ssh-admin-session.pcapng",
+        "lab/heldout/ssh-modern-strict/02-ssh-admin-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/ssh-modern-strict/01-ssh-admin-session.pcapng": "sha256:3dbedaa6a4d6b07bede1bb213fdae3c9a708a619d35cd75513874042bf679ef9",
+        "lab/heldout/ssh-modern-strict/02-ssh-admin-session.pcapng": "sha256:dac69f972f1b38579651d9cec270f6ab9a723090f688b5c48e70b2b087f65703"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5020
+    },
+    {
+      "case_id": "lab-tls12-gcm-explicit-nonce-reuse-hel",
+      "family_id": "lab-tls12-gcm-explicit-nonce-reuse",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/tls12-gcm-explicit-nonce-reuse/01-kms-tls12-session.pcapng",
+        "lab/heldout/tls12-gcm-explicit-nonce-reuse/02-kms-tls12-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN004"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/tls12-gcm-explicit-nonce-reuse/01-kms-tls12-session.pcapng": "sha256:8ba33828d9cede87b958b4ae93ba02bb942c0616c5be19f7ddc66e2276c61cec",
+        "lab/heldout/tls12-gcm-explicit-nonce-reuse/02-kms-tls12-session.pcapng": "sha256:3d3315a9e860b995f5770631381aaee0924a7982ed8a6c178e1f348a729ec3b2"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5021
+    },
+    {
+      "case_id": "lab-tls12-gcm-counter-nonce-hel",
+      "family_id": "lab-tls12-gcm-counter-nonce",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/tls12-gcm-counter-nonce/01-kms-tls12-session.pcapng",
+        "lab/heldout/tls12-gcm-counter-nonce/02-kms-tls12-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/tls12-gcm-counter-nonce/01-kms-tls12-session.pcapng": "sha256:74f8306e54160537ef5e8606856a5fb5c6b96ae9956cb2f2cb2bb3d6c0f3cb30",
+        "lab/heldout/tls12-gcm-counter-nonce/02-kms-tls12-session.pcapng": "sha256:1151de154bdb6dcd5a97295d8a74e4e76b729c7016f838009c4a7b38ea365d47"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5022
+    },
+    {
+      "case_id": "lab-jwt-alg-none-cleartext-hel",
+      "family_id": "lab-jwt-alg-none-cleartext",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/jwt-alg-none-cleartext/01-api-call.pcapng",
+        "lab/heldout/jwt-alg-none-cleartext/02-api-call.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN017",
+        "KN018"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/jwt-alg-none-cleartext/01-api-call.pcapng": "sha256:9c0fb890199c030b919e2e3465789a5cd7c545a49ed3faabe2b21327dedb686a",
+        "lab/heldout/jwt-alg-none-cleartext/02-api-call.pcapng": "sha256:1509158c10b0457c5b52a251701313ebf30ee0ae3ac333f549f5b6096221e892"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5023
+    },
+    {
+      "case_id": "lab-ftp-cleartext-login-hel",
+      "family_id": "lab-ftp-cleartext-login",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/ftp-cleartext-login/01-key-backup-ftp.pcapng",
+        "lab/heldout/ftp-cleartext-login/02-key-backup-ftp.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/ftp-cleartext-login/01-key-backup-ftp.pcapng": "sha256:97ea74b3304760f3dc48a274ef6ba9880dd6bfb63774bf7fef790ea359b402d9",
+        "lab/heldout/ftp-cleartext-login/02-key-backup-ftp.pcapng": "sha256:9203edb1504edcbfd22c1eba8a9a8d5ce5ab1c3461edf8806020115bdffd2e75"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5024
+    },
+    {
+      "case_id": "lab-smtp-starttls-auth-hel",
+      "family_id": "lab-smtp-starttls-auth",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/smtp-starttls-auth/01-alert-mail.pcapng",
+        "lab/heldout/smtp-starttls-auth/02-alert-mail.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/smtp-starttls-auth/01-alert-mail.pcapng": "sha256:7a128fcfd6af422dcd94e31797fe726669a7d270ef2b50c281499a69c7cc1e5f",
+        "lab/heldout/smtp-starttls-auth/02-alert-mail.pcapng": "sha256:0b8062e87cca4160de468b90e2350ad7633b500081f160a5598060a94b1761ca"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5025
+    },
+    {
       "case_id": "ws-rsasnakeoil2",
       "family_id": "ws-rsasnakeoil2",
       "split": "public-regression",
@@ -1423,6 +1708,491 @@
       "license": "GPL-2.0-or-later (Wireshark test suite)",
       "sha256": {
         "public/wireshark/http-ooo2.pcap": "sha256:261a09f822c1d56e8d5ea7642f84aa86dd2b0eb758689c395bbaa8c2bd128d39"
+      }
+    },
+    {
+      "case_id": "wsu-ssh-coverage",
+      "family_id": "wsu-ssh-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/ssh_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN016"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "SSH sessions negotiating 3DES-CBC, none cipher, DSA host keys, HMAC-MD5",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/ssh_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/ssh_coverage.pcap": "sha256:8bf4646dcd6b9f60145dc6e76d5a27f6730dbab489b16fb356d6e801fa93c8ea"
+      }
+    },
+    {
+      "case_id": "wsu-ssh-robustness",
+      "family_id": "wsu-ssh-robustness",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/ssh_robustness.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN016"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "SSH robustness set incl. none cipher/MAC and SHA-1 DH",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/ssh_robustness.pcapng.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/ssh_robustness.pcapng": "sha256:fd82b04c4637ef718eb5fd2231ab5910572f424acf1691622f4f1e5b48ecac3c"
+      }
+    },
+    {
+      "case_id": "wsu-ftp-coverage",
+      "family_id": "wsu-ftp-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/ftp_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "FTP USER/PASS in cleartext",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/ftp_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/ftp_coverage.pcap": "sha256:7a8fbf7add5ec3d93163a07098b28f2ffcf8d6c743dd08ee5a7309cd7ad2bdc5"
+      }
+    },
+    {
+      "case_id": "wsu-pop-coverage",
+      "family_id": "wsu-pop-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/pop_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "POP3 PASS in cleartext",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/pop_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/pop_coverage.pcap": "sha256:446ef9c43cb7ce03af56ee3c0206d19fb86a7baa8771c3994736e71dcf63d451"
+      }
+    },
+    {
+      "case_id": "wsu-imap-coverage",
+      "family_id": "wsu-imap-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/imap_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "IMAP LOGIN in cleartext",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/imap_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/imap_coverage.pcap": "sha256:ef47add8db78e611afcc0d537b696490f725a5c951dcb98815a90dc0057f851b"
+      }
+    },
+    {
+      "case_id": "wsu-smtp-coverage",
+      "family_id": "wsu-smtp-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/smtp_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "SMTP AUTH PLAIN in cleartext",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/smtp_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/smtp_coverage.pcap": "sha256:1a07bc925e58424d9a3e00baf149b5058a274f1c45a90c47916189be0f774cc1"
+      }
+    },
+    {
+      "case_id": "wsu-telnet-coverage",
+      "family_id": "wsu-telnet-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/telnet_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "Telnet login and password prompt",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/telnet_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/telnet_coverage.pcap": "sha256:58418df56c8711d1eb0371ee56a26644af9853d16839131cef8f1ff342c5ecd3"
+      }
+    },
+    {
+      "case_id": "wsu-ldap-coverage",
+      "family_id": "wsu-ldap-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/ldap_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "LDAP simple bind",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/ldap_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/ldap_coverage.pcap": "sha256:f2ff3c7d31caa68e2fb1568e194fc40e1fb983e03728e368d2b26db5127e6cce"
+      }
+    },
+    {
+      "case_id": "wsu-mysql-coverage",
+      "family_id": "wsu-mysql-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/mysql_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "MySQL auth switch to mysql_clear_password",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/mysql_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/mysql_coverage.pcap": "sha256:f7bace1f6091b4a5c0d6db521b2b0ffad60124ccfebd7b2e0f370982bc72281d"
+      }
+    },
+    {
+      "case_id": "wsu-pgsql-coverage",
+      "family_id": "wsu-pgsql-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/pgsql_coverage.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "PostgreSQL AuthenticationCleartextPassword",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/pgsql_coverage.pcapng.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/pgsql_coverage.pcapng": "sha256:2e3cebfee9bfec0623a6c7a669059f047f6b957754d8876505ff59843842f764"
+      }
+    },
+    {
+      "case_id": "wsu-mqtt-coverage",
+      "family_id": "wsu-mqtt-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/mqtt_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN018"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "MQTT CONNECT with username/password",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/mqtt_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/mqtt_coverage.pcap": "sha256:eb0a04aa15346d036bda9d3687dc325e40b0521180f4c3565dd5c52c4696e875"
+      }
+    },
+    {
+      "case_id": "wsu-snakeoil-dtls",
+      "family_id": "wsu-snakeoil-dtls",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/snakeoil-dtls.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN010",
+        "KN015"
+      ],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "Pre-RFC DTLS, RSA key transport, 1024-bit MD5-signed certificate",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/snakeoil-dtls.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/snakeoil-dtls.pcap": "sha256:b16927b487cf527d7f62fdfc935503b542f8d14f9cdbcb7ce999314fbd445252"
+      }
+    },
+    {
+      "case_id": "wsu-dtls12-aes128ccm8",
+      "family_id": "wsu-dtls12-aes128ccm8",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/dtls12-aes128ccm8.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "DTLS1.2 PSK AES-CCM8",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/dtls12-aes128ccm8.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/dtls12-aes128ccm8.pcap": "sha256:d88df3acbf8bf2d8822e3409a97c552434c84685bc8e6059bff2a250e95cb02e"
+      }
+    },
+    {
+      "case_id": "wsu-tds-tls",
+      "family_id": "wsu-tds-tls",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/tds_tls.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "TDS with embedded TLS",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tds_tls.pcapng.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/tds_tls.pcapng": "sha256:16d32af1a2d00e59913496af5cb498375e50323f3923e1fcb314f5e4d6ac5ad2"
+      }
+    },
+    {
+      "case_id": "wsu-quic-with-secrets",
+      "family_id": "wsu-quic-with-secrets",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/quic-with-secrets.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "QUIC (inventory only)",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/quic-with-secrets.pcapng"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/quic-with-secrets.pcapng": "sha256:b7c9de1238aef44d53dbe1add125a7b9e344e9063b98850c78dec23632b83942"
+      }
+    },
+    {
+      "case_id": "wsu-http2-data-reassembly",
+      "family_id": "wsu-http2-data-reassembly",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/http2-data-reassembly.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "HTTP/2 over TLS",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/http2-data-reassembly.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/http2-data-reassembly.pcap": "sha256:beaad9c9505c4381bcf2e03d614c2e761a8a499c952be47be6e24346e479afe2"
+      }
+    },
+    {
+      "case_id": "wsu-smb311-aes128gcm",
+      "family_id": "wsu-smb311-aes128gcm",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/smb311-aes-128-gcm.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "SMB 3.1.1 encrypted",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/smb311-aes-128-gcm.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/smb311-aes-128-gcm.pcap": "sha256:91546de793102f2c8cbefe7323b491e37af3175a361c0d933c399afbfa87970d"
+      }
+    },
+    {
+      "case_id": "wsu-kerberos-login-alias",
+      "family_id": "wsu-kerberos-login-alias",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/kerberos-login-alias.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "Kerberos over UDP (inventory only)",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/kerberos-login-alias.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/kerberos-login-alias.pcap": "sha256:a412b3271b9c3e399227fa9b6507bb2d0afb2fa5470b65cf06c048d6f3da56c8"
+      }
+    },
+    {
+      "case_id": "wsu-ikev1-certs",
+      "family_id": "wsu-ikev1-certs",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/ikev1-certs.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "IKEv1 (inventory only)",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/ikev1-certs.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/ikev1-certs.pcap": "sha256:903a9868d58554031c40f7eee921e24e725bd8bd2bb8fc8ba36c49f6436f2edd"
+      }
+    },
+    {
+      "case_id": "wsu-openvpn-coverage",
+      "family_id": "wsu-openvpn-coverage",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/openvpn_coverage.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "OpenVPN (inventory only)",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/openvpn_coverage.pcap.gz"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/openvpn_coverage.pcap": "sha256:331a63f6d0246e8af5e71f73f12a97d895ee76e5e492f1512083e9729a114a88"
+      }
+    },
+    {
+      "case_id": "wsu-redis-cluster",
+      "family_id": "wsu-redis-cluster",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/redis_cluster.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "Redis cluster bus",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/redis_cluster.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/redis_cluster.pcap": "sha256:d6b7f583c92a201ad2129bbf43fdb1b7c5d77b8afb718b2d8529e864131cd8da"
+      }
+    },
+    {
+      "case_id": "wsu-sip",
+      "family_id": "wsu-sip",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/sip.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "SIP over UDP (inventory only)",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/sip.pcapng"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/sip.pcapng": "sha256:d6e2084936f4113d154a2fab2d7dfc728baa278a54ae1ff8af2a8f14761d4718"
+      }
+    },
+    {
+      "case_id": "wsu-tftp",
+      "family_id": "wsu-tftp",
+      "split": "public-unseen",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark-unseen/tftp.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_post_hoc_pending_independent_review",
+      "note": "Single TFTP packet",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tftp.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark-unseen/tftp.pcap": "sha256:43365ac8f39704cfc70bf9ffdc01ad1e63acfe8d138ad64f43344ab19db14b39"
       }
     }
   ]

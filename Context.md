@@ -48,6 +48,11 @@ lưu khóa. Dự án dựng lab SecureVault (client, app server, KMS) để sinh
 capture công khai của Wireshark test suite. User không có dataset riêng. Keylog TLS là tùy chọn, chỉ
 dùng trong RAM. Kết luận chỉ đúng trong phạm vi capture được cung cấp.
 
+PCAP lạ (không do lab sinh) được phân tích theo giao thức chuẩn: TLS/DTLS/SSH metadata, credential
+dạng rõ trên các giao thức phổ biến, JSON/form của HTTP. Đây không phải "universal pentester": giao
+thức chưa có dissector được liệt kê `inventory only` trong `stats.analysis_coverage`, và việc không
+có finding không có nghĩa là an toàn.
+
 ## Dataset strategy
 
 1. Public-adapted: ví dụ/documentation chính thức của pyca/cryptography và PyCryptodome, lưu URL và

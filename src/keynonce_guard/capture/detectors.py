@@ -17,8 +17,10 @@ from cryptography.hazmat.primitives.asymmetric import dsa, ec, rsa
 from ..evidence import Fingerprinter
 from ..models import Finding, FindingStatus, Location
 from ..rules import RULES
+from .dtls import DTLS_NAMES
 from .observations import Context, ObservationSet
-from .tls import VERSION_NAMES, suite_info
+from .ssh import STRICT_KEX_CLIENT, STRICT_KEX_SERVER, SshSession, weak_reasons
+from .tls import EXT_RENEGOTIATION_INFO, VERSION_NAMES, suite_info
 from .tls_session import TlsSession, public_digest
 
 SCOPE = "observed_in_supplied_capture_only"
@@ -117,6 +119,33 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
     _key_exchange(obs, builder)
     _decrypt_oracle(obs, builder)
     _expired_keys(obs, builder)
+    _credentials(obs, builder)
+    _tokens(obs, builder)
+
+
+def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
+    for cred in obs.credentials:
+        builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}", cred.ctx, cred.kind,
+                        protocol=cred.protocol, credential_fingerprint=cred.value_fp)
+    for item in obs.field_credentials:
+        builder.add_ctx("KN018", f"{item.ctx.server}:field", item.ctx,
+                        "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE", field=item.field_name,
+                        credential_fingerprint=item.value_fp)
+
+
+WEAK_JWT_ALGS = {"none": "JWT_ALG_NONE_UNSIGNED"}
+
+
+def _tokens(obs: ObservationSet, builder: FindingBuilder) -> None:
+    for token in obs.tokens:
+        reason = WEAK_JWT_ALGS.get(token.algorithm.lower())
+        if reason:
+            builder.add_ctx("KN017", f"{token.ctx.server}:{token.algorithm.lower()}", token.ctx,
+                            reason, algorithm=token.algorithm, token_fingerprint=token.value_fp)
+        if token.ctx.transport == "cleartext":
+            builder.add_ctx("KN018", f"{token.ctx.server}:bearer-token", token.ctx,
+                            "JWT_BEARER_TOKEN_IN_CLEARTEXT", algorithm=token.algorithm,
+                            token_fingerprint=token.value_fp)
 
 
 def _nonce_rules(obs: ObservationSet, builder: FindingBuilder) -> None:
@@ -260,8 +289,13 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
         frame = session.server_hello_frame
         version = hello_s.version
         suite = suite_info(hello_s.suite)
+        version_name = VERSION_NAMES.get(version, f"0x{version:04X}")
+        if session.protocol == "DTLS":
+            version_name = DTLS_NAMES.get(session.dtls_version or 0,
+                                          f"DTLS-0x{session.dtls_version or 0:04X}")
         tls_details = {
-            "version": VERSION_NAMES.get(version, f"0x{version:04X}"),
+            "protocol": session.protocol,
+            "version": version_name,
             "cipher_suite": suite.name,
         }
 
@@ -274,15 +308,16 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
             _server: str = server,
             _conn: Any = conn,
             _details: dict[str, str] = tls_details,
+            status: FindingStatus | None = None,
             **extra: Any,
         ) -> None:
-            group = builder.group(rule_id, f"{_server}:{key}")
+            group = builder.group(rule_id, f"{_server}:{key}", status)
             group.reason_codes.add(reason)
             group.details.setdefault("server", _server)
             group.add(_conn.file, frame_no, _conn.flow, **_details, **extra)
 
         if version < 0x0303:
-            add("KN010", "version", "TLS_VERSION_BELOW_1_2")
+            add("KN010", "version", f"{session.protocol}_VERSION_BELOW_1_2")
         if suite.cipher in ("NULL", "RC4", "3DES", "DES") or suite.export or suite.kx == "ANON":
             add("KN010", "cipher", f"WEAK_CIPHER_{suite.cipher.replace('-', '_')}")
         if suite.kx == "RSA":
@@ -292,6 +327,15 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
                 "KN011", "downgrade", "SERVER_SELECTED_LOWER_VERSION",
                 client_max_version=VERSION_NAMES.get(hello_c.max_version, "unknown"),
             )
+        if (
+            hello_c is not None and version < 0x0304 and version >= 0x0301
+            and hello_c.offers_secure_renegotiation
+            and EXT_RENEGOTIATION_INFO not in hello_s.extensions
+        ):
+            add("KN010", "renegotiation", "SERVER_LACKS_SECURE_RENEGOTIATION_RFC5746")
+        for direction, nonce_frame in session.explicit_nonce_repeats:
+            add("KN004", "tls-gcm-explicit-nonce", "TLS_GCM_EXPLICIT_NONCE_REPEATED",
+                nonce_frame, direction=direction)
         ske = session.server_key_exchange
         if ske and ske.prime_bits is not None and ske.prime_bits < 2048:
             add("KN012", "dh", "TLS_DHE_PRIME_BELOW_2048", session.ske_frame or frame,
@@ -354,3 +398,98 @@ def _certificate_checks(session: TlsSession, server: str, add) -> None:
     if not_before > observed_at:
         add("KN015", f"cert:{digest}", "CERT_NOT_YET_VALID_AT_CAPTURE_TIME", frame,
             certificate_digest=digest)
+    sni = session.client_hello.sni if session.client_hello else None
+    # An IP literal in SNI is invalid (RFC 6066) and tells us nothing about the intended name.
+    if sni and not _is_ip(sni) and not _name_matches(cert, sni):
+        add("KN015", f"cert-name:{digest}", "CERT_NAME_DOES_NOT_MATCH_SNI", frame,
+            status=FindingStatus.NEEDS_REVIEW, certificate_digest=digest, sni=sni[:100])
+
+
+def _is_ip(value: str) -> bool:
+    import ipaddress
+
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _name_matches(cert: x509.Certificate, host: str) -> bool:
+    host = host.lower().rstrip(".")
+    names: list[str] = []
+    try:
+        ext = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName)
+        names = [n.lower() for n in ext.value.get_values_for_type(x509.DNSName)]
+        names += [str(ip) for ip in ext.value.get_values_for_type(x509.IPAddress)]
+    except (x509.ExtensionNotFound, ValueError):
+        pass
+    if not names:
+        try:
+            names = [str(a.value).lower()
+                     for a in cert.subject.get_attributes_for_oid(x509.NameOID.COMMON_NAME)]
+        except ValueError:
+            return True  # unreadable subject: no claim
+    for name in names:
+        if name == host:
+            return True
+        if name.startswith("*.") and "." in host and host.split(".", 1)[1] == name[2:]:
+            return True
+    return not names
+
+
+def detect_ssh(sessions: list[SshSession], builder: FindingBuilder) -> None:
+    for session in sessions:
+        conn = session.connection
+        server = f"{conn.server[0]}:{conn.server[1]}"
+        banner = session.server_banner or ""
+
+        def add(key: str, reason: str, frame: int, status: FindingStatus | None = None,
+                *, _server: str = server, _conn: Any = conn, _banner: str = banner,
+                **extra: Any) -> None:
+            group = builder.group("KN016", f"{_server}:{key}", status)
+            group.reason_codes.add(reason)
+            group.details.setdefault("server", _server)
+            group.details.setdefault("protocol", "SSH")
+            group.add(_conn.file, frame, _conn.flow, server_banner=_banner[:80], **extra)
+
+        for label, value in (("server", session.server_banner), ("client", session.client_banner)):
+            if value and not value.startswith(("SSH-2.0-", "SSH-1.99-")):
+                add("version", f"SSH_PROTOCOL_1_{label.upper()}", session.server_banner_frame)
+        server_kex = session.server_kex
+        if server_kex is None:
+            continue
+        negotiated_any = session.client_kex is not None
+        for kind, names in (("kex", ("kex",)), ("hostkey", ("hostkey",)),
+                            ("enc", ("enc_c2s", "enc_s2c")), ("mac", ("mac_c2s", "mac_s2c"))):
+            for name in names:
+                chosen = session.negotiated(name)
+                if chosen:
+                    if kind == "mac" and _aead(session.negotiated(name.replace("mac", "enc"))):
+                        continue  # MAC is implicit for AEAD ciphers
+                    reason = weak_reasons(chosen, kind)
+                    if reason:
+                        add(f"negotiated:{kind}", f"SSH_NEGOTIATED_{reason}", server_kex.frame,
+                            algorithm=chosen)
+                offered = [a for a in server_kex.lists.get(name, []) if weak_reasons(a, kind)]
+                if offered and not (chosen and weak_reasons(chosen, kind)):
+                    add(f"offered:{kind}", f"SSH_SERVER_OFFERS_WEAK_{kind.upper()}",
+                        server_kex.frame, FindingStatus.NEEDS_REVIEW,
+                        algorithms=sorted(offered)[:8])
+        if negotiated_any:
+            enc = session.negotiated("enc_c2s") or ""
+            mac = session.negotiated("mac_c2s") or ""
+            exposed = enc == "chacha20-poly1305@openssh.com" or (
+                enc.endswith(CBC_LIKE) and mac.endswith("-etm@openssh.com"))
+            strict = (STRICT_KEX_SERVER in server_kex.lists.get("kex", [])
+                      and STRICT_KEX_CLIENT in session.client_kex.lists.get("kex", []))
+            if exposed and not strict:
+                add("terrapin", "SSH_PREFIX_TRUNCATION_EXPOSURE_NO_STRICT_KEX", server_kex.frame,
+                    FindingStatus.NEEDS_REVIEW, algorithm=enc, candidate_cve="CVE-2023-48795")
+
+
+CBC_LIKE = "-cbc"
+
+
+def _aead(alg: str | None) -> bool:
+    return bool(alg) and ("gcm" in alg or "chacha20-poly1305" in alg)

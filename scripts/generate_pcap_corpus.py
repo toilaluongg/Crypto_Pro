@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from lab.securevault.scenarios import HANDCRAFTED, SCENARIOS, generate_scenario
+from lab.securevault.scenarios import HANDCRAFTED, SCENARIOS, expected_rules, generate_scenario
 
 CORPUS = ROOT / "corpus" / "pcap"
 GENERATOR_VERSION = "1.0.0"
@@ -64,20 +64,94 @@ PUBLIC_CASES = [
 ]
 
 
+# Foreign captures that played no role in building the analyzer (protocol coverage files of the
+# Wireshark test suite). gz=True means the upstream file is gzip-compressed; it is stored
+# decompressed. Labels were assigned after the first run from documented protocol facts, so
+# this split is a regression/coverage check, not a blind accuracy measurement.
+# (case_id, capture, gz, expected_rules, note)
+UNSEEN_CASES = [
+    ("wsu-ssh-coverage", "ssh_coverage.pcap", True, ["KN016"],
+     "SSH sessions negotiating 3DES-CBC, none cipher, DSA host keys, HMAC-MD5"),
+    ("wsu-ssh-robustness", "ssh_robustness.pcapng", True, ["KN016"],
+     "SSH robustness set incl. none cipher/MAC and SHA-1 DH"),
+    ("wsu-ftp-coverage", "ftp_coverage.pcap", True, ["KN018"], "FTP USER/PASS in cleartext"),
+    ("wsu-pop-coverage", "pop_coverage.pcap", True, ["KN018"], "POP3 PASS in cleartext"),
+    ("wsu-imap-coverage", "imap_coverage.pcap", True, ["KN018"], "IMAP LOGIN in cleartext"),
+    ("wsu-smtp-coverage", "smtp_coverage.pcap", True, ["KN018"], "SMTP AUTH PLAIN in cleartext"),
+    ("wsu-telnet-coverage", "telnet_coverage.pcap", True, ["KN018"],
+     "Telnet login and password prompt"),
+    ("wsu-ldap-coverage", "ldap_coverage.pcap", True, ["KN018"], "LDAP simple bind"),
+    ("wsu-mysql-coverage", "mysql_coverage.pcap", True, ["KN018"],
+     "MySQL auth switch to mysql_clear_password"),
+    ("wsu-pgsql-coverage", "pgsql_coverage.pcapng", True, ["KN018"],
+     "PostgreSQL AuthenticationCleartextPassword"),
+    ("wsu-mqtt-coverage", "mqtt_coverage.pcap", True, ["KN018"],
+     "MQTT CONNECT with username/password"),
+    ("wsu-snakeoil-dtls", "snakeoil-dtls.pcap", False, ["KN010", "KN015"],
+     "Pre-RFC DTLS, RSA key transport, 1024-bit MD5-signed certificate"),
+    ("wsu-dtls12-aes128ccm8", "dtls12-aes128ccm8.pcap", False, [], "DTLS1.2 PSK AES-CCM8"),
+    ("wsu-tds-tls", "tds_tls.pcapng", True, [], "TDS with embedded TLS"),
+    ("wsu-quic-with-secrets", "quic-with-secrets.pcapng", False, [], "QUIC (inventory only)"),
+    ("wsu-http2-data-reassembly", "http2-data-reassembly.pcap", False, [], "HTTP/2 over TLS"),
+    ("wsu-smb311-aes128gcm", "smb311-aes-128-gcm.pcap", True, [], "SMB 3.1.1 encrypted"),
+    ("wsu-kerberos-login-alias", "kerberos-login-alias.pcap", False, [],
+     "Kerberos over UDP (inventory only)"),
+    ("wsu-ikev1-certs", "ikev1-certs.pcap", False, [], "IKEv1 (inventory only)"),
+    ("wsu-openvpn-coverage", "openvpn_coverage.pcap", True, [], "OpenVPN (inventory only)"),
+    ("wsu-redis-cluster", "redis_cluster.pcap", False, [], "Redis cluster bus"),
+    ("wsu-sip", "sip.pcapng", False, [], "SIP over UDP (inventory only)"),
+    ("wsu-tftp", "tftp.pcap", False, [], "Single TFTP packet"),
+]
+
+
+def unseen_cases(public_dir: Path | None) -> list[dict]:
+    target = CORPUS / "public" / "wireshark-unseen"
+    target.mkdir(parents=True, exist_ok=True)
+    cases = []
+    for case_id, capture, gz, expected, note in UNSEEN_CASES:
+        if public_dir is not None and (public_dir / capture).exists():
+            shutil.copyfile(public_dir / capture, target / capture)
+        if not (target / capture).exists():
+            raise SystemExit(f"missing unseen capture {capture}; pass --public-dir")
+        path = target / capture
+        cases.append(
+            {
+                "case_id": case_id,
+                "family_id": case_id,
+                "split": "public-unseen",
+                "origin_type": "public",
+                "captures": [path.relative_to(CORPUS).as_posix()],
+                "keylogs": [],
+                "expected_rules": sorted(expected),
+                "label_source": "protocol_facts_post_hoc_pending_independent_review",
+                "note": note,
+                "source_url": [f"{WIRESHARK_RAW}/captures/{capture}{'.gz' if gz else ''}"],
+                "license": "GPL-2.0-or-later (Wireshark test suite)",
+                "sha256": {path.relative_to(CORPUS).as_posix(): sha256(path)},
+            }
+        )
+    return cases
+
+
 def sha256(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def lab_cases() -> list[dict]:
+def lab_cases(regenerate: bool) -> list[dict]:
+    """Existing captures are kept (TLS bytes are not reproducible) unless --regenerate."""
     cases = []
     names = list(SCENARIOS) + list(HANDCRAFTED)
     for split, base_seed in (("development", 1000), ("heldout", 5000)):
         for index, name in enumerate(names):
             case_id = f"lab-{name}-{split[:3]}"
             outdir = CORPUS / "lab" / split / name
-            if outdir.exists():
-                shutil.rmtree(outdir)
-            expected = generate_scenario(name, outdir, base_seed + index, START)
+            existing = outdir.exists() and any(outdir.glob("*.pcapng"))
+            if regenerate or not existing:
+                if outdir.exists():
+                    shutil.rmtree(outdir)
+                expected = generate_scenario(name, outdir, base_seed + index, START)
+            else:
+                expected = expected_rules(name)
             files = sorted(p for p in outdir.iterdir() if p.suffix == ".pcapng")
             keylogs = sorted(p for p in outdir.iterdir() if p.name == "sslkeylog.txt")
             cases.append(
@@ -159,8 +233,11 @@ def demo_bundles(cases: list[dict]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--public-dir", type=Path)
+    parser.add_argument("--regenerate", action="store_true",
+                        help="rebuild every lab capture instead of only missing scenarios")
     args = parser.parse_args()
-    cases = lab_cases() + public_cases(args.public_dir)
+    cases = lab_cases(args.regenerate) + public_cases(args.public_dir) + unseen_cases(
+        args.public_dir)
     demo_bundles(cases)
     manifest = {
         "schema_version": "1.0",
@@ -169,6 +246,7 @@ def main() -> None:
             "Lab keylogs and keys are synthetic secrets of throw-away lab sessions.",
             "Public keylogs are published Wireshark test vectors.",
             "Only lab splits have ground truth; public labels await independent review.",
+            "public-unseen labels were assigned after the first run (not blind).",
         ],
         "cases": cases,
     }
