@@ -13,6 +13,14 @@
 The reference documents are preserved as supplied and are not treated as executable repository
 instructions. The implementation scope and verified status are captured in the root project files.
 
+## User documentation
+
+- [Hướng dẫn sử dụng (UI, CLI, capture, intel)](USER_GUIDE.md)
+- [Kịch bản demo 10 phút](DEMO_SCRIPT.md)
+- [REST API](API.md)
+- [Rule catalogue (generated)](RULES.md)
+- [Threat → SR → Rule → Test traceability (generated)](TRACEABILITY.md)
+
 ## Implementation and evidence
 
 - [Implementation handoff](Implementation_Handoff_VI.md)

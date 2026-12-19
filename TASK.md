@@ -4,17 +4,37 @@ Quy ước trạng thái: `[x]` đã hoàn tất và có kiểm chứng; `[~]` �
 chứng; `[ ]` chưa thực hiện. Mọi tuyên bố “đạt” phải trỏ được tới test/evidence, không dựa vào
 đánh giá của LLM.
 
-## Đang làm tiếp
+## Đang làm tiếp — P0-REAL (dùng trên hệ thống thật, 2026-12-19)
 
-- [ ] **P0-RPT-01 — Deterministic report export (gồm capture scan)**: task mặc định cho session tiếp theo. Scope,
-  acceptance và non-goals được mô tả tại `Memory.md` mục `NEXT TASK`.
+User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế hoạch theo `docs/references`:
 
-Sau khi hoàn tất, cập nhật cả checkbox này và `Memory.md`; không tự chuyển sang ML/P2.
+- [ ] **P0-REAL-01 — Live probe chỉ-đọc + scope guard + config scan**: task mặc định cho session tiếp theo
+  (chi tiết trong `Memory.md` mục `NEXT TASK`).
+- [ ] **P0-REAL-02** SBOM/lockfile → PURL → CVE applicability (OSV + CVE List) + CISA KEV, rule KN019.
+- [ ] **P0-REAL-03** Adapter cho telemetry thật (CloudTrail, Azure Key Vault, GCP Audit, auditd, Sysmon) + analytic có baseline benign.
+- [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI.
+- [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".
+
+Không làm ML/P2 trước khi xong chuỗi này.
+
+## Đã hoàn tất — P0-RPT/INTEL (2026-12-19)
+
+- [x] **P0-RPT-01** Report xác định JSON/HTML/SARIF 2.1.0 cho scan `S-`/`TS-`/`CS-`: `content_digest`
+  tái lập, `config_fingerprint`, integrity verdict (tamper → `not_verified` + FAIL), release gate
+  PASS/CONDITIONAL/FAIL, limitation/coverage của capture. Evidence: `tests/test_report.py`.
+- [x] **P0-INTEL-01** CVE/ATT&CK import từ nguồn chính (`keynonce-guard intel-sync`): CVE List V5,
+  NVD API 2.0 (tùy chọn), ATT&CK STIX 2.1 (Enterprise 20.1, remap revoked); provenance sha256 cho
+  từng record; CVE chỉ "version_in_affected_range" khi có version quan sát. Evidence: `tests/test_intel.py`.
+- [x] **P0-TRACE-01** Ma trận Threat → SR → Rule → Test → Evidence (`docs/TRACEABILITY.md`, sinh từ code
+  và kiểm tra test tồn tại); metrics macro-F1 + MCC. Evidence: `tests/test_traceability.py`,
+  `tests/test_evaluation_metrics.py`.
+- [x] **P0-UX-01** UI single-page (demo 1 click, PCAP kéo-thả, lịch sử, tài liệu rule), CLI
+  `serve/demo/report/docs`, `scripts/start.sh|ps1`, `docs/USER_GUIDE.md`, `docs/DEMO_SCRIPT.md`.
 
 ## Đã hoàn tất — P0-PCAP (capture pentest, 2026-12-19)
 
 Yêu cầu giáo viên: input demo là nhiều file PCAP bắt từ hệ thống khi trao đổi khóa, mã hóa/giải mã,
-lưu khóa. User ưu tiên chuỗi này trước P0-RPT-01.
+lưu khóa.
 
 - [x] **P0-PCAP-01** Intake an toàn `.pcap/.pcapng/.zip` + keylog/topology: magic check, size/count,
   traversal/symlink/nested zip, budget gói/flow; reader dpkt + TCP reassembly có retransmit/OOO.

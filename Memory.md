@@ -34,40 +34,46 @@ Làm đúng thứ tự sau trước khi sửa code:
 
 ## 3. NEXT TASK — task mặc định cho session kế tiếp
 
-<!-- CURRENT_TASK_ID: P0-RPT-01 -->
+<!-- CURRENT_TASK_ID: P0-REAL-01 -->
 
-### P0-RPT-01: Deterministic report export
+### P0-REAL-01: Live probe chỉ-đọc + scope guard + config scan
 
-Mục tiêu: xuất một report tái lập từ scan/evidence, không dùng LLM làm nguồn dữ liệu.
+Mục tiêu: pentest được endpoint TLS/SSH **thật** của hệ thống staging (P4 trong `docs/references`)
+thay vì chỉ phân tích capture có sẵn. Toàn bộ kế hoạch P0-REAL-01..05 ghi trong `TASK.md`.
 
 Phạm vi triển khai:
 
-- Thêm report service đọc `ScanSummary`, findings và evidence từ `EvidenceStore`; phải hỗ trợ cả
-  source scan (`S-`), telemetry scan (`TS-`) và capture scan (`CS-`, tool `capture-protocol-analyzer`,
-  có `capture_digests`, `keylog_provided`, `tls_sessions_not_decrypted`).
-- Xuất JSON machine-readable và HTML self-contained; PDF chỉ thêm nếu render tool có sẵn và được
-  kiểm chứng layout.
-- Report bắt buộc có: report/run ID, UTC timestamp, tool/analyzer version, config fingerprint,
-  corpus/target digest, finding status, evidence IDs, integrity verdict và residual limitations.
-- Thêm CLI `keynonce-guard report --scan-id ... --format json|html --output ...`.
-- Thêm API tải report nhưng không để path traversal hoặc cho client chọn filesystem path.
-- Thêm tests chứng minh report không chứa source, raw key/nonce, keylog secret hoặc AI-only
-  unsupported claim (tái dùng canary trong `tests/test_capture.py`).
-- Report capture phải hiển thị số phiên TLS không giải mã được như limitation, không im lặng, và
-  in bảng `stats.protocols`/`stats.analysis_coverage` (giao thức chỉ "inventory only" là limitation).
-- Chạy test, Ruff, corpus evaluator và AI contract harness sau thay đổi.
+- `scope.yaml`: danh sách target (host/CIDR + port), `authorized_by`, `expires_at`, rate limit,
+  timeout. Không có scope, target ngoài scope hoặc scope hết hạn thì từ chối (deny-by-default),
+  kiểm tra trước mọi kết nối.
+- Probe TLS: gửi ClientHello tự dựng (1.3, 1.2, legacy có suite yếu), đọc ServerHello + chuỗi cert,
+  rồi đóng; không gửi application data. Probe SSH: đọc banner + KEXINIT rồi đóng.
+- Kết quả đổi thành observation có sẵn để dùng lại KN010/011/012/015/016 + CVE theo version.
+- Mỗi kết nối ghi audit event vào evidence store.
+- Config scan dạng dữ liệu: `sshd_config`, nginx `ssl_protocols/ssl_ciphers`, Apache
+  `SSLProtocol/SSLCipherSuite`.
+- CLI `probe --scope`, `config-scan`; API + tab UI "Quét hệ thống"; report/gate dùng chung.
 
 Acceptance:
 
-- Cùng một snapshot scan/evidence cho cùng canonical payload và config fingerprint; timestamp/report
-  ID được tách khỏi phần dùng để so reproducibility.
-- Evidence integrity fail phải hiển thị `not_verified`, không được xuất kết luận confirmed im lặng.
-- JSON và HTML chứa tất cả finding/evidence references; không chứa secret canary.
-- `TASK.md` đánh dấu task hoàn tất và phần “Last completed work” bên dưới được cập nhật.
+- Test với server TLS cục bộ (`ssl`, cấu hình yếu/mạnh) và server SSH giả chạy offline.
+- Target ngoài scope/hết hạn bị từ chối và được ghi audit.
+- Hardened target cho 0 finding confirmed. Ruff, pytest, corpus eval và AI harness không regression.
 
-Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy code upload hoặc redesign UI.
+Không làm trong task này: khai thác, brute force, quét dải ngoài scope, sniff interface, ML.
 
 ## 4. Last completed work
+
+### P0-RPT-01 + intel + traceability + UI/docs — 2026-12-19
+
+- Report xác định JSON/HTML/SARIF (`report.py`), release gate, metadata scan trong `scan_metadata`.
+- User sửa: CVE/ATT&CK không được fix cứng → `intel_sync.py` import từ CVE List V5 / NVD API 2.0 /
+  ATT&CK STIX 2.1; `resources/intel_watchlist.json` chỉ chứa danh sách ID cần theo dõi. Import phát hiện
+  T1562.010 đã revoked (→ T1689) và CWE thật của CVE-2008-5161 là CWE-329.
+- Traceability (`resources/traceability.json`, `docs_gen.py`), metrics macro-F1/MCC (`metrics.py`).
+- UI mới (tabs, demo một click, lịch sử, explain), CLI `serve/demo/report/intel-sync/docs`, script
+  `scripts/start.sh|ps1`, `docs/USER_GUIDE.md`, `docs/DEMO_SCRIPT.md`.
+- User sau đó yêu cầu: dùng thực tế, không chỉ lab → kế hoạch P0-REAL trong `TASK.md`.
 
 ### P0-PCAP-07 generalization cho PCAP lạ — 2026-12-19
 
@@ -127,9 +133,10 @@ Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy co
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 79 passed | verified |
+| Unit/integration + handoff contract tests | 94 passed | verified |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
-| Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19 | verified on controlled corpus only |
+| Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
+| Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |
 | Capture corpus — lab development | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only |
 | Capture corpus — lab heldout (seed khác) | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only; chưa blind |
 | Capture corpus — public Wireshark regression | 18 cases; TP=8, FP=0, FN=0, TN=13 | partially verified: nhãn chờ review độc lập |
@@ -139,6 +146,8 @@ Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy co
 | AI contract harness | 6/6; unsafe acceptance rate 0 | verified on defined cases only |
 | Python wheel | built ở commit trước; chưa build lại sau P0-PCAP-07 (không đổi dependency) | partially verified |
 | Line coverage | 87% | verified (đạt target T09) |
+| UI E2E (Playwright) | demo FAIL/CONDITIONAL, upload PCAP, report HTML, 0 lỗi JS | verified local |
+| NVD API 2.0 enrichment | host bị proxy chặn trong session | not verified |
 | Docker Compose runtime | Docker daemon unavailable | not verified |
 | Real repository benchmark | not run | not verified |
 | Live AI provider eval | not configured/run | not verified |
