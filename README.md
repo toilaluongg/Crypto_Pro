@@ -4,6 +4,9 @@ Prototype phục vụ đề tài **Agentic AI for Key/Nonce Security Assurance, 
 Classification and Threat Hunting**. Kết luận bảo mật đến từ rule, oracle và test xác định;
 AI chỉ giải thích evidence đã được làm sạch.
 
+**[Kế hoạch cao học Topic 03](docs/PLAN.md)** — Tự động tổng hợp bằng chứng từ nhiều lần chạy,
+đánh giá độ phủ và trả báo cáo. Có thể dùng PCAP, log hoặc telemetry.
+
 ## AI/Session mới — bắt đầu tại đây
 
 Nếu bạn chỉ nhận được link GitHub này, **không bắt đầu lại từ đầu và không tự chọn task mới**:

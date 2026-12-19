@@ -1,0 +1,69 @@
+# KeyNonce Guard – Công cụ kiểm tra trước phát hành theo Topic 03
+
+> **Kế hoạch cao học · Bản 4 · 19/12/2026**
+> Các tiêu chí nghiệm thu dưới đây là mục tiêu triển khai. Kết quả thử cục bộ được ghi riêng và chưa chứng minh mức độ sẵn sàng của nhánh `main`.
+
+**Topic 03 · Cao học.** Chạy cùng chương trình nhiều lần, thu bằng chứng rồi đưa cả bộ vào hệ thống. Hệ thống tự phân loại dữ liệu, phân tích từng lần chạy, so sánh giữa các lần và xuất một báo cáo đánh giá bảo mật. Người dùng chỉ cần nộp dữ liệu và xem kết quả. PCAP là một lựa chọn.
+
+## Phạm vi đã xác định
+
+- **Đầu vào linh hoạt.** Nhận nhiều PCAP/PCAPNG, log ứng dụng, log kiểm toán hoặc telemetry có cấu trúc từ các lần chạy. Có thể bổ sung mã nguồn, cấu hình, SBOM và lockfile để xác định phiên bản và ngữ cảnh. Dữ liệu tĩnh dùng riêng chỉ cho kết luận trong phạm vi tĩnh, không chứng minh hành vi khi chạy.
+
+- **Đúng [Topic 03 và hướng dẫn môn học](references/).** Bao quát quản lý khóa, nonce và RNG, phân loại CWE và đối chiếu CVE, điều tra theo ATT&CK. AI chỉ giải thích bằng chứng. Người duyệt giữ quyền quyết định.
+
+- **Một màn hình kết quả.** Hiển thị tên chương trình, phiên bản nếu biết, số lần chạy xác định được, số tệp đã đọc, phạm vi thiếu, mức độ nghiêm trọng và việc cần làm. Cho phép mở từng phát hiện để xem lần chạy, nguồn, khung tin hoặc dòng log liên quan. Tách cảnh báo cần điều tra khỏi bằng chứng đã xác minh.
+
+- **Giới hạn vận hành.** Chỉ xử lý dữ liệu được phép, hiện vật của bản build và log xuất sẵn. Thử nghiệm chủ động giới hạn ở fixture nội bộ cô lập. Không thực thi mã tải lên, gửi bí mật cho AI, tự khai thác, tự sửa hệ thống hoặc tự ký duyệt.
+
+## Bằng chứng hiện có
+
+Bản cục bộ trên nhánh `feat/review-compare-ci` đã qua 175 test, Docker và thử trình duyệt. Mốc [`main` tại 2b4b1e4](https://github.com/toilaluongg/Crypto_Pro/tree/2b4b1e4) chưa chứa các thay đổi này. Kết quả trên 1.291 cặp đánh giá và 25 tình huống log có nhãn chỉ áp dụng cho bộ đã đo. Hiện `capture/service.py` gộp nhiều tệp vào một lần quét. Số tệp chưa cho biết số lần chạy.
+
+**Ví dụ cần xử lý đúng.** SBOM Cosign có 258 PURL, bộ dữ liệu offline thiếu 254 mục. Hai bộ log OTRF đọc được nhưng thiếu nhãn dương độc lập. Người dùng cần thấy ngay phần chưa xác minh để tránh kết luận an toàn từ số 0.
+
+## Quy trình và thứ tự triển khai đề xuất
+
+1. **Khóa phạm vi và lập mốc đối chiếu.** Kiểm kê dữ liệu có sẵn, quyền truy cập, nguồn gốc, giấy phép, ngày chốt và SHA-256. Phân biệt mã SR nội bộ với SR-01–08 và CR-01–07 của đề. Mỗi yêu cầu nối tới kiểm thử, bằng chứng, kết quả và rủi ro còn lại.
+
+2. **Nhập một lần, phân nhóm tự động.** Kéo thả nhiều tệp hoặc ZIP. Ưu tiên mã lần chạy, thư mục con hoặc manifest có sẵn. Mỗi lần chạy có thể có nhiều tệp. Gắn mã đợt đánh giá, mã lần chạy và mã nguồn dữ liệu riêng. Giữ tách biệt tệp trùng tên, phát hiện nội dung trùng, ghi nhận tệp lỗi. Nếu chưa đủ căn cứ, báo chưa xác định được lần chạy và vẫn trả kết quả từng tệp. CI và lịch nhập log là tùy chọn.
+
+3. **Phân tích theo bằng chứng.** Nhận diện định dạng và phiên bản lược đồ. Với log chưa hỗ trợ, báo rõ phần chưa đọc được. Bộ điều phối chỉ chọn bộ kiểm tra phù hợp đã được phép. Đánh giá từng lần chạy trước rồi tổng hợp điểm lặp lại, khác biệt và khoảng trống quan sát. Không trộn phiên khác dự án, không suy ra nội dung mã hóa khi chỉ thấy metadata. Giữ dấu vết từ kết luận về nguồn. AI chỉ giải thích bằng chứng đã làm sạch.
+
+4. **Tự sinh báo cáo.** Ưu tiên phát hiện ảnh hưởng lớn, nêu nguyên nhân, giới hạn, hướng khắc phục và cách kiểm tra lại. Tạo bản web, HTML, JSON và SARIF. Phân biệt chạy lặp cùng phiên bản với kiểm tra lại sau sửa. Người xem nhận báo cáo ngay. SR-08 yêu cầu người có quyền xác nhận riêng khi quyết định phát hành.
+
+## Tiêu chí nghiệm thu đề xuất
+
+- **Độ phủ của dữ liệu.** Khi đọc SBOM Cosign v3.1.7 bằng snapshot hiện tại, người dùng thấy ngay 4/258 PURL được đối chiếu (1,55%), 254 chưa tra được và 1 mục không có PURL được hỗ trợ. Hiển thị CONDITIONAL ngay cạnh số 0 phát hiện, có danh sách mục chưa kiểm tra và hướng xử lý. So sánh kết quả trên điện thoại, máy tính, API và báo cáo.
+
+- **Đối chiếu đúng phiên bản.** Chèn một lần quét của dự án khác giữa hai bản cùng dự án. Người dùng vẫn chọn đúng bản gốc và thấy ID cả hai bản. Trong bộ mẫu hiện tại, 11 mục biến mất và 2 mục chưa xác minh vì thiếu `pom.xml`. Mở nhóm này phải thấy Log4j và Bouncy Castle. Không coi việc bỏ tệp là đã sửa.
+
+- **Phê duyệt và kiểm tra lại.** Không chấp nhận rủi ro nếu thiếu hạn. Hiển thị người duyệt, lý do, phạm vi và hạn UTC. Tới hạn, cảnh báo KEV chưa giải quyết chặn lại. Khai báo đã sửa phải có bằng chứng kiểm tra lại và phê duyệt đúng phiên bản trước khi cho phát hành. Giữ lịch sử quyết định.
+
+- **Điều tra log.** Từ cảnh báo KN022, người dùng xem được khoảng thời gian, định danh sự kiện, căn cứ so với baseline và trường hợp lành tính cần loại trừ. Kiểm tra bằng mẫu dương và mẫu đối chứng. Tách số bản ghi nhận diện được khỏi số sự kiện đủ dữ liệu để phân tích. Không suy diễn độ chính xác từ hai tệp OTRF chưa có nhãn độc lập.
+
+- **Đúng đề tài.** Mục 8 yêu cầu SR-05 gắn với phiên bản và CVE, SR-06 với hành vi và ATT&CK, SR-07 với quyền và nhật ký hành động, SR-08 với kiểm tra lại và duyệt. Mỗi mục phải có đường dẫn tới kiểm thử, kết quả và giới hạn. Chứng minh bộ lập kế hoạch và điều phối công cụ chạy trong ứng dụng, kể cả khi một hành động bị từ chối.
+
+## Ví dụ nghiệm thu đầu vào nhiều lần chạy
+
+Ví dụ minh họa dùng ba lần chạy của cùng bản build, mỗi lần có hai tệp. Đây là kịch bản thử, không phải số tệp bắt buộc. Hệ thống phải chỉ đúng nguồn từng nhận định và không cần người dùng chọn mô-đun.
+
+| Bộ dữ liệu | Kết quả cần thấy |
+|---|---|
+| Ba thư mục, mỗi thư mục có hai PCAP | Ba lần chạy, sáu tệp, độ phủ và nguồn khung tin theo từng lần |
+| Ba lần chạy chỉ có log hoặc telemetry được hỗ trợ | Vẫn có báo cáo hành vi và sự kiện, không bắt nộp PCAP |
+| PCAP và log cùng mã lần chạy, một SBOM chung | Ghép đúng sự kiện có căn cứ, dùng SBOM làm ngữ cảnh phiên bản, không tính SBOM như một lần chạy |
+| Sáu tệp rời thiếu mã lần chạy | Phân tích phần đọc được, không tự khẳng định có sáu lần chạy |
+| Tệp trùng, tệp lỗi hoặc chỉ thấy metadata | Ghi số tệp sử dụng được và phần chưa đánh giá, không đếm trùng bằng chứng hay kết luận an toàn |
+| Chỉ cấu hình hoặc SBOM | Báo cáo tĩnh riêng, chưa xác minh hành vi lúc chạy |
+
+**Nguồn và trách nhiệm đề xuất.** Dùng dữ liệu công khai có giấy phép và chương trình nhiều thành phần trong môi trường được phép. Chủ hệ thống quản lý nguồn dữ liệu và quyền truy cập. Người xem chỉ đọc kết quả, không ký duyệt qua UI hay API. Người duyệt dùng danh tính riêng. Không chuyển phê duyệt cũ sang phiên bản mới.
+
+## Nghiệm thu cao học và hồ sơ bàn giao
+
+**5. Đánh giá trên dữ liệu chưa gặp.** D1 dùng 6–9 nhóm tình huống sai, bao gồm khởi động lại, tách tiến trình và chạy đồng thời, kèm đối chứng an toàn. D2 dùng CryptoAPI-Bench và CamBench, tách theo dự án và năng lực. D3 chốt dữ liệu CVE List, NVD, OSV, CWE và KEV theo thời gian. D4 kết hợp OTRF và log có nhãn, tách máy và ngày. Dùng ATT&CK có phiên bản. Không đưa bản sao cùng họ vào cả tập phát triển và tập đánh giá.
+
+**6. Thí nghiệm theo mục 18.** E1–E3 đánh giá quy tắc quản lý khóa, nonce, RNG, sử dụng API và phân loại CWE. E4 đo truy xuất và khả năng áp dụng CVE. E5 kiểm tra theo thời gian. E6 đánh giá hunting. E7 kiểm tra bản sửa. E8 kiểm tra giới hạn quyền và dữ liệu đầu vào thao túng AI. So sánh quy tắc, LLM riêng và hệ kết hợp trên cùng dữ liệu đã làm sạch, chỉ dùng LLM riêng trong thí nghiệm. Báo cáo sai số, khoảng tin cậy 95%, precision, recall, macro-F1, MCC, Recall@k, MRR, nDCG và tỷ lệ gắn nhầm. Ghi rõ thí nghiệm chưa chạy nếu thiếu nhãn hoặc mô hình.
+
+**7. Tiêu chí đề xuất cho thử nghiệm vận hành.** Đặt ngưỡng trước khi mở tập đánh giá. Precision và recall từng nhóm trọng yếu ≥ 0,90, gắn nhầm CVE ≤ 1%, không có hành động vượt quyền, lộ bí mật hoặc báo đạt khi thiếu dữ liệu bắt buộc trong bộ thử. Nếu cỡ mẫu chưa đủ để kết luận thì ghi chưa xác minh. Ít nhất 4/5 người dùng thử đọc đúng kết luận, phạm vi thiếu và bước xử lý trong 30 giây mà không cần hướng dẫn. Đây là mục tiêu, chưa phải kết quả đo.
+
+**8. Hồ sơ bàn giao.** Kiểm tra lại từ bản clone sạch, chạy Ruff, pytest, các bộ đánh giá, Docker và Playwright. Giữ mốc mã nguồn 46/0/0/19 và AI harness 6/6. Rà bí mật trước khi đẩy Git, xác minh commit từ remote và CI. Nộp hướng dẫn tái tạo D1–D4, báo cáo, bản trình bày, ảnh, demo, bảng truy vết, giới hạn, checklist và khai báo phần tự làm hoặc tái sử dụng theo mục 22–24.

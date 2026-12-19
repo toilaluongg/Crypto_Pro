@@ -36,6 +36,10 @@ Làm đúng thứ tự sau trước khi sửa code:
 
 <!-- CURRENT_TASK_ID: P0-REAL-04 -->
 
+Đối chiếu [kế hoạch cao học](docs/PLAN.md) trước khi triển khai. Kiểm tra nhánh
+`feat/review-compare-ci` và các thay đổi cục bộ trước khi làm tiếp để tránh lặp việc.
+Phân biệt nhiều lần chạy của cùng phiên bản với việc kiểm tra lại sau sửa.
+
 ### P0-REAL-04: Human review gate + so sánh scan trước/sau + chế độ CI (SR-08, workflow bước 9–10)
 
 Mục tiêu: release gate phải có người ký; remediation phải chứng minh bằng re-scan; tích hợp CI.
@@ -82,6 +86,11 @@ Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML
 - Chạy `intel-sync --nvd`.
 
 ## 4. Last completed work
+
+### Kế hoạch cao học · 19/12/2026
+
+Đã lưu [bản kế hoạch 4](docs/PLAN.md). Phạm vi gồm nhập nhiều nguồn, phân nhóm theo lần chạy,
+báo cáo tự động và thí nghiệm cao học. Bản cập nhật tài liệu không đưa code cục bộ vào main.
 
 ### P0-REAL-03 hunting trên audit log thật — 2026-12-19
 
@@ -185,6 +194,9 @@ Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML
 - 60-case public-adapted + synthetic corpus, family-aware split.
 
 ## 5. Verified state at handoff
+
+**PLAN-04.** Đã đối chiếu tài liệu với đề Topic 03. Các kết quả cục bộ trong kế hoạch chưa được
+xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao trước.
 
 Đo lại ngày 2026-12-19 trên branch `claude/brave-bell-h6je63`.
 

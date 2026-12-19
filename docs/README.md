@@ -1,5 +1,9 @@
 # Project Documents
 
+## Kế hoạch cao học
+
+- [KeyNonce Guard — phạm vi, thứ tự triển khai, tiêu chí nghiệm thu và thí nghiệm E1–E8](PLAN.md)
+
 ## Proposal
 
 - [Vietnamese proposal (DOCX)](proposal/Agentic_Key_Nonce_Security_Proposal_VI.docx)

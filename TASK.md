@@ -1,5 +1,8 @@
 # TASK — KeyNonce Guard
 
+- [x] **PLAN-04** Ghi lại [kế hoạch cao học Topic 03](docs/PLAN.md) và tiêu chí nghiệm thu.
+  Dấu hoàn tất chỉ áp dụng cho tài liệu. Các tính năng được theo dõi riêng.
+
 Quy ước trạng thái: `[x]` đã hoàn tất và có kiểm chứng; `[~]` đã có khung nhưng chưa đủ bằng
 chứng; `[ ]` chưa thực hiện. Mọi tuyên bố “đạt” phải trỏ được tới test/evidence, không dựa vào
 đánh giá của LLM.
