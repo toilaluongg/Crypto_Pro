@@ -6,6 +6,7 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
 COPY corpus ./corpus
+COPY docs/evidence ./docs/evidence
 RUN pip install --no-cache-dir .
 
 RUN useradd --create-home --uid 10001 appuser \

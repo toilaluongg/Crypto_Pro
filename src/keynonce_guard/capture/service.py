@@ -250,6 +250,10 @@ class CaptureScanService:
         bundle_digest = "sha256:" + hashlib.sha256(
             "\n".join(f"{k}={v}" for k, v in sorted(file_digests.items())).encode()
         ).hexdigest()
+        self.store.save_scan_metadata(summary.scan_id, {
+            "kind": "capture", "tool_id": TOOL_ID, "target_digests": file_digests,
+            "bundle_digest": bundle_digest, "stats": stats.as_dict(),
+        })
         for finding in findings:
             files = finding.evidence.get("files", [])
             self.store.add_evidence(

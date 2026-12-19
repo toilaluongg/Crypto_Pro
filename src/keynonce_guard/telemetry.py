@@ -100,6 +100,10 @@ class TelemetryScanService:
         )
         self.store.save_scan(summary, findings)
         target_digest = "sha256:" + hashlib.sha256(content).hexdigest()
+        self.store.save_scan_metadata(scan_id, {
+            "kind": "telemetry", "tool_id": "metadata-correlation-detector",
+            "target_digests": {path: target_digest}, "events": events,
+        })
         for finding in findings:
             self.store.add_evidence(
                 finding.finding_id,

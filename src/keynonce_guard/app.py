@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from .ai import AIAdapter
@@ -12,6 +13,8 @@ from .capture.service import CaptureScanService
 from .config import Settings
 from .harness import FixtureHarness, FixtureRejected
 from .ingest import UploadRejected
+from .intel import enrich
+from .report import ReportError, build_report, render_html, to_sarif
 from .retest import RetestRejected, RetestService
 from .rules import public_rule_catalog
 from .service import ScanService
@@ -117,20 +120,86 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 
+    demo_dir = next((p for p in (Path.cwd() / "corpus" / "pcap" / "demo",
+                                 project_root / "corpus" / "pcap" / "demo") if p.is_dir()), None)
+    evidence_dir = next((p for p in (Path.cwd() / "docs" / "evidence",
+                                     project_root / "docs" / "evidence") if p.is_dir()), None)
+    demo_bundles = {"vulnerable-system", "hardened-system"}
+
+    @app.get("/api/v1/scans")
+    def list_scans(limit: int = 50) -> list[dict]:
+        return store.list_scans(limit)
+
+    @app.get("/api/v1/demo")
+    def list_demo() -> dict:
+        available = sorted(n for n in demo_bundles
+                           if demo_dir is not None and (demo_dir / f"{n}.zip").is_file())
+        return {"bundles": available}
+
+    @app.post("/api/v1/demo/{bundle}", status_code=201)
+    def run_demo(bundle: str) -> dict:
+        # Allowlisted, project-owned bundles only: the client never supplies a path.
+        if bundle not in demo_bundles or demo_dir is None:
+            raise HTTPException(status_code=404, detail="Không có bundle demo này")
+        path = demo_dir / f"{bundle}.zip"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="Không có bundle demo này")
+        result = captures.scan_uploads([(path.name, path.read_bytes())])
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "stats": result.stats.as_dict(),
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.get("/api/v1/evaluation")
+    def evaluation() -> dict:
+        names = {"source": "corpus-evaluation.json", "capture": "capture-evaluation.json",
+                 "ai_harness": "ai-harness-report.json"}
+        out: dict[str, object] = {}
+        for key, name in names.items():
+            path = evidence_dir / name if evidence_dir else None
+            if path and path.is_file():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                data.pop("cases", None)
+                out[key] = data
+        return out
+
+    @app.get("/api/v1/scans/{scan_id}/report")
+    def scan_report(scan_id: str, format: str = "json"):
+        if format not in ("json", "html", "sarif"):
+            raise HTTPException(status_code=400, detail="format phải là json, html hoặc sarif")
+        try:
+            report = build_report(store, scan_id, settings)
+        except ReportError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        safe_id = "".join(c for c in scan_id if c.isalnum() or c == "-")[:40]
+        if format == "html":
+            return HTMLResponse(render_html(report), headers={
+                "Content-Disposition": f'inline; filename="report-{safe_id}.html"'})
+        if format == "sarif":
+            return Response(json.dumps(to_sarif(report), indent=2, ensure_ascii=False),
+                            media_type="application/sarif+json", headers={
+                                "Content-Disposition":
+                                f'attachment; filename="report-{safe_id}.sarif"'})
+        return JSONResponse(json.loads(json.dumps(report, default=str)))
+
     @app.get("/api/v1/scans/{scan_id}")
     def get_scan(scan_id: str) -> dict:
         result = store.get_scan(scan_id)
         if not result:
             raise HTTPException(status_code=404, detail="Không tìm thấy scan")
         summary, findings = result
-        return {"summary": summary, "findings": findings}
+        return {"summary": summary, "findings": findings,
+                "metadata": store.get_scan_metadata(scan_id)}
 
     @app.get("/api/v1/findings/{finding_id}")
     def get_finding(finding_id: str) -> dict:
         finding = store.get_finding(finding_id)
         if not finding:
             raise HTTPException(status_code=404, detail="Không tìm thấy finding")
-        return {"finding": finding, "evidence": store.evidence_for_finding(finding_id)}
+        return {"finding": finding, "evidence": store.evidence_for_finding(finding_id),
+                "enrichment": enrich(finding),
+                "ai_explanation": store.ai_explanation(finding_id)}
 
     @app.get("/api/v1/rules")
     def get_rules() -> list[dict[str, str | None]]:

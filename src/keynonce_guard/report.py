@@ -1,0 +1,309 @@
+"""Deterministic security report built only from stored scans and evidence (never from an LLM).
+
+Formats: JSON (machine-readable), self-contained HTML, SARIF 2.1.0 (CI integration).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+from dataclasses import asdict
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from . import __version__
+from .config import Settings
+from .intel import enrich, load_intel
+from .models import FindingStatus, Severity
+from .rules import RULES
+from .storage import EvidenceStore
+
+TRACE_PATH = Path(__file__).resolve().parent / "resources" / "traceability.json"
+SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+SECRET_SETTINGS = {"ai_api_key"}
+
+
+class ReportError(ValueError):
+    pass
+
+
+@lru_cache(maxsize=1)
+def load_traceability() -> dict[str, Any]:
+    return json.loads(TRACE_PATH.read_text(encoding="utf-8"))
+
+
+def config_fingerprint(settings: Settings) -> str:
+    public = {k: str(v) for k, v in asdict(settings).items()
+              if k not in SECRET_SETTINGS and k != "db_path"}
+    return "sha256:" + hashlib.sha256(
+        json.dumps(public, sort_keys=True).encode()).hexdigest()
+
+
+def _canonical(data: Any) -> bytes:
+    return json.dumps(data, sort_keys=True, ensure_ascii=False, default=str).encode()
+
+
+def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[str]) -> dict:
+    """Advisory PASS / CONDITIONAL / FAIL; a human must still sign off."""
+    reasons: list[str] = []
+    blocking = [f for f in findings if f["status"] == FindingStatus.DYNAMIC_CONFIRMED
+                and f["severity"] in (Severity.CRITICAL, Severity.HIGH)]
+    if not integrity_valid:
+        reasons.append("Evidence chain không hợp lệ: không thể dựa vào kết quả.")
+    if blocking:
+        reasons.append(f"{len(blocking)} finding high/critical đã được xác nhận động.")
+    open_items = [f for f in findings if f["status"] not in (FindingStatus.FIXED,)]
+    decision = "FAIL" if reasons else "PASS"
+    if decision == "PASS" and open_items:
+        decision = "CONDITIONAL"
+        reasons.append(f"{len(open_items)} finding còn mở (medium/low hoặc cần review).")
+    if decision == "PASS" and limitations:
+        decision = "CONDITIONAL"
+        reasons.append("Có giới hạn phạm vi phân tích cần người duyệt chấp nhận.")
+    if decision == "PASS":
+        reasons.append("Không có finding trong phạm vi input đã cung cấp.")
+    return {
+        "decision": decision,
+        "reasons": reasons,
+        "requires_human_signoff": True,
+        "note": "Quyết định là khuyến nghị dựa trên rule xác định; không chứng minh hệ thống an "
+                "toàn ngoài phạm vi input. AI không tham gia quyết định.",
+    }
+
+
+def _limitations(kind: str, metadata: dict) -> list[str]:
+    items: list[str] = []
+    stats = metadata.get("stats", {})
+    if kind == "capture":
+        if stats.get("tls_not_decrypted"):
+            items.append(f"{stats['tls_not_decrypted']} phiên TLS không giải mã được (thiếu "
+                         "keylog): chỉ kiểm tra metadata handshake và nonce explicit.")
+        inventory = sorted(p for p, level in stats.get("analysis_coverage", {}).items()
+                           if level == "inventory only")
+        if inventory:
+            items.append("Giao thức chỉ được kiểm kê, chưa phân tích sâu: " + ", ".join(inventory))
+        if stats.get("stream_gaps"):
+            items.append(f"{stats['stream_gaps']} khoảng trống TCP (mất gói) có thể che finding.")
+        for warning in stats.get("warnings", [])[:10]:
+            items.append(f"Cảnh báo parser: {warning}")
+    if kind == "source" and metadata.get("parse_errors"):
+        items.append(f"{metadata['parse_errors']} tệp Python không parse được, chưa được phân tích.")
+    return items
+
+
+SCOPE_DISCLAIMER = ("Kết luận chỉ áp dụng cho input đã cung cấp; không suy rộng thành production "
+                    "accuracy.")
+
+
+def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict[str, Any]:
+    result = store.get_scan(scan_id)
+    if result is None:
+        raise ReportError("Không tìm thấy scan")
+    summary, findings = result
+    metadata = store.get_scan_metadata(scan_id)
+    kind = metadata.get("kind") or {"S": "source", "TS": "telemetry", "CS": "capture"}.get(
+        scan_id.split("-", 1)[0], "unknown")
+    integrity = store.verify_evidence_integrity()
+    integrity_valid = bool(integrity.get("valid"))
+    trace = load_traceability()
+    rows: list[dict[str, Any]] = []
+    for finding in sorted(findings, key=lambda f: (SEVERITY_ORDER.get(f.severity, 9),
+                                                    f.rule_id, f.finding_id)):
+        evidence = store.evidence_for_finding(finding.finding_id)
+        rule_trace = trace["rules"].get(finding.rule_id, {})
+        rows.append({
+            "finding_id": finding.finding_id,
+            "rule_id": finding.rule_id,
+            "title": RULES[finding.rule_id].title_vi if finding.rule_id in RULES else "",
+            "category": finding.category,
+            "cwe_id": finding.cwe_id,
+            "severity": finding.severity,
+            "confidence": finding.confidence,
+            "status": finding.status,
+            "reported_status": finding.status if integrity_valid else "not_verified",
+            "location": finding.location.model_dump(),
+            "reason_codes": finding.evidence.get("reason_codes", []),
+            "occurrence_count": finding.evidence.get("occurrence_count", 1),
+            "evidence_scope": finding.evidence.get("evidence_scope"),
+            "evidence_ids": [e.evidence_id for e in evidence],
+            "evidence_digests": [e.record_digest for e in evidence],
+            "recommendation": finding.recommendation,
+            "enrichment": enrich(finding),
+            "traceability": {
+                "threat": rule_trace.get("threat"),
+                "threat_text": trace["threats"].get(rule_trace.get("threat", ""), ""),
+                "requirement": rule_trace.get("requirement"),
+                "requirement_text": trace["requirements"].get(
+                    rule_trace.get("requirement", ""), ""),
+                "tests": rule_trace.get("tests", []),
+            },
+        })
+    limitations = _limitations(kind, metadata)
+    counts: dict[str, dict[str, int]] = {"severity": {}, "status": {}}
+    for row in rows:
+        counts["severity"][row["severity"]] = counts["severity"].get(row["severity"], 0) + 1
+        counts["status"][row["status"]] = counts["status"].get(row["status"], 0) + 1
+    techniques: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        for tech in row["enrichment"]["attack_techniques"]:
+            entry = techniques.setdefault(tech["id"], {**tech, "finding_ids": []})
+            entry["finding_ids"].append(row["finding_id"])
+    content = {
+        "schema_version": "1.0",
+        "tool": {"name": "KeyNonce Guard", "version": __version__,
+                 "analyzer_version": summary.analyzer_version,
+                 "tool_id": metadata.get("tool_id"),
+                 "intel_snapshot": load_intel()["snapshot_id"]},
+        "config_fingerprint": config_fingerprint(settings),
+        "scan": {**summary.model_dump(mode="json"), "kind": kind,
+                 "target_digests": metadata.get("target_digests", {}),
+                 "bundle_digest": metadata.get("bundle_digest"),
+                 "stats": metadata.get("stats", {})},
+        "integrity": {"verdict": "verified" if integrity_valid else "not_verified",
+                      **integrity},
+        "summary": {"finding_count": len(rows), **counts},
+        "release_gate": release_gate(rows, integrity_valid, limitations),
+        "findings": rows,
+        "threat_hunting": sorted(techniques.values(), key=lambda t: t["id"]),
+        "limitations": [*limitations, SCOPE_DISCLAIMER],
+        "ai_policy": "Report không chứa văn bản do AI sinh; AI chỉ giải thích trong UI/API và "
+                     "không đổi status/severity/confidence.",
+    }
+    return {
+        "report_id": f"R-{uuid4().hex[:12]}",
+        "generated_at": datetime.now(UTC).isoformat(),
+        "content_digest": "sha256:" + hashlib.sha256(_canonical(content)).hexdigest(),
+        **content,
+    }
+
+
+# ------------------------------------------------------------------ renderers
+def _e(value: Any) -> str:
+    return html.escape("" if value is None else str(value))
+
+
+GATE_COLORS = {"PASS": "#13795b", "CONDITIONAL": "#9a6700", "FAIL": "#b42318"}
+
+
+def render_html(report: dict[str, Any]) -> str:
+    gate = report["release_gate"]
+    scan = report["scan"]
+    rows = []
+    for f in report["findings"]:
+        cves = ", ".join(f"{c['id']} ({c['match']})" for c in f["enrichment"]["candidate_cves"])
+        attack = ", ".join(f"{t['id']} {t['name']}" for t in f["enrichment"]["attack_techniques"])
+        rows.append(
+            f"<tr><td><b>{_e(f['rule_id'])}</b><br><small>{_e(f['finding_id'])}</small></td>"
+            f"<td>{_e(f['title'])}<br><small>{_e(', '.join(f['reason_codes']))}</small></td>"
+            f"<td><span class='sev sev-{_e(f['severity'])}'>{_e(f['severity'])}</span></td>"
+            f"<td>{_e(f['reported_status'])}</td><td>{_e(f['cwe_id'] or '—')}</td>"
+            f"<td>{_e(f['location']['path'])}:{_e(f['location']['line'])}</td>"
+            f"<td>{_e(cves or '—')}<br><small>{_e(attack)}</small></td>"
+            f"<td>{_e(f['recommendation'])}<br><small>{_e(f['traceability']['threat'])} → "
+            f"{_e(f['traceability']['requirement'])}; evidence "
+            f"{_e(', '.join(f['evidence_ids']))}</small></td></tr>"
+        )
+    coverage = "".join(
+        f"<tr><td>{_e(p)}</td><td>{_e(scan['stats'].get('protocols', {}).get(p))}</td>"
+        f"<td>{_e(level)}</td></tr>"
+        for p, level in scan.get("stats", {}).get("analysis_coverage", {}).items()
+    )
+    hunts = "".join(
+        f"<tr><td>{_e(t['id'])} {_e(t['name'])}</td><td>{_e((t.get('hunt') or {}).get('hypothesis'))}"
+        f"</td><td>{_e((t.get('hunt') or {}).get('benign_control'))}</td>"
+        f"<td>{_e(len(t['finding_ids']))}</td></tr>"
+        for t in report["threat_hunting"]
+    )
+    digests = "".join(f"<li><code>{_e(k)}</code> {_e(v)}</li>"
+                      for k, v in sorted(scan.get("target_digests", {}).items())[:200])
+    limitations = "".join(f"<li>{_e(item)}</li>" for item in report["limitations"])
+    reasons = "".join(f"<li>{_e(item)}</li>" for item in gate["reasons"])
+    color = GATE_COLORS.get(gate["decision"], "#334")
+    return f"""<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyNonce Guard report {_e(scan['scan_id'])}</title>
+<style>
+body{{font:15px/1.5 system-ui,Segoe UI,sans-serif;color:#172033;margin:0;background:#f5f7fa}}
+main{{max-width:1180px;margin:0 auto;padding:32px 24px}}
+section{{background:#fff;border:1px solid #d7dee7;border-radius:10px;padding:20px;margin:16px 0}}
+table{{width:100%;border-collapse:collapse;font-size:.9rem}}
+th,td{{border-bottom:1px solid #e3e8ef;padding:8px;text-align:left;vertical-align:top}}
+th{{background:#eef3f8}} small{{color:#5b6576}} code{{font-size:.85em}}
+.gate{{display:inline-block;color:#fff;background:{color};border-radius:8px;padding:6px 14px;
+font-weight:700;font-size:1.2rem}}
+.sev{{border-radius:99px;padding:2px 8px;background:#eef3f8}}
+.sev-high,.sev-critical{{background:#fde2e1;color:#912018}} .sev-medium{{background:#fef0c7}}
+dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:600}}
+</style></head><body><main>
+<h1>Báo cáo bảo mật key/nonce — {_e(scan['scan_id'])}</h1>
+<section><h2>Release gate</h2><span class="gate">{_e(gate['decision'])}</span>
+<ul>{reasons}</ul><p><small>{_e(gate['note'])} Cần người duyệt ký xác nhận.</small></p></section>
+<section><h2>Thông tin chạy</h2><dl>
+<dt>Report ID</dt><dd>{_e(report['report_id'])}</dd>
+<dt>Thời điểm (UTC)</dt><dd>{_e(report['generated_at'])}</dd>
+<dt>Content digest</dt><dd><code>{_e(report['content_digest'])}</code></dd>
+<dt>Loại scan</dt><dd>{_e(scan['kind'])} — {_e(scan['file_count'])} tệp</dd>
+<dt>Công cụ</dt><dd>{_e(report['tool']['name'])} {_e(report['tool']['version'])} /
+{_e(report['tool']['analyzer_version'])} / intel {_e(report['tool']['intel_snapshot'])}</dd>
+<dt>Config fingerprint</dt><dd><code>{_e(report['config_fingerprint'])}</code></dd>
+<dt>Evidence integrity</dt><dd>{_e(report['integrity']['verdict'])}
+({_e(report['integrity'].get('checked_records'))} bản ghi)</dd>
+<dt>Bundle digest</dt><dd><code>{_e(scan.get('bundle_digest') or '—')}</code></dd>
+</dl></section>
+<section><h2>Findings ({len(report['findings'])})</h2>
+<table><thead><tr><th>Rule</th><th>Mô tả / lý do</th><th>Severity</th><th>Status</th><th>CWE</th>
+<th>Vị trí</th><th>CVE ứng viên / ATT&amp;CK</th><th>Khắc phục / truy vết</th></tr></thead>
+<tbody>{''.join(rows) or '<tr><td colspan=8>Không có finding trong phạm vi input.</td></tr>'}
+</tbody></table></section>
+<section><h2>Threat hunting (ATT&amp;CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th>
+<th>Cách loại trừ lành tính</th><th>Số finding</th></tr></thead><tbody>
+{hunts or '<tr><td colspan=4>Không có kỹ thuật liên quan.</td></tr>'}</tbody></table></section>
+{'<section><h2>Độ phủ giao thức</h2><table><thead><tr><th>Giao thức</th><th>Số luồng</th><th>Mức phân tích</th></tr></thead><tbody>' + coverage + '</tbody></table></section>' if coverage else ''}
+<section><h2>Giới hạn</h2><ul>{limitations}</ul><p><small>{_e(report['ai_policy'])}</small></p>
+</section>
+<section><h2>Digest input</h2><ul>{digests or '<li>—</li>'}</ul></section>
+</main></body></html>"""
+
+
+SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note",
+               "info": "note"}
+
+
+def to_sarif(report: dict[str, Any]) -> dict[str, Any]:
+    used = sorted({f["rule_id"] for f in report["findings"]})
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "KeyNonce Guard",
+                "version": report["tool"]["version"],
+                "rules": [{
+                    "id": rule_id,
+                    "name": RULES[rule_id].category,
+                    "shortDescription": {"text": RULES[rule_id].title_vi},
+                    "help": {"text": RULES[rule_id].recommendation},
+                    "properties": {"cwe": RULES[rule_id].cwe_id},
+                } for rule_id in used if rule_id in RULES],
+            }},
+            "automationDetails": {"id": report["scan"]["scan_id"]},
+            "results": [{
+                "ruleId": f["rule_id"],
+                "level": SARIF_LEVEL.get(f["severity"], "warning"),
+                "message": {"text": f"{f['title']} ({', '.join(f['reason_codes'])})"},
+                "locations": [{"physicalLocation": {
+                    "artifactLocation": {"uri": f["location"]["path"]},
+                    "region": {"startLine": max(1, int(f["location"]["line"]))},
+                }}],
+                "properties": {"status": f["reported_status"], "finding_id": f["finding_id"],
+                               "evidence_ids": f["evidence_ids"]},
+            } for f in report["findings"]],
+            "properties": {"release_gate": report["release_gate"]["decision"],
+                           "content_digest": report["content_digest"]},
+        }],
+    }

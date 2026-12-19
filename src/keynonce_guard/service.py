@@ -62,6 +62,10 @@ class ScanService:
             analyzer_version=self.analyzer.version,
         )
         self.store.save_scan(summary, findings)
+        self.store.save_scan_metadata(scan_id, {
+            "kind": "source", "tool_id": "python-ast-analyzer",
+            "target_digests": source_digests, "parse_errors": len(parse_errors),
+        })
         for finding in findings:
             observed = {
                 "path": finding.location.path,

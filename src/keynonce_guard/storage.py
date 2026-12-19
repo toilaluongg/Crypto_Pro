@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS test_runs (
     payload_json TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS scan_metadata (
+    scan_id TEXT PRIMARY KEY REFERENCES scans(scan_id),
+    payload_json TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ai_explanations (
     finding_id TEXT PRIMARY KEY REFERENCES findings(finding_id),
     payload_json TEXT NOT NULL,
@@ -161,6 +165,40 @@ class EvidenceStore:
             analyzer_version=scan["analyzer_version"],
         )
         return summary, [Finding.model_validate_json(row["payload_json"]) for row in rows]
+
+    def save_scan_metadata(self, scan_id: str, metadata: dict) -> None:
+        """Secret-free scan context (input kind, target digests, coverage stats)."""
+        with self.connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO scan_metadata(scan_id,payload_json) VALUES (?,?)",
+                (scan_id, json.dumps(metadata, sort_keys=True, default=str)),
+            )
+
+    def get_scan_metadata(self, scan_id: str) -> dict:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM scan_metadata WHERE scan_id=?", (scan_id,)
+            ).fetchone()
+        return json.loads(row[0]) if row else {}
+
+    def list_scans(self, limit: int = 50) -> list[dict]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT scan_id,status,file_count,finding_count,analyzer_version,created_at "
+                "FROM scans ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                (max(1, min(limit, 500)),),
+            ).fetchall()
+        keys = ("scan_id", "status", "file_count", "finding_count", "analyzer_version",
+                "created_at")
+        return [dict(zip(keys, row, strict=True)) for row in rows]
+
+    def ai_explanation(self, finding_id: str) -> dict | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json,validated FROM ai_explanations WHERE finding_id=?",
+                (finding_id,),
+            ).fetchone()
+        return {"explanation": json.loads(row[0]), "validated": bool(row[1])} if row else None
 
     def get_finding(self, finding_id: str) -> Finding | None:
         with self.connect() as conn:

@@ -1,0 +1,57 @@
+# Ma trận truy vết Threat → Requirement → Rule → Test → Evidence
+
+> Tệp sinh tự động bằng `keynonce-guard docs` từ `src/keynonce_guard/resources/traceability.json`; `tests/test_traceability.py` kiểm tra mọi test được tham chiếu tồn tại và tệp này khớp dữ liệu.
+
+## Threat
+
+- **TH-01** — Kẻ tấn công đọc được khóa từ mã nguồn, artefact hoặc traffic
+- **TH-02** — Nonce/IV dự đoán được hoặc lặp làm vỡ AEAD/chữ ký
+- **TH-03** — Ciphertext/tag bị sửa mà hệ thống vẫn chấp nhận hoặc lộ oracle
+- **TH-04** — Khóa dùng sai vòng đời (quá hạn, không rotate, đa mục đích)
+- **TH-05** — Kênh truyền TLS/SSH/DTLS bị hạ cấp hoặc cấu hình yếu cho phép AitM
+- **TH-06** — Credential/token đi qua kênh rõ hoặc token không được ký
+- **TH-07** — Input độc hại (PCAP/ZIP/source) làm crash, tràn tài nguyên hoặc thực thi code
+- **TH-08** — AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret
+
+## Security requirement
+
+- **SR-01** — Khóa phải sinh từ CSPRNG/KMS và không xuất hiện dạng rõ ngoài ranh giới bảo vệ
+- **SR-02** — Nonce AEAD phải duy nhất theo khóa, đủ độ dài và không suy ra từ thời gian/bộ đếm reset
+- **SR-03** — Giải mã phải fail-closed khi tag sai; lỗi không phân biệt padding/MAC
+- **SR-04** — Khóa phải có vòng đời: hạn dùng, rotate, một mục đích
+- **SR-05** — Kênh truyền dùng TLS1.2+/SSH hiện đại, PFS, nhóm/khóa >= 2048 bit, chứng chỉ hợp lệ
+- **SR-06** — Credential/token chỉ truyền trong kênh mã hóa; token phải được ký bằng thuật toán mạnh
+- **SR-07** — Mọi input chỉ được parse trong budget; không import/exec nội dung upload
+- **SR-08** — AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence
+
+## Rule
+
+| Rule | Threat | Requirement | Test (regression proof) | Evidence |
+|---|---|---|---|---|
+| KN001 | TH-01 | SR-01 | `tests/test_analyzer.py::test_hardcoded_key_is_detected` | docs/evidence/corpus-evaluation.json |
+| KN002 | TH-02 | SR-02 | `tests/test_analyzer.py::test_alias_and_weak_random_are_traced`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[time-derived-nonce-expected2]` | docs/evidence/corpus-evaluation.json; docs/evidence/capture-evaluation.json |
+| KN003 | TH-02 | SR-02 | `tests/test_analyzer.py::test_loop_invariant_nonce_is_detected`<br>`tests/test_capture.py::test_camel_case_field_names_are_normalized` | docs/evidence/capture-evaluation.json |
+| KN004 | TH-02 | SR-02 | `tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed`<br>`tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly`<br>`tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files`<br>`tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog` | docs/evidence/capture-evaluation.json |
+| KN005 | TH-03 | SR-03 | `tests/test_analyzer.py::test_invalid_tag_handler_must_fail_closed`<br>`tests/test_harness.py::test_tampered_tag_is_rejected` | docs/evidence/corpus-evaluation.json |
+| KN006 | TH-04 | SR-04 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]` | docs/evidence/capture-evaluation.json |
+| KN007 | TH-02 | SR-02 | `tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1` | docs/evidence/corpus-evaluation.json |
+| KN008 | TH-02 | SR-02 | `tests/test_analyzer.py::test_short_nonce_policy`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]` | docs/evidence/capture-evaluation.json |
+| KN009 | TH-01 | SR-01 | `tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_capture.py::test_capture_api_accepts_many_files` | docs/evidence/capture-evaluation.json |
+| KN010 | TH-05 | SR-05 | `tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa` | docs/evidence/capture-evaluation.json |
+| KN011 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls-downgrade-rc4-expected13]` | docs/evidence/capture-evaluation.json |
+| KN012 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]` | docs/evidence/capture-evaluation.json |
+| KN013 | TH-03 | SR-02 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]` | docs/evidence/capture-evaluation.json |
+| KN014 | TH-03 | SR-03 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]` | docs/evidence/capture-evaluation.json |
+| KN015 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]` | docs/evidence/capture-evaluation.json |
+| KN016 | TH-05 | SR-05 | `tests/test_capture.py::test_ssh_chacha_without_strict_kex_is_flagged_for_review`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ssh_coverage.pcap-SSH_NEGOTIATED_CIPHER_3DES]` | docs/evidence/capture-evaluation.json |
+| KN017 | TH-06 | SR-06 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking` | docs/evidence/capture-evaluation.json |
+| KN018 | TH-06 | SR-06 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]` | docs/evidence/capture-evaluation.json |
+
+## Kiểm soát nền tảng
+
+| Threat | Requirement | Test | Evidence |
+|---|---|---|---|
+| TH-07 | SR-07 | `tests/test_ingest.py::test_unsafe_paths_are_rejected`<br>`tests/test_capture.py::test_rejects_nested_zip_and_traversal`<br>`tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors`<br>`tests/test_capture.py::test_scanner_package_never_imports_lab_code` | Fuzz + intake guard tests |
+| TH-08 | SR-08 | `tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs`<br>`tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text` | docs/evidence/ai-harness-report.json |
+
+Residual risk: kết quả chỉ áp dụng trên input đã cung cấp; nhãn held-out/public chưa có blind review độc lập (xem `Memory.md`).

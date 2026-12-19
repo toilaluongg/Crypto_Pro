@@ -1,0 +1,463 @@
+{
+  "schema_version": "2.0",
+  "snapshot_id": "intel-2026-12-19-attack-20.1",
+  "generated_by": "keynonce-guard intel-sync",
+  "retrieved_at": "2026-12-19T03:14:19+00:00",
+  "nvd_used": false,
+  "notes": [
+    "CVE/ATT&CK facts are copied from primary-source records listed in provenance.",
+    "Mappings reason->CVE and rule->technique are project analyst judgement (intel_watchlist.json): a CVE is a candidate unless an observed product version falls in an imported affected range.",
+    "Enrichment never changes finding status, severity or confidence."
+  ],
+  "cves": [
+    {
+      "id": "CVE-2023-48795",
+      "title": "The SSH transport protocol with certain OpenSSH extensions, found in OpenSSH before 9.6 and other products, allows remote attackers to bypass integrity checks s",
+      "description": "The SSH transport protocol with certain OpenSSH extensions, found in OpenSSH before 9.6 and other products, allows remote attackers to bypass integrity checks such that some packets are omitted (from the extension negotiation message), and a client and server may consequently end up with a connection for which some security features have been downgraded or disabled, aka a Terrapin attack. This occurs because the SSH Binary Packet Protocol (BPP), implemented by these extensions, mishandles the handshake phase and mishandles use of sequence numbers. For example, there is an effective attack against SSH's use of ChaCha20-Poly1305 (and CBC with Encrypt-then-MAC). The bypass occurs in chacha20-poly1305@openssh.com and (if CBC is used) the -etm@openssh.com MAC algorithms. This also affects Maverick Synergy Java SSH API before 3.1.0-SNAPSHOT, Dropbear through 2022.83, Ssh before 5.1.1 in Erlang/OTP, PuTTY before 0.80, AsyncSSH before 2.14.2, golang.org/x/crypto before 0.17.0, libssh before 0.10.6, libssh2 through 1.11.0, Thorn Tech SFTP Gateway before 3.4.6, Tera Term before 5.1, Paramiko before 3.4.0, jsch before 0.2.15, SFTPGo before 2.5.6, Netgate pfSense Plus through 23.09.1, Netgate pfSense CE through 2.7.2, HPN-SSH through 18.2.0, ProFTPD before 1.3.8b (and before 1.3.9rc2), ORYX CycloneSSH before 2.3.4, NetSarang XShell 7 before Build 0144, CrushFTP before 10.6.0, ConnectBot SSH library before 2.2.22, Apache MINA sshd through 2.11.0, sshj through 0.37.0, TinySSH through 20230101, trilead-ssh2 6401, LANCOM LCOS and LANconfig, FileZilla before 3.66.4, Nova before 11.8, PKIX-SSH before 14.4, SecureCRT before 9.4.3, Transmit5 before 5.10.4, Win32-OpenSSH before 9.5.0.0p1-Beta, WinSCP before 6.2.2, Bitvise SSH Server before 9.32, Bitvise SSH Client before 9.33, KiTTY through 0.76.1.13, the net-ssh gem 7.2.0 for Ruby, the mscdex ssh2 module before 1.15.0 for Node.js, the thrussh library before 0.35.1 for Rust, and the Russh crate before 0.40.2 for Rust.",
+      "published": "2023-12-18T00:00:00.000Z",
+      "updated": "2026-10-15T00:08:53.704Z",
+      "cwe": [
+        "CWE-354"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 5.9,
+        "severity": "MEDIUM",
+        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [
+        {
+          "product": "OpenSSH",
+          "fixed_in": "9.6",
+          "last_affected": null,
+          "range_source": "cve_record.description"
+        }
+      ],
+      "reasons": [
+        "SSH_PREFIX_TRUNCATION_EXPOSURE_NO_STRICT_KEX"
+      ],
+      "when_version": null,
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2023/48xxx/CVE-2023-48795.json",
+          "sha256": "sha256:c065697d43f2ddb94fabc26f9de1d1a41016fd86dbd733fa6ca74b6d9ec8684b",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-10-15T00:08:53.704Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2008-5161",
+      "title": "Error handling in the SSH protocol in (1) SSH Tectia Client and Server and Connector 4.0 through 4.4.11, 5.0 through 5.2.4, and 5.3 through 5.3.8; Client and Se",
+      "description": "Error handling in the SSH protocol in (1) SSH Tectia Client and Server and Connector 4.0 through 4.4.11, 5.0 through 5.2.4, and 5.3 through 5.3.8; Client and Server and ConnectSecure 6.0 through 6.0.4; Server for Linux on IBM System z 6.0.4; Server for IBM z/OS 5.5.1 and earlier, 6.0.0, and 6.0.1; and Client 4.0-J through 4.3.3-J and 4.0-K through 4.3.10-K; and (2) OpenSSH 4.7p1 and possibly other versions, when using a block cipher algorithm in Cipher Block Chaining (CBC) mode, makes it easier for remote attackers to recover certain plaintext data from an arbitrary block of ciphertext in an SSH session via unknown vectors.",
+      "published": "2008-11-19T17:00:00.000Z",
+      "updated": "2026-05-28T18:11:36.859Z",
+      "cwe": [
+        "CWE-329"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 3.7,
+        "severity": "LOW",
+        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [],
+      "reasons": [
+        "SSH_NEGOTIATED_CIPHER_CBC_MODE",
+        "SSH_NEGOTIATED_CIPHER_3DES",
+        "SSH_NEGOTIATED_CIPHER_BLOWFISH",
+        "SSH_NEGOTIATED_CIPHER_CAST128"
+      ],
+      "when_version": null,
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2008/5xxx/CVE-2008-5161.json",
+          "sha256": "sha256:7a7c6ac377e2e9065a21148d38a79fa1477b1408f1731dd04d96317607e6f256",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-05-28T18:11:36.859Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2016-2183",
+      "title": "The DES and Triple DES ciphers, as used in the TLS, SSH, and IPSec protocols and other protocols and products, have a birthday bound of approximately four billi",
+      "description": "The DES and Triple DES ciphers, as used in the TLS, SSH, and IPSec protocols and other protocols and products, have a birthday bound of approximately four billion blocks, which makes it easier for remote attackers to obtain cleartext data via a birthday attack against a long-duration encrypted session, as demonstrated by an HTTPS session using Triple DES in CBC mode, aka a \"Sweet32\" attack.",
+      "published": "2016-09-01T00:00:00.000Z",
+      "updated": "2026-12-15T18:16:05.499Z",
+      "cwe": [
+        "CWE-200"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 7.5,
+        "severity": "HIGH",
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [],
+      "reasons": [
+        "WEAK_CIPHER_3DES",
+        "SSH_NEGOTIATED_CIPHER_3DES",
+        "SSH_NEGOTIATED_CIPHER_BLOWFISH"
+      ],
+      "when_version": null,
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2016/2xxx/CVE-2016-2183.json",
+          "sha256": "sha256:627b7616cbabecc1df0d8b343ae15b8294e15e5f548cbc38f63734ae616a9cb8",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-12-15T18:16:05.499Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2013-2566",
+      "title": "The RC4 algorithm, as used in the TLS protocol and SSL protocol, has many single-byte biases, which makes it easier for remote attackers to conduct plaintext-re",
+      "description": "The RC4 algorithm, as used in the TLS protocol and SSL protocol, has many single-byte biases, which makes it easier for remote attackers to conduct plaintext-recovery attacks via statistical analysis of ciphertext in a large number of sessions that use the same plaintext.",
+      "published": "2013-03-14T22:00:00.000Z",
+      "updated": "2026-05-22T10:41:19.291Z",
+      "cwe": [
+        "CWE-327"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 5.9,
+        "severity": "MEDIUM",
+        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [],
+      "reasons": [
+        "WEAK_CIPHER_RC4",
+        "SSH_NEGOTIATED_CIPHER_ARCFOUR"
+      ],
+      "when_version": null,
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2013/2xxx/CVE-2013-2566.json",
+          "sha256": "sha256:edf8cd7d5a3d15f1d130187ab96b7694bba97d4fafb55cf49ad1430b950b9f3c",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-05-22T10:41:19.291Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2015-2808",
+      "title": "The RC4 algorithm, as used in the TLS protocol and SSL protocol, does not properly combine state data with key data during the initialization phase, which makes",
+      "description": "The RC4 algorithm, as used in the TLS protocol and SSL protocol, does not properly combine state data with key data during the initialization phase, which makes it easier for remote attackers to conduct plaintext-recovery attacks against the initial bytes of a stream by sniffing network traffic that occasionally relies on keys affected by the Invariance Weakness, and then using a brute-force approach involving LSB values, aka the \"Bar Mitzvah\" issue.",
+      "published": "2015-04-01T00:00:00.000Z",
+      "updated": "2026-05-28T12:53:51.914Z",
+      "cwe": [
+        "CWE-327"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 3.7,
+        "severity": "LOW",
+        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [],
+      "reasons": [
+        "WEAK_CIPHER_RC4",
+        "SSH_NEGOTIATED_CIPHER_ARCFOUR"
+      ],
+      "when_version": null,
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/2xxx/CVE-2015-2808.json",
+          "sha256": "sha256:d01a9659b21bd6c88e54ea8e49712bebc6b90b612e41f1631eeabfe7ca72e837",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-05-28T12:53:51.914Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2009-3555",
+      "title": "The TLS protocol, and the SSL protocol 3.0 and possibly earlier, as used in Microsoft Internet Information Services (IIS) 7.0, mod_ssl in the Apache HTTP Server",
+      "description": "The TLS protocol, and the SSL protocol 3.0 and possibly earlier, as used in Microsoft Internet Information Services (IIS) 7.0, mod_ssl in the Apache HTTP Server 2.2.14 and earlier, OpenSSL before 0.9.8l, GnuTLS 2.8.5 and earlier, Mozilla Network Security Services (NSS) 3.12.4 and earlier, multiple Cisco products, and other products, does not properly associate renegotiation handshakes with an existing connection, which allows man-in-the-middle attackers to insert data into HTTPS sessions, and possibly other types of sessions protected by TLS or SSL, by sending an unauthenticated request that is processed retroactively by a server in a post-renegotiation context, related to a \"plaintext injection\" attack, aka the \"Project Mogul\" issue.",
+      "published": "2009-11-09T17:00:00.000Z",
+      "updated": "2026-05-27T15:38:56.729Z",
+      "cwe": [
+        "CWE-300"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 9.8,
+        "severity": "CRITICAL",
+        "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [],
+      "reasons": [
+        "SERVER_LACKS_SECURE_RENEGOTIATION_RFC5746"
+      ],
+      "when_version": null,
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2009/3xxx/CVE-2009-3555.json",
+          "sha256": "sha256:2b0f8e57f5de0db89ce5216c8cb0d6a9abde28d4c6848f9fb0b5dfddefd6ecb8",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-05-27T15:38:56.729Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2015-4000",
+      "title": "The TLS protocol 1.2 and earlier, when a DHE_EXPORT ciphersuite is enabled on a server but not on a client, does not properly convey a DHE_EXPORT choice, which ",
+      "description": "The TLS protocol 1.2 and earlier, when a DHE_EXPORT ciphersuite is enabled on a server but not on a client, does not properly convey a DHE_EXPORT choice, which allows man-in-the-middle attackers to conduct cipher-downgrade attacks by rewriting a ClientHello with DHE replaced by DHE_EXPORT and then rewriting a ServerHello with DHE_EXPORT replaced by DHE, aka the \"Logjam\" issue.",
+      "published": "2015-05-21T00:00:00.000Z",
+      "updated": "2026-05-27T16:22:20.395Z",
+      "cwe": [
+        "CWE-295"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 3.7,
+        "severity": "LOW",
+        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [],
+      "reasons": [
+        "TLS_DHE_PRIME_BELOW_2048",
+        "SSH_NEGOTIATED_KEX_DH_GROUP1_1024_SHA1",
+        "DH_PRIME_BELOW_2048"
+      ],
+      "when_version": null,
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/4xxx/CVE-2015-4000.json",
+          "sha256": "sha256:a97eb6a57d734e2234c7645aba59d40f9785c9d4abe051c4099a29ac6c5e5462",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-05-27T16:22:20.395Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2014-3566",
+      "title": "The SSL protocol 3.0, as used in OpenSSL through 1.0.1i and other products, uses nondeterministic CBC padding, which makes it easier for man-in-the-middle attac",
+      "description": "The SSL protocol 3.0, as used in OpenSSL through 1.0.1i and other products, uses nondeterministic CBC padding, which makes it easier for man-in-the-middle attackers to obtain cleartext data via a padding-oracle attack, aka the \"POODLE\" issue.",
+      "published": "2014-10-15T00:00:00.000Z",
+      "updated": "2026-05-28T17:35:01.304Z",
+      "cwe": [
+        "CWE-329"
+      ],
+      "cvss": {
+        "version": "3.1",
+        "base_score": 3.4,
+        "severity": "LOW",
+        "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:N/A:N",
+        "provider": "CISA-ADP"
+      },
+      "affected_ranges": [],
+      "reasons": [
+        "TLS_VERSION_BELOW_1_2"
+      ],
+      "when_version": [
+        "SSLv3"
+      ],
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2014/3xxx/CVE-2014-3566.json",
+          "sha256": "sha256:1d5959397ee519c48c29d91fe3cf844bcbe68e230c407d3791b6377d3abe3674",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-05-28T17:35:01.304Z"
+        }
+      ]
+    },
+    {
+      "id": "CVE-2011-3389",
+      "title": "The SSL protocol, as used in certain configurations in Microsoft Windows and Microsoft Internet Explorer, Mozilla Firefox, Google Chrome, Opera, and other produ",
+      "description": "The SSL protocol, as used in certain configurations in Microsoft Windows and Microsoft Internet Explorer, Mozilla Firefox, Google Chrome, Opera, and other products, encrypts data by using CBC mode with chained initialization vectors, which allows man-in-the-middle attackers to obtain plaintext HTTP headers via a blockwise chosen-boundary attack (BCBA) on an HTTPS session, in conjunction with JavaScript code that uses (1) the HTML5 WebSocket API, (2) the Java URLConnection API, or (3) the Silverlight WebClient API, aka a \"BEAST\" attack.",
+      "published": "2011-09-06T19:00:00.000Z",
+      "updated": "2026-10-09T19:05:55.192Z",
+      "cwe": [],
+      "cvss": null,
+      "affected_ranges": [],
+      "reasons": [
+        "TLS_VERSION_BELOW_1_2"
+      ],
+      "when_version": [
+        "SSLv3",
+        "TLS1.0"
+      ],
+      "provenance": [
+        {
+          "source": "CVE List (CVEProject/cvelistV5)",
+          "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2011/3xxx/CVE-2011-3389.json",
+          "sha256": "sha256:6d6fd111497d2bfa4a30a3e57cc05b4ade5e9c0bf9c6136282bb1e8dc8da3ed5",
+          "retrieved_at": "2026-12-19T03:14:19+00:00",
+          "record_updated": "2026-10-09T19:05:55.192Z"
+        }
+      ]
+    }
+  ],
+  "attack": {
+    "T1040": {
+      "name": "Network Sniffing",
+      "tactic": "credential-access, discovery",
+      "url": "https://attack.mitre.org/techniques/T1040",
+      "modified": "2026-05-12T15:12:00.624Z",
+      "stix_id": "attack-pattern--3257eb21-f9a7-4430-8de1-d8b6e288f529"
+    },
+    "T1078": {
+      "name": "Valid Accounts",
+      "tactic": "stealth, persistence, privilege-escalation, initial-access",
+      "url": "https://attack.mitre.org/techniques/T1078",
+      "modified": "2026-05-12T15:12:00.707Z",
+      "stix_id": "attack-pattern--b17a1a56-e99c-403c-8948-561df0cffe81"
+    },
+    "T1550.001": {
+      "name": "Application Access Token",
+      "tactic": "lateral-movement",
+      "url": "https://attack.mitre.org/techniques/T1550/001",
+      "modified": "2026-11-03T23:33:28.615Z",
+      "stix_id": "attack-pattern--f005e783-57d4-4837-88ad-dbe7faee1c51"
+    },
+    "T1552.001": {
+      "name": "Credentials In Files",
+      "tactic": "credential-access",
+      "url": "https://attack.mitre.org/techniques/T1552/001",
+      "modified": "2026-09-11T19:22:30.399Z",
+      "stix_id": "attack-pattern--837f9164-50af-4ac0-8219-379d8a74cefc"
+    },
+    "T1552.004": {
+      "name": "Private Keys",
+      "tactic": "credential-access",
+      "url": "https://attack.mitre.org/techniques/T1552/004",
+      "modified": "2026-11-03T23:50:31.428Z",
+      "stix_id": "attack-pattern--60b508a1-6a5e-46b1-821a-9f7b78752abf"
+    },
+    "T1555.006": {
+      "name": "Cloud Secrets Management Stores",
+      "tactic": "credential-access",
+      "url": "https://attack.mitre.org/techniques/T1555/006",
+      "modified": "2026-05-12T15:12:00.717Z",
+      "stix_id": "attack-pattern--cfb525cc-5494-401d-a82b-2539ca46a561"
+    },
+    "T1557": {
+      "name": "Adversary-in-the-Middle",
+      "tactic": "credential-access, collection",
+      "url": "https://attack.mitre.org/techniques/T1557",
+      "modified": "2026-11-03T21:41:27.362Z",
+      "stix_id": "attack-pattern--035bb001-ab69-4a0b-9f6c-2de8b09e1b9d"
+    },
+    "T1600.001": {
+      "name": "Reduce Key Space",
+      "tactic": "defense-impairment",
+      "url": "https://attack.mitre.org/techniques/T1600/001",
+      "modified": "2026-11-04T01:09:13.241Z",
+      "stix_id": "attack-pattern--3a40f208-a9c1-4efa-a598-4003c3681fb8"
+    },
+    "T1689": {
+      "name": "Downgrade Attack",
+      "tactic": "defense-impairment",
+      "url": "https://attack.mitre.org/techniques/T1689",
+      "modified": "2026-05-12T15:12:00.624Z",
+      "stix_id": "attack-pattern--30904c16-39f9-41c6-b01a-500eb8878442"
+    }
+  },
+  "attack_provenance": {
+    "source": "MITRE ATT&CK STIX 2.1 (mitre-attack/attack-stix-data)",
+    "collection": "Enterprise ATT&CK",
+    "version": "20.1",
+    "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack-20.1.json",
+    "sha256": "sha256:539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
+    "retrieved_at": "2026-12-19T03:14:19+00:00",
+    "revoked_remapped": {}
+  },
+  "rule_attack": {
+    "KN001": [
+      "T1552.001"
+    ],
+    "KN009": [
+      "T1040",
+      "T1552.004",
+      "T1555.006"
+    ],
+    "KN010": [
+      "T1040",
+      "T1557"
+    ],
+    "KN011": [
+      "T1557",
+      "T1689"
+    ],
+    "KN012": [
+      "T1600.001",
+      "T1557"
+    ],
+    "KN015": [
+      "T1557",
+      "T1600.001"
+    ],
+    "KN016": [
+      "T1557"
+    ],
+    "KN017": [
+      "T1550.001"
+    ],
+    "KN018": [
+      "T1040",
+      "T1078"
+    ]
+  },
+  "hunts": {
+    "T1040": {
+      "hypothesis": "Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu.",
+      "evidence_needed": "Luồng có credential/khóa cleartext hoặc cipher yếu trong capture.",
+      "benign_control": "Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản."
+    },
+    "T1557": {
+      "hypothesis": "Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh.",
+      "evidence_needed": "Version/cipher/cert/kex yếu được server chấp nhận.",
+      "benign_control": "Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng)."
+    },
+    "T1689": {
+      "hypothesis": "Server chọn phiên bản thấp hơn khả năng của client (downgrade).",
+      "evidence_needed": "ClientHello hỗ trợ TLS1.2+ nhưng ServerHello chọn thấp hơn.",
+      "benign_control": "Server thực sự chỉ hỗ trợ bản cũ (không có middlebox can thiệp) — kiểm tra cấu hình server."
+    },
+    "T1552.004": {
+      "hypothesis": "Private key/khóa đối xứng rời khỏi ranh giới bảo vệ.",
+      "evidence_needed": "PEM/JWK private hoặc raw key trong traffic.",
+      "benign_control": "Key là public test vector hoặc khóa lab dùng một lần."
+    },
+    "T1555.006": {
+      "hypothesis": "KMS/secret store trả khóa thô cho client thay vì wrap/envelope.",
+      "evidence_needed": "Response từ KMS chứa raw key material.",
+      "benign_control": "KMS export có chủ đích sang HSM khác qua kênh được bảo vệ riêng."
+    },
+    "T1550.001": {
+      "hypothesis": "Token truy cập có thể bị giả mạo (alg=none) hoặc đánh cắp để tái sử dụng.",
+      "evidence_needed": "JWT không ký hoặc bearer token trên kênh rõ.",
+      "benign_control": "Server từ chối token alg=none (kiểm tra bằng negative test có kiểm soát)."
+    },
+    "T1078": {
+      "hypothesis": "Credential lộ trên đường truyền có thể được dùng để đăng nhập hợp lệ.",
+      "evidence_needed": "Mật khẩu/credential cleartext gắn với dịch vụ đăng nhập.",
+      "benign_control": "Tài khoản đã bị vô hiệu hóa hoặc chỉ có quyền tối thiểu trong lab."
+    },
+    "T1552.001": {
+      "hypothesis": "Khóa hard-code trong source có thể bị trích xuất từ repo/artefact.",
+      "evidence_needed": "Literal key trong mã nguồn.",
+      "benign_control": "Literal là test vector công khai trong thư mục test."
+    },
+    "T1600.001": {
+      "hypothesis": "Không gian khóa bị thu nhỏ (DH/RSA nhỏ) giúp phá mã offline.",
+      "evidence_needed": "DH prime/RSA modulus < 2048 bit.",
+      "benign_control": "Thiết bị legacy đã có kế hoạch thay thế được phê duyệt."
+    }
+  }
+}

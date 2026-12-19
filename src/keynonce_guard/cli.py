@@ -7,7 +7,7 @@ from pathlib import Path
 from .ai_harness import run_ai_contract_harness
 from .analyzer import CryptoAnalyzer
 from .config import Settings
-from .ingest import SourceFile
+from .metrics import compute_metrics
 from .service import ScanService
 from .storage import EvidenceStore
 
@@ -38,20 +38,14 @@ def evaluate_corpus(path: Path) -> dict:
                 "passed": observed == expected,
             }
         )
-    precision = tp / (tp + fp) if tp + fp else 1.0
-    recall = tp / (tp + fn) if tp + fn else 1.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    by_split: dict[str, list[dict]] = {}
+    for case, row in zip(manifest["cases"], cases, strict=True):
+        by_split.setdefault(case.get("split", "all"), []).append(row)
+    metrics = compute_metrics(cases)
     return {
         "cases": cases,
-        "metrics": {
-            "tp": tp,
-            "fp": fp,
-            "fn": fn,
-            "tn": tn,
-            "precision": precision,
-            "recall": recall,
-            "f1": f1,
-        },
+        "metrics": metrics,
+        "metrics_by_split": {k: compute_metrics(v) for k, v in sorted(by_split.items())},
     }
 
 
@@ -70,7 +64,48 @@ def main() -> None:
     capture_scan.add_argument("--no-store", action="store_true")
     capture_eval = sub.add_parser("evaluate-captures")
     capture_eval.add_argument("--corpus", type=Path, required=True)
+    report = sub.add_parser("report", help="Export a deterministic report for a stored scan")
+    report.add_argument("--scan-id", required=True)
+    report.add_argument("--format", choices=("json", "html", "sarif"), default="html")
+    report.add_argument("--output", type=Path, help="file to write (default: stdout)")
+    serve = sub.add_parser("serve", help="Run the web UI/API")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    demo = sub.add_parser("demo", help="Scan the bundled demo captures and write HTML reports")
+    demo.add_argument("--corpus", type=Path, default=Path("corpus/pcap"))
+    demo.add_argument("--output-dir", type=Path, default=Path("reports"))
+    intel_sync = sub.add_parser(
+        "intel-sync", help="Import CVE/ATT&CK facts from primary sources into the snapshot")
+    intel_sync.add_argument("--nvd", action="store_true",
+                            help="also query NVD CVE API 2.0 (CVSS + CPE ranges)")
+    docs = sub.add_parser("docs", help="Regenerate docs/RULES.md and docs/TRACEABILITY.md")
+    docs.add_argument("--root", type=Path, default=Path("."))
     args = parser.parse_args()
+    if args.command == "docs":
+        from .docs_gen import write_docs
+
+        for path in write_docs(args.root):
+            print(f"wrote {path}")
+        return
+    if args.command == "intel-sync":
+        from .intel_sync import sync
+
+        snapshot = sync(use_nvd=args.nvd)
+        print(f"{snapshot['snapshot_id']}: {len(snapshot['cves'])} CVE, "
+              f"{len(snapshot['attack'])} ATT&CK techniques "
+              f"(ATT&CK {snapshot['attack_provenance']['version']})")
+        return
+    if args.command == "report":
+        _report(args)
+        return
+    if args.command == "serve":
+        import uvicorn
+
+        uvicorn.run("keynonce_guard.app:app", host=args.host, port=args.port)
+        return
+    if args.command == "demo":
+        _demo(args)
+        return
     if args.command == "evaluate-captures":
         from .capture.evaluate import evaluate_captures
 
@@ -88,9 +123,7 @@ def main() -> None:
     settings = Settings.from_env()
     store = EvidenceStore(settings.db_path)
     service = ScanService(settings, store)
-    result = service.scan_sources(
-        [SourceFile(args.path.name, args.path.read_text(encoding="utf-8"))]
-    )
+    result = service.scan_upload(args.path.name, args.path.read_bytes())
     print(
         json.dumps(
             {
@@ -101,6 +134,51 @@ def main() -> None:
             ensure_ascii=False,
         )
     )
+
+
+def render_report(store: EvidenceStore, scan_id: str, settings: Settings, fmt: str) -> str:
+    from .report import build_report, render_html, to_sarif
+
+    report = build_report(store, scan_id, settings)
+    if fmt == "html":
+        return render_html(report)
+    if fmt == "sarif":
+        return json.dumps(to_sarif(report), indent=2, ensure_ascii=False)
+    return json.dumps(report, indent=2, ensure_ascii=False, default=str)
+
+
+def _report(args: argparse.Namespace) -> None:
+    from .report import ReportError
+
+    settings = Settings.from_env()
+    try:
+        text = render_report(EvidenceStore(settings.db_path), args.scan_id, settings, args.format)
+    except ReportError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(text, encoding="utf-8")
+        print(f"wrote {args.output}")
+    else:
+        print(text)
+
+
+def _demo(args: argparse.Namespace) -> None:
+    from .capture.service import CaptureScanService
+
+    settings = Settings.from_env()
+    store = EvidenceStore(settings.db_path)
+    service = CaptureScanService(settings, store)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("vulnerable-system", "hardened-system"):
+        bundle = args.corpus / "demo" / f"{name}.zip"
+        result = service.scan_uploads([(bundle.name, bundle.read_bytes())])
+        target = args.output_dir / f"{name}-{result.summary.scan_id}.html"
+        target.write_text(render_report(store, result.summary.scan_id, settings, "html"),
+                          encoding="utf-8")
+        rules = sorted({f.rule_id for f in result.findings})
+        print(f"{name}: scan {result.summary.scan_id}, {len(result.findings)} findings "
+              f"{rules} -> {target}")
 
 
 def _capture_scan(args: argparse.Namespace) -> None:
