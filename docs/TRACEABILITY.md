@@ -13,6 +13,7 @@
 - **TH-07** — Input độc hại (PCAP/ZIP/source) làm crash, tràn tài nguyên hoặc thực thi code
 - **TH-08** — AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret
 - **TH-09** — Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)
+- **TH-10** — Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép
 
 ## Security requirement
 
@@ -25,6 +26,7 @@
 - **SR-07** — Mọi input chỉ được parse trong budget; không import/exec nội dung upload
 - **SR-08** — AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence
 - **SR-09** — Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV
+- **SR-10** — Audit log KMS/secret store/file khóa được hunting bằng analytic có baseline và benign control; kết quả chỉ là giả thuyết needs_review
 
 ## Rule
 
@@ -50,12 +52,17 @@
 | KN018 | TH-06 | SR-06 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]` | docs/evidence/capture-evaluation.json |
 | KN019 | TH-09 | SR-09 | `tests/test_deps.py::test_vulnerable_inventory_yields_version_matched_findings_with_kev`<br>`tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories`<br>`tests/test_deps.py::test_assessment_distinguishes_applicable_and_fixed_versions`<br>`tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline` | docs/evidence/deps-evaluation.json |
 | KN020 | TH-09 | SR-09 | `tests/test_deps.py::test_online_path_uses_querybatch_and_non_crypto_component_is_kn020`<br>`tests/test_deps.py::test_api_sbom_scan_and_report` | docs/evidence/deps-evaluation.json |
+| KN021 | TH-10 | SR-10 | `tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN022 | TH-10 | SR-10 | `tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN023 | TH-10 | SR-10 | `tests/test_hunt.py::test_denied_then_success_requires_threshold`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN024 | TH-10 | SR-10 | `tests/test_hunt.py::test_key_destruction_by_non_automation`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN025 | TH-10 | SR-10 | `tests/test_hunt.py::test_auditd_and_sysmon_private_key_access`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
 
 ## Kiểm soát nền tảng
 
 | Threat | Requirement | Test | Evidence |
 |---|---|---|---|
-| TH-07 | SR-07 | `tests/test_ingest.py::test_unsafe_paths_are_rejected`<br>`tests/test_capture.py::test_rejects_nested_zip_and_traversal`<br>`tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors`<br>`tests/test_capture.py::test_scanner_package_never_imports_lab_code`<br>`tests/test_probe.py::test_scope_is_deny_by_default`<br>`tests/test_probe.py::test_expired_scope_is_refused_and_audited`<br>`tests/test_probe.py::test_out_of_scope_target_gets_no_connection`<br>`tests/test_probe.py::test_connection_budget_stops_probing`<br>`tests/test_probe.py::test_api_probe_requires_server_side_scope`<br>`tests/test_deps.py::test_pom_properties_resolve_and_doctype_is_rejected`<br>`tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected` | Fuzz + intake guard tests + scope guard/audit cho probe endpoint |
+| TH-07 | SR-07 | `tests/test_ingest.py::test_unsafe_paths_are_rejected`<br>`tests/test_capture.py::test_rejects_nested_zip_and_traversal`<br>`tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors`<br>`tests/test_capture.py::test_scanner_package_never_imports_lab_code`<br>`tests/test_probe.py::test_scope_is_deny_by_default`<br>`tests/test_probe.py::test_expired_scope_is_refused_and_audited`<br>`tests/test_probe.py::test_out_of_scope_target_gets_no_connection`<br>`tests/test_probe.py::test_connection_budget_stops_probing`<br>`tests/test_probe.py::test_api_probe_requires_server_side_scope`<br>`tests/test_deps.py::test_pom_properties_resolve_and_doctype_is_rejected`<br>`tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected`<br>`tests/test_hunt.py::test_hostile_inputs_are_rejected_safely` | Fuzz + intake guard tests + scope guard/audit cho probe endpoint |
 | TH-08 | SR-08 | `tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs`<br>`tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text` | docs/evidence/ai-harness-report.json |
 
 Residual risk: kết quả chỉ áp dụng trên input đã cung cấp; nhãn held-out/public chưa có blind review độc lập (xem `Memory.md`).

@@ -98,6 +98,14 @@ def main() -> None:
                                help="E4: version-aware vs name-only dependency linkage")
     eval_deps.add_argument("--corpus", type=Path, default=Path("corpus/deps"))
     eval_deps.add_argument("--output", type=Path)
+    hunt = sub.add_parser("hunt-scan", help="Hunt in real audit logs (CloudTrail, Azure Key "
+                                            "Vault, GCP Audit, auditd, Sysmon)")
+    hunt.add_argument("paths", type=Path, nargs="+")
+    hunt.add_argument("--baseline", type=Path,
+                      help="baseline.yaml (known principals, automation roles, regions)")
+    eval_hunt = sub.add_parser("evaluate-hunt", help="E5: hunting analytics on corpus/hunt")
+    eval_hunt.add_argument("--corpus", type=Path, default=Path("corpus/hunt"))
+    eval_hunt.add_argument("--output", type=Path)
     audit = sub.add_parser("audit", help="Show the active-action audit log")
     audit.add_argument("--limit", type=int, default=50)
     docs = sub.add_parser("docs", help="Regenerate docs/RULES.md and docs/TRACEABILITY.md")
@@ -140,6 +148,33 @@ def main() -> None:
             print(f"wrote {args.output}")
         print(json.dumps({k: result[k] for k in ("pairs", "version_aware", "name_only_baseline")
                           if k in result}, indent=2))
+        return
+    if args.command == "hunt-scan":
+        from .hunt.service import HuntRejected, HuntScanService
+
+        settings = Settings.from_env()
+        try:
+            result = HuntScanService(EvidenceStore(settings.db_path)).scan_uploads(
+                [(path.name, path.read_bytes()) for path in args.paths],
+                args.baseline.read_bytes() if args.baseline else None)
+        except HuntRejected as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                          "hunt": result.info,
+                          "findings": [f.model_dump(mode="json") for f in result.findings]},
+                         indent=2, ensure_ascii=False))
+        return
+    if args.command == "evaluate-hunt":
+        from .hunt.evaluate import evaluate_hunt
+
+        result = evaluate_hunt(args.corpus)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
+                                   encoding="utf-8")
+            print(f"wrote {args.output}")
+        print(json.dumps({k: result[k] for k in ("case_count", "cases_passed", "overall")},
+                         indent=2))
         return
     if args.command == "audit":
         settings = Settings.from_env()

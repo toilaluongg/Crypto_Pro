@@ -117,6 +117,8 @@ keynonce-guard config-scan sshd_config nginx.conf ssl.conf    # quét file cấu
 keynonce-guard audit [--limit 50]                             # nhật ký mọi kết nối được phép / bị từ chối
 keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộc có CVE (OSV + CISA KEV)
 keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
+keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
+keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
 ```
 
 (Nếu chưa cài script `keynonce-guard`, dùng `python -m keynonce_guard.cli …`.)
@@ -241,6 +243,45 @@ Có sẵn ví dụ trong `examples/sbom/vulnerable` (gồm log4j-core 2.14.1, th
 Đánh giá E4 nằm ở `docs/evidence/deps-evaluation.json` (`keynonce-guard evaluate-deps`). Kết quả:
 1291 cặp component–version, nhãn lấy từ chính OSV. Khớp theo version cho false-linkage 0. Khớp chỉ
 theo tên (baseline) cho false-linkage 47%.
+
+### 5.5. Threat hunting trên audit log thật
+
+Tab **Telemetry → 1. Audit log**, hoặc chạy:
+
+```bash
+keynonce-guard hunt-scan cloudtrail.json keyvault.json gcp.jsonl audit.log sysmon.xml --baseline baseline.yaml
+```
+
+Nguồn log hỗ trợ và cách lấy:
+
+| Nguồn | Cách export |
+|---|---|
+| AWS CloudTrail | `aws s3 sync s3://<trail-bucket>/AWSLogs/… ./ct`, rồi giải nén `.json.gz` |
+| Azure Key Vault | Diagnostic settings → category AuditEvent → Storage/Log Analytics (JSON `records`) |
+| GCP Audit Logs | `gcloud logging read 'logName:"cloudaudit.googleapis.com%2Fdata_access"' --format=json` |
+| Linux auditd | `auditctl -w /etc/ssl/private -p r -k tls_private_keys`, rồi lấy `/var/log/audit/audit.log` |
+| Sysmon | `wevtutil qe Microsoft-Windows-Sysmon/Operational /f:xml`, hoặc JSON từ Winlogbeat/Elastic |
+
+Các analytic:
+
+- **KN021**: principal hoặc region ngoài baseline dùng secret/khóa.
+- **KN022**: một principal đọc ≥ N secret khác nhau trong cửa sổ thời gian.
+- **KN023**: bị từ chối nhiều lần rồi thành công.
+- **KN024**: disable/xóa/purge khóa bởi principal không phải automation.
+- **KN025**: process ngoài danh sách được phép đọc hoặc ghi file private key.
+
+Mọi finding có status `needs_review`: đó là **giả thuyết cần điều tra**, kèm event ID gốc để tra lại
+log. Tên secret/khóa chỉ hiển thị dạng HMAC. `baseline.yaml` (xem `examples/hunt/baseline.yaml`)
+khai báo các mục sau:
+
+- principal được phép dùng secret/khóa;
+- role automation (dạng glob);
+- region hợp lệ;
+- process được đọc file khóa;
+- ngưỡng burst/denied.
+
+Nếu không có baseline, tool học từ nửa đầu khoảng thời gian của log và chỉ đánh giá nửa sau. Đánh giá
+E5: `keynonce-guard evaluate-hunt`, kết quả ở `docs/evidence/hunt-evaluation.json`.
 
 ---
 

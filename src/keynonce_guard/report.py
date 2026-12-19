@@ -118,6 +118,22 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
             items.append(f"Không truy cập được OSV/KEV: {deps['online_error']}")
         for error in deps.get("parse_errors", [])[:10]:
             items.append(f"Không đọc được inventory: {error}")
+    if kind == "hunt":
+        hunt = metadata.get("hunt", {})
+        items.append("Finding hunting là giả thuyết (needs_review) dựa trên sự kiện khớp analytic, "
+                     "không phải bằng chứng compromise; cần điều tra viên xác nhận.")
+        baseline = hunt.get("baseline", {})
+        if baseline.get("source") == "learned":
+            items.append("Baseline học từ nửa đầu khoảng thời gian của chính log (từ "
+                         f"{baseline.get('judged_from')} mới đánh giá KN021/KN025); nếu kẻ tấn "
+                         "công đã có mặt trong nửa đầu thì baseline bị nhiễm. Nên cung cấp "
+                         "baseline.yaml do chủ hệ thống duyệt.")
+        unknown = [p for p, seen in hunt.get("formats", {}).items()
+                   if set(seen) <= {"unrecognized", "unsupported", "malformed"}]
+        if unknown:
+            items.append("File không nhận diện được định dạng log: " + ", ".join(unknown[:20]))
+        for error in hunt.get("parse_errors", [])[:10]:
+            items.append(f"Không đọc được log: {error}")
     if kind in ("capture", "probe"):
         if stats.get("tls_not_decrypted") and kind == "capture":
             items.append(f"{stats['tls_not_decrypted']} phiên TLS không giải mã được (thiếu "
@@ -147,7 +163,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
     metadata = store.get_scan_metadata(scan_id)
     kind = metadata.get("kind") or {"S": "source", "TS": "telemetry", "CS": "capture",
                                          "PS": "probe", "CF": "config",
-                                         "SB": "sbom"}.get(
+                                         "SB": "sbom", "HT": "hunt"}.get(
         scan_id.split("-", 1)[0], "unknown")
     integrity = store.verify_evidence_integrity()
     integrity_valid = bool(integrity.get("valid"))
@@ -175,6 +191,9 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "evidence_digests": [e.record_digest for e in evidence],
             "recommendation": finding.recommendation,
             "component": finding.evidence.get("component"),
+            "hunt": ({k: finding.evidence.get(k) for k in (
+                "subject", "operations", "event_ids", "first_seen", "last_seen", "regions",
+                "processes", "distinct_resources")} if "subject" in finding.evidence else None),
             "recommended_version": finding.evidence.get("recommended_version"),
             "enrichment": enrich(finding),
             "traceability": {
@@ -218,6 +237,9 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
         "dependencies": ({k: metadata.get("dependencies", {}).get(k) for k in (
             "formats", "component_count", "ecosystems", "assessment_counts", "kev_provenance",
             "offline")} if kind == "sbom" else None),
+        "hunt": ({k: metadata.get("hunt", {}).get(k) for k in (
+            "formats", "event_count", "operations", "sources", "time_range", "baseline")}
+            if kind == "hunt" else None),
         "limitations": [*limitations, SCOPE_DISCLAIMER],
         "ai_policy": "Report không chứa văn bản do AI sinh; AI chỉ giải thích trong UI/API và "
                      "không đổi status/severity/confidence.",
@@ -259,6 +281,9 @@ def render_html(report: dict[str, Any]) -> str:
             + (f"<br><b>{_e(f['component']['purl'])} → nâng lên "
                f"{_e(f.get('recommended_version') or 'bản đã vá')}</b>"
                if f.get("component") else "")
+            + (f"<br><b>{_e(f['hunt']['subject'])}</b> — event "
+               f"{_e(', '.join(f['hunt']['event_ids'][:5]))} ({_e(f['hunt']['first_seen'])})"
+               if f.get("hunt") else "")
             + "<br><small>"
             f"{_e(f['traceability']['threat'])} → "
             f"{_e(f['traceability']['requirement'])}; evidence "

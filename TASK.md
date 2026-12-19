@@ -39,9 +39,22 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     - `docs/evidence/deps-evaluation.json`: E4 1291 cặp, nhãn từ OSV, hard negative = bản đã vá
       cùng package. Version-aware TP683/FP0/FN0/TN608, false-linkage 0. Name-only false-linkage
       0.471.
-- [ ] **P0-REAL-03** Adapter cho telemetry thật (CloudTrail, Azure Key Vault, GCP Audit, auditd, Sysmon) + analytic có baseline benign:
+- [x] **P0-REAL-03 — Hunting trên audit log thật + analytic có baseline** (2026-12-19).
+  - `hunt/adapters.py`: CloudTrail (KMS/SecretsManager/SSM), Azure Key Vault AuditEvent, GCP Audit
+    (Secret Manager/KMS), auditd SYSCALL/PATH (file private key), Sysmon EID 1/11 (XML + JSON
+    Winlogbeat). XML từ chối DOCTYPE/ENTITY.
+  - `hunt/analytics.py`: KN021 ngoài baseline (principal/region), KN022 burst, KN023
+    denied→success, KN024 hủy khóa bởi non-automation, KN025 process lạ đọc/ghi private key.
+    Baseline từ `baseline.yaml` hoặc học từ nửa đầu log. Status luôn `needs_review`.
+  - Tên resource chỉ lưu HMAC theo scan; event ID gốc để tra lại. Scan prefix `HT-`.
+  - CLI `hunt-scan`, `evaluate-hunt`; API `POST /api/v1/hunt/scans`; card UI tab Telemetry; report
+    mục "Log đã phân tích"; ATT&CK T1555.006/T1078.004/T1485/T1552.004 import qua `intel-sync`.
+  - Evidence: `tests/test_hunt.py` (16 test); `docs/evidence/hunt-evaluation.json` E5: 25 case
+    (13 positive, 12 benign control, 5 nguồn), 125 cặp, FP0/FN0. Corpus tổng hợp theo schema thật,
+    do cùng người viết analytic tạo → chỉ là controlled evidence.
+  - Chưa làm: OTRF Security-Datasets (repo ngoài scope GitHub của session, bị từ chối).
+- [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI:
   task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
-- [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI.
 - [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".
 
 Không làm ML/P2 trước khi xong chuỗi này.

@@ -14,6 +14,7 @@ from .config import Settings
 from .config_scan import ConfigRejected, ConfigScanService
 from .deps.service import DependencyRejected, DependencyScanService
 from .harness import FixtureHarness, FixtureRejected
+from .hunt.service import HuntRejected, HuntScanService
 from .ingest import UploadRejected
 from .intel import enrich
 from .report import ReportError, build_report, render_html, to_sarif
@@ -167,6 +168,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "summary": result.summary.model_dump(mode="json"),
             "dependencies": result.info,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.post("/api/v1/hunt/scans", status_code=201)
+    async def create_hunt_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+        baseline: UploadFile | None = File(None),  # noqa: B008
+    ) -> dict:
+        if len(files) > 50:
+            raise HTTPException(status_code=400, detail="Tối đa 50 file log")
+        items: list[tuple[str, bytes]] = []
+        remaining = 50 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 50 MiB")
+            items.append((upload.filename or "audit.json", content))
+        baseline_data = await baseline.read(1024 * 1024 + 1) if baseline else None
+        try:
+            result = HuntScanService(store).scan_uploads(items, baseline_data or None)
+        except (HuntRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "hunt": result.info,
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 

@@ -114,6 +114,23 @@
     "KN018": [
       "T1040",
       "T1078"
+    ],
+    "KN021": [
+      "T1555.006",
+      "T1078.004"
+    ],
+    "KN022": [
+      "T1555.006"
+    ],
+    "KN023": [
+      "T1555.006",
+      "T1078.004"
+    ],
+    "KN024": [
+      "T1485"
+    ],
+    "KN025": [
+      "T1552.004"
     ]
   },
   "hunts": {
@@ -133,14 +150,14 @@
       "benign_control": "Server thực sự chỉ hỗ trợ bản cũ (không có middlebox can thiệp) — kiểm tra cấu hình server."
     },
     "T1552.004": {
-      "hypothesis": "Private key/khóa đối xứng rời khỏi ranh giới bảo vệ.",
-      "evidence_needed": "PEM/JWK private hoặc raw key trong traffic.",
+      "hypothesis": "Private key/khóa đối xứng rời khỏi ranh giới bảo vệ (trong traffic, hoặc file khóa bị process lạ đọc/xuất).",
+      "evidence_needed": "PEM/JWK private hoặc raw key trong traffic; auditd/Sysmon cho thấy process ngoài dịch vụ được phép đọc/ghi file .key/.pem/.pfx.",
       "benign_control": "Key là public test vector hoặc khóa lab dùng một lần."
     },
     "T1555.006": {
-      "hypothesis": "KMS/secret store trả khóa thô cho client thay vì wrap/envelope.",
-      "evidence_needed": "Response từ KMS chứa raw key material.",
-      "benign_control": "KMS export có chủ đích sang HSM khác qua kênh được bảo vệ riêng."
+      "hypothesis": "Kẻ tấn công lấy secret/khóa từ secret store hoặc KMS trên cloud (đọc trái phép, đọc hàng loạt), hoặc KMS trả khóa thô cho client.",
+      "evidence_needed": "Audit log GetSecretValue/AccessSecretVersion/SecretGet/Decrypt bất thường, hoặc response KMS chứa raw key.",
+      "benign_control": "Job triển khai/backup/rotation đã biết (principal automation), hoặc export khóa có chủ đích qua kênh được bảo vệ."
     },
     "T1550.001": {
       "hypothesis": "Token truy cập có thể bị giả mạo (alg=none) hoặc đánh cắp để tái sử dụng.",
@@ -161,6 +178,16 @@
       "hypothesis": "Không gian khóa bị thu nhỏ (DH/RSA nhỏ) giúp phá mã offline.",
       "evidence_needed": "DH prime/RSA modulus < 2048 bit.",
       "benign_control": "Thiết bị legacy đã có kế hoạch thay thế được phê duyệt."
+    },
+    "T1078.004": {
+      "hypothesis": "Tài khoản cloud hợp lệ bị chiếm dụng được dùng để đọc secret/khóa.",
+      "evidence_needed": "Principal hoặc region chưa từng xuất hiện trong baseline, hoặc nhiều lần bị từ chối rồi thành công.",
+      "benign_control": "Nhân sự mới/on-call được cấp quyền có ticket; region mới đã được phê duyệt cho DR."
+    },
+    "T1485": {
+      "hypothesis": "Kẻ tấn công vô hiệu hóa hoặc xóa khóa KMS/secret để phá hủy khả năng giải mã dữ liệu (ransom/sabotage).",
+      "evidence_needed": "DisableKey/ScheduleKeyDeletion/KeyPurge/DestroyCryptoKeyVersion bởi principal không phải automation.",
+      "benign_control": "Quy trình rotation/decommission có change ticket, thực hiện bởi role automation."
     }
   }
 }

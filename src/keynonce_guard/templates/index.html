@@ -174,10 +174,30 @@
 </section>
 
 <section id="tab-telemetry" class="hidden">
-  <h1>Telemetry JSONL (metadata đã fingerprint)</h1>
-  <p class="lead">Mỗi dòng một sự kiện mã hóa với <code>key_fingerprint</code>/<code>nonce_fingerprint</code> dạng
-    <code>hmac-sha256:…</code>. Không được chứa key/nonce thô. Ví dụ: <code>corpus/telemetry/</code>.</p>
+  <h1>Threat hunting trên log thật</h1>
+  <p class="lead">Upload audit log của KMS / secret store / máy chủ. Tool chuẩn hóa sự kiện, so với baseline và đưa ra
+    <b>giả thuyết cần điều tra</b> (needs_review), kèm event ID để tra lại log gốc. Tên secret/khóa chỉ lưu dạng HMAC.</p>
   <div class="card">
+    <h2>1. Audit log (CloudTrail, Azure Key Vault, GCP Audit, auditd, Sysmon)</h2>
+    <label class="drop" id="hunt-drop">
+      <input id="hunt-files" type="file" multiple>
+      <b>Kéo thả CloudTrail JSON, Key Vault AuditEvent, GCP audit (JSON/JSONL), audit.log, Sysmon XML/JSON</b> hoặc một .zip<br>
+      <span class="muted">Ví dụ: <code>examples/hunt/</code>. Export: <code>aws s3 sync s3://&lt;trail-bucket&gt;/AWSLogs …</code>, Key Vault diagnostic settings → Storage,
+        <code>gcloud logging read … --format=json</code>, <code>/var/log/audit/audit.log</code>, <code>wevtutil qe Microsoft-Windows-Sysmon/Operational /f:xml</code></span>
+      <div class="files" id="hunt-list"></div>
+    </label>
+    <label class="drop" id="hunt-base-drop" style="margin-top:10px">
+      <input id="hunt-baseline" type="file" accept=".yaml,.yml,.json">
+      <b>Baseline (tùy chọn): baseline.yaml</b> — principal được phép, role automation, region, process được đọc file khóa.<br>
+      <span class="muted">Không có baseline thì tool học từ nửa đầu khoảng thời gian của log và chỉ đánh giá nửa sau.</span>
+      <div class="files" id="hunt-base-list"></div>
+    </label>
+    <div class="row"><button class="btn" id="hunt-run">Hunting</button><span class="muted" id="hunt-note"></span></div>
+  </div>
+  <div class="card">
+    <h2>2. Telemetry JSONL của dự án (key/nonce đã fingerprint)</h2>
+    <p class="muted" style="margin-top:0">Mỗi dòng một sự kiện mã hóa với <code>key_fingerprint</code>/<code>nonce_fingerprint</code> dạng
+    <code>hmac-sha256:…</code>. Không được chứa key/nonce thô. Ví dụ: <code>corpus/telemetry/</code>.</p>
     <label class="drop" id="tel-drop">
       <input id="tel-file" type="file" accept=".jsonl,.json,.txt">
       <b>Chọn file .jsonl</b><div class="files" id="tel-list"></div>
@@ -227,7 +247,7 @@
 <script>
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KINDS = {CS: 'Capture', TS: 'Telemetry', PS: 'Probe endpoint', CF: 'Cấu hình', SB: 'Phụ thuộc (SBOM)', S: 'Mã nguồn'};
+const KINDS = {CS: 'Capture', TS: 'Telemetry', PS: 'Probe endpoint', CF: 'Cấu hình', SB: 'Phụ thuộc (SBOM)', HT: 'Hunting log', S: 'Mã nguồn'};
 const kindOf = id => KINDS[id.split('-')[0]] || 'Mã nguồn';
 
 function show(tab) {
@@ -252,6 +272,8 @@ bindDrop('#src-drop', '#src-file', '#src-list');
 bindDrop('#tel-drop', '#tel-file', '#tel-list');
 bindDrop('#cfg-drop', '#cfg-files', '#cfg-list');
 bindDrop('#sbom-drop', '#sbom-files', '#sbom-list');
+bindDrop('#hunt-drop', '#hunt-files', '#hunt-list');
+bindDrop('#hunt-base-drop', '#hunt-baseline', '#hunt-base-list');
 
 async function call(btn, url, options) {
   const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Đang phân tích…';
@@ -297,6 +319,14 @@ $('#sbom-run').onclick = async ev => {
   $('#sbom-note').textContent = 'Đang tra OSV/KEV…';
   try { const b = await call(ev.target, '/api/v1/sbom/scans', {method:'POST', body:fd}); $('#sbom-note').textContent=''; openScan(b.summary.scan_id); }
   catch (e) { error($('#sbom-note'), e); }
+};
+$('#hunt-run').onclick = async ev => {
+  const files = $('#hunt-files').files;
+  if (!files.length) return error($('#hunt-note'), 'Hãy chọn ít nhất một file log.');
+  const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
+  const base = $('#hunt-baseline').files[0]; if (base) fd.append('baseline', base);
+  try { const b = await call(ev.target, '/api/v1/hunt/scans', {method:'POST', body:fd}); $('#hunt-note').textContent=''; openScan(b.summary.scan_id); }
+  catch (e) { error($('#hunt-note'), e); }
 };
 async function loadScope() {
   const res = await fetch('/api/v1/probe/scope'); const b = await res.json();
@@ -390,6 +420,14 @@ function renderReport(r) {
       <table><thead><tr><th>Component</th><th>Số advisory</th><th>KEV</th><th>Nâng lên</th></tr></thead><tbody>
       ${r.findings.filter(f => f.component).map(f => `<tr><td><code>${esc(f.component.purl)}</code></td><td>${f.enrichment.candidate_cves.length}</td>
         <td>${f.enrichment.candidate_cves.some(c => c.kev) ? '<span class="pill sev-critical">đang bị khai thác</span>' : '—'}</td><td><b>${esc(f.recommended_version || 'bản đã vá')}</b></td></tr>`).join('') || '<tr><td colspan="4">Không component nào có version bị ảnh hưởng.</td></tr>'}</tbody></table></div>` : ''}
+    ${r.hunt ? `<div class="card"><h2>Log đã phân tích</h2><div class="grid">
+      <div class="stat"><div class="n">${esc(r.hunt.event_count)}</div><div class="l">sự kiện liên quan khóa/secret (${esc((r.hunt.sources||[]).join(', '))})</div></div>
+      <div class="stat"><div class="n" style="font-size:1.05rem">${esc(r.hunt.baseline?.source === 'file' ? 'baseline.yaml' : 'học từ log')}</div><div class="l">nguồn baseline</div></div>
+      <div class="stat"><div class="n" style="font-size:.95rem">${esc((r.hunt.time_range||[]).join(' → '))}</div><div class="l">khoảng thời gian</div></div></div>
+      ${r.findings.length ? `<table><thead><tr><th>Rule</th><th>Đối tượng</th><th>Sự kiện khớp</th><th>Thời gian</th></tr></thead><tbody>
+      ${r.findings.filter(f => f.hunt).map(f => `<tr><td>${esc(f.rule_id)}</td><td><code>${esc(f.hunt.subject)}</code></td>
+        <td>${esc(f.hunt.operations.join(', '))}<br><small class="muted">${esc(f.hunt.event_ids.slice(0, 5).join(', '))}${f.hunt.event_ids.length > 5 ? ' …' : ''}</small></td>
+        <td><small>${esc(f.hunt.first_seen)} → ${esc(f.hunt.last_seen)}</small></td></tr>`).join('')}</tbody></table>` : ''}</div>` : ''}
     ${r.threat_hunting.length ? `<div class="card"><h2>Threat hunting (MITRE ATT&CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th><th>Loại trừ lành tính</th></tr></thead><tbody>
       ${r.threat_hunting.map(t => `<tr><td><b>${esc(t.id)}</b> ${esc(t.name)}<br><small class="muted">${esc(t.tactic)}</small></td><td>${esc(t.hunt?.hypothesis)}</td><td>${esc(t.hunt?.benign_control)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${cov.length ? `<div class="card"><h2>Độ phủ giao thức</h2><table><thead><tr><th>Giao thức</th><th>Số luồng</th><th>Mức phân tích</th></tr></thead><tbody>

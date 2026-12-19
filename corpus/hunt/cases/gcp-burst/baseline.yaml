@@ -1,0 +1,4 @@
+principals:
+  - payments-api@prod-project.iam.gserviceaccount.com
+  - build-runner@prod-project.iam.gserviceaccount.com
+burst_threshold: 10

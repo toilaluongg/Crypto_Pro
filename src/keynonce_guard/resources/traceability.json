@@ -9,7 +9,8 @@
     "TH-06": "Credential/token đi qua kênh rõ hoặc token không được ký",
     "TH-07": "Input độc hại (PCAP/ZIP/source) làm crash, tràn tài nguyên hoặc thực thi code",
     "TH-08": "AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret",
-    "TH-09": "Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)"
+    "TH-09": "Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)",
+    "TH-10": "Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép"
   },
   "requirements": {
     "SR-01": "Khóa phải sinh từ CSPRNG/KMS và không xuất hiện dạng rõ ngoài ranh giới bảo vệ",
@@ -20,7 +21,8 @@
     "SR-06": "Credential/token chỉ truyền trong kênh mã hóa; token phải được ký bằng thuật toán mạnh",
     "SR-07": "Mọi input chỉ được parse trong budget; không import/exec nội dung upload",
     "SR-08": "AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence",
-    "SR-09": "Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV"
+    "SR-09": "Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV",
+    "SR-10": "Audit log KMS/secret store/file khóa được hunting bằng analytic có baseline và benign control; kết quả chỉ là giả thuyết needs_review"
   },
   "rules": {
     "KN001": {
@@ -204,6 +206,51 @@
         "tests/test_deps.py::test_api_sbom_scan_and_report"
       ],
       "evidence": "docs/evidence/deps-evaluation.json"
+    },
+    "KN021": {
+      "threat": "TH-10",
+      "requirement": "SR-10",
+      "tests": [
+        "tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN022": {
+      "threat": "TH-10",
+      "requirement": "SR-10",
+      "tests": [
+        "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN023": {
+      "threat": "TH-10",
+      "requirement": "SR-10",
+      "tests": [
+        "tests/test_hunt.py::test_denied_then_success_requires_threshold",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN024": {
+      "threat": "TH-10",
+      "requirement": "SR-10",
+      "tests": [
+        "tests/test_hunt.py::test_key_destruction_by_non_automation",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN025": {
+      "threat": "TH-10",
+      "requirement": "SR-10",
+      "tests": [
+        "tests/test_hunt.py::test_auditd_and_sysmon_private_key_access",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
     }
   },
   "controls": [
@@ -221,7 +268,8 @@
         "tests/test_probe.py::test_connection_budget_stops_probing",
         "tests/test_probe.py::test_api_probe_requires_server_side_scope",
         "tests/test_deps.py::test_pom_properties_resolve_and_doctype_is_rejected",
-        "tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected"
+        "tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected",
+        "tests/test_hunt.py::test_hostile_inputs_are_rejected_safely"
       ],
       "evidence": "Fuzz + intake guard tests + scope guard/audit cho probe endpoint"
     },
