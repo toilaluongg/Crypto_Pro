@@ -29,45 +29,67 @@ Làm đúng thứ tự sau trước khi sửa code:
 - Phase: vertical slice + luồng capture pentest (PCAP/PCAPNG, P0-PCAP-01..06) đã chạy được; đang
   chuyển sang P0 release evidence.
 - Working branch session 2026-12-19: `claude/brave-bell-h6je63` (chưa merge vào `main`).
-- Current focus: report artifact xác định cho cả source scan (`S-`) lẫn capture scan (`CS-`).
+- Current focus: chuỗi P0-REAL (dùng trên hệ thống thật): probe/config (`PS-`/`CF-`), SBOM (`SB-`) xong; tiếp telemetry thật.
 - Không có migration/database production cần giữ; runtime SQLite nằm ngoài Git.
 
 ## 3. NEXT TASK — task mặc định cho session kế tiếp
 
-<!-- CURRENT_TASK_ID: P0-REAL-02 -->
+<!-- CURRENT_TASK_ID: P0-REAL-03 -->
 
-### P0-REAL-02: SBOM/lockfile → CVE applicability + CISA KEV
+### P0-REAL-03: Adapter telemetry thật + analytic có baseline (Track C, SR-06)
 
-Mục tiêu: theo workflow bước 2 và 6 trong `docs/references` (SR-05, CR-07), tra CVE cho dependency
-thật của hệ thống theo package + version, thay vì chỉ dùng version trong banner OpenSSH.
+Mục tiêu: threat hunting trên log thật của hệ thống quản lý khóa/secret. Hiện tại chỉ nhận JSONL theo
+schema riêng của dự án.
 
 Phạm vi triển khai:
 
-- Parse **như dữ liệu**: CycloneDX JSON, SPDX JSON, `requirements.txt`, `poetry.lock`,
-  `Pipfile.lock`, `package-lock.json`, `go.mod`, `pom.xml`. Chuẩn hóa thành PURL.
-- Nguồn dữ liệu:
-  - OSV `querybatch` (host `api.osv.dev` hiện bị proxy chặn; xin qua `update_environment`).
-    Response được cache thành snapshot pin bằng sha256 + ngày để chạy offline tái lập được.
-  - CVE List record lấy CWE.
-  - CISA KEV từ `raw.githubusercontent.com/cisagov/kev-data` (đã kiểm tra tải được).
-- Khớp version deterministic (PEP 440 qua `packaging`; semver/ECOSYSTEM theo range OSV):
-  - Trong range → `applicable`.
-  - Bản đã fix → `not_affected`.
-  - Không xác định được → `candidate`.
-- Rule KN019 `vulnerable_crypto_dependency` (CWE-1395). Ưu tiên KEV > CVSS; KEV chỉ là tín hiệu ưu
-  tiên, không phải ground truth.
-- CLI `sbom-scan`, API + upload trong tab "Quét hệ thống"; report/gate dùng chung.
+- Adapter tự nhận dạng định dạng và chuẩn hóa về một schema chung: host, principal,
+  process/parent, resource_id (HMAC theo scan), operation, result, region, timestamp, raw event id.
+  Các nguồn cần hỗ trợ:
+  - AWS CloudTrail (JSON `Records`): KMS Decrypt/GenerateDataKey/DisableKey/ScheduleKeyDeletion,
+    SecretsManager GetSecretValue.
+  - Azure Key Vault `AuditEvent`.
+  - GCP Cloud Audit Logs (`AccessSecretVersion`, KMS decrypt).
+  - Linux auditd (watch `*.pem`/`*.key`).
+  - Sysmon EID 1/10/11 (JSON hoặc XML).
+- Analytic deterministic, có baseline lấy từ chính log hoặc từ file baseline:
+  - Principal mới truy cập secret.
+  - Burst retrieval.
+  - Denied-then-success.
+  - Region hoặc giờ bất thường.
+  - Disable/delete key bởi principal không phải automation.
+  - Đọc private key bởi process lạ.
+- Chỉ gán ATT&CK (T1555.006, T1552.004, T1552.001…) khi analytic khớp event. Status `needs_review`:
+  đây là giả thuyết, không phải bằng chứng compromise.
+- Dùng lại intake guard, report, gate và UI tab Telemetry hiện có.
 
 Acceptance:
 
-- Có bộ cặp component–version gồm cả hard negative (cùng package, bản đã fix). Đo precision, recall,
-  MCC và false-linkage rate.
-- Test chạy offline bằng snapshot/fake fetcher. Không gắn CVE "applicable" khi thiếu version.
-- Ruff, pytest, corpus eval và AI harness không regression.
+- Mỗi adapter có fixture theo định dạng thật (tự tạo, ghi rõ nguồn schema) và test parse.
+- Mỗi analytic có ít nhất một positive và một benign control (rotation, backup, admin đã biết).
+  Benign control không được sinh finding.
+- Có bộ đánh giá nhỏ có nhãn, đo precision/recall/MCC.
+- Nếu dùng OTRF Security-Datasets thì pin theo commit + sha256; nếu không có dataset khớp kỹ thuật thì
+  ghi rõ trong Memory.
+- Ruff, pytest, corpus eval, capture eval, deps eval và AI harness không regression.
 
-Không làm trong task này: chạy package manager hoặc cài dependency của target, ML, gọi AI thật.
+Không làm trong task này: kết nối trực tiếp tài khoản cloud của user, ML/anomaly model, gọi AI thật.
 
 ## 4. Last completed work
+
+### P0-REAL-02 SBOM/lockfile → CVE applicability + CISA KEV — 2026-12-19
+
+- Module `src/keynonce_guard/deps/`. OSV chỉ dùng để *lấy* advisory; quyết định version có bị ảnh
+  hưởng hay không là tính cục bộ, deterministic.
+- KEV lấy từ mirror chính thức `cisagov/kev-data` vì `www.cisa.gov` không nằm trong allowlist mạng.
+- Host `api.osv.dev` đã được mở qua cập nhật environment (user duyệt).
+- Snapshot ghim `corpus/deps/vulndb` (~2.1 MB, 305 record OSV + KEV) do
+  `scripts/build_deps_corpus.py` sinh. Nhãn E4 là câu trả lời của OSV cho từng version cụ thể,
+  độc lập với engine range cục bộ, nhưng vẫn thừa hưởng lỗi của advisory upstream.
+- Phát hiện khi làm: advisory GHSA và PYSEC thường trùng một CVE → gộp lại. Bản "hardened" dùng
+  version mới nhất tại thời điểm snapshot vẫn có advisory 2026 → ví dụ hardened dùng version vá
+  khuyến nghị.
+- Gate: component có CVE thuộc KEV làm gate `FAIL` dù finding chỉ là `static_suspicion`.
 
 ### P0-REAL-01 live probe + scope guard + config scan — 2026-12-19
 
@@ -150,7 +172,7 @@ Không làm trong task này: chạy package manager hoặc cài dependency của
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 114 passed | verified |
+| Unit/integration + handoff contract tests | 132 passed | verified |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |
@@ -165,7 +187,9 @@ Không làm trong task này: chạy package manager hoặc cài dependency của
 | Line coverage | 87% | verified (đạt target T09) |
 | UI E2E (Playwright) | demo FAIL/CONDITIONAL, upload PCAP, report HTML, 0 lỗi JS | verified local |
 | Live probe TLS/SSH (loopback) | server yếu → KN010/KN015 confirmed; server cứng → 0 finding; SSH yếu → KN016 + CVE theo banner; UI Playwright 0 lỗi JS | verified local (chưa probe hệ thống staging thật của user) |
-| NVD API 2.0 enrichment | host bị proxy chặn trong session | not verified |
+| Dependency scan (SBOM/lockfile) | OSV online thật + KEV mirror: 13 component lỗi trong `examples/sbom/vulnerable`, log4j 2.14.1 → KEV → gate FAIL; hardened → 0; UI Playwright OK (403 duy nhất là `/probe/scope` khi chưa đặt scope) | verified local; chưa chạy trên SBOM hệ thống thật của user |
+| E4 CVE applicability | 1291 cặp; version-aware TP683/FP0/FN0/TN608, false-linkage 0; name-only false-linkage 0.471 | verified on pinned OSV snapshot only |
+| NVD API 2.0 enrichment | host đã mở nhưng `intel-sync --nvd` chưa chạy lại | not verified |
 | Docker Compose runtime | Docker daemon unavailable | not verified |
 | Real repository benchmark | not run | not verified |
 | Live AI provider eval | not configured/run | not verified |

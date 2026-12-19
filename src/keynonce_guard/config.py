@@ -22,6 +22,7 @@ class Settings:
     max_capture_packets: int = 1_000_000
     max_flow_bytes: int = 8 * 1024 * 1024
     scope_file: Path | None = None
+    offline: bool = False
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -33,4 +34,5 @@ class Settings:
             ai_model=os.getenv("AI_MODEL", ""),
             ai_timeout_seconds=float(os.getenv("AI_TIMEOUT_SECONDS", "20")),
             scope_file=Path(os.environ["KNG_SCOPE_FILE"]) if os.getenv("KNG_SCOPE_FILE") else None,
+            offline=os.getenv("KNG_OFFLINE", "false").lower() in ("1", "true", "yes"),
         )

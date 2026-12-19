@@ -8,7 +8,8 @@
     "TH-05": "Kênh truyền TLS/SSH/DTLS bị hạ cấp hoặc cấu hình yếu cho phép AitM",
     "TH-06": "Credential/token đi qua kênh rõ hoặc token không được ký",
     "TH-07": "Input độc hại (PCAP/ZIP/source) làm crash, tràn tài nguyên hoặc thực thi code",
-    "TH-08": "AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret"
+    "TH-08": "AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret",
+    "TH-09": "Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)"
   },
   "requirements": {
     "SR-01": "Khóa phải sinh từ CSPRNG/KMS và không xuất hiện dạng rõ ngoài ranh giới bảo vệ",
@@ -18,7 +19,8 @@
     "SR-05": "Kênh truyền dùng TLS1.2+/SSH hiện đại, PFS, nhóm/khóa >= 2048 bit, chứng chỉ hợp lệ",
     "SR-06": "Credential/token chỉ truyền trong kênh mã hóa; token phải được ký bằng thuật toán mạnh",
     "SR-07": "Mọi input chỉ được parse trong budget; không import/exec nội dung upload",
-    "SR-08": "AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence"
+    "SR-08": "AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence",
+    "SR-09": "Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV"
   },
   "rules": {
     "KN001": {
@@ -182,6 +184,26 @@
         "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN019": {
+      "threat": "TH-09",
+      "requirement": "SR-09",
+      "tests": [
+        "tests/test_deps.py::test_vulnerable_inventory_yields_version_matched_findings_with_kev",
+        "tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories",
+        "tests/test_deps.py::test_assessment_distinguishes_applicable_and_fixed_versions",
+        "tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline"
+      ],
+      "evidence": "docs/evidence/deps-evaluation.json"
+    },
+    "KN020": {
+      "threat": "TH-09",
+      "requirement": "SR-09",
+      "tests": [
+        "tests/test_deps.py::test_online_path_uses_querybatch_and_non_crypto_component_is_kn020",
+        "tests/test_deps.py::test_api_sbom_scan_and_report"
+      ],
+      "evidence": "docs/evidence/deps-evaluation.json"
     }
   },
   "controls": [
@@ -197,7 +219,9 @@
         "tests/test_probe.py::test_expired_scope_is_refused_and_audited",
         "tests/test_probe.py::test_out_of_scope_target_gets_no_connection",
         "tests/test_probe.py::test_connection_budget_stops_probing",
-        "tests/test_probe.py::test_api_probe_requires_server_side_scope"
+        "tests/test_probe.py::test_api_probe_requires_server_side_scope",
+        "tests/test_deps.py::test_pom_properties_resolve_and_doctype_is_rejected",
+        "tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected"
       ],
       "evidence": "Fuzz + intake guard tests + scope guard/audit cho probe endpoint"
     },

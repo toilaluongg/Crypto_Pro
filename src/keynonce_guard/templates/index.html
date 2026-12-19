@@ -140,7 +140,19 @@
     <div class="row"><button class="btn" id="cfg-run">Quét cấu hình</button><span class="muted" id="cfg-note"></span></div>
   </div>
   <div class="card">
-    <h2>3. Nhật ký hành động (audit)</h2>
+    <h2>3. Thư viện / phụ thuộc có CVE (SBOM, lockfile)</h2>
+    <p class="muted" style="margin-top:0">Tra advisory OSV theo đúng package + version, kiểm tra version có nằm trong range bị ảnh hưởng, đánh dấu CVE trong danh mục CISA KEV.
+      Không có mạng thì dùng cache và snapshot đã ghim.</p>
+    <label class="drop" id="sbom-drop">
+      <input id="sbom-files" type="file" multiple>
+      <b>Kéo thả CycloneDX/SPDX JSON, requirements.txt, poetry.lock, Pipfile.lock, package-lock.json, go.mod, pom.xml</b> hoặc một .zip<br>
+      <span class="muted">Ví dụ có sẵn trong <code>examples/sbom/vulnerable</code> và <code>examples/sbom/hardened</code>. Tạo SBOM thật bằng <code>syft dir:. -o cyclonedx-json</code></span>
+      <div class="files" id="sbom-list"></div>
+    </label>
+    <div class="row"><button class="btn" id="sbom-run">Quét phụ thuộc</button><span class="muted" id="sbom-note"></span></div>
+  </div>
+  <div class="card">
+    <h2>4. Nhật ký hành động (audit)</h2>
     <div class="row" style="margin-top:0"><button class="btn small secondary" id="audit-refresh">Làm mới</button></div>
     <table style="margin-top:12px"><thead><tr><th>Thời điểm</th><th>Quyết định</th><th>Target</th><th>Lý do</th><th>Scan</th></tr></thead>
       <tbody id="audit-body"><tr><td colspan="5" class="muted">—</td></tr></tbody></table>
@@ -215,7 +227,7 @@
 <script>
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KINDS = {CS: 'Capture', TS: 'Telemetry', PS: 'Probe endpoint', CF: 'Cấu hình', S: 'Mã nguồn'};
+const KINDS = {CS: 'Capture', TS: 'Telemetry', PS: 'Probe endpoint', CF: 'Cấu hình', SB: 'Phụ thuộc (SBOM)', S: 'Mã nguồn'};
 const kindOf = id => KINDS[id.split('-')[0]] || 'Mã nguồn';
 
 function show(tab) {
@@ -239,6 +251,7 @@ bindDrop('#cap-drop', '#cap-files', '#cap-list');
 bindDrop('#src-drop', '#src-file', '#src-list');
 bindDrop('#tel-drop', '#tel-file', '#tel-list');
 bindDrop('#cfg-drop', '#cfg-files', '#cfg-list');
+bindDrop('#sbom-drop', '#sbom-files', '#sbom-list');
 
 async function call(btn, url, options) {
   const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Đang phân tích…';
@@ -276,6 +289,14 @@ $('#cfg-run').onclick = async ev => {
   const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
   try { const b = await call(ev.target, '/api/v1/config/scans', {method:'POST', body:fd}); $('#cfg-note').textContent=''; openScan(b.summary.scan_id); }
   catch (e) { error($('#cfg-note'), e); }
+};
+$('#sbom-run').onclick = async ev => {
+  const files = $('#sbom-files').files;
+  if (!files.length) return error($('#sbom-note'), 'Hãy chọn ít nhất một SBOM hoặc lockfile.');
+  const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
+  $('#sbom-note').textContent = 'Đang tra OSV/KEV…';
+  try { const b = await call(ev.target, '/api/v1/sbom/scans', {method:'POST', body:fd}); $('#sbom-note').textContent=''; openScan(b.summary.scan_id); }
+  catch (e) { error($('#sbom-note'), e); }
 };
 async function loadScope() {
   const res = await fetch('/api/v1/probe/scope'); const b = await res.json();
@@ -325,7 +346,7 @@ function renderReport(r) {
     <tr class="click" data-i="${i}"><td><span class="pill">${esc(f.rule_id)}</span></td>
       <td><b>${esc(f.title)}</b><br><small class="muted">${esc(f.reason_codes.join(', '))}</small></td>
       <td><span class="pill sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.reported_status)}</td>
-      <td>${esc(f.cwe_id || '—')}</td><td><small>${esc(f.location.path)}${(s.kind==='capture' || s.kind==='probe') ? ' · frame ' : ':'}${esc(f.location.line)}</small></td>
+      <td>${esc(f.cwe_id || '—')}</td><td><small>${f.component ? `<code>${esc(f.component.name)}@${esc(f.component.version)}</code><br>` : ''}${esc(f.location.path)}${(s.kind==='capture' || s.kind==='probe') ? ' · frame ' : ':'}${esc(f.location.line)}</small></td>
       <td>${esc(f.occurrence_count)}</td></tr>
     <tr class="hidden" id="fd-${i}"><td colspan="7">${detail(f)}</td></tr>`).join('');
   $('#result').innerHTML = `
@@ -361,6 +382,14 @@ function renderReport(r) {
         <td>${x.accepted ? (['tls-default', 'tls1.2'].includes(x.variant) ? 'kết nối thành công' : '<span class="pill sev-high">server chấp nhận</span>') : esc(x.banner || x.error || (x.alert != null ? 'từ chối (alert ' + x.alert + ')' : t.reason))}</td>
         <td>${esc(x.version || '')} ${esc(x.cipher_suite || '')}</td></tr>`)).join('')}</tbody></table>
       <p class="muted">"Server chấp nhận" ở phép thử legacy/weak nghĩa là cấu hình vẫn còn cho phép đề nghị yếu đó.</p></div>` : ''}
+    ${r.dependencies ? `<div class="card"><h2>Phụ thuộc đã kiểm tra</h2><div class="grid">
+      <div class="stat"><div class="n">${esc(r.dependencies.component_count)}</div><div class="l">component (${esc((r.dependencies.ecosystems||[]).join(', '))})</div></div>
+      <div class="stat"><div class="n" style="color:var(--red)">${esc(r.dependencies.assessment_counts?.applicable ?? 0)}</div><div class="l">advisory áp dụng cho đúng version</div></div>
+      <div class="stat"><div class="n">${esc(r.dependencies.assessment_counts?.not_affected ?? 0)}</div><div class="l">advisory cùng package nhưng version đã vá</div></div>
+      <div class="stat"><div class="n" style="font-size:1.05rem">${esc(r.dependencies.kev_provenance?.catalog_version || '—')}</div><div class="l">CISA KEV catalog${r.dependencies.offline ? ' (offline)' : ''}</div></div></div>
+      <table><thead><tr><th>Component</th><th>Số advisory</th><th>KEV</th><th>Nâng lên</th></tr></thead><tbody>
+      ${r.findings.filter(f => f.component).map(f => `<tr><td><code>${esc(f.component.purl)}</code></td><td>${f.enrichment.candidate_cves.length}</td>
+        <td>${f.enrichment.candidate_cves.some(c => c.kev) ? '<span class="pill sev-critical">đang bị khai thác</span>' : '—'}</td><td><b>${esc(f.recommended_version || 'bản đã vá')}</b></td></tr>`).join('') || '<tr><td colspan="4">Không component nào có version bị ảnh hưởng.</td></tr>'}</tbody></table></div>` : ''}
     ${r.threat_hunting.length ? `<div class="card"><h2>Threat hunting (MITRE ATT&CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th><th>Loại trừ lành tính</th></tr></thead><tbody>
       ${r.threat_hunting.map(t => `<tr><td><b>${esc(t.id)}</b> ${esc(t.name)}<br><small class="muted">${esc(t.tactic)}</small></td><td>${esc(t.hunt?.hypothesis)}</td><td>${esc(t.hunt?.benign_control)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${cov.length ? `<div class="card"><h2>Độ phủ giao thức</h2><table><thead><tr><th>Giao thức</th><th>Số luồng</th><th>Mức phân tích</th></tr></thead><tbody>
@@ -376,9 +405,9 @@ function detail(f) {
   const cves = f.enrichment.candidate_cves, tech = f.enrichment.attack_techniques;
   return `<dl class="kv">
     <dt>Finding ID</dt><dd><code>${esc(f.finding_id)}</code> · evidence ${f.evidence_ids.map(e => `<code>${esc(e)}</code>`).join(' ')}</dd>
-    <dt>Khắc phục</dt><dd>${esc(f.recommendation)}</dd>
+    <dt>Khắc phục</dt><dd>${esc(f.recommendation)}${f.component ? `<br><b>Nâng <code>${esc(f.component.name)}</code> ${esc(f.component.version)} → ${esc(f.recommended_version || 'bản đã vá')}</b>` : ''}</dd>
     <dt>Truy vết</dt><dd>${esc(f.traceability.threat)} ${esc(f.traceability.threat_text)} → ${esc(f.traceability.requirement)} ${esc(f.traceability.requirement_text)}</dd>
-    <dt>CVE ứng viên</dt><dd>${cves.length ? cves.map(c => `<b>${esc(c.id)}</b> <span class="pill">${esc(c.match)}${c.observed_version ? ' ' + esc(c.observed_version) : ''}</span> ${esc(c.title)}`).join('<br>') : '—'}</dd>
+    <dt>CVE ứng viên</dt><dd>${cves.length ? cves.map(c => `<b>${c.source_url ? `<a target="_blank" rel="noopener" href="${esc(c.source_url)}">${esc(c.id)}</a>` : esc(c.id)}</b>${c.kev ? ' <span class="pill sev-critical">KEV</span>' : ''} <span class="pill">${esc(c.match)}${c.observed_version ? ' ' + esc(c.observed_version) : ''}</span> ${esc(c.title)}`).join('<br>') : '—'}</dd>
     <dt>ATT&amp;CK</dt><dd>${tech.length ? tech.map(t => `${esc(t.id)} ${esc(t.name)}`).join(', ') : '—'}</dd>
     <dt>Phạm vi bằng chứng</dt><dd>${esc(f.evidence_scope || 'static analysis')}</dd></dl>
     <div class="row"><button class="btn small" data-explain="${esc(f.finding_id)}">Giải thích chi tiết</button>

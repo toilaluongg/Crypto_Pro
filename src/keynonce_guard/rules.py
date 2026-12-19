@@ -198,6 +198,26 @@ RULES: dict[str, RuleDefinition] = {
         FindingStatus.DYNAMIC_CONFIRMED,
         "Bắt buộc TLS (STARTTLS/implicit TLS) trước khi xác thực; rotate credential đã lộ.",
     ),
+    "KN019": RuleDefinition(
+        "KN019",
+        "vulnerable_crypto_dependency",
+        "Thư viện mật mã/xác thực có lỗ hổng đã công bố áp dụng cho đúng version đang dùng",
+        "CWE-1395",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Nâng cấp lên version đã vá (xem recommended_version); ưu tiên CVE nằm trong CISA KEV.",
+    ),
+    "KN020": RuleDefinition(
+        "KN020",
+        "vulnerable_dependency",
+        "Thành phần phụ thuộc có lỗ hổng đã công bố áp dụng cho đúng version đang dùng",
+        "CWE-1395",
+        Severity.MEDIUM,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Nâng cấp lên version đã vá; ưu tiên CVE trong CISA KEV hoặc thành phần lộ ra mạng.",
+    ),
 }
 
 

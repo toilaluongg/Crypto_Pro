@@ -22,6 +22,8 @@
 | KN016 | `weak_ssh_configuration` | SSH thương lượng hoặc cho phép thuật toán yếu / phiên bản cũ | CWE-327 | medium | high | dynamic_confirmed | Chỉ bật curve25519/ECDH, hostkey ed25519/rsa-sha2, AEAD hoặc CTR+ETM; bật strict KEX. |
 | KN017 | `unsigned_token` | Token JWT không ký (alg none) hoặc dùng thuật toán yếu | CWE-347 | high | high | dynamic_confirmed | Từ chối alg=none, cố định danh sách thuật toán ở phía verify, dùng RS256/ES256/EdDSA. |
 | KN018 | `cleartext_credential` | Thông tin xác thực đi qua kênh không mã hóa | CWE-319 | high | high | dynamic_confirmed | Bắt buộc TLS (STARTTLS/implicit TLS) trước khi xác thực; rotate credential đã lộ. |
+| KN019 | `vulnerable_crypto_dependency` | Thư viện mật mã/xác thực có lỗ hổng đã công bố áp dụng cho đúng version đang dùng | CWE-1395 | high | high | static_suspicion | Nâng cấp lên version đã vá (xem recommended_version); ưu tiên CVE nằm trong CISA KEV. |
+| KN020 | `vulnerable_dependency` | Thành phần phụ thuộc có lỗ hổng đã công bố áp dụng cho đúng version đang dùng | CWE-1395 | medium | high | static_suspicion | Nâng cấp lên version đã vá; ưu tiên CVE trong CISA KEV hoặc thành phần lộ ra mạng. |
 
 ## CVE ứng viên (import từ CVE List chính thức)
 

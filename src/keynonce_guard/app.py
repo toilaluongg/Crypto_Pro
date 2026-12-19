@@ -12,6 +12,7 @@ from .capture.ingest import CaptureRejected
 from .capture.service import CaptureScanService
 from .config import Settings
 from .config_scan import ConfigRejected, ConfigScanService
+from .deps.service import DependencyRejected, DependencyScanService
 from .harness import FixtureHarness, FixtureRejected
 from .ingest import UploadRejected
 from .intel import enrich
@@ -142,6 +143,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "summary": result.summary.model_dump(mode="json"),
             "recognized": result.recognized,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.post("/api/v1/sbom/scans", status_code=201)
+    async def create_sbom_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+    ) -> dict:
+        if len(files) > 50:
+            raise HTTPException(status_code=400, detail="Tối đa 50 file SBOM/lockfile")
+        items: list[tuple[str, bytes]] = []
+        remaining = 20 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 20 MiB")
+            items.append((upload.filename or "sbom.json", content))
+        try:
+            result = DependencyScanService(settings, store).scan_uploads(items)
+        except (DependencyRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "dependencies": result.info,
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 

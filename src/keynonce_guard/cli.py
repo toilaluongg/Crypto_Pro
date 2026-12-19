@@ -89,6 +89,15 @@ def main() -> None:
     config_scan = sub.add_parser("config-scan",
                                  help="Scan sshd/nginx/Apache/OpenSSL config files (or a ZIP)")
     config_scan.add_argument("paths", type=Path, nargs="+")
+    sbom_scan = sub.add_parser("sbom-scan",
+                               help="SBOM/lockfile -> OSV advisories -> version applicability + KEV")
+    sbom_scan.add_argument("paths", type=Path, nargs="+")
+    sbom_scan.add_argument("--offline", action="store_true",
+                           help="use only the local cache and the pinned snapshot")
+    eval_deps = sub.add_parser("evaluate-deps",
+                               help="E4: version-aware vs name-only dependency linkage")
+    eval_deps.add_argument("--corpus", type=Path, default=Path("corpus/deps"))
+    eval_deps.add_argument("--output", type=Path)
     audit = sub.add_parser("audit", help="Show the active-action audit log")
     audit.add_argument("--limit", type=int, default=50)
     docs = sub.add_parser("docs", help="Regenerate docs/RULES.md and docs/TRACEABILITY.md")
@@ -116,6 +125,21 @@ def main() -> None:
         return
     if args.command == "config-scan":
         _config_scan(args)
+        return
+    if args.command == "sbom-scan":
+        _sbom_scan(args)
+        return
+    if args.command == "evaluate-deps":
+        from .deps.evaluate import evaluate_dependencies
+
+        result = evaluate_dependencies(args.corpus)
+        text = json.dumps(result, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text + "\n", encoding="utf-8")
+            print(f"wrote {args.output}")
+        print(json.dumps({k: result[k] for k in ("pairs", "version_aware", "name_only_baseline")
+                          if k in result}, indent=2))
         return
     if args.command == "audit":
         settings = Settings.from_env()
@@ -246,6 +270,25 @@ def _config_scan(args: argparse.Namespace) -> None:
         raise SystemExit(str(exc)) from exc
     print(json.dumps({"summary": result.summary.model_dump(mode="json"),
                       "recognized": result.recognized,
+                      "findings": [f.model_dump(mode="json") for f in result.findings]},
+                     indent=2, ensure_ascii=False))
+
+
+def _sbom_scan(args: argparse.Namespace) -> None:
+    from dataclasses import replace
+
+    from .deps.service import DependencyRejected, DependencyScanService
+
+    settings = Settings.from_env()
+    if args.offline:
+        settings = replace(settings, offline=True)
+    try:
+        result = DependencyScanService(settings, EvidenceStore(settings.db_path)).scan_uploads(
+            [(path.name, path.read_bytes()) for path in args.paths])
+    except DependencyRejected as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                      "dependencies": result.info,
                       "findings": [f.model_dump(mode="json") for f in result.findings]},
                      indent=2, ensure_ascii=False))
 

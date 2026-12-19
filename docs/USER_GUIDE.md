@@ -115,6 +115,8 @@ keynonce-guard docs                                           # sinh lại docs/
 keynonce-guard probe --scope scope.yaml [--target host:port] [--save-captures dir] [--report html --output r.html]
 keynonce-guard config-scan sshd_config nginx.conf ssl.conf    # quét file cấu hình (hoặc một .zip)
 keynonce-guard audit [--limit 50]                             # nhật ký mọi kết nối được phép / bị từ chối
+keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộc có CVE (OSV + CISA KEV)
+keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
 ```
 
 (Nếu chưa cài script `keynonce-guard`, dùng `python -m keynonce_guard.cli …`.)
@@ -191,6 +193,54 @@ Kéo thả `sshd_config`, `nginx.conf`, `ssl.conf`/`httpd.conf`, `openssl.cnf` (
 **Quét hệ thống**, hoặc dùng `keynonce-guard config-scan`. File chỉ được đọc như văn bản. Finding cấu
 hình có status `static_suspicion`, nghĩa là cấu hình *cho phép*. Hãy xác nhận bằng probe hoặc capture.
 Có sẵn ví dụ yếu/cứng trong `examples/configs/`.
+
+### 5.4. Thư viện / phụ thuộc có CVE (SBOM, lockfile)
+
+Tool tìm thư viện mật mã/xác thực đang dùng version có lỗ hổng đã công bố. Ví dụ: `cryptography`,
+`pyjwt`, `paramiko`, `node-forge`, `jsonwebtoken`, `golang.org/x/crypto`, BouncyCastle, Log4j.
+
+1. Lấy inventory thật của hệ thống. Có thể dùng một trong các nguồn sau:
+   - Lockfile có sẵn trong repo: `requirements.txt` (chỉ dòng `==`), `poetry.lock`,
+     `Pipfile.lock`, `package-lock.json`, `go.mod`, `pom.xml`.
+   - SBOM sinh bằng `syft dir:. -o cyclonedx-json > sbom.json`.
+   - SBOM của container: `syft <image> -o cyclonedx-json`, hoặc `cyclonedx-py` / `cyclonedx-npm`
+     (SPDX JSON cũng được).
+2. Upload ở tab **Quét hệ thống → 3. Thư viện / phụ thuộc**, hoặc chạy:
+
+```bash
+keynonce-guard sbom-scan sbom.json package-lock.json      # online: tra OSV + CISA KEV
+keynonce-guard sbom-scan --offline requirements.txt       # chỉ dùng cache + snapshot đã ghim
+```
+
+Máy chủ web chạy trong mạng kín thì đặt `KNG_OFFLINE=1` để không gọi ra ngoài.
+
+Cách tool quyết định:
+
+- Mỗi component được chuẩn hóa thành PURL. Tool lấy danh sách advisory từ OSV (`api.osv.dev`, gồm
+  GHSA/PyPA/Go/…).
+- **Tự kiểm tra version** theo range của từng advisory: PEP 440 cho PyPI, so sánh theo version cho
+  npm/Go/Maven. Kết quả là một trong ba nhãn:
+  - `applicable`: version nằm trong range ảnh hưởng.
+  - `not_affected`: cùng package nhưng là bản đã vá.
+  - `candidate`: không đủ dữ liệu để kết luận.
+- Chỉ nhãn `applicable` mới sinh finding:
+  - **KN019** nếu là thư viện mật mã/xác thực hoặc CWE liên quan mật mã.
+  - **KN020** cho phụ thuộc khác.
+- Advisory trùng (GHSA và PYSEC cùng một CVE) được gộp lại.
+- CVE thuộc danh mục **CISA KEV** (mirror chính thức `cisagov/kev-data`) được gắn nhãn
+  "đang bị khai thác". Severity của finding thành `critical` và release gate thành `FAIL`.
+- Mỗi finding có "nâng lên" = version vá nhỏ nhất xử lý được mọi advisory áp dụng.
+- Package không ghim version không được kết luận và được liệt kê ở phần **Giới hạn**.
+- Mọi advisory được cache kèm URL, sha256 và thời điểm tải. Repo có sẵn snapshot ghim tại
+  `corpus/deps/vulndb` để demo offline. Khi mất mạng, tool tự lùi về cache và ghi rõ trong báo cáo.
+- Đây là kiểm tra *có khai báo dùng version lỗi*. Tool chưa chứng minh code lỗi thực sự được gọi
+  tới (reachability).
+
+Có sẵn ví dụ trong `examples/sbom/vulnerable` (gồm log4j-core 2.14.1, thuộc KEV) và
+`examples/sbom/hardened` (cùng package, bản đã vá → 0 finding).
+Đánh giá E4 nằm ở `docs/evidence/deps-evaluation.json` (`keynonce-guard evaluate-deps`). Kết quả:
+1291 cặp component–version, nhãn lấy từ chính OSV. Khớp theo version cho false-linkage 0. Khớp chỉ
+theo tên (baseline) cho false-linkage 47%.
 
 ---
 

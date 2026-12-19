@@ -70,6 +70,17 @@ def enrich(finding: Finding) -> dict[str, Any]:
                      "cvss": entry.get("cvss"), "match": match, "range_source": range_source,
                      "observed_version": ".".join(map(str, observed)) if observed else None,
                      "source_url": entry["provenance"][0]["url"]})
+    for vuln in finding.evidence.get("vulnerabilities", []):  # dependency scans (OSV records)
+        component = finding.evidence.get("component", {})
+        cves.append({"id": (vuln.get("cves") or [vuln["id"]])[0], "title": vuln.get("summary"),
+                     "cwe": ", ".join(vuln.get("cwes") or []) or None,
+                     "cvss": (vuln.get("cvss") or [None])[0],
+                     "match": "version_in_affected_range" if vuln.get("match") == "applicable"
+                     else vuln.get("match"),
+                     "range_source": f"OSV {vuln['id']}",
+                     "observed_version": component.get("version"),
+                     "kev": bool(vuln.get("kev")),
+                     "source_url": vuln.get("source_url")})
     techniques = [
         {"id": tid, **intel["attack"][tid], "hunt": intel["hunts"].get(tid),
          "attack_version": intel["attack_provenance"]["version"]}

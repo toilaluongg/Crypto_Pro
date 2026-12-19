@@ -56,6 +56,11 @@ def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[
         reasons.append("Evidence chain không hợp lệ: không thể dựa vào kết quả.")
     if blocking:
         reasons.append(f"{len(blocking)} finding high/critical đã được xác nhận động.")
+    exploited = [f for f in findings if "CISA_KEV_KNOWN_EXPLOITED" in f.get("reason_codes", [])
+                 and f["status"] != FindingStatus.FIXED]
+    if exploited:
+        reasons.append(f"{len(exploited)} component có version nằm trong range của CVE thuộc "
+                       "CISA KEV (đang bị khai thác thực tế).")
     open_items = [f for f in findings if f["status"] not in (FindingStatus.FIXED,)]
     decision = "FAIL" if reasons else "PASS"
     if decision == "PASS" and open_items:
@@ -96,6 +101,23 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
                    if kinds == ["not recognized"]]
         if unknown:
             items.append("File không nhận diện được loại cấu hình: " + ", ".join(unknown[:20]))
+    if kind == "sbom":
+        deps = metadata.get("dependencies", {})
+        items.append("Chỉ đối chiếu component khai báo trong SBOM/lockfile với advisory OSV; chưa "
+                     "chứng minh đoạn code lỗi được gọi tới (reachability) trong ứng dụng.")
+        if deps.get("unpinned_components"):
+            items.append("Component không ghim version, không kết luận được: "
+                         + ", ".join(deps["unpinned_components"][:20]))
+        if deps.get("unchecked_components"):
+            items.append("Component chưa tra được advisory (offline/không có trong cache): "
+                         + ", ".join(deps["unchecked_components"][:20]))
+        if deps.get("offline"):
+            items.append("Chạy offline: dùng cache cục bộ và snapshot đã ghim, có thể thiếu "
+                         "advisory mới hơn snapshot.")
+        if deps.get("online_error"):
+            items.append(f"Không truy cập được OSV/KEV: {deps['online_error']}")
+        for error in deps.get("parse_errors", [])[:10]:
+            items.append(f"Không đọc được inventory: {error}")
     if kind in ("capture", "probe"):
         if stats.get("tls_not_decrypted") and kind == "capture":
             items.append(f"{stats['tls_not_decrypted']} phiên TLS không giải mã được (thiếu "
@@ -124,7 +146,8 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
     summary, findings = result
     metadata = store.get_scan_metadata(scan_id)
     kind = metadata.get("kind") or {"S": "source", "TS": "telemetry", "CS": "capture",
-                                         "PS": "probe", "CF": "config"}.get(
+                                         "PS": "probe", "CF": "config",
+                                         "SB": "sbom"}.get(
         scan_id.split("-", 1)[0], "unknown")
     integrity = store.verify_evidence_integrity()
     integrity_valid = bool(integrity.get("valid"))
@@ -151,6 +174,8 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "evidence_ids": [e.evidence_id for e in evidence],
             "evidence_digests": [e.record_digest for e in evidence],
             "recommendation": finding.recommendation,
+            "component": finding.evidence.get("component"),
+            "recommended_version": finding.evidence.get("recommended_version"),
             "enrichment": enrich(finding),
             "traceability": {
                 "threat": rule_trace.get("threat"),
@@ -190,6 +215,9 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
         "threat_hunting": sorted(techniques.values(), key=lambda t: t["id"]),
         "probe": ({"scope": metadata.get("scope"), "targets": metadata.get("probe_targets", [])}
                   if kind == "probe" else None),
+        "dependencies": ({k: metadata.get("dependencies", {}).get(k) for k in (
+            "formats", "component_count", "ecosystems", "assessment_counts", "kev_provenance",
+            "offline")} if kind == "sbom" else None),
         "limitations": [*limitations, SCOPE_DISCLAIMER],
         "ai_policy": "Report không chứa văn bản do AI sinh; AI chỉ giải thích trong UI/API và "
                      "không đổi status/severity/confidence.",
@@ -215,7 +243,10 @@ def render_html(report: dict[str, Any]) -> str:
     scan = report["scan"]
     rows = []
     for f in report["findings"]:
-        cves = ", ".join(f"{c['id']} ({c['match']})" for c in f["enrichment"]["candidate_cves"])
+        cves = ", ".join(f"{c['id']}{' [KEV]' if c.get('kev') else ''} ({c['match']})"
+                         for c in f["enrichment"]["candidate_cves"][:12])
+        if len(f["enrichment"]["candidate_cves"]) > 12:
+            cves += f" … +{len(f['enrichment']['candidate_cves']) - 12}"
         attack = ", ".join(f"{t['id']} {t['name']}" for t in f["enrichment"]["attack_techniques"])
         rows.append(
             f"<tr><td><b>{_e(f['rule_id'])}</b><br><small>{_e(f['finding_id'])}</small></td>"
@@ -224,7 +255,12 @@ def render_html(report: dict[str, Any]) -> str:
             f"<td>{_e(f['reported_status'])}</td><td>{_e(f['cwe_id'] or '—')}</td>"
             f"<td>{_e(f['location']['path'])}:{_e(f['location']['line'])}</td>"
             f"<td>{_e(cves or '—')}<br><small>{_e(attack)}</small></td>"
-            f"<td>{_e(f['recommendation'])}<br><small>{_e(f['traceability']['threat'])} → "
+            f"<td>{_e(f['recommendation'])}"
+            + (f"<br><b>{_e(f['component']['purl'])} → nâng lên "
+               f"{_e(f.get('recommended_version') or 'bản đã vá')}</b>"
+               if f.get("component") else "")
+            + "<br><small>"
+            f"{_e(f['traceability']['threat'])} → "
             f"{_e(f['traceability']['requirement'])}; evidence "
             f"{_e(', '.join(f['evidence_ids']))}</small></td></tr>"
         )

@@ -1,0 +1,82 @@
+{
+  "evaluator": "keynonce-guard dependency applicability (E4)",
+  "corpus_retrieved_at": "2026-12-19T03:52:08+00:00",
+  "oracle": "OSV service answer for the exact (ecosystem, package, version) query",
+  "packages": 19,
+  "version_aware": {
+    "pairs": 1291,
+    "tp": 683,
+    "fp": 0,
+    "fn": 0,
+    "tn": 608,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "mcc": 1.0,
+    "false_linkage_rate": 0.0
+  },
+  "name_only_baseline": {
+    "pairs": 1291,
+    "tp": 683,
+    "fp": 608,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.529,
+    "recall": 1.0,
+    "f1": 0.692,
+    "mcc": null,
+    "false_linkage_rate": 0.471
+  },
+  "version_aware_by_ecosystem": {
+    "Go": {
+      "pairs": 240,
+      "tp": 154,
+      "fp": 0,
+      "fn": 0,
+      "tn": 86,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    },
+    "Maven": {
+      "pairs": 135,
+      "tp": 46,
+      "fp": 0,
+      "fn": 0,
+      "tn": 89,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    },
+    "PyPI": {
+      "pairs": 714,
+      "tp": 326,
+      "fp": 0,
+      "fn": 0,
+      "tn": 388,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    },
+    "npm": {
+      "pairs": 202,
+      "tp": 157,
+      "fp": 0,
+      "fn": 0,
+      "tn": 45,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    }
+  },
+  "disagreements": [],
+  "note": "Labels come from OSV's own matcher, independent of KeyNonce Guard's local range engine; they inherit any error in the upstream advisories."
+}
