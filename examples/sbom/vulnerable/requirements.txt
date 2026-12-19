@@ -1,7 +1,7 @@
 # Dịch vụ SecureVault (Python) — phiên bản cũ
-cryptography==3.2
-pyjwt==1.7.1
-paramiko==2.4.1
-ecdsa==0.13
-rsa==4.0
-flask>=2.0
+cryptography==50.0.0
+pyjwt==2.15.0
+paramiko==5.0.0
+ecdsa==0.19.2
+rsa==4.7
+flask>=3.1.3
