@@ -9,6 +9,10 @@ AI chỉ giải thích evidence đã được làm sạch.
 
 ## AI/Session mới — bắt đầu tại đây
 
+**[Đọc prompt bàn giao cho Claude Code, Codex và Antigravity](docs/PROMPT_BAN_GIAO_CRYPTO_PRO.md)**
+
+File này hướng dẫn cách lấy bối cảnh, đối chiếu code local với GitHub, chọn việc tiếp theo và kiểm chứng kết quả.
+
 Nếu bạn chỉ nhận được link GitHub này, **không bắt đầu lại từ đầu và không tự chọn task mới**:
 
 1. Đọc [`AGENTS.md`](AGENTS.md) để lấy execution/safety contract.

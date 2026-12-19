@@ -1,5 +1,7 @@
 # Project Documents
 
+**[Prompt bàn giao cho Claude Code, Codex và Antigravity](PROMPT_BAN_GIAO_CRYPTO_PRO.md)**
+
 ## Kế hoạch cao học
 
 - [KeyNonce Guard — phạm vi, thứ tự triển khai, tiêu chí nghiệm thu và thí nghiệm E1–E8](PLAN.md)
