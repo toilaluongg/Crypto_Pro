@@ -26,8 +26,10 @@ Làm đúng thứ tự sau trước khi sửa code:
 - Default branch: `main`.
 - Baseline implementation commit: `9bfe6bea0e780384f8ea3508369dad00db22ff99`.
 - Prototype version: `0.1.0`; Python `>=3.12`.
-- Phase: vertical slice đã chạy được; đang chuyển sang P0 release evidence.
-- Current focus: tạo report artifact xác định, sau đó tăng test coverage/data-flow coverage.
+- Phase: vertical slice + luồng capture pentest (PCAP/PCAPNG, P0-PCAP-01..06) đã chạy được; đang
+  chuyển sang P0 release evidence.
+- Working branch session 2026-12-19: `claude/brave-bell-h6je63` (chưa merge vào `main`).
+- Current focus: report artifact xác định cho cả source scan (`S-`) lẫn capture scan (`CS-`).
 - Không có migration/database production cần giữ; runtime SQLite nằm ngoài Git.
 
 ## 3. NEXT TASK — task mặc định cho session kế tiếp
@@ -40,14 +42,19 @@ Mục tiêu: xuất một report tái lập từ scan/evidence, không dùng LLM
 
 Phạm vi triển khai:
 
-- Thêm report service đọc `ScanSummary`, findings và evidence từ `EvidenceStore`.
+- Thêm report service đọc `ScanSummary`, findings và evidence từ `EvidenceStore`; phải hỗ trợ cả
+  source scan (`S-`), telemetry scan (`TS-`) và capture scan (`CS-`, tool `capture-protocol-analyzer`,
+  có `capture_digests`, `keylog_provided`, `tls_sessions_not_decrypted`).
 - Xuất JSON machine-readable và HTML self-contained; PDF chỉ thêm nếu render tool có sẵn và được
   kiểm chứng layout.
 - Report bắt buộc có: report/run ID, UTC timestamp, tool/analyzer version, config fingerprint,
   corpus/target digest, finding status, evidence IDs, integrity verdict và residual limitations.
 - Thêm CLI `keynonce-guard report --scan-id ... --format json|html --output ...`.
 - Thêm API tải report nhưng không để path traversal hoặc cho client chọn filesystem path.
-- Thêm tests chứng minh report không chứa source, raw key/nonce hoặc AI-only unsupported claim.
+- Thêm tests chứng minh report không chứa source, raw key/nonce, keylog secret hoặc AI-only
+  unsupported claim (tái dùng canary trong `tests/test_capture.py`).
+- Report capture phải hiển thị số phiên TLS không giải mã được như limitation, không im lặng, và
+  in bảng `stats.protocols`/`stats.analysis_coverage` (giao thức chỉ "inventory only" là limitation).
 - Chạy test, Ruff, corpus evaluator và AI contract harness sau thay đổi.
 
 Acceptance:
@@ -61,6 +68,39 @@ Acceptance:
 Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy code upload hoặc redesign UI.
 
 ## 4. Last completed work
+
+### P0-PCAP-07 generalization cho PCAP lạ — 2026-12-19
+
+- User: "dù có lấy các file pcap khác thì vẫn có thể pentest được" → ưu tiên PCAP lạ trước
+  CVE/ATT&CK/release gate/report.
+- Mới: `capture/ssh.py`, `capture/dtls.py`, `capture/cleartext.py`; reader trả cả UDP; TLS 1.2
+  AES-GCM explicit nonce repeat; renegotiation_info; SNI↔SAN/CN (bỏ qua SNI là IP); field name
+  chuẩn hóa + form/query/`X-*` header; rule KN016 (SSH), KN017 (JWT alg none), KN018 (credential
+  cleartext). Credential/token chỉ lưu HMAC fingerprint theo scan.
+- `stats.protocols` + `stats.analysis_coverage` cho biết giao thức nào chỉ được kiểm kê (QUIC,
+  Kerberos, IKE, SIP, SMB…) để "không có finding" không bị hiểu là "an toàn".
+- Lab: `lab/securevault/protocols.py` thêm 7 scenario hand-crafted (SSH yếu/mạnh, TLS1.2 GCM nonce
+  lặp/đúng, JWT alg none, FTP login, SMTP STARTTLS control). Generator giữ nguyên capture cũ (chỉ
+  sinh scenario thiếu, `--regenerate` để làm lại toàn bộ).
+- Corpus: thêm split `public-unseen` (23 file coverage Wireshark, cùng commit `160c0700…`, đã
+  đối chiếu byte với upstream, file `.gz` lưu dạng giải nén). Nhãn gán sau lần chạy đầu → chỉ là
+  regression/coverage, không phải đo accuracy blind.
+
+### P0-PCAP capture pentest pipeline — 2026-12-19
+
+- Lý do: giáo viên yêu cầu demo với input là nhiều file PCAP từ hệ thống đang trao đổi khóa,
+  encrypt/decrypt, lưu khóa. User chọn: PCAP từ lab tự dựng + dataset public; cho phép SSLKEYLOGFILE
+  (chỉ dùng trong RAM); ưu tiên trước P0-RPT-01.
+- `src/keynonce_guard/capture/`: intake guard, dpkt reader, TCP reassembly, TLS dissector, giải mã
+  TLS 1.2/1.3 bằng keylog, HTTP parser, observation (HMAC fingerprint theo scan), detectors, service,
+  evaluator. Rule mới KN009–KN015; KN002/3/4/6/8 dùng lại cho traffic.
+- `lab/securevault/`: client/app/KMS lab dùng OpenSSL thật qua MemoryBIO, ghi pcapng; profile tiêm
+  lỗi. Lab không bao giờ được scanner import (test khóa điều này).
+- Corpus `corpus/pcap/`: 19 scenario × (development, heldout) + 18 capture public từ Wireshark test
+  suite (commit `160c0700…`, GPL-2.0-or-later). Không commit `tls-over-tls.key` (RSA private key).
+  Keylog trong corpus là secret giả của phiên lab hoặc test vector công khai của Wireshark.
+- API `POST /api/v1/captures/scans`, CLI `capture-scan`, `evaluate-captures`, form UI.
+- Fuzz 3000 mutation không crash (đã sửa crash cert có thuật toán chữ ký lạ).
 
 ### Session handoff/docs — 2026-09-11
 
@@ -83,15 +123,22 @@ Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy co
 
 ## 5. Verified state at handoff
 
+Đo lại ngày 2026-12-19 trên branch `claude/brave-bell-h6je63`.
+
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 30 passed | verified |
-| Ruff | `src`, `tests`, `scripts` passed | verified |
-| Corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19 | verified on controlled corpus only |
+| Unit/integration + handoff contract tests | 79 passed | verified |
+| Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
+| Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19 | verified on controlled corpus only |
+| Capture corpus — lab development | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only |
+| Capture corpus — lab heldout (seed khác) | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only; chưa blind |
+| Capture corpus — public Wireshark regression | 18 cases; TP=8, FP=0, FN=0, TN=13 | partially verified: nhãn chờ review độc lập |
+| Capture corpus — public-unseen (PCAP lạ) | 23 cases; TP=13, FP=0, FN=0, TN=11 | partially verified: nhãn post-hoc, không blind |
+| Capture fuzz robustness | 4000 mutation trên unseen + lab mới, 0 unexpected exception | verified for this seed/corpus |
+| E2E demo qua uvicorn | vulnerable ZIP → 28 findings (15 rule); hardened ZIP → 0; 3 file lạ → KN016/KN018; integrity valid | verified local |
 | AI contract harness | 6/6; unsafe acceptance rate 0 | verified on defined cases only |
-| API smoke | health 200; sample KN004 confirmed; integrity valid | verified in-process |
-| Python wheel | built; template + fixture manifest included | verified |
-| Line coverage | 77% | below target 85% |
+| Python wheel | built ở commit trước; chưa build lại sau P0-PCAP-07 (không đổi dependency) | partially verified |
+| Line coverage | 87% | verified (đạt target T09) |
 | Docker Compose runtime | Docker daemon unavailable | not verified |
 | Real repository benchmark | not run | not verified |
 | Live AI provider eval | not configured/run | not verified |
@@ -105,6 +152,11 @@ Không được diễn giải F1=1.0 trên corpus kiểm soát thành production
 - Live AI evaluation cần provider/base URL/model/API credential được cấu hình ngoài Git.
 - Blind label review cần một reviewer độc lập; AI không tự đóng vai reviewer để chứng minh nhãn.
 - Repository benchmark chỉ dùng project có license/phạm vi cho phép; không tự scrape code tùy ý.
+- User không có PCAP riêng: dataset phải lấy từ nguồn public có license. Session này chỉ đọc được
+  GitHub repo của dự án, nên nguồn public hiện tại là Wireshark test suite trên gitlab.com. Chưa có
+  PCAP từ hệ thống thật ngoài lab.
+- Capture TLS không có keylog chỉ phân tích được metadata handshake + explicit nonce; nội dung app
+  layer không kiểm. QUIC, Kerberos, IKE, SMB3, OpenVPN, SIP mới chỉ kiểm kê (inventory only).
 
 Nếu blocker chưa được giải quyết, chuyển sang task P0 khác không phụ thuộc blocker; không đánh dấu
 blocked toàn dự án.
@@ -145,7 +197,11 @@ python -m venv .venv
 .\.venv\Scripts\python -m pytest -q
 .\.venv\Scripts\python -m keynonce_guard.cli evaluate --corpus corpus/source
 .\.venv\Scripts\python -m keynonce_guard.cli ai-harness
+.\.venv\Scripts\python -m keynonce_guard.cli evaluate-captures --corpus corpus/pcap
 ```
+
+Tái tạo corpus capture (cần thư mục chứa file public đã tải):
+`python scripts/generate_pcap_corpus.py --public-dir <dir>`; nếu không đổi lab thì không cần chạy.
 
 Sau thay đổi dependency/build, build wheel và kiểm tra package resource. Sau thay đổi rule/corpus,
 chạy lại generator/evaluator và không overwrite evidence baseline nếu chưa ghi version/run metadata.

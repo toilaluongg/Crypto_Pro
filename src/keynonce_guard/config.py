@@ -17,6 +17,10 @@ class Settings:
     max_unpacked_bytes: int = 20 * 1024 * 1024
     max_python_files: int = 200
     max_ast_nodes: int = 250_000
+    max_capture_bytes: int = 50 * 1024 * 1024
+    max_capture_files: int = 200
+    max_capture_packets: int = 1_000_000
+    max_flow_bytes: int = 8 * 1024 * 1024
 
     @classmethod
     def from_env(cls) -> Settings:

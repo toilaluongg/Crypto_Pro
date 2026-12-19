@@ -1,0 +1,357 @@
+"""Normalize application-layer traffic into secret-free crypto observations.
+
+Raw key, nonce and ciphertext bytes are decoded only long enough to measure them and compute a
+per-scan HMAC fingerprint. Observations never hold the raw bytes.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+from ..evidence import Fingerprinter
+from .http import HttpMessage
+
+# Field names are compared after normalize(): lowercase with "_", "-" and spaces removed, so
+# keyId / key_id / key-id / X-Key-Id all match.
+NONCE_FIELDS = {"nonce", "iv", "nonceb64", "ivb64", "noncehex", "ivhex", "initvector",
+                "initializationvector", "xnonce", "xiv", "salt_iv"}
+CIPHERTEXT_FIELDS = {"ciphertext", "ct", "ciphertextb64", "ciphertexthex", "encrypteddata",
+                     "encrypted", "encryptedpayload", "cipherblob", "xciphertext"}
+KEY_ID_FIELDS = {"keyid", "kid", "keyref", "keyalias", "keyname", "keyversion", "xkeyid"}
+ALG_FIELDS = {"alg", "algorithm", "enc", "cipher", "mode", "ciphersuite", "xalg"}
+KEY_FIELDS = {"key", "rawkey", "secret", "secretkey", "privatekey", "dek", "datakey",
+              "plaintextkey", "symmetrickey", "masterkey", "aeskey", "hmackey",
+              "encryptionkey", "sessionkey", "signingkey", "keymaterial"}
+CREDENTIAL_FIELDS = {"password", "passwd", "pwd", "apikey", "accesstoken", "refreshtoken",
+                     "clientsecret", "secretaccesskey", "xapikey"}
+PUBLIC_KEY_FIELDS = {"clientpub", "serverpub", "publickey", "pub", "ephemeralpub",
+                     "ephemeralkey", "y", "clientpublickey", "serverpublickey"}
+PRIME_FIELDS = {"p", "prime", "dhp", "modulusp"}
+EXPIRY_FIELDS = {"expiresat", "notafter", "expiry", "expiration", "validuntil"}
+
+
+def normalize(name: object) -> str:
+    return re.sub(r"[\s_\-]+", "", str(name).lower())[:64]
+
+
+PEM_PRIVATE = re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
+MAX_DEPTH = 5
+
+
+@dataclass(frozen=True)
+class Context:
+    file: str
+    flow: str
+    server: str
+    transport: str  # cleartext | tls-decrypted
+    frame: int
+    ts: float
+    path: str
+
+
+@dataclass(frozen=True)
+class AeadMessage:
+    ctx: Context
+    key_ref: str
+    algorithm: str
+    nonce_fp: str
+    nonce_len: int
+    ciphertext_fp: str
+    time_hint: str | None  # "seconds" / "milliseconds" when nonce prefix matches capture time
+
+
+@dataclass(frozen=True)
+class CiphertextBlob:
+    ctx: Context
+    key_ref: str
+    algorithm: str
+    ciphertext_fp: str
+    length: int
+    repeated_blocks: int
+
+
+@dataclass(frozen=True)
+class KeyMaterial:
+    ctx: Context
+    field_name: str
+    kind: str  # symmetric | pem_private | jwk_private
+    length: int
+    value_fp: str
+
+
+@dataclass(frozen=True)
+class KeyExchangeValue:
+    ctx: Context
+    role: str
+    group: str
+    public_fp: str | None
+    prime_bits: int | None
+
+
+@dataclass(frozen=True)
+class KeyExpiry:
+    ctx: Context
+    key_ref: str
+    expires_at: float
+
+
+@dataclass(frozen=True)
+class DecryptFailure:
+    ctx: Context
+    status: int
+    label: str
+
+
+@dataclass(frozen=True)
+class FieldCredential:
+    ctx: Context
+    field_name: str
+    value_fp: str
+
+
+@dataclass
+class ObservationSet:
+    aead: list[AeadMessage] = field(default_factory=list)
+    ciphertexts: list[CiphertextBlob] = field(default_factory=list)
+    key_material: list[KeyMaterial] = field(default_factory=list)
+    key_exchange: list[KeyExchangeValue] = field(default_factory=list)
+    expiries: list[KeyExpiry] = field(default_factory=list)
+    decrypt_failures: list[DecryptFailure] = field(default_factory=list)
+    field_credentials: list[FieldCredential] = field(default_factory=list)
+    credentials: list[Any] = field(default_factory=list)  # cleartext.Credential
+    tokens: list[Any] = field(default_factory=list)  # cleartext.TokenObservation
+
+
+def decode_bytes(value: Any) -> bytes | None:
+    if not isinstance(value, str) or not value or len(value) > 1_000_000:
+        return None
+    text = value.strip()
+    # Lowercase hex is the dominant hex convention; uppercase-only strings such as
+    # "AAAAAAAAAAAAAAAB" are valid base64 as well and are decoded as base64.
+    if re.fullmatch(r"(?:[0-9a-f]{2})+", text) and len(text) >= 16:
+        return bytes.fromhex(text)
+    try:
+        padded = text + "=" * (-len(text) % 4)
+        if re.fullmatch(r"[A-Za-z0-9+/_-]+=*", padded):
+            return base64.b64decode(padded.replace("-", "+").replace("_", "/"), validate=True)
+    except (binascii.Error, ValueError):
+        return None
+    return None
+
+
+def _decode_int(value: Any) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        text = value.strip().lower()
+        try:
+            if text.startswith("0x"):
+                return int(text, 16)
+            if text.isdigit():
+                return int(text)
+        except ValueError:
+            return None
+        raw = decode_bytes(value)
+        if raw:
+            return int.from_bytes(raw, "big")
+    return None
+
+
+def _parse_time(value: Any) -> float | None:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            parsed = datetime.fromisoformat(value)
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+        return parsed.timestamp()
+    return None
+
+
+def _time_hint(nonce: bytes, ts: float) -> str | None:
+    if len(nonce) >= 4 and abs(int.from_bytes(nonce[:4], "big") - ts) <= 600:
+        return "seconds"
+    if len(nonce) >= 8 and abs(int.from_bytes(nonce[:8], "big") - ts * 1000) <= 600_000:
+        return "milliseconds"
+    return None
+
+
+def _repeated_blocks(data: bytes, size: int = 16) -> int:
+    blocks = [data[i : i + size] for i in range(0, len(data) - len(data) % size, size)]
+    return len(blocks) - len(set(blocks))
+
+
+class Extractor:
+    def __init__(self, fingerprinter: Fingerprinter) -> None:
+        self.fp = fingerprinter
+        self.result = ObservationSet()
+
+    def add_exchange(
+        self,
+        request: HttpMessage,
+        response: HttpMessage | None,
+        base: Context,
+    ) -> None:
+        req_ctx = Context(**{**base.__dict__, "frame": request.frame, "ts": request.ts})
+        self._message(request, req_ctx, "request")
+        if response is None:
+            return
+        resp_ctx = Context(**{**base.__dict__, "frame": response.frame, "ts": response.ts})
+        self._message(response, resp_ctx, "response")
+        if (
+            "decrypt" in (request.path or "").lower()
+            and response.status is not None
+            and response.status >= 400
+        ):
+            label = "unknown"
+            body = _json(response.body)
+            if isinstance(body, dict):
+                raw = body.get("error") or body.get("code") or body.get("message")
+                if isinstance(raw, str):
+                    label = re.sub(r"[^a-z0-9_]+", "_", raw.lower())[:48]
+            self.result.decrypt_failures.append(DecryptFailure(resp_ctx, response.status, label))
+
+    def _message(self, message: HttpMessage, ctx: Context, direction: str) -> None:
+        # PEM blocks, JWTs and Authorization headers are handled by cleartext.scan_stream.
+        payload = _json(message.body)
+        if payload is not None:
+            self._walk(payload, ctx, direction, 0)
+        content_type = message.headers.get("content-type", "")
+        if "x-www-form-urlencoded" in content_type or _looks_like_form(message.body):
+            self._walk(_form(message.body.decode("latin-1")), ctx, direction, 0)
+        if message.path and "?" in message.path:
+            self._walk(_form(message.path.split("?", 1)[1]), ctx, direction, 0)
+        headers = {k: v for k, v in message.headers.items() if k.startswith("x-")}
+        if headers:
+            self._walk(headers, ctx, direction, 0)
+
+    def _walk(self, node: Any, ctx: Context, direction: str, depth: int) -> None:
+        if depth > MAX_DEPTH:
+            return
+        if isinstance(node, list):
+            for item in node[:1000]:
+                self._walk(item, ctx, direction, depth + 1)
+            return
+        if not isinstance(node, dict):
+            return
+        lowered = {normalize(k): v for k, v in list(node.items())[:200]}
+        key_ref_raw = next((lowered[k] for k in KEY_ID_FIELDS if isinstance(lowered.get(k), str)),
+                           None)
+        key_ref = (
+            self.fp.fingerprint("key_id", key_ref_raw.encode())
+            if key_ref_raw
+            else f"endpoint:{ctx.server}{ctx.path}"
+        )
+        algorithm = next(
+            (str(lowered[k])[:40] for k in ALG_FIELDS if isinstance(lowered.get(k), str)), ""
+        )
+        nonce = next((decode_bytes(lowered[k]) for k in NONCE_FIELDS if k in lowered), None)
+        ciphertext = next(
+            (decode_bytes(lowered[k]) for k in CIPHERTEXT_FIELDS if k in lowered), None
+        )
+        if ciphertext:
+            ct_fp = self.fp.fingerprint("ciphertext", ciphertext)
+            if nonce:
+                self.result.aead.append(
+                    AeadMessage(
+                        ctx, key_ref, algorithm, self.fp.fingerprint("nonce", nonce), len(nonce),
+                        ct_fp, _time_hint(nonce, ctx.ts),
+                    )
+                )
+            else:
+                self.result.ciphertexts.append(
+                    CiphertextBlob(
+                        ctx, key_ref, algorithm, ct_fp, len(ciphertext),
+                        _repeated_blocks(ciphertext),
+                    )
+                )
+        self._key_material(lowered, ctx)
+        self._key_exchange(lowered, ctx)
+        if ctx.transport == "cleartext":
+            for name in CREDENTIAL_FIELDS & lowered.keys():
+                value = lowered[name]
+                if isinstance(value, str) and len(value) >= 4:
+                    self.result.field_credentials.append(
+                        FieldCredential(ctx, name, self.fp.fingerprint("source", value.encode()))
+                    )
+        if key_ref_raw:
+            expiry = next((_parse_time(lowered[k]) for k in EXPIRY_FIELDS if k in lowered), None)
+            if expiry is not None:
+                self.result.expiries.append(KeyExpiry(ctx, key_ref, expiry))
+        for value in lowered.values():
+            if isinstance(value, (dict, list)):
+                self._walk(value, ctx, direction, depth + 1)
+
+    def _key_material(self, node: dict[str, Any], ctx: Context) -> None:
+        if node.get("kty") and isinstance(node.get("d"), str):
+            raw = decode_bytes(node["d"])
+            if raw:
+                self.result.key_material.append(
+                    KeyMaterial(ctx, "jwk.d", "jwk_private", len(raw),
+                                self.fp.fingerprint("key", raw))
+                )
+        if node.get("kty") == "oct" and isinstance(node.get("k"), str):
+            raw = decode_bytes(node["k"])
+            if raw:
+                self.result.key_material.append(
+                    KeyMaterial(ctx, "jwk.k", "symmetric", len(raw),
+                                self.fp.fingerprint("key", raw))
+                )
+        for name in KEY_FIELDS & node.keys():
+            raw = decode_bytes(node[name])
+            if raw and len(raw) >= 16:
+                self.result.key_material.append(
+                    KeyMaterial(ctx, name, "symmetric", len(raw), self.fp.fingerprint("key", raw))
+                )
+
+    def _key_exchange(self, node: dict[str, Any], ctx: Context) -> None:
+        group = str(node.get("group") or node.get("curve") or node.get("kx") or "")[:40]
+        prime = next((_decode_int(node[k]) for k in PRIME_FIELDS if k in node), None)
+        prime_bits = prime.bit_length() if prime else None
+        found = False
+        for name in PUBLIC_KEY_FIELDS & node.keys():
+            raw = decode_bytes(node[name]) if not isinstance(node[name], int) else None
+            if raw is None and isinstance(node[name], (int, str)):
+                as_int = _decode_int(node[name])
+                raw = as_int.to_bytes((as_int.bit_length() + 7) // 8 or 1, "big") if as_int else None
+            if raw and len(raw) >= 16:
+                found = True
+                role = "server" if name.startswith("server") else (
+                    "client" if name.startswith("client") else "peer"
+                )
+                self.result.key_exchange.append(
+                    KeyExchangeValue(ctx, role, group, self.fp.fingerprint("public_key", raw),
+                                     prime_bits)
+                )
+        if prime_bits and not found:
+            self.result.key_exchange.append(KeyExchangeValue(ctx, "params", group, None, prime_bits))
+
+
+def _looks_like_form(body: bytes) -> bool:
+    return bool(re.fullmatch(rb"[A-Za-z0-9_.\-]+=[^&\s]*(?:&[A-Za-z0-9_.\-]+=[^&\s]*)*",
+                             body.strip()[:65536]))
+
+
+def _form(text: str) -> dict[str, str]:
+    from urllib.parse import parse_qsl
+
+    return dict(parse_qsl(text[:65536], keep_blank_values=False)[:200])
+
+
+def _json(body: bytes) -> Any:
+    stripped = body.strip()
+    if not stripped[:1] in (b"{", b"[") or len(stripped) > 2 * 1024 * 1024:
+        return None
+    try:
+        return json.loads(stripped.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        return None

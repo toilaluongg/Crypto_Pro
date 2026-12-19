@@ -11,7 +11,8 @@ phân tích, không phải security oracle.
 - Người dùng: sinh viên/người review AppSec và giảng viên đánh giá đề tài.
 - Ngôn ngữ MVP: Python.
 - Thư viện ưu tiên: `cryptography`, PyCryptodome, `secrets`, `os.urandom`, `random`.
-- Input: `.py`, `.zip`, metadata-only JSONL và fixture ID allowlisted.
+- Input: `.py`, `.zip`, metadata-only JSONL, nhiều `.pcap/.pcapng` (+ keylog tùy chọn) và fixture ID
+  allowlisted.
 - Deployment mục tiêu: local/Docker, pre-production, nhóm nhỏ trong 6–8 tuần.
 
 ## Success criteria
@@ -29,6 +30,9 @@ phân tích, không phải security oracle.
 | T09 | Test line coverage | >=85% | coverage report |
 | T10 | Analyze 200 Python files/5 MiB | <=10 s trên máy công bố | benchmark report |
 | T11 | Critical requirement có test/evidence | 100% | traceability matrix |
+| T12 | Capture corpus: lab scenario + public capture có provenance | >=15 scenario, >=10 public | `corpus/pcap/manifest.json` |
+| T13 | Capture parser chịu input hỏng | 0 unexpected exception | fuzz test |
+| T14 | PCAP lạ: split `public-unseen` + báo độ phủ giao thức | >=20 capture ngoài lab, FP=0 trên control | `corpus/pcap/manifest.json`, `stats.analysis_coverage` |
 
 T02–T04 chỉ được báo cáo chính thức trên held-out frozen set sau blind labeling; metric development
 không được dùng làm final claim.

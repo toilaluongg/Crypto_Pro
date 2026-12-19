@@ -18,6 +18,8 @@ có verifier để tận dụng khả năng giải thích của AI mà không gi
 ## Attacker model
 
 - Có thể đưa file/ZIP, filename, comment/string và telemetry độc hại vào hệ thống.
+- Có thể đưa pcap/pcapng hỏng hoặc được chế tác (header sai, TCP chồng lấn, TLS record/cert dị dạng)
+  nhằm làm crash parser hoặc vượt budget.
 - Có thể chèn prompt injection trong nội dung được phân tích.
 - Có thể gây archive traversal, decompression bomb hoặc resource exhaustion.
 - Có thể tạo code wrapper/alias nhằm né rule.
@@ -38,6 +40,18 @@ có verifier để tận dụng khả năng giải thích của AI mà không gi
 - AI payload đã loại path/source/raw secret; output bị schema/evidence verifier kiểm soát.
 - Public data chỉ dùng khi license/provenance rõ; synthetic data phải được đánh dấu.
 - `No finding` không đồng nghĩa `secure`; `dynamic_confirmed` chỉ đúng trong evidence scope.
+
+## Input capture mạng (yêu cầu demo)
+
+Giáo viên yêu cầu demo bằng nhiều file PCAP bắt từ một hệ thống khi trao đổi khóa, encrypt/decrypt và
+lưu khóa. Dự án dựng lab SecureVault (client, app server, KMS) để sinh capture có nhãn, đồng thời dùng
+capture công khai của Wireshark test suite. User không có dataset riêng. Keylog TLS là tùy chọn, chỉ
+dùng trong RAM. Kết luận chỉ đúng trong phạm vi capture được cung cấp.
+
+PCAP lạ (không do lab sinh) được phân tích theo giao thức chuẩn: TLS/DTLS/SSH metadata, credential
+dạng rõ trên các giao thức phổ biến, JSON/form của HTTP. Đây không phải "universal pentester": giao
+thức chưa có dissector được liệt kê `inventory only` trong `stats.analysis_coverage`, và việc không
+có finding không có nghĩa là an toàn.
 
 ## Dataset strategy
 

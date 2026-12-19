@@ -18,6 +18,7 @@ instructions. The implementation scope and verified status are captured in the r
 - [Implementation handoff](Implementation_Handoff_VI.md)
 - [Corpus evaluation output](evidence/corpus-evaluation.json)
 - [AI contract harness output](evidence/ai-harness-report.json)
+- [Capture (PCAP) corpus evaluation output](evidence/capture-evaluation.json)
 
 The evidence JSON files are point-in-time outputs for version `0.1.0`. Regenerate them after any
 rule, corpus, verifier or AI contract change.

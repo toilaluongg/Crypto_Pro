@@ -26,7 +26,7 @@
 <body>
 <main>
   <h1>KeyNonce Guard</h1>
-  <p class="lead">Phân tích evidence-grounded cho lỗi quản lý key, nonce, RNG và AEAD trong mã Python. Source tải lên chỉ được parse, không được thực thi.</p>
+  <p class="lead">Phân tích evidence-grounded cho lỗi quản lý key, nonce, RNG, AEAD trong mã Python và trong traffic mạng (PCAP). Nội dung tải lên chỉ được parse, không được thực thi.</p>
   <section>
     <h2>Tạo scan</h2>
     <form id="scan-form">
@@ -35,6 +35,18 @@
       <button type="submit">Phân tích</button>
     </form>
     <pre id="result">AI: {{ "đã bật" if ai_enabled else "đang tắt — deterministic fallback vẫn hoạt động" }}</pre>
+  </section>
+  <section>
+    <h2>Pentest từ capture mạng (PCAP/PCAPNG)</h2>
+    <p>Chọn nhiều tệp <code>.pcap/.pcapng</code> (hoặc một ZIP) bắt từ hệ thống khi trao đổi khóa,
+    mã hóa/giải mã và lưu khóa. Có thể kèm <code>sslkeylog.txt</code> để giải mã TLS trong RAM
+    (không lưu, không gửi AI) và <code>topology.json</code>.</p>
+    <form id="capture-form">
+      <label for="files">Capture + key log tùy chọn</label>
+      <input id="files" name="files" type="file" multiple accept=".pcap,.pcapng,.cap,.zip,.txt,.keylog,.keys,.json" required>
+      <button type="submit">Phân tích capture</button>
+    </form>
+    <pre id="capture-result">Chưa có capture scan.</pre>
   </section>
   <section>
     <h2>Danh mục rule</h2>
@@ -50,6 +62,19 @@ document.getElementById('scan-form').addEventListener('submit', async (event) =>
   const response = await fetch('/api/v1/scans', {method:'POST', body:new FormData(event.target)});
   const body = await response.json();
   result.textContent = JSON.stringify(body, null, 2);
+});
+document.getElementById('capture-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const result = document.getElementById('capture-result');
+  result.textContent = 'Đang phân tích capture…';
+  const response = await fetch('/api/v1/captures/scans', {method:'POST', body:new FormData(event.target)});
+  const body = await response.json();
+  if (body.findings) {
+    const lines = body.findings.map(f => `${f.rule_id} [${f.severity}/${f.status}] ${f.category} — ${f.evidence.reason_codes.join(', ')} @ ${f.location.path}#frame${f.location.line}`);
+    result.textContent = `Scan ${body.summary.scan_id}: ${body.stats.files} file, ${body.stats.packets} gói, ${body.stats.tls_sessions} phiên TLS (${body.stats.tls_decrypted} giải mã), ${body.stats.ssh_sessions} SSH, ${body.stats.dtls_sessions} DTLS\nĐộ phủ: ${Object.entries(body.stats.analysis_coverage || {}).map(([p, l]) => `${p}×${body.stats.protocols[p]} → ${l}`).join('; ')}\n\n` + (lines.join('\n') || 'Không có finding (không đồng nghĩa hệ thống an toàn).') + '\n\n' + JSON.stringify(body, null, 2);
+  } else {
+    result.textContent = JSON.stringify(body, null, 2);
+  }
 });
 </script>
 </body>
