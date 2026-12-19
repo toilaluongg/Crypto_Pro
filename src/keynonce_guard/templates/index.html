@@ -30,7 +30,7 @@
     .btn.secondary { background:#e8eef5; color:var(--blue); }
     .btn.small { padding:5px 10px; font-size:.85rem; font-weight:600; }
     .btn:disabled { opacity:.55; cursor:wait; }
-    .drop { border:2px dashed #9fb3c8; border-radius:12px; padding:28px; text-align:center; background:#f9fbfd; cursor:pointer; }
+    .drop { display:block; border:2px dashed #9fb3c8; border-radius:12px; padding:28px; text-align:center; background:#f9fbfd; cursor:pointer; }
     .drop.over { background:#e8f1fb; border-color:var(--blue2); }
     .drop input { display:none; }
     .files { font-size:.88rem; color:var(--muted); margin-top:8px; text-align:left; }
@@ -67,6 +67,7 @@
   <nav id="nav">
     <button data-tab="home" class="active">Bắt đầu</button>
     <button data-tab="capture">Pentest PCAP</button>
+    <button data-tab="system">Quét hệ thống</button>
     <button data-tab="source">Quét mã Python</button>
     <button data-tab="telemetry">Telemetry</button>
     <button data-tab="history">Lịch sử scan</button>
@@ -116,6 +117,33 @@
       <div class="files" id="cap-list"></div>
     </label>
     <div class="row"><button class="btn" id="cap-run">Phân tích capture</button><span class="muted" id="cap-note"></span></div>
+  </div>
+</section>
+
+<section id="tab-system" class="hidden">
+  <h1>Quét hệ thống thật (staging)</h1>
+  <p class="lead">Probe chỉ-đọc tới endpoint TLS/SSH <b>nằm trong scope đã được phê duyệt</b>, và quét file cấu hình
+    sshd / nginx / Apache / OpenSSL. Không khai thác, không đăng nhập, không gửi dữ liệu ứng dụng.</p>
+  <div class="card">
+    <h2>1. Probe endpoint TLS/SSH</h2>
+    <div id="scope-box"><span class="muted">Đang tải scope…</span></div>
+    <div class="row"><button class="btn" id="probe-run" disabled>Chạy probe các target đã chọn</button><span class="muted" id="probe-note"></span></div>
+  </div>
+  <div class="card">
+    <h2>2. Quét file cấu hình</h2>
+    <label class="drop" id="cfg-drop">
+      <input id="cfg-files" type="file" multiple>
+      <b>Kéo thả sshd_config, nginx.conf, ssl.conf, openssl.cnf…</b> hoặc một .zip<br>
+      <span class="muted">Ví dụ có sẵn trong <code>examples/configs/weak</code> và <code>examples/configs/hardened</code></span>
+      <div class="files" id="cfg-list"></div>
+    </label>
+    <div class="row"><button class="btn" id="cfg-run">Quét cấu hình</button><span class="muted" id="cfg-note"></span></div>
+  </div>
+  <div class="card">
+    <h2>3. Nhật ký hành động (audit)</h2>
+    <div class="row" style="margin-top:0"><button class="btn small secondary" id="audit-refresh">Làm mới</button></div>
+    <table style="margin-top:12px"><thead><tr><th>Thời điểm</th><th>Quyết định</th><th>Target</th><th>Lý do</th><th>Scan</th></tr></thead>
+      <tbody id="audit-body"><tr><td colspan="5" class="muted">—</td></tr></tbody></table>
   </div>
 </section>
 
@@ -187,12 +215,14 @@
 <script>
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const kindOf = id => id.startsWith('CS-') ? 'Capture' : id.startsWith('TS-') ? 'Telemetry' : 'Mã nguồn';
+const KINDS = {CS: 'Capture', TS: 'Telemetry', PS: 'Probe endpoint', CF: 'Cấu hình', S: 'Mã nguồn'};
+const kindOf = id => KINDS[id.split('-')[0]] || 'Mã nguồn';
 
 function show(tab) {
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + tab && !(tab === 'result' && s.id === 'result')));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   if (tab === 'history') loadHistory();
+  if (tab === 'system') { loadScope(); loadAudit(); }
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
@@ -208,6 +238,7 @@ function bindDrop(dropId, inputId, listId) {
 bindDrop('#cap-drop', '#cap-files', '#cap-list');
 bindDrop('#src-drop', '#src-file', '#src-list');
 bindDrop('#tel-drop', '#tel-file', '#tel-list');
+bindDrop('#cfg-drop', '#cfg-files', '#cfg-list');
 
 async function call(btn, url, options) {
   const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Đang phân tích…';
@@ -239,6 +270,41 @@ $('#tel-run').onclick = async ev => {
   try { const b = await call(ev.target, '/api/v1/telemetry/scans', {method:'POST', body:fd}); openScan(b.summary.scan_id); }
   catch (e) { error($('#tel-list'), e); }
 };
+$('#cfg-run').onclick = async ev => {
+  const files = $('#cfg-files').files;
+  if (!files.length) return error($('#cfg-note'), 'Hãy chọn ít nhất một file cấu hình.');
+  const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
+  try { const b = await call(ev.target, '/api/v1/config/scans', {method:'POST', body:fd}); $('#cfg-note').textContent=''; openScan(b.summary.scan_id); }
+  catch (e) { error($('#cfg-note'), e); }
+};
+async function loadScope() {
+  const res = await fetch('/api/v1/probe/scope'); const b = await res.json();
+  if (!res.ok) { $('#scope-box').innerHTML = `<div class="msg info">${esc(b.detail)}<br><small>Ví dụ: <code>KNG_SCOPE_FILE=examples/scope.example.yaml keynonce-guard serve</code></small></div>`; $('#probe-run').disabled = true; return; }
+  const rows = b.targets.flatMap(t => t.ports.map(p => `<tr><td><input type="checkbox" class="tgt" value="${esc(t.host)}:${esc(p)}" ${t.host.includes('/') ? '' : 'checked'}></td><td><code>${esc(t.host)}</code></td><td>${esc(p)}</td><td>${esc(t.protocols.join(', '))}</td></tr>`)).join('');
+  $('#scope-box').innerHTML = `<dl class="kv"><dt>Scope</dt><dd><b>${esc(b.name)}</b> ${b.expired ? '<span class="pill sev-high">HẾT HẠN</span>' : ''}</dd>
+    <dt>Cấp quyền bởi</dt><dd>${esc(b.authorized_by)}</dd><dt>Hết hạn</dt><dd>${esc(b.expires_at)}</dd>
+    <dt>Giới hạn</dt><dd>${esc(b.rate_limit_per_second)} kết nối/giây · tối đa ${esc(b.max_connections)} kết nối · timeout ${esc(b.timeout_seconds)}s</dd></dl>
+    <table><thead><tr><th></th><th>Host / CIDR</th><th>Port</th><th>Giao thức</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="muted">Dải CIDR không được chọn sẵn; chỉ probe khi thật sự cần.</p>`;
+  $('#probe-run').disabled = !!b.expired;
+}
+$('#probe-run').onclick = async ev => {
+  const targets = [...document.querySelectorAll('.tgt:checked')].map(c => c.value);
+  if (!targets.length) return error($('#probe-note'), 'Hãy chọn ít nhất một target.');
+  try {
+    const b = await call(ev.target, '/api/v1/probe', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({targets})});
+    loadAudit();
+    if (!b.scan_id) { $('#probe-note').innerHTML = `<div class="msg err">Không target nào được probe: ${esc(b.targets.map(t => t.host + ':' + t.port + ' ' + t.reason).join('; '))}</div>`; return; }
+    $('#probe-note').textContent = ''; openScan(b.scan_id);
+  } catch (e) { error($('#probe-note'), e); }
+};
+async function loadAudit() {
+  const rows = await (await fetch('/api/v1/audit?limit=50')).json();
+  $('#audit-body').innerHTML = rows.length ? rows.map(r => `<tr><td><small>${esc(r.created_at)}</small></td><td><span class="pill ${r.decision === 'deny' || r.decision === 'stop' ? 'sev-high' : ''}">${esc(r.decision)}</span></td>
+    <td><code>${esc(r.target)}</code></td><td>${esc(r.reason)}</td><td>${r.scan_id ? `<a href="#" data-scan="${esc(r.scan_id)}">${esc(r.scan_id)}</a>` : ''}</td></tr>`).join('') : '<tr><td colspan="5" class="muted">Chưa có hành động nào.</td></tr>';
+  document.querySelectorAll('#audit-body [data-scan]').forEach(a => a.onclick = ev => { ev.preventDefault(); openScan(a.dataset.scan); });
+}
+$('#audit-refresh').onclick = loadAudit;
 document.querySelectorAll('[data-demo]').forEach(btn => btn.onclick = async () => {
   try { const b = await call(btn, '/api/v1/demo/' + btn.dataset.demo, {method:'POST'}); $('#demo-msg').innerHTML=''; openScan(b.summary.scan_id, b.stats); }
   catch (e) { error($('#demo-msg'), e); }
@@ -259,7 +325,7 @@ function renderReport(r) {
     <tr class="click" data-i="${i}"><td><span class="pill">${esc(f.rule_id)}</span></td>
       <td><b>${esc(f.title)}</b><br><small class="muted">${esc(f.reason_codes.join(', '))}</small></td>
       <td><span class="pill sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.reported_status)}</td>
-      <td>${esc(f.cwe_id || '—')}</td><td><small>${esc(f.location.path)}${s.kind==='capture' ? ' · frame ' : ':'}${esc(f.location.line)}</small></td>
+      <td>${esc(f.cwe_id || '—')}</td><td><small>${esc(f.location.path)}${(s.kind==='capture' || s.kind==='probe') ? ' · frame ' : ':'}${esc(f.location.line)}</small></td>
       <td>${esc(f.occurrence_count)}</td></tr>
     <tr class="hidden" id="fd-${i}"><td colspan="7">${detail(f)}</td></tr>`).join('');
   $('#result').innerHTML = `
@@ -279,7 +345,7 @@ function renderReport(r) {
         <div class="stat"><div class="n">${r.findings.length}</div><div class="l">finding</div></div>
         <div class="stat"><div class="n" style="color:var(--red)">${(sev.high||0)+(sev.critical||0)}</div><div class="l">high / critical</div></div>
         <div class="stat"><div class="n">${s.file_count}</div><div class="l">file đầu vào</div></div>
-        ${s.kind==='capture' ? `<div class="stat"><div class="n">${stats.tls_sessions||0}<small style="font-size:.9rem"> / ${stats.tls_decrypted||0} giải mã</small></div><div class="l">phiên TLS · ${stats.ssh_sessions||0} SSH · ${stats.dtls_sessions||0} DTLS</div></div>` : ''}
+        ${(s.kind==='capture' || s.kind==='probe') ? `<div class="stat"><div class="n">${stats.tls_sessions||0}<small style="font-size:.9rem"> / ${stats.tls_decrypted||0} giải mã</small></div><div class="l">phiên TLS · ${stats.ssh_sessions||0} SSH · ${stats.dtls_sessions||0} DTLS</div></div>` : ''}
         <div class="stat"><div class="n" style="font-size:1.05rem">${esc(r.integrity.verdict)}</div><div class="l">toàn vẹn evidence</div></div>
       </div>
     </div>
@@ -288,6 +354,13 @@ function renderReport(r) {
       <table><thead><tr><th>Rule</th><th>Lỗ hổng</th><th>Severity</th><th>Status</th><th>CWE</th><th>Vị trí</th><th>Lần</th></tr></thead><tbody>${findings}</tbody></table>`
       : '<div class="msg info">Không có finding trong phạm vi input. Điều này không đồng nghĩa hệ thống an toàn — xem phần giới hạn bên dưới.</div>'}
     </div>
+    ${r.probe ? `<div class="card"><h2>Kết quả probe — scope ${esc(r.probe.scope?.name)} (cấp quyền: ${esc(r.probe.scope?.authorized_by)})</h2>
+      <table><thead><tr><th>Target</th><th>Phép thử</th><th>Kết quả</th><th>Thương lượng</th></tr></thead><tbody>
+      ${r.probe.targets.flatMap(t => (t.results.length ? t.results : [{}]).map(x => `<tr><td><code>${esc(t.host)}:${esc(t.port)}</code><br><small class="muted">${esc(t.decision)} · ${esc(t.protocol || t.reason)}</small></td>
+        <td>${esc(x.variant || '—')}<br><small class="muted">${esc(x.offered || '')}</small></td>
+        <td>${x.accepted ? (['tls-default', 'tls1.2'].includes(x.variant) ? 'kết nối thành công' : '<span class="pill sev-high">server chấp nhận</span>') : esc(x.banner || x.error || (x.alert != null ? 'từ chối (alert ' + x.alert + ')' : t.reason))}</td>
+        <td>${esc(x.version || '')} ${esc(x.cipher_suite || '')}</td></tr>`)).join('')}</tbody></table>
+      <p class="muted">"Server chấp nhận" ở phép thử legacy/weak nghĩa là cấu hình vẫn còn cho phép đề nghị yếu đó.</p></div>` : ''}
     ${r.threat_hunting.length ? `<div class="card"><h2>Threat hunting (MITRE ATT&CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th><th>Loại trừ lành tính</th></tr></thead><tbody>
       ${r.threat_hunting.map(t => `<tr><td><b>${esc(t.id)}</b> ${esc(t.name)}<br><small class="muted">${esc(t.tactic)}</small></td><td>${esc(t.hunt?.hypothesis)}</td><td>${esc(t.hunt?.benign_control)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${cov.length ? `<div class="card"><h2>Độ phủ giao thức</h2><table><thead><tr><th>Giao thức</th><th>Số luồng</th><th>Mức phân tích</th></tr></thead><tbody>

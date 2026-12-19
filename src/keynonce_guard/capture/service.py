@@ -87,9 +87,10 @@ class CaptureScanService:
     def scan_uploads(self, items: list[tuple[str, bytes]]) -> CaptureScanResult:
         return self.scan_bundle(load_capture_uploads(items, self.settings))
 
-    def scan_bundle(self, bundle: CaptureBundle) -> CaptureScanResult:
+    def scan_bundle(self, bundle: CaptureBundle, metadata_extra: dict[str, Any] | None = None,
+                    scan_prefix: str = "CS") -> CaptureScanResult:
         started = time.perf_counter()
-        scan_id = f"CS-{uuid4().hex[:12]}"
+        scan_id = f"{scan_prefix}-{uuid4().hex[:12]}"
         stats = CaptureStats(files=len(bundle.files), keylog_provided=bundle.keylog is not None)
         keylog = KeyLog(bundle.keylog)
         bundle.wipe_keylog()
@@ -146,7 +147,7 @@ class CaptureScanService:
             analyzer_version=f"capture-{self.version}",
         )
         if self.store is not None:
-            self._persist(summary, findings, file_digests, stats)
+            self._persist(summary, findings, file_digests, stats, metadata_extra or {})
         return CaptureScanResult(summary, findings, stats, file_digests)
 
     def _dissect(
@@ -244,6 +245,7 @@ class CaptureScanService:
         findings: list[Finding],
         file_digests: dict[str, str],
         stats: CaptureStats,
+        metadata_extra: dict[str, Any],
     ) -> None:
         assert self.store is not None
         self.store.save_scan(summary, findings)
@@ -252,7 +254,7 @@ class CaptureScanService:
         ).hexdigest()
         self.store.save_scan_metadata(summary.scan_id, {
             "kind": "capture", "tool_id": TOOL_ID, "target_digests": file_digests,
-            "bundle_digest": bundle_digest, "stats": stats.as_dict(),
+            "bundle_digest": bundle_digest, "stats": stats.as_dict(), **metadata_extra,
         })
         for finding in findings:
             files = finding.evidence.get("files", [])

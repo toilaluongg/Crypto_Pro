@@ -11,6 +11,7 @@ from .ai import AIAdapter
 from .capture.ingest import CaptureRejected
 from .capture.service import CaptureScanService
 from .config import Settings
+from .config_scan import ConfigRejected, ConfigScanService
 from .harness import FixtureHarness, FixtureRejected
 from .ingest import UploadRejected
 from .intel import enrich
@@ -119,6 +120,78 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "stats": result.stats.as_dict(),
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
+
+    @app.post("/api/v1/config/scans", status_code=201)
+    async def create_config_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+    ) -> dict:
+        if len(files) > 200:
+            raise HTTPException(status_code=400, detail="Tối đa 200 file cấu hình")
+        items: list[tuple[str, bytes]] = []
+        remaining = 20 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 20 MiB")
+            items.append((upload.filename or "config.conf", content))
+        try:
+            result = ConfigScanService(settings, store).scan_uploads(items)
+        except (ConfigRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "recognized": result.recognized,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    def _server_scope():
+        from .probe.scope import ScopeError, load_scope
+
+        if settings.scope_file is None:
+            raise HTTPException(status_code=403, detail=(
+                "Probe qua web bị tắt: người vận hành cần đặt KNG_SCOPE_FILE trỏ tới scope.yaml "
+                "đã được phê duyệt trên máy chủ."))
+        try:
+            return load_scope(settings.scope_file)
+        except (OSError, ScopeError) as exc:
+            raise HTTPException(status_code=403, detail=f"Scope không hợp lệ: {exc}") from exc
+
+    @app.get("/api/v1/probe/scope")
+    def probe_scope() -> dict:
+        scope = _server_scope()
+        return {**scope.public(), "expired": scope.expired()}
+
+    @app.post("/api/v1/probe", status_code=201)
+    def run_probe(payload: dict[str, object] | None = None) -> dict:
+        from .probe.scope import ScopeError
+        from .probe.service import ProbeService
+
+        scope = _server_scope()
+        wanted = (payload or {}).get("targets")
+        targets: list[tuple[str, int]] | None = None
+        if wanted is not None:
+            if not isinstance(wanted, list) or len(wanted) > 64:
+                raise HTTPException(status_code=400, detail="targets phải là danh sách host:port")
+            targets = []
+            for item in wanted:
+                host, sep, port = str(item).rpartition(":")
+                if not sep or not port.isdigit():
+                    raise HTTPException(status_code=400, detail=f"target không hợp lệ: {item}")
+                targets.append((host.strip("[]"), int(port)))
+        try:
+            result = ProbeService(settings, store).run(scope, targets)
+        except ScopeError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        response = result.public()
+        if result.capture is not None:
+            response["summary"] = result.capture.summary.model_dump(mode="json")
+            response["findings"] = [f.model_dump(mode="json") for f in result.capture.findings]
+        return response
+
+    @app.get("/api/v1/audit")
+    def audit_log(limit: int = 200) -> list[dict]:
+        return store.list_audit(limit)
 
     demo_dir = next((p for p in (Path.cwd() / "corpus" / "pcap" / "demo",
                                  project_root / "corpus" / "pcap" / "demo") if p.is_dir()), None)

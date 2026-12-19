@@ -37,13 +37,13 @@
 | KN007 | TH-02 | SR-02 | `tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1` | docs/evidence/corpus-evaluation.json |
 | KN008 | TH-02 | SR-02 | `tests/test_analyzer.py::test_short_nonce_policy`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]` | docs/evidence/capture-evaluation.json |
 | KN009 | TH-01 | SR-01 | `tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_capture.py::test_capture_api_accepts_many_files` | docs/evidence/capture-evaluation.json |
-| KN010 | TH-05 | SR-05 | `tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa` | docs/evidence/capture-evaluation.json |
+| KN010 | TH-05 | SR-05 | `tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa`<br>`tests/test_probe.py::test_weak_tls_endpoint_findings`<br>`tests/test_probe.py::test_hardened_tls_endpoint_has_no_findings`<br>`tests/test_probe.py::test_config_scan_weak_vs_hardened` | docs/evidence/capture-evaluation.json |
 | KN011 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls-downgrade-rc4-expected13]` | docs/evidence/capture-evaluation.json |
 | KN012 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]` | docs/evidence/capture-evaluation.json |
 | KN013 | TH-03 | SR-02 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]` | docs/evidence/capture-evaluation.json |
 | KN014 | TH-03 | SR-03 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]` | docs/evidence/capture-evaluation.json |
-| KN015 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]` | docs/evidence/capture-evaluation.json |
-| KN016 | TH-05 | SR-05 | `tests/test_capture.py::test_ssh_chacha_without_strict_kex_is_flagged_for_review`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ssh_coverage.pcap-SSH_NEGOTIATED_CIPHER_3DES]` | docs/evidence/capture-evaluation.json |
+| KN015 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]`<br>`tests/test_probe.py::test_weak_tls_endpoint_findings` | docs/evidence/capture-evaluation.json |
+| KN016 | TH-05 | SR-05 | `tests/test_capture.py::test_ssh_chacha_without_strict_kex_is_flagged_for_review`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ssh_coverage.pcap-SSH_NEGOTIATED_CIPHER_3DES]`<br>`tests/test_probe.py::test_ssh_endpoint_banner_kexinit_and_cve`<br>`tests/test_probe.py::test_ssh_terrapin_exposure_matches_cve_by_banner_version`<br>`tests/test_probe.py::test_config_scan_exclusions_and_modifiers` | docs/evidence/capture-evaluation.json |
 | KN017 | TH-06 | SR-06 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking` | docs/evidence/capture-evaluation.json |
 | KN018 | TH-06 | SR-06 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]` | docs/evidence/capture-evaluation.json |
 
@@ -51,7 +51,7 @@
 
 | Threat | Requirement | Test | Evidence |
 |---|---|---|---|
-| TH-07 | SR-07 | `tests/test_ingest.py::test_unsafe_paths_are_rejected`<br>`tests/test_capture.py::test_rejects_nested_zip_and_traversal`<br>`tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors`<br>`tests/test_capture.py::test_scanner_package_never_imports_lab_code` | Fuzz + intake guard tests |
+| TH-07 | SR-07 | `tests/test_ingest.py::test_unsafe_paths_are_rejected`<br>`tests/test_capture.py::test_rejects_nested_zip_and_traversal`<br>`tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors`<br>`tests/test_capture.py::test_scanner_package_never_imports_lab_code`<br>`tests/test_probe.py::test_scope_is_deny_by_default`<br>`tests/test_probe.py::test_expired_scope_is_refused_and_audited`<br>`tests/test_probe.py::test_out_of_scope_target_gets_no_connection`<br>`tests/test_probe.py::test_connection_budget_stops_probing`<br>`tests/test_probe.py::test_api_probe_requires_server_side_scope` | Fuzz + intake guard tests + scope guard/audit cho probe endpoint |
 | TH-08 | SR-08 | `tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs`<br>`tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text` | docs/evidence/ai-harness-report.json |
 
 Residual risk: kết quả chỉ áp dụng trên input đã cung cấp; nhãn held-out/public chưa có blind review độc lập (xem `Memory.md`).

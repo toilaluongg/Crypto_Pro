@@ -10,6 +10,10 @@ Lỗi input trả `400` với `{"detail": "..."}`; không tìm thấy trả `404
 | `POST` | `/api/v1/captures/scans` | multipart, field `files` lặp lại (pcap/pcapng/zip + keylog/topology tùy chọn) | `{summary, stats, findings}` |
 | `POST` | `/api/v1/scans` | multipart `file` (.py/.zip) | `{summary, findings, parse_errors}` |
 | `POST` | `/api/v1/telemetry/scans` | multipart `file` (.jsonl) | `{summary, event_count, findings}` |
+| `POST` | `/api/v1/config/scans` | multipart, field `files` lặp lại (sshd_config, nginx.conf, ssl.conf, openssl.cnf, .zip) | `{summary, recognized, findings}` |
+| `GET` | `/api/v1/probe/scope` | — | scope phía máy chủ (`KNG_SCOPE_FILE`); `403` nếu chưa cấu hình |
+| `POST` | `/api/v1/probe` | JSON `{"targets": ["host:port", …]}` (tùy chọn; mặc định mọi target trong scope) | `{scope, targets, scan_id, summary, findings}`; target ngoài scope có `decision: deny` |
+| `GET` | `/api/v1/audit?limit=200` | — | nhật ký hành động chủ động (allow/deny/stop/done) |
 | `GET` | `/api/v1/demo` | — | bundle demo khả dụng |
 | `POST` | `/api/v1/demo/{bundle}` | `vulnerable-system` \| `hardened-system` (allowlist, client không chọn path) | như capture scan |
 

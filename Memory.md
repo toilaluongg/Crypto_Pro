@@ -34,35 +34,52 @@ Làm đúng thứ tự sau trước khi sửa code:
 
 ## 3. NEXT TASK — task mặc định cho session kế tiếp
 
-<!-- CURRENT_TASK_ID: P0-REAL-01 -->
+<!-- CURRENT_TASK_ID: P0-REAL-02 -->
 
-### P0-REAL-01: Live probe chỉ-đọc + scope guard + config scan
+### P0-REAL-02: SBOM/lockfile → CVE applicability + CISA KEV
 
-Mục tiêu: pentest được endpoint TLS/SSH **thật** của hệ thống staging (P4 trong `docs/references`)
-thay vì chỉ phân tích capture có sẵn. Toàn bộ kế hoạch P0-REAL-01..05 ghi trong `TASK.md`.
+Mục tiêu: theo workflow bước 2 và 6 trong `docs/references` (SR-05, CR-07), tra CVE cho dependency
+thật của hệ thống theo package + version, thay vì chỉ dùng version trong banner OpenSSH.
 
 Phạm vi triển khai:
 
-- `scope.yaml`: danh sách target (host/CIDR + port), `authorized_by`, `expires_at`, rate limit,
-  timeout. Không có scope, target ngoài scope hoặc scope hết hạn thì từ chối (deny-by-default),
-  kiểm tra trước mọi kết nối.
-- Probe TLS: gửi ClientHello tự dựng (1.3, 1.2, legacy có suite yếu), đọc ServerHello + chuỗi cert,
-  rồi đóng; không gửi application data. Probe SSH: đọc banner + KEXINIT rồi đóng.
-- Kết quả đổi thành observation có sẵn để dùng lại KN010/011/012/015/016 + CVE theo version.
-- Mỗi kết nối ghi audit event vào evidence store.
-- Config scan dạng dữ liệu: `sshd_config`, nginx `ssl_protocols/ssl_ciphers`, Apache
-  `SSLProtocol/SSLCipherSuite`.
-- CLI `probe --scope`, `config-scan`; API + tab UI "Quét hệ thống"; report/gate dùng chung.
+- Parse **như dữ liệu**: CycloneDX JSON, SPDX JSON, `requirements.txt`, `poetry.lock`,
+  `Pipfile.lock`, `package-lock.json`, `go.mod`, `pom.xml`. Chuẩn hóa thành PURL.
+- Nguồn dữ liệu:
+  - OSV `querybatch` (host `api.osv.dev` hiện bị proxy chặn; xin qua `update_environment`).
+    Response được cache thành snapshot pin bằng sha256 + ngày để chạy offline tái lập được.
+  - CVE List record lấy CWE.
+  - CISA KEV từ `raw.githubusercontent.com/cisagov/kev-data` (đã kiểm tra tải được).
+- Khớp version deterministic (PEP 440 qua `packaging`; semver/ECOSYSTEM theo range OSV):
+  - Trong range → `applicable`.
+  - Bản đã fix → `not_affected`.
+  - Không xác định được → `candidate`.
+- Rule KN019 `vulnerable_crypto_dependency` (CWE-1395). Ưu tiên KEV > CVSS; KEV chỉ là tín hiệu ưu
+  tiên, không phải ground truth.
+- CLI `sbom-scan`, API + upload trong tab "Quét hệ thống"; report/gate dùng chung.
 
 Acceptance:
 
-- Test với server TLS cục bộ (`ssl`, cấu hình yếu/mạnh) và server SSH giả chạy offline.
-- Target ngoài scope/hết hạn bị từ chối và được ghi audit.
-- Hardened target cho 0 finding confirmed. Ruff, pytest, corpus eval và AI harness không regression.
+- Có bộ cặp component–version gồm cả hard negative (cùng package, bản đã fix). Đo precision, recall,
+  MCC và false-linkage rate.
+- Test chạy offline bằng snapshot/fake fetcher. Không gắn CVE "applicable" khi thiếu version.
+- Ruff, pytest, corpus eval và AI harness không regression.
 
-Không làm trong task này: khai thác, brute force, quét dải ngoài scope, sniff interface, ML.
+Không làm trong task này: chạy package manager hoặc cài dependency của target, ML, gọi AI thật.
 
 ## 4. Last completed work
+
+### P0-REAL-01 live probe + scope guard + config scan — 2026-12-19
+
+- Đọc lại `docs/references`. User yêu cầu dự án phải dùng thực tế, không chỉ lab → kế hoạch
+  P0-REAL-01..05 trong `TASK.md`.
+- Probe chỉ-đọc TLS/SSH tới target trong `scope.yaml`. Bytes thật được ghi thành pcapng và đi qua
+  pipeline capture, nên rule KN010/011/012/015/016 + CVE theo banner + report đều dùng lại được.
+- Web không nhận scope do người dùng upload (tránh SSRF); chỉ dùng `KNG_SCOPE_FILE`.
+- Config scan sshd/nginx/Apache/OpenSSL. Ví dụ ở `examples/configs/{weak,hardened}`,
+  `examples/scope.example.yaml`.
+- Phát hiện khi test: suite `0xC018` (ECDH_anon) trước đây không được nhận diện → đã bổ sung bảng
+  suite legacy và tách reason ANON/EXPORT.
 
 ### P0-RPT-01 + intel + traceability + UI/docs — 2026-12-19
 
@@ -133,7 +150,7 @@ Không làm trong task này: khai thác, brute force, quét dải ngoài scope, 
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 94 passed | verified |
+| Unit/integration + handoff contract tests | 114 passed | verified |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |
@@ -147,6 +164,7 @@ Không làm trong task này: khai thác, brute force, quét dải ngoài scope, 
 | Python wheel | built ở commit trước; chưa build lại sau P0-PCAP-07 (không đổi dependency) | partially verified |
 | Line coverage | 87% | verified (đạt target T09) |
 | UI E2E (Playwright) | demo FAIL/CONDITIONAL, upload PCAP, report HTML, 0 lỗi JS | verified local |
+| Live probe TLS/SSH (loopback) | server yếu → KN010/KN015 confirmed; server cứng → 0 finding; SSH yếu → KN016 + CVE theo banner; UI Playwright 0 lỗi JS | verified local (chưa probe hệ thống staging thật của user) |
 | NVD API 2.0 enrichment | host bị proxy chặn trong session | not verified |
 | Docker Compose runtime | Docker daemon unavailable | not verified |
 | Real repository benchmark | not run | not verified |

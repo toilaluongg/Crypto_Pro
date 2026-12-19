@@ -78,6 +78,19 @@ def main() -> None:
         "intel-sync", help="Import CVE/ATT&CK facts from primary sources into the snapshot")
     intel_sync.add_argument("--nvd", action="store_true",
                             help="also query NVD CVE API 2.0 (CVSS + CPE ranges)")
+    probe = sub.add_parser("probe", help="Read-only TLS/SSH probe of targets listed in a scope file")
+    probe.add_argument("--scope", type=Path, required=True, help="scope.yaml (deny by default)")
+    probe.add_argument("--target", action="append", default=[],
+                       help="host:port subset of the scope (default: every scope target)")
+    probe.add_argument("--save-captures", type=Path,
+                       help="directory to write the probe pcapng evidence files")
+    probe.add_argument("--report", choices=("json", "html", "sarif"))
+    probe.add_argument("--output", type=Path)
+    config_scan = sub.add_parser("config-scan",
+                                 help="Scan sshd/nginx/Apache/OpenSSL config files (or a ZIP)")
+    config_scan.add_argument("paths", type=Path, nargs="+")
+    audit = sub.add_parser("audit", help="Show the active-action audit log")
+    audit.add_argument("--limit", type=int, default=50)
     docs = sub.add_parser("docs", help="Regenerate docs/RULES.md and docs/TRACEABILITY.md")
     docs.add_argument("--root", type=Path, default=Path("."))
     args = parser.parse_args()
@@ -97,6 +110,18 @@ def main() -> None:
         return
     if args.command == "report":
         _report(args)
+        return
+    if args.command == "probe":
+        _probe(args)
+        return
+    if args.command == "config-scan":
+        _config_scan(args)
+        return
+    if args.command == "audit":
+        settings = Settings.from_env()
+        for row in EvidenceStore(settings.db_path).list_audit(args.limit):
+            print(f"{row['created_at']}  {row['decision']:<6} {row['action']:<6} "
+                  f"{row['target']}  ({row['reason']}) {row['scan_id'] or ''}")
         return
     if args.command == "serve":
         import uvicorn
@@ -161,6 +186,68 @@ def _report(args: argparse.Namespace) -> None:
         print(f"wrote {args.output}")
     else:
         print(text)
+
+
+def _parse_target(text: str) -> tuple[str, int]:
+    host, sep, port = text.rpartition(":")
+    if not sep or not port.isdigit():
+        raise SystemExit(f"--target phải có dạng host:port, nhận '{text}'")
+    return host.strip("[]"), int(port)
+
+
+def _probe(args: argparse.Namespace) -> None:
+    from .probe.scope import ScopeError, load_scope
+    from .probe.service import ProbeService
+
+    settings = Settings.from_env()
+    store = EvidenceStore(settings.db_path)
+    try:
+        scope = load_scope(args.scope)
+        targets = [_parse_target(t) for t in args.target] or None
+        result = ProbeService(settings, store).run(scope, targets)
+    except ScopeError as exc:
+        raise SystemExit(f"Từ chối: {exc}") from exc
+    if args.save_captures:
+        args.save_captures.mkdir(parents=True, exist_ok=True)
+        for name, data in result.captures.items():
+            (args.save_captures / name).write_bytes(data)
+    for target in result.targets:
+        print(f"{target.host}:{target.port} -> {target.decision} ({target.reason}) "
+              f"{target.protocol or ''}")
+        for item in target.results:
+            status = "ACCEPTED" if item.get("accepted") else (
+                item.get("banner") or item.get("error") or f"alert {item.get('alert')}")
+            print(f"    {item.get('variant'):<24} {status} {item.get('version') or ''} "
+                  f"{item.get('cipher_suite') or ''}")
+    if result.capture is None:
+        print("Không có kết nối nào được thực hiện.")
+        return
+    scan_id = result.capture.summary.scan_id
+    rules = sorted({f.rule_id for f in result.capture.findings})
+    print(f"scan {scan_id}: {len(result.capture.findings)} findings {rules}")
+    if args.report:
+        text = render_report(store, scan_id, settings, args.report)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text, encoding="utf-8")
+            print(f"wrote {args.output}")
+        else:
+            print(text)
+
+
+def _config_scan(args: argparse.Namespace) -> None:
+    from .config_scan import ConfigRejected, ConfigScanService
+
+    settings = Settings.from_env()
+    try:
+        result = ConfigScanService(settings, EvidenceStore(settings.db_path)).scan_uploads(
+            [(path.name, path.read_bytes()) for path in args.paths])
+    except ConfigRejected as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                      "recognized": result.recognized,
+                      "findings": [f.model_dump(mode="json") for f in result.findings]},
+                     indent=2, ensure_ascii=False))
 
 
 def _demo(args: argparse.Namespace) -> None:

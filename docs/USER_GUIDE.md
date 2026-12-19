@@ -112,6 +112,9 @@ keynonce-guard evaluate-captures --corpus corpus/pcap         # đánh giá corp
 keynonce-guard ai-harness                                     # kiểm thử hợp đồng AI
 keynonce-guard intel-sync [--nvd]                             # import CVE/ATT&CK từ nguồn chính
 keynonce-guard docs                                           # sinh lại docs/RULES.md, TRACEABILITY.md
+keynonce-guard probe --scope scope.yaml [--target host:port] [--save-captures dir] [--report html --output r.html]
+keynonce-guard config-scan sshd_config nginx.conf ssl.conf    # quét file cấu hình (hoặc một .zip)
+keynonce-guard audit [--limit 50]                             # nhật ký mọi kết nối được phép / bị từ chối
 ```
 
 (Nếu chưa cài script `keynonce-guard`, dùng `python -m keynonce_guard.cli …`.)
@@ -136,7 +139,62 @@ reset sau restart).
 
 ---
 
-## 5. Dữ liệu CVE / ATT&CK
+## 5. Quét hệ thống thật: probe endpoint và file cấu hình
+
+Dùng khi bạn có một hệ thống staging/production **được phép kiểm thử** và muốn biết nó thực sự cho phép
+gì, thay vì chỉ phân tích capture có sẵn.
+
+### 5.1. Viết scope (bắt buộc, deny-by-default)
+
+Sao chép `examples/scope.example.yaml` rồi sửa. Các trường bắt buộc:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `name`, `authorized_by` | Tên đợt kiểm thử và **ai đã cho phép** (ticket, email phê duyệt). |
+| `expires_at` | Hết hạn thì mọi probe bị từ chối. |
+| `targets[].host` | Tên miền (khớp chính xác), IP hoặc CIDR ≤ 1024 địa chỉ. Không cho wildcard. |
+| `targets[].ports`, `protocols` | Port và giao thức (`tls`, `ssh`) được phép. |
+| `rate_limit_per_second`, `max_connections`, `timeout_seconds` | Giới hạn tải lên hệ thống đích. |
+
+Tên miền được phân giải **một lần** khi kiểm tra scope và probe kết nối đúng địa chỉ đó. Target ngoài
+scope không có kết nối nào được mở. Mọi quyết định (allow/deny/stop) đều được ghi vào audit log.
+
+### 5.2. Chạy probe
+
+```bash
+keynonce-guard probe --scope my-scope.yaml --save-captures evidence/ --report html --output probe.html
+```
+
+Mỗi endpoint TLS được thử:
+- một handshake thật bằng thư viện TLS của hệ điều hành (TLS 1.3 và TLS 1.2). Key log của **chính
+  phiên probe** chỉ nằm trong RAM, để đọc được certificate TLS 1.3;
+- các ClientHello chỉ đề nghị SSLv3, TLS 1.0, TLS 1.1, RC4, 3DES, EXPORT/DES, NULL/anon, RSA key
+  transport hoặc DHE. Probe đọc phản hồi của server rồi đóng kết nối.
+
+Endpoint SSH chỉ được đọc banner + KEXINIT, không trao đổi khóa và không đăng nhập. Version trong
+banner (ví dụ `OpenSSH_8.2p1`) được đối chiếu với affected range của CVE.
+
+Byte thật của mọi kết nối được ghi thành file `.pcapng` (mở được bằng Wireshark). File đó đi qua đúng
+pipeline phân tích capture, nên finding, CVE/ATT&CK, report và release gate giống hệt khi upload PCAP.
+
+Trên giao diện web, tab **Quét hệ thống** chỉ chạy probe khi người vận hành máy chủ đặt
+`KNG_SCOPE_FILE`. Người dùng web không tự tải scope lên được, nên không thể biến công cụ thành máy quét
+tùy ý:
+
+```bash
+KNG_SCOPE_FILE=/etc/keynonce/scope.yaml keynonce-guard serve
+```
+
+### 5.3. Quét file cấu hình
+
+Kéo thả `sshd_config`, `nginx.conf`, `ssl.conf`/`httpd.conf`, `openssl.cnf` (hoặc một `.zip`) vào tab
+**Quét hệ thống**, hoặc dùng `keynonce-guard config-scan`. File chỉ được đọc như văn bản. Finding cấu
+hình có status `static_suspicion`, nghĩa là cấu hình *cho phép*. Hãy xác nhận bằng probe hoặc capture.
+Có sẵn ví dụ yếu/cứng trong `examples/configs/`.
+
+---
+
+## 6. Dữ liệu CVE / ATT&CK
 
 Không có dữ liệu CVE/ATT&CK nào được gõ tay. Lệnh `keynonce-guard intel-sync` tải:
 
@@ -154,7 +212,7 @@ phiên bản lấy từ bản ghi gốc.
 
 ---
 
-## 6. Xử lý sự cố
+## 7. Xử lý sự cố
 
 | Hiện tượng | Cách xử lý |
 |---|---|

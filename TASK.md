@@ -8,9 +8,21 @@ chứng; `[ ]` chưa thực hiện. Mọi tuyên bố “đạt” phải trỏ 
 
 User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế hoạch theo `docs/references`:
 
-- [ ] **P0-REAL-01 — Live probe chỉ-đọc + scope guard + config scan**: task mặc định cho session tiếp theo
-  (chi tiết trong `Memory.md` mục `NEXT TASK`).
-- [ ] **P0-REAL-02** SBOM/lockfile → PURL → CVE applicability (OSV + CVE List) + CISA KEV, rule KN019.
+- [x] **P0-REAL-01 — Live probe chỉ-đọc + scope guard + config scan** (2026-12-19).
+  - `probe/scope.py`: deny-by-default, hết hạn, CIDR ≤ 1024, không wildcard, resolve một lần rồi
+    kết nối đúng IP đó.
+  - `probe/tls_probe.py`: handshake thật TLS 1.3/1.2 (keylog của phiên probe chỉ trong RAM) +
+    9 ClientHello legacy/weak.
+  - `probe/ssh_probe.py`: banner + KEXINIT.
+  - Bytes được ghi thành pcapng rồi đi qua pipeline capture có sẵn; scan có prefix `PS-`.
+  - Audit table `action_audit`; ngân sách kết nối + rate limit.
+  - `config_scan.py`: sshd/nginx/Apache/OpenSSL, status `static_suspicion`, scan có prefix `CF-`.
+  - CLI `probe/config-scan/audit`; API `/api/v1/probe`, `/api/v1/config/scans`, `/api/v1/audit`;
+    web chỉ dùng scope phía máy chủ (`KNG_SCOPE_FILE`); tab UI "Quét hệ thống".
+  - Bổ sung suite TLS legacy và reason ANON/EXPORT cho KN010.
+  - Evidence: `tests/test_probe.py` (20 test, server TLS/SSH loopback thật).
+- [ ] **P0-REAL-02 — SBOM/lockfile → PURL → CVE applicability (OSV + CVE List) + CISA KEV, rule KN019**:
+  task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
 - [ ] **P0-REAL-03** Adapter cho telemetry thật (CloudTrail, Azure Key Vault, GCP Audit, auditd, Sysmon) + analytic có baseline benign.
 - [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI.
 - [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".

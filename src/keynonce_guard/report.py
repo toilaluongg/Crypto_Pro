@@ -78,8 +78,26 @@ def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[
 def _limitations(kind: str, metadata: dict) -> list[str]:
     items: list[str] = []
     stats = metadata.get("stats", {})
-    if kind == "capture":
-        if stats.get("tls_not_decrypted"):
+    if kind == "probe":
+        for target in metadata.get("probe_targets", []):
+            label = f"{target.get('host')}:{target.get('port')}"
+            if target.get("decision") != "allow":
+                items.append(f"{label}: không probe ({target.get('reason')}).")
+            elif not target.get("protocol"):
+                items.append(f"{label}: không kết nối được hoặc giao thức không nhận diện.")
+            elif target.get("results") and all(r.get("error") for r in target["results"]
+                                               if r.get("variant") in ("tls-default",
+                                                                       "ssh-kexinit")):
+                items.append(f"{label}: handshake chính thất bại, kết quả có thể thiếu.")
+    if kind == "config":
+        items.append("File cấu hình chỉ cho biết điều được phép; cần probe hoặc capture để xác "
+                     "nhận endpoint thực sự thương lượng như vậy.")
+        unknown = [p for p, kinds in metadata.get("recognized", {}).items()
+                   if kinds == ["not recognized"]]
+        if unknown:
+            items.append("File không nhận diện được loại cấu hình: " + ", ".join(unknown[:20]))
+    if kind in ("capture", "probe"):
+        if stats.get("tls_not_decrypted") and kind == "capture":
             items.append(f"{stats['tls_not_decrypted']} phiên TLS không giải mã được (thiếu "
                          "keylog): chỉ kiểm tra metadata handshake và nonce explicit.")
         inventory = sorted(p for p, level in stats.get("analysis_coverage", {}).items()
@@ -105,7 +123,8 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
         raise ReportError("Không tìm thấy scan")
     summary, findings = result
     metadata = store.get_scan_metadata(scan_id)
-    kind = metadata.get("kind") or {"S": "source", "TS": "telemetry", "CS": "capture"}.get(
+    kind = metadata.get("kind") or {"S": "source", "TS": "telemetry", "CS": "capture",
+                                         "PS": "probe", "CF": "config"}.get(
         scan_id.split("-", 1)[0], "unknown")
     integrity = store.verify_evidence_integrity()
     integrity_valid = bool(integrity.get("valid"))
@@ -169,6 +188,8 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
         "release_gate": release_gate(rows, integrity_valid, limitations),
         "findings": rows,
         "threat_hunting": sorted(techniques.values(), key=lambda t: t["id"]),
+        "probe": ({"scope": metadata.get("scope"), "targets": metadata.get("probe_targets", [])}
+                  if kind == "probe" else None),
         "limitations": [*limitations, SCOPE_DISCLAIMER],
         "ai_policy": "Report không chứa văn bản do AI sinh; AI chỉ giải thích trong UI/API và "
                      "không đổi status/severity/confidence.",
@@ -218,6 +239,26 @@ def render_html(report: dict[str, Any]) -> str:
         f"<td>{_e(len(t['finding_ids']))}</td></tr>"
         for t in report["threat_hunting"]
     )
+    probe_rows = ""
+    probe = report.get("probe") or {}
+    for target in probe.get("targets", []):
+        for result in target.get("results") or [{}]:
+            outcome = ("chấp nhận" if result.get("accepted") else
+                       result.get("banner") or result.get("error") or
+                       (f"từ chối (alert {result.get('alert')})" if result else target["reason"]))
+            probe_rows += (
+                f"<tr><td>{_e(target['host'])}:{_e(target['port'])}<br><small>"
+                f"{_e(target.get('address') or '')} {_e(target.get('decision'))}</small></td>"
+                f"<td>{_e(result.get('variant', '—'))}</td><td>{_e(result.get('offered', ''))}"
+                f"</td><td>{_e(outcome)}</td><td>{_e(result.get('version') or '')} "
+                f"{_e(result.get('cipher_suite') or '')}</td></tr>")
+    scope = probe.get("scope") or {}
+    probe_html = (
+        f"<section><h2>Probe endpoint (scope: {_e(scope.get('name'))}, cấp quyền bởi "
+        f"{_e(scope.get('authorized_by'))}, hết hạn {_e(scope.get('expires_at'))})</h2>"
+        "<table><thead><tr><th>Target</th><th>Phép thử</th><th>Đề nghị</th><th>Kết quả</th>"
+        f"<th>Thương lượng</th></tr></thead><tbody>{probe_rows}</tbody></table></section>"
+        if probe else "")
     digests = "".join(f"<li><code>{_e(k)}</code> {_e(v)}</li>"
                       for k, v in sorted(scan.get("target_digests", {}).items())[:200])
     limitations = "".join(f"<li>{_e(item)}</li>" for item in report["limitations"])
@@ -260,6 +301,7 @@ dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:
 <th>Vị trí</th><th>CVE ứng viên / ATT&amp;CK</th><th>Khắc phục / truy vết</th></tr></thead>
 <tbody>{''.join(rows) or '<tr><td colspan=8>Không có finding trong phạm vi input.</td></tr>'}
 </tbody></table></section>
+{probe_html}
 <section><h2>Threat hunting (ATT&amp;CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th>
 <th>Cách loại trừ lành tính</th><th>Số finding</th></tr></thead><tbody>
 {hunts or '<tr><td colspan=4>Không có kỹ thuật liên quan.</td></tr>'}</tbody></table></section>

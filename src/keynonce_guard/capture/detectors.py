@@ -318,7 +318,11 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
 
         if version < 0x0303:
             add("KN010", "version", f"{session.protocol}_VERSION_BELOW_1_2")
-        if suite.cipher in ("NULL", "RC4", "3DES", "DES") or suite.export or suite.kx == "ANON":
+        if suite.kx == "ANON":
+            add("KN010", "anon", "ANONYMOUS_KEY_EXCHANGE_NO_SERVER_AUTHENTICATION")
+        if suite.export:
+            add("KN010", "export", "EXPORT_GRADE_CIPHER_SUITE")
+        if suite.cipher in ("NULL", "RC4", "RC2", "3DES", "DES"):
             add("KN010", "cipher", f"WEAK_CIPHER_{suite.cipher.replace('-', '_')}")
         if suite.kx == "RSA":
             add("KN010", "pfs", "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT")
