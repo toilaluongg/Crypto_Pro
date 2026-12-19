@@ -1,0 +1,1398 @@
+{
+ "Records": [
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000000",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T01:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE0:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000001",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T01:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE1:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000002",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T02:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE2:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000003",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T02:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE3:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000004",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T03:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE4:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000005",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T03:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE5:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000006",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T04:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE6:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000007",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T04:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE7:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000008",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T05:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE8:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000009",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T05:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE9:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000010",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T06:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE10:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000011",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T06:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE11:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000012",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T07:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE12:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000013",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T07:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE13:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000014",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T08:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE14:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000015",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T08:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE15:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000016",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T09:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE16:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000017",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T09:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE17:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000018",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T10:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE18:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000019",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T10:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE19:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000020",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE20:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000021",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T11:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE21:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000022",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T12:00:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE22:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000000023",
+   "eventName": "Decrypt",
+   "eventSource": "kms.amazonaws.com",
+   "eventTime": "2026-11-02T12:00:05Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "keyId": "arn:aws:kms:ap-southeast-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:sts::111122223333:assumed-role/payments-api/session-1",
+    "principalId": "AROAEXAMPLE23:session-1",
+    "sessionContext": {
+     "sessionIssuer": {
+      "arn": "arn:aws:iam::111122223333:role/payments-api",
+      "type": "Role"
+     }
+    },
+    "type": "AssumedRole"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001000",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-00-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1000",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001001",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:04Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-01-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1001",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001002",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:08Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-02-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1002",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001003",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:12Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-03-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1003",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001004",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:16Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-04-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1004",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001005",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:20Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-05-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1005",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001006",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:24Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-06-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1006",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001007",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:28Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-07-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1007",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001008",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:32Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-08-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1008",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001009",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:36Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-09-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1009",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001010",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:40Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-10-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1010",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001011",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:44Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-11-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1011",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001012",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:48Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-12-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1012",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001013",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:52Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-13-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1013",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001014",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:30:56Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-14-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1014",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001015",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:00Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-15-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1015",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001016",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:04Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-16-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1016",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001017",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:08Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-17-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1017",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001018",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:12Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-18-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1018",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001019",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:16Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-19-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1019",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001020",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:20Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-20-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1020",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001021",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:24Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-21-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1021",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001022",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:28Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-22-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1022",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001023",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:32Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-23-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1023",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  },
+  {
+   "awsRegion": "ap-southeast-1",
+   "eventCategory": "Management",
+   "eventID": "00000000-0000-4000-8000-000000001024",
+   "eventName": "GetSecretValue",
+   "eventSource": "secretsmanager.amazonaws.com",
+   "eventTime": "2026-11-02T11:31:36Z",
+   "eventType": "AwsApiCall",
+   "eventVersion": "1.09",
+   "managementEvent": true,
+   "readOnly": true,
+   "recipientAccountId": "111122223333",
+   "requestParameters": {
+    "secretId": "arn:aws:secretsmanager:ap-southeast-1:111122223333:secret:prod/app-24-AbCdEf"
+   },
+   "responseElements": null,
+   "sourceIPAddress": "10.0.1.15",
+   "userAgent": "aws-sdk-go-v2/1.30",
+   "userIdentity": {
+    "accountId": "111122223333",
+    "arn": "arn:aws:iam::111122223333:user/ops-oncall",
+    "principalId": "AIDAEXAMPLE1024",
+    "type": "IAMUser",
+    "userName": "ops-oncall"
+   }
+  }
+ ]
+}

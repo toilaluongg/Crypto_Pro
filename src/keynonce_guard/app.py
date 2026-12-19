@@ -1,17 +1,23 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from .ai import AIAdapter
 from .capture.ingest import CaptureRejected
 from .capture.service import CaptureScanService
 from .config import Settings
+from .config_scan import ConfigRejected, ConfigScanService
+from .deps.service import DependencyRejected, DependencyScanService
 from .harness import FixtureHarness, FixtureRejected
+from .hunt.service import HuntRejected, HuntScanService
 from .ingest import UploadRejected
+from .intel import enrich
+from .report import ReportError, build_report, render_html, to_sarif
 from .retest import RetestRejected, RetestService
 from .rules import public_rule_catalog
 from .service import ScanService
@@ -117,20 +123,208 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 
+    @app.post("/api/v1/config/scans", status_code=201)
+    async def create_config_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+    ) -> dict:
+        if len(files) > 200:
+            raise HTTPException(status_code=400, detail="Tối đa 200 file cấu hình")
+        items: list[tuple[str, bytes]] = []
+        remaining = 20 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 20 MiB")
+            items.append((upload.filename or "config.conf", content))
+        try:
+            result = ConfigScanService(settings, store).scan_uploads(items)
+        except (ConfigRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "recognized": result.recognized,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.post("/api/v1/sbom/scans", status_code=201)
+    async def create_sbom_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+    ) -> dict:
+        if len(files) > 50:
+            raise HTTPException(status_code=400, detail="Tối đa 50 file SBOM/lockfile")
+        items: list[tuple[str, bytes]] = []
+        remaining = 20 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 20 MiB")
+            items.append((upload.filename or "sbom.json", content))
+        try:
+            result = DependencyScanService(settings, store).scan_uploads(items)
+        except (DependencyRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "dependencies": result.info,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.post("/api/v1/hunt/scans", status_code=201)
+    async def create_hunt_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+        baseline: UploadFile | None = File(None),  # noqa: B008
+    ) -> dict:
+        if len(files) > 50:
+            raise HTTPException(status_code=400, detail="Tối đa 50 file log")
+        items: list[tuple[str, bytes]] = []
+        remaining = 50 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 50 MiB")
+            items.append((upload.filename or "audit.json", content))
+        baseline_data = await baseline.read(1024 * 1024 + 1) if baseline else None
+        try:
+            result = HuntScanService(store).scan_uploads(items, baseline_data or None)
+        except (HuntRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "hunt": result.info,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    def _server_scope():
+        from .probe.scope import ScopeError, load_scope
+
+        if settings.scope_file is None:
+            raise HTTPException(status_code=403, detail=(
+                "Probe qua web bị tắt: người vận hành cần đặt KNG_SCOPE_FILE trỏ tới scope.yaml "
+                "đã được phê duyệt trên máy chủ."))
+        try:
+            return load_scope(settings.scope_file)
+        except (OSError, ScopeError) as exc:
+            raise HTTPException(status_code=403, detail=f"Scope không hợp lệ: {exc}") from exc
+
+    @app.get("/api/v1/probe/scope")
+    def probe_scope() -> dict:
+        scope = _server_scope()
+        return {**scope.public(), "expired": scope.expired()}
+
+    @app.post("/api/v1/probe", status_code=201)
+    def run_probe(payload: dict[str, object] | None = None) -> dict:
+        from .probe.scope import ScopeError
+        from .probe.service import ProbeService
+
+        scope = _server_scope()
+        wanted = (payload or {}).get("targets")
+        targets: list[tuple[str, int]] | None = None
+        if wanted is not None:
+            if not isinstance(wanted, list) or len(wanted) > 64:
+                raise HTTPException(status_code=400, detail="targets phải là danh sách host:port")
+            targets = []
+            for item in wanted:
+                host, sep, port = str(item).rpartition(":")
+                if not sep or not port.isdigit():
+                    raise HTTPException(status_code=400, detail=f"target không hợp lệ: {item}")
+                targets.append((host.strip("[]"), int(port)))
+        try:
+            result = ProbeService(settings, store).run(scope, targets)
+        except ScopeError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        response = result.public()
+        if result.capture is not None:
+            response["summary"] = result.capture.summary.model_dump(mode="json")
+            response["findings"] = [f.model_dump(mode="json") for f in result.capture.findings]
+        return response
+
+    @app.get("/api/v1/audit")
+    def audit_log(limit: int = 200) -> list[dict]:
+        return store.list_audit(limit)
+
+    demo_dir = next((p for p in (Path.cwd() / "corpus" / "pcap" / "demo",
+                                 project_root / "corpus" / "pcap" / "demo") if p.is_dir()), None)
+    evidence_dir = next((p for p in (Path.cwd() / "docs" / "evidence",
+                                     project_root / "docs" / "evidence") if p.is_dir()), None)
+    demo_bundles = {"vulnerable-system", "hardened-system"}
+
+    @app.get("/api/v1/scans")
+    def list_scans(limit: int = 50) -> list[dict]:
+        return store.list_scans(limit)
+
+    @app.get("/api/v1/demo")
+    def list_demo() -> dict:
+        available = sorted(n for n in demo_bundles
+                           if demo_dir is not None and (demo_dir / f"{n}.zip").is_file())
+        return {"bundles": available}
+
+    @app.post("/api/v1/demo/{bundle}", status_code=201)
+    def run_demo(bundle: str) -> dict:
+        # Allowlisted, project-owned bundles only: the client never supplies a path.
+        if bundle not in demo_bundles or demo_dir is None:
+            raise HTTPException(status_code=404, detail="Không có bundle demo này")
+        path = demo_dir / f"{bundle}.zip"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="Không có bundle demo này")
+        result = captures.scan_uploads([(path.name, path.read_bytes())])
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "stats": result.stats.as_dict(),
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.get("/api/v1/evaluation")
+    def evaluation() -> dict:
+        names = {"source": "corpus-evaluation.json", "capture": "capture-evaluation.json",
+                 "ai_harness": "ai-harness-report.json"}
+        out: dict[str, object] = {}
+        for key, name in names.items():
+            path = evidence_dir / name if evidence_dir else None
+            if path and path.is_file():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                data.pop("cases", None)
+                out[key] = data
+        return out
+
+    @app.get("/api/v1/scans/{scan_id}/report")
+    def scan_report(scan_id: str, format: str = "json"):
+        if format not in ("json", "html", "sarif"):
+            raise HTTPException(status_code=400, detail="format phải là json, html hoặc sarif")
+        try:
+            report = build_report(store, scan_id, settings)
+        except ReportError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        safe_id = "".join(c for c in scan_id if c.isalnum() or c == "-")[:40]
+        if format == "html":
+            return HTMLResponse(render_html(report), headers={
+                "Content-Disposition": f'inline; filename="report-{safe_id}.html"'})
+        if format == "sarif":
+            return Response(json.dumps(to_sarif(report), indent=2, ensure_ascii=False),
+                            media_type="application/sarif+json", headers={
+                                "Content-Disposition":
+                                f'attachment; filename="report-{safe_id}.sarif"'})
+        return JSONResponse(json.loads(json.dumps(report, default=str)))
+
     @app.get("/api/v1/scans/{scan_id}")
     def get_scan(scan_id: str) -> dict:
         result = store.get_scan(scan_id)
         if not result:
             raise HTTPException(status_code=404, detail="Không tìm thấy scan")
         summary, findings = result
-        return {"summary": summary, "findings": findings}
+        return {"summary": summary, "findings": findings,
+                "metadata": store.get_scan_metadata(scan_id)}
 
     @app.get("/api/v1/findings/{finding_id}")
     def get_finding(finding_id: str) -> dict:
         finding = store.get_finding(finding_id)
         if not finding:
             raise HTTPException(status_code=404, detail="Không tìm thấy finding")
-        return {"finding": finding, "evidence": store.evidence_for_finding(finding_id)}
+        return {"finding": finding, "evidence": store.evidence_for_finding(finding_id),
+                "enrichment": enrich(finding),
+                "ai_explanation": store.ai_explanation(finding_id)}
 
     @app.get("/api/v1/rules")
     def get_rules() -> list[dict[str, str | None]]:

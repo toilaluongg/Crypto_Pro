@@ -29,45 +29,108 @@ Làm đúng thứ tự sau trước khi sửa code:
 - Phase: vertical slice + luồng capture pentest (PCAP/PCAPNG, P0-PCAP-01..06) đã chạy được; đang
   chuyển sang P0 release evidence.
 - Working branch session 2026-12-19: `claude/brave-bell-h6je63` (chưa merge vào `main`).
-- Current focus: report artifact xác định cho cả source scan (`S-`) lẫn capture scan (`CS-`).
+- Current focus: chuỗi P0-REAL (dùng trên hệ thống thật): probe/config (`PS-`/`CF-`), SBOM (`SB-`), hunting log thật (`HT-`) xong; tiếp review gate/compare/CI rồi token/Docker/docs.
 - Không có migration/database production cần giữ; runtime SQLite nằm ngoài Git.
 
 ## 3. NEXT TASK — task mặc định cho session kế tiếp
 
-<!-- CURRENT_TASK_ID: P0-RPT-01 -->
+<!-- CURRENT_TASK_ID: P0-REAL-04 -->
 
-### P0-RPT-01: Deterministic report export
+### P0-REAL-04: Human review gate + so sánh scan trước/sau + chế độ CI (SR-08, workflow bước 9–10)
 
-Mục tiêu: xuất một report tái lập từ scan/evidence, không dùng LLM làm nguồn dữ liệu.
+Mục tiêu: release gate phải có người ký; remediation phải chứng minh bằng re-scan; tích hợp CI.
 
 Phạm vi triển khai:
 
-- Thêm report service đọc `ScanSummary`, findings và evidence từ `EvidenceStore`; phải hỗ trợ cả
-  source scan (`S-`), telemetry scan (`TS-`) và capture scan (`CS-`, tool `capture-protocol-analyzer`,
-  có `capture_digests`, `keylog_provided`, `tls_sessions_not_decrypted`).
-- Xuất JSON machine-readable và HTML self-contained; PDF chỉ thêm nếu render tool có sẵn và được
-  kiểm chứng layout.
-- Report bắt buộc có: report/run ID, UTC timestamp, tool/analyzer version, config fingerprint,
-  corpus/target digest, finding status, evidence IDs, integrity verdict và residual limitations.
-- Thêm CLI `keynonce-guard report --scan-id ... --format json|html --output ...`.
-- Thêm API tải report nhưng không để path traversal hoặc cho client chọn filesystem path.
-- Thêm tests chứng minh report không chứa source, raw key/nonce, keylog secret hoặc AI-only
-  unsupported claim (tái dùng canary trong `tests/test_capture.py`).
-- Report capture phải hiển thị số phiên TLS không giải mã được như limitation, không im lặng, và
-  in bảng `stats.protocols`/`stats.analysis_coverage` (giao thức chỉ "inventory only" là limitation).
-- Chạy test, Ruff, corpus evaluator và AI contract harness sau thay đổi.
+- Review cho từng finding: `POST /api/v1/findings/{id}/review` + CLI `keynonce-guard review
+  --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason …
+  [--expires 2027-03-01]`. Ghi thành evidence record mới trong hash chain (`storage.add_evidence`,
+  tool_id `human-review`). Không sửa finding gốc. `accepted_risk` bắt buộc có hạn.
+- Report/gate:
+  - Có mục "Người duyệt"; finding có review hiển thị quyết định.
+  - Gate chỉ `PASS` khi mọi finding high/critical đang mở đều có review không phải
+    `confirmed`/hết hạn.
+  - `false_positive`/`accepted_risk` còn hạn thì không chặn; `confirmed` hoặc KEV chưa xử lý →
+    `FAIL`.
+- `keynonce-guard compare --baseline <scan_id> --rescan <scan_id>` + API
+  `GET /api/v1/compare?baseline=&rescan=`. Khớp finding theo (rule_id, location.path, subject
+  hoặc component purl hoặc reason) → fixed / new / persisting. UI: nút "So sánh với scan trước" ở
+  trang kết quả.
+- `keynonce-guard ci <inputs…> --kind auto|capture|sbom|config|hunt --fail-on FAIL|CONDITIONAL
+  --sarif out.sarif`: exit code 1 khi gate ≥ ngưỡng. Thêm ví dụ
+  `examples/ci/keynonce-guard.yml` (GitHub Actions, upload SARIF), không đặt vào `.github/` của
+  repo này.
+- Có thể đưa traceability vào TH-08/SR-08 hoặc thêm TH-11/SR-11 "phát hành khi chưa có người duyệt".
 
 Acceptance:
 
-- Cùng một snapshot scan/evidence cho cùng canonical payload và config fingerprint; timestamp/report
-  ID được tách khỏi phần dùng để so reproducibility.
-- Evidence integrity fail phải hiển thị `not_verified`, không được xuất kết luận confirmed im lặng.
-- JSON và HTML chứa tất cả finding/evidence references; không chứa secret canary.
-- `TASK.md` đánh dấu task hoàn tất và phần “Last completed work” bên dưới được cập nhật.
+- Test: review được ghi vào chain và `evidence/integrity` vẫn valid.
+- Test: review làm gate đổi trạng thái đúng như mô tả; `accepted_risk` hết hạn thì chặn lại.
+- Test: compare trả đúng fixed/new/persisting trên `examples/sbom/vulnerable` →
+  `examples/sbom/hardened`.
+- Test: `ci` trả exit code 1 cho bundle lỗi và 0 cho bản hardened (`--fail-on FAIL`).
+- Ruff, pytest, các eval (source, capture, deps, hunt) và AI harness không regression.
 
-Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy code upload hoặc redesign UI.
+Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML, gọi AI thật.
+
+### Sau P0-REAL-04 → P0-REAL-05 (task cuối của chuỗi)
+
+- `KNG_API_TOKEN` bắt buộc khi `serve --host` khác loopback; UI gửi header token.
+- Kiểm chứng Docker nếu có daemon (nếu không có thì ghi not verified).
+- USER_GUIDE mục "Dùng trên hệ thống thật" (quy trình end-to-end).
+- Cập nhật `Architech.md`/`Context.md`/`Target.md` theo module mới (probe, config_scan, deps, hunt).
+- Chạy `intel-sync --nvd`.
 
 ## 4. Last completed work
+
+### P0-REAL-03 hunting trên audit log thật — 2026-12-19
+
+- Module `src/keynonce_guard/hunt/` (adapters, analytics, service, evaluate). Corpus E5:
+  `scripts/build_hunt_corpus.py` → `corpus/hunt` (25 case, mỗi positive có benign control).
+  Ví dụ `examples/hunt/` + `baseline.yaml`.
+- Quyết định thiết kế:
+  - Tên secret/khóa chỉ lưu HMAC theo scan (evidence `observed` có thể được gửi tới AI khi bật AI).
+    Principal giữ dạng rõ vì người điều tra cần.
+  - Baseline học từ log chỉ đánh giá nửa sau; khuyến nghị dùng baseline.yaml.
+- Chưa làm: OTRF dataset (không có quyền truy cập repo ngoài scope).
+- Release gate cho hunt là `CONDITIONAL` vì finding `needs_review` không phải bằng chứng.
+
+### P0-REAL-02 SBOM/lockfile → CVE applicability + CISA KEV — 2026-12-19
+
+- Module `src/keynonce_guard/deps/`. OSV chỉ dùng để *lấy* advisory; quyết định version có bị ảnh
+  hưởng hay không là tính cục bộ, deterministic.
+- KEV lấy từ mirror chính thức `cisagov/kev-data` vì `www.cisa.gov` không nằm trong allowlist mạng.
+- Host `api.osv.dev` đã được mở qua cập nhật environment (user duyệt).
+- Snapshot ghim `corpus/deps/vulndb` (~2.1 MB, 305 record OSV + KEV) do
+  `scripts/build_deps_corpus.py` sinh. Nhãn E4 là câu trả lời của OSV cho từng version cụ thể,
+  độc lập với engine range cục bộ, nhưng vẫn thừa hưởng lỗi của advisory upstream.
+- Phát hiện khi làm: advisory GHSA và PYSEC thường trùng một CVE → gộp lại. Bản "hardened" dùng
+  version mới nhất tại thời điểm snapshot vẫn có advisory 2026 → ví dụ hardened dùng version vá
+  khuyến nghị.
+- Gate: component có CVE thuộc KEV làm gate `FAIL` dù finding chỉ là `static_suspicion`.
+
+### P0-REAL-01 live probe + scope guard + config scan — 2026-12-19
+
+- Đọc lại `docs/references`. User yêu cầu dự án phải dùng thực tế, không chỉ lab → kế hoạch
+  P0-REAL-01..05 trong `TASK.md`.
+- Probe chỉ-đọc TLS/SSH tới target trong `scope.yaml`. Bytes thật được ghi thành pcapng và đi qua
+  pipeline capture, nên rule KN010/011/012/015/016 + CVE theo banner + report đều dùng lại được.
+- Web không nhận scope do người dùng upload (tránh SSRF); chỉ dùng `KNG_SCOPE_FILE`.
+- Config scan sshd/nginx/Apache/OpenSSL. Ví dụ ở `examples/configs/{weak,hardened}`,
+  `examples/scope.example.yaml`.
+- Phát hiện khi test: suite `0xC018` (ECDH_anon) trước đây không được nhận diện → đã bổ sung bảng
+  suite legacy và tách reason ANON/EXPORT.
+
+### P0-RPT-01 + intel + traceability + UI/docs — 2026-12-19
+
+- Report xác định JSON/HTML/SARIF (`report.py`), release gate, metadata scan trong `scan_metadata`.
+- User sửa: CVE/ATT&CK không được fix cứng → `intel_sync.py` import từ CVE List V5 / NVD API 2.0 /
+  ATT&CK STIX 2.1; `resources/intel_watchlist.json` chỉ chứa danh sách ID cần theo dõi. Import phát hiện
+  T1562.010 đã revoked (→ T1689) và CWE thật của CVE-2008-5161 là CWE-329.
+- Traceability (`resources/traceability.json`, `docs_gen.py`), metrics macro-F1/MCC (`metrics.py`).
+- UI mới (tabs, demo một click, lịch sử, explain), CLI `serve/demo/report/intel-sync/docs`, script
+  `scripts/start.sh|ps1`, `docs/USER_GUIDE.md`, `docs/DEMO_SCRIPT.md`.
+- User sau đó yêu cầu: dùng thực tế, không chỉ lab → kế hoạch P0-REAL trong `TASK.md`.
 
 ### P0-PCAP-07 generalization cho PCAP lạ — 2026-12-19
 
@@ -127,9 +190,10 @@ Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy co
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 79 passed | verified |
+| Unit/integration + handoff contract tests | 149 passed | verified |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
-| Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19 | verified on controlled corpus only |
+| Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
+| Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |
 | Capture corpus — lab development | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only |
 | Capture corpus — lab heldout (seed khác) | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only; chưa blind |
 | Capture corpus — public Wireshark regression | 18 cases; TP=8, FP=0, FN=0, TN=13 | partially verified: nhãn chờ review độc lập |
@@ -139,6 +203,12 @@ Không làm trong task này: gọi AI provider thật, ML, CVE lookup, chạy co
 | AI contract harness | 6/6; unsafe acceptance rate 0 | verified on defined cases only |
 | Python wheel | built ở commit trước; chưa build lại sau P0-PCAP-07 (không đổi dependency) | partially verified |
 | Line coverage | 87% | verified (đạt target T09) |
+| UI E2E (Playwright) | demo FAIL/CONDITIONAL, upload PCAP, report HTML, 0 lỗi JS | verified local |
+| Live probe TLS/SSH (loopback) | server yếu → KN010/KN015 confirmed; server cứng → 0 finding; SSH yếu → KN016 + CVE theo banner; UI Playwright 0 lỗi JS | verified local (chưa probe hệ thống staging thật của user) |
+| Dependency scan (SBOM/lockfile) | OSV online thật + KEV mirror: 13 component lỗi trong `examples/sbom/vulnerable`, log4j 2.14.1 → KEV → gate FAIL; hardened → 0; UI Playwright OK (403 duy nhất là `/probe/scope` khi chưa đặt scope) | verified local; chưa chạy trên SBOM hệ thống thật của user |
+| E4 CVE applicability | 1291 cặp; version-aware TP683/FP0/FN0/TN608, false-linkage 0; name-only false-linkage 0.471 | verified on pinned OSV snapshot only |
+| E5 hunting analytics | 25 case / 5 nguồn log; 125 cặp case×rule; TP13/FP0/FN0/TN112 | verified on controlled synthetic corpus only (cùng tác giả, chưa có log production/OTRF) |
+| NVD API 2.0 enrichment | host đã mở nhưng `intel-sync --nvd` chưa chạy lại | not verified |
 | Docker Compose runtime | Docker daemon unavailable | not verified |
 | Real repository benchmark | not run | not verified |
 | Live AI provider eval | not configured/run | not verified |
@@ -198,7 +268,15 @@ python -m venv .venv
 .\.venv\Scripts\python -m keynonce_guard.cli evaluate --corpus corpus/source
 .\.venv\Scripts\python -m keynonce_guard.cli ai-harness
 .\.venv\Scripts\python -m keynonce_guard.cli evaluate-captures --corpus corpus/pcap
+.\.venv\Scripts\python -m keynonce_guard.cli evaluate-deps --corpus corpus/deps
+.\.venv\Scripts\python -m keynonce_guard.cli evaluate-hunt --corpus corpus/hunt
 ```
+
+Linux/macOS (giống trên):
+`python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]" && ruff check src tests
+scripts lab && pytest -q && keynonce-guard evaluate --corpus corpus/source && keynonce-guard
+evaluate-captures --corpus corpus/pcap && keynonce-guard evaluate-deps && keynonce-guard
+evaluate-hunt && keynonce-guard ai-harness`. Xóa thư mục runtime `data/` trước khi commit.
 
 Tái tạo corpus capture (cần thư mục chứa file public đã tải):
 `python scripts/generate_pcap_corpus.py --public-dir <dir>`; nếu không đổi lab thì không cần chạy.

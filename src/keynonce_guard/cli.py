@@ -7,7 +7,7 @@ from pathlib import Path
 from .ai_harness import run_ai_contract_harness
 from .analyzer import CryptoAnalyzer
 from .config import Settings
-from .ingest import SourceFile
+from .metrics import compute_metrics
 from .service import ScanService
 from .storage import EvidenceStore
 
@@ -38,20 +38,14 @@ def evaluate_corpus(path: Path) -> dict:
                 "passed": observed == expected,
             }
         )
-    precision = tp / (tp + fp) if tp + fp else 1.0
-    recall = tp / (tp + fn) if tp + fn else 1.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    by_split: dict[str, list[dict]] = {}
+    for case, row in zip(manifest["cases"], cases, strict=True):
+        by_split.setdefault(case.get("split", "all"), []).append(row)
+    metrics = compute_metrics(cases)
     return {
         "cases": cases,
-        "metrics": {
-            "tp": tp,
-            "fp": fp,
-            "fn": fn,
-            "tn": tn,
-            "precision": precision,
-            "recall": recall,
-            "f1": f1,
-        },
+        "metrics": metrics,
+        "metrics_by_split": {k: compute_metrics(v) for k, v in sorted(by_split.items())},
     }
 
 
@@ -70,7 +64,132 @@ def main() -> None:
     capture_scan.add_argument("--no-store", action="store_true")
     capture_eval = sub.add_parser("evaluate-captures")
     capture_eval.add_argument("--corpus", type=Path, required=True)
+    report = sub.add_parser("report", help="Export a deterministic report for a stored scan")
+    report.add_argument("--scan-id", required=True)
+    report.add_argument("--format", choices=("json", "html", "sarif"), default="html")
+    report.add_argument("--output", type=Path, help="file to write (default: stdout)")
+    serve = sub.add_parser("serve", help="Run the web UI/API")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    demo = sub.add_parser("demo", help="Scan the bundled demo captures and write HTML reports")
+    demo.add_argument("--corpus", type=Path, default=Path("corpus/pcap"))
+    demo.add_argument("--output-dir", type=Path, default=Path("reports"))
+    intel_sync = sub.add_parser(
+        "intel-sync", help="Import CVE/ATT&CK facts from primary sources into the snapshot")
+    intel_sync.add_argument("--nvd", action="store_true",
+                            help="also query NVD CVE API 2.0 (CVSS + CPE ranges)")
+    probe = sub.add_parser("probe", help="Read-only TLS/SSH probe of targets listed in a scope file")
+    probe.add_argument("--scope", type=Path, required=True, help="scope.yaml (deny by default)")
+    probe.add_argument("--target", action="append", default=[],
+                       help="host:port subset of the scope (default: every scope target)")
+    probe.add_argument("--save-captures", type=Path,
+                       help="directory to write the probe pcapng evidence files")
+    probe.add_argument("--report", choices=("json", "html", "sarif"))
+    probe.add_argument("--output", type=Path)
+    config_scan = sub.add_parser("config-scan",
+                                 help="Scan sshd/nginx/Apache/OpenSSL config files (or a ZIP)")
+    config_scan.add_argument("paths", type=Path, nargs="+")
+    sbom_scan = sub.add_parser("sbom-scan",
+                               help="SBOM/lockfile -> OSV advisories -> version applicability + KEV")
+    sbom_scan.add_argument("paths", type=Path, nargs="+")
+    sbom_scan.add_argument("--offline", action="store_true",
+                           help="use only the local cache and the pinned snapshot")
+    eval_deps = sub.add_parser("evaluate-deps",
+                               help="E4: version-aware vs name-only dependency linkage")
+    eval_deps.add_argument("--corpus", type=Path, default=Path("corpus/deps"))
+    eval_deps.add_argument("--output", type=Path)
+    hunt = sub.add_parser("hunt-scan", help="Hunt in real audit logs (CloudTrail, Azure Key "
+                                            "Vault, GCP Audit, auditd, Sysmon)")
+    hunt.add_argument("paths", type=Path, nargs="+")
+    hunt.add_argument("--baseline", type=Path,
+                      help="baseline.yaml (known principals, automation roles, regions)")
+    eval_hunt = sub.add_parser("evaluate-hunt", help="E5: hunting analytics on corpus/hunt")
+    eval_hunt.add_argument("--corpus", type=Path, default=Path("corpus/hunt"))
+    eval_hunt.add_argument("--output", type=Path)
+    audit = sub.add_parser("audit", help="Show the active-action audit log")
+    audit.add_argument("--limit", type=int, default=50)
+    docs = sub.add_parser("docs", help="Regenerate docs/RULES.md and docs/TRACEABILITY.md")
+    docs.add_argument("--root", type=Path, default=Path("."))
     args = parser.parse_args()
+    if args.command == "docs":
+        from .docs_gen import write_docs
+
+        for path in write_docs(args.root):
+            print(f"wrote {path}")
+        return
+    if args.command == "intel-sync":
+        from .intel_sync import sync
+
+        snapshot = sync(use_nvd=args.nvd)
+        print(f"{snapshot['snapshot_id']}: {len(snapshot['cves'])} CVE, "
+              f"{len(snapshot['attack'])} ATT&CK techniques "
+              f"(ATT&CK {snapshot['attack_provenance']['version']})")
+        return
+    if args.command == "report":
+        _report(args)
+        return
+    if args.command == "probe":
+        _probe(args)
+        return
+    if args.command == "config-scan":
+        _config_scan(args)
+        return
+    if args.command == "sbom-scan":
+        _sbom_scan(args)
+        return
+    if args.command == "evaluate-deps":
+        from .deps.evaluate import evaluate_dependencies
+
+        result = evaluate_dependencies(args.corpus)
+        text = json.dumps(result, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text + "\n", encoding="utf-8")
+            print(f"wrote {args.output}")
+        print(json.dumps({k: result[k] for k in ("pairs", "version_aware", "name_only_baseline")
+                          if k in result}, indent=2))
+        return
+    if args.command == "hunt-scan":
+        from .hunt.service import HuntRejected, HuntScanService
+
+        settings = Settings.from_env()
+        try:
+            result = HuntScanService(EvidenceStore(settings.db_path)).scan_uploads(
+                [(path.name, path.read_bytes()) for path in args.paths],
+                args.baseline.read_bytes() if args.baseline else None)
+        except HuntRejected as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                          "hunt": result.info,
+                          "findings": [f.model_dump(mode="json") for f in result.findings]},
+                         indent=2, ensure_ascii=False))
+        return
+    if args.command == "evaluate-hunt":
+        from .hunt.evaluate import evaluate_hunt
+
+        result = evaluate_hunt(args.corpus)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
+                                   encoding="utf-8")
+            print(f"wrote {args.output}")
+        print(json.dumps({k: result[k] for k in ("case_count", "cases_passed", "overall")},
+                         indent=2))
+        return
+    if args.command == "audit":
+        settings = Settings.from_env()
+        for row in EvidenceStore(settings.db_path).list_audit(args.limit):
+            print(f"{row['created_at']}  {row['decision']:<6} {row['action']:<6} "
+                  f"{row['target']}  ({row['reason']}) {row['scan_id'] or ''}")
+        return
+    if args.command == "serve":
+        import uvicorn
+
+        uvicorn.run("keynonce_guard.app:app", host=args.host, port=args.port)
+        return
+    if args.command == "demo":
+        _demo(args)
+        return
     if args.command == "evaluate-captures":
         from .capture.evaluate import evaluate_captures
 
@@ -88,9 +207,7 @@ def main() -> None:
     settings = Settings.from_env()
     store = EvidenceStore(settings.db_path)
     service = ScanService(settings, store)
-    result = service.scan_sources(
-        [SourceFile(args.path.name, args.path.read_text(encoding="utf-8"))]
-    )
+    result = service.scan_upload(args.path.name, args.path.read_bytes())
     print(
         json.dumps(
             {
@@ -101,6 +218,132 @@ def main() -> None:
             ensure_ascii=False,
         )
     )
+
+
+def render_report(store: EvidenceStore, scan_id: str, settings: Settings, fmt: str) -> str:
+    from .report import build_report, render_html, to_sarif
+
+    report = build_report(store, scan_id, settings)
+    if fmt == "html":
+        return render_html(report)
+    if fmt == "sarif":
+        return json.dumps(to_sarif(report), indent=2, ensure_ascii=False)
+    return json.dumps(report, indent=2, ensure_ascii=False, default=str)
+
+
+def _report(args: argparse.Namespace) -> None:
+    from .report import ReportError
+
+    settings = Settings.from_env()
+    try:
+        text = render_report(EvidenceStore(settings.db_path), args.scan_id, settings, args.format)
+    except ReportError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(text, encoding="utf-8")
+        print(f"wrote {args.output}")
+    else:
+        print(text)
+
+
+def _parse_target(text: str) -> tuple[str, int]:
+    host, sep, port = text.rpartition(":")
+    if not sep or not port.isdigit():
+        raise SystemExit(f"--target phải có dạng host:port, nhận '{text}'")
+    return host.strip("[]"), int(port)
+
+
+def _probe(args: argparse.Namespace) -> None:
+    from .probe.scope import ScopeError, load_scope
+    from .probe.service import ProbeService
+
+    settings = Settings.from_env()
+    store = EvidenceStore(settings.db_path)
+    try:
+        scope = load_scope(args.scope)
+        targets = [_parse_target(t) for t in args.target] or None
+        result = ProbeService(settings, store).run(scope, targets)
+    except ScopeError as exc:
+        raise SystemExit(f"Từ chối: {exc}") from exc
+    if args.save_captures:
+        args.save_captures.mkdir(parents=True, exist_ok=True)
+        for name, data in result.captures.items():
+            (args.save_captures / name).write_bytes(data)
+    for target in result.targets:
+        print(f"{target.host}:{target.port} -> {target.decision} ({target.reason}) "
+              f"{target.protocol or ''}")
+        for item in target.results:
+            status = "ACCEPTED" if item.get("accepted") else (
+                item.get("banner") or item.get("error") or f"alert {item.get('alert')}")
+            print(f"    {item.get('variant'):<24} {status} {item.get('version') or ''} "
+                  f"{item.get('cipher_suite') or ''}")
+    if result.capture is None:
+        print("Không có kết nối nào được thực hiện.")
+        return
+    scan_id = result.capture.summary.scan_id
+    rules = sorted({f.rule_id for f in result.capture.findings})
+    print(f"scan {scan_id}: {len(result.capture.findings)} findings {rules}")
+    if args.report:
+        text = render_report(store, scan_id, settings, args.report)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text, encoding="utf-8")
+            print(f"wrote {args.output}")
+        else:
+            print(text)
+
+
+def _config_scan(args: argparse.Namespace) -> None:
+    from .config_scan import ConfigRejected, ConfigScanService
+
+    settings = Settings.from_env()
+    try:
+        result = ConfigScanService(settings, EvidenceStore(settings.db_path)).scan_uploads(
+            [(path.name, path.read_bytes()) for path in args.paths])
+    except ConfigRejected as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                      "recognized": result.recognized,
+                      "findings": [f.model_dump(mode="json") for f in result.findings]},
+                     indent=2, ensure_ascii=False))
+
+
+def _sbom_scan(args: argparse.Namespace) -> None:
+    from dataclasses import replace
+
+    from .deps.service import DependencyRejected, DependencyScanService
+
+    settings = Settings.from_env()
+    if args.offline:
+        settings = replace(settings, offline=True)
+    try:
+        result = DependencyScanService(settings, EvidenceStore(settings.db_path)).scan_uploads(
+            [(path.name, path.read_bytes()) for path in args.paths])
+    except DependencyRejected as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                      "dependencies": result.info,
+                      "findings": [f.model_dump(mode="json") for f in result.findings]},
+                     indent=2, ensure_ascii=False))
+
+
+def _demo(args: argparse.Namespace) -> None:
+    from .capture.service import CaptureScanService
+
+    settings = Settings.from_env()
+    store = EvidenceStore(settings.db_path)
+    service = CaptureScanService(settings, store)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("vulnerable-system", "hardened-system"):
+        bundle = args.corpus / "demo" / f"{name}.zip"
+        result = service.scan_uploads([(bundle.name, bundle.read_bytes())])
+        target = args.output_dir / f"{name}-{result.summary.scan_id}.html"
+        target.write_text(render_report(store, result.summary.scan_id, settings, "html"),
+                          encoding="utf-8")
+        rules = sorted({f.rule_id for f in result.findings})
+        print(f"{name}: scan {result.summary.scan_id}, {len(result.findings)} findings "
+              f"{rules} -> {target}")
 
 
 def _capture_scan(args: argparse.Namespace) -> None:

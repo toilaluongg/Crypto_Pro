@@ -1,0 +1,315 @@
+# Hướng dẫn sử dụng KeyNonce Guard
+
+KeyNonce Guard kiểm thử an toàn quản lý **khóa, nonce/IV, RNG và kênh mã hóa** từ ba loại input:
+
+| Input | Dùng khi | Kết quả |
+|---|---|---|
+| Nhiều file **PCAP/PCAPNG** (hoặc ZIP) bắt từ hệ thống, kèm `sslkeylog.txt` nếu có | Pentest hệ thống đang chạy: trao đổi khóa, mã hóa/giải mã, lưu khóa vào KMS, SSH, credential | Lỗ hổng quan sát trực tiếp trong traffic (`dynamic_confirmed`) hoặc cần review |
+| Mã nguồn **Python** (`.py` hoặc `.zip`) | Review trước khi đưa lên production | Nghi vấn tĩnh (`static_suspicion`) có vị trí dòng |
+| **Telemetry JSONL** (chỉ HMAC fingerprint) | Hệ thống production không được phép gửi traffic/secret | Xác nhận lặp cặp key/nonce |
+
+Nội dung tải lên chỉ được **parse**, không bao giờ được import hoặc thực thi. Key, nonce, mật khẩu,
+token và keylog chỉ tồn tại trong RAM của một lần scan; nơi khác chỉ có HMAC fingerprint ngẫu nhiên
+theo scan.
+
+---
+
+## 1. Cài đặt và khởi chạy
+
+Yêu cầu: Python **3.12+**. Không cần Wireshark/tshark.
+
+**Windows (PowerShell)** — một lệnh:
+
+```powershell
+.\scripts\start.ps1
+```
+
+**Linux/macOS**:
+
+```bash
+./scripts/start.sh
+```
+
+Script tạo `.venv`, cài gói và mở giao diện tại `http://127.0.0.1:8000`. Cài thủ công:
+
+```bash
+python -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"     # Windows: .\.venv\Scripts\python ...
+.venv/bin/python -m keynonce_guard.cli serve    # --host 0.0.0.0 --port 8000 nếu cần
+```
+
+**Docker**: `docker compose up --build` rồi mở `http://127.0.0.1:8000`.
+
+Cấu hình qua biến môi trường (xem `.env.example`):
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `KEYNONCE_DB_PATH` | `data/keynonce_guard.db` | SQLite lưu scan/finding/evidence (không chứa secret) |
+| `AI_ENABLED` | `false` | Bật giải thích bằng LLM; tắt thì dùng giải thích xác định |
+| `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | — | Endpoint tương thích OpenAI; key chỉ đặt trong môi trường, không commit |
+
+---
+
+## 2. Dùng giao diện web
+
+Thanh menu có 6 tab:
+
+1. **Bắt đầu** — nút **Demo hệ thống có lỗ hổng** / **Demo hệ thống đã gia cố** chạy ngay bộ capture
+   mẫu (không cần file). Bên dưới là số liệu đánh giá trên corpus của dự án.
+2. **Pentest PCAP** — kéo thả nhiều `.pcap/.pcapng`, hoặc một `.zip`, cộng thêm (tùy chọn):
+   - `sslkeylog.txt` (định dạng NSS: `CLIENT_RANDOM …`, `CLIENT_TRAFFIC_SECRET_0 …`) để giải mã TLS
+     trong RAM;
+   - `topology.json` để gán vai trò máy (ví dụ `{"10.0.0.5": "kms"}`).
+
+   Giới hạn: 200 file, tổng 50 MiB, 1 triệu gói.
+3. **Quét mã Python** — một `.py` hoặc `.zip` (≤ 5 MiB, ≤ 200 file Python).
+4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,
+   key_fingerprint, nonce_fingerprint, source_id`; fingerprint dạng `hmac-sha256:<64 hex>`.
+   Trường thô `key/nonce/iv/secret` bị từ chối. Mẫu: `corpus/telemetry/`.
+5. **Lịch sử scan** — mọi scan đã chạy; bấm để mở lại. Nút **Kiểm tra toàn vẹn evidence** xác minh
+   chuỗi hash của evidence.
+6. **Rule & tài liệu** — danh mục rule, ý nghĩa trạng thái, đường dẫn tài liệu và OpenAPI (`/docs`).
+
+### Đọc trang kết quả
+
+- **Release gate**: `PASS` / `CONDITIONAL` / `FAIL` — khuyến nghị xác định, **luôn cần người duyệt ký**.
+  - `FAIL`: có finding high/critical đã xác nhận động, hoặc evidence bị sửa.
+  - `CONDITIONAL`: còn finding medium/cần review, hoặc có giới hạn phân tích (phiên TLS không giải mã
+    được, giao thức chỉ kiểm kê, mất gói).
+  - `PASS`: không finding và không giới hạn nào trong phạm vi input.
+- **Lỗ hổng phát hiện**: bấm một dòng để xem finding/evidence ID, cách khắc phục, truy vết
+  Threat → Requirement, **CVE ứng viên** và **kỹ thuật MITRE ATT&CK**. Nút **Giải thích chi tiết** gọi
+  AI (hoặc fallback xác định); AI không thể đổi status/severity/confidence.
+- **Threat hunting (ATT&CK)**: giả thuyết săn tìm và cách loại trừ trường hợp lành tính.
+- **Độ phủ giao thức** (PCAP): giao thức nào được phân tích sâu, giao thức nào **chỉ kiểm kê**
+  (QUIC, Kerberos, IKE, SMB3, SIP…). Không có finding ≠ an toàn.
+- **Giới hạn**, **content digest**, **config fingerprint**: dùng để tái lập và kiểm toán.
+- Nút **Mở báo cáo HTML**, **JSON**, **SARIF**: tải báo cáo để nộp hoặc đưa vào CI (GitHub code
+  scanning đọc được SARIF 2.1.0).
+
+### Ý nghĩa trạng thái finding
+
+| Status | Nghĩa |
+|---|---|
+| `dynamic_confirmed` | Quan sát trực tiếp trong input (capture/telemetry/fixture) |
+| `static_suspicion` | Nghi vấn từ phân tích tĩnh, cần xác nhận |
+| `needs_review` | Cần người duyệt (ví dụ: SSH chỉ *offer* thuật toán yếu; tên chứng chỉ lệch SNI) |
+| `fixed` / `not_fixed` | Kết quả re-test sau khi sửa mã |
+| `not_verified` (chỉ trong report) | Chuỗi evidence không hợp lệ nên không tin kết luận |
+
+---
+
+## 3. Dòng lệnh (CLI)
+
+```bash
+keynonce-guard serve [--host 127.0.0.1] [--port 8000]       # giao diện web + API
+keynonce-guard demo [--output-dir reports]                    # scan 2 bundle demo, ghi report HTML
+keynonce-guard capture-scan a.pcapng b.pcap bundle.zip [--keylog sslkeylog.txt] [--topology t.json] [--no-store]
+keynonce-guard scan app.py | project.zip                      # quét mã Python
+keynonce-guard report --scan-id CS-xxxx --format html|json|sarif --output out.html
+keynonce-guard evaluate --corpus corpus/source                # đánh giá corpus mã nguồn
+keynonce-guard evaluate-captures --corpus corpus/pcap         # đánh giá corpus PCAP
+keynonce-guard ai-harness                                     # kiểm thử hợp đồng AI
+keynonce-guard intel-sync [--nvd]                             # import CVE/ATT&CK từ nguồn chính
+keynonce-guard docs                                           # sinh lại docs/RULES.md, TRACEABILITY.md
+keynonce-guard probe --scope scope.yaml [--target host:port] [--save-captures dir] [--report html --output r.html]
+keynonce-guard config-scan sshd_config nginx.conf ssl.conf    # quét file cấu hình (hoặc một .zip)
+keynonce-guard audit [--limit 50]                             # nhật ký mọi kết nối được phép / bị từ chối
+keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộc có CVE (OSV + CISA KEV)
+keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
+keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
+keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
+```
+
+(Nếu chưa cài script `keynonce-guard`, dùng `python -m keynonce_guard.cli …`.)
+
+---
+
+## 4. Tự bắt capture từ hệ thống của bạn
+
+Chỉ bắt traffic trên hệ thống **bạn sở hữu hoặc được phép kiểm thử**.
+
+```bash
+# Linux: bắt traffic giữa client, app server và KMS
+sudo tcpdump -i any -w kx-session.pcapng 'host 10.0.0.5 or port 443 or port 22'
+# Ghi keylog TLS từ client hỗ trợ NSS keylog (curl, Firefox, Chrome, Python ssl)
+export SSLKEYLOGFILE=$PWD/sslkeylog.txt
+curl https://app.lab.local/api/encrypt ...
+```
+
+Nên bắt nhiều file theo từng giai đoạn (trao đổi khóa, mã hóa/giải mã, lưu khóa vào KMS, khởi động lại
+dịch vụ…) rồi tải **cùng lúc**: rule KN004 đối chiếu nonce lặp **xuyên file** (ví dụ bộ đếm nonce
+reset sau restart).
+
+---
+
+## 5. Quét hệ thống thật: probe endpoint và file cấu hình
+
+Dùng khi bạn có một hệ thống staging/production **được phép kiểm thử** và muốn biết nó thực sự cho phép
+gì, thay vì chỉ phân tích capture có sẵn.
+
+### 5.1. Viết scope (bắt buộc, deny-by-default)
+
+Sao chép `examples/scope.example.yaml` rồi sửa. Các trường bắt buộc:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `name`, `authorized_by` | Tên đợt kiểm thử và **ai đã cho phép** (ticket, email phê duyệt). |
+| `expires_at` | Hết hạn thì mọi probe bị từ chối. |
+| `targets[].host` | Tên miền (khớp chính xác), IP hoặc CIDR ≤ 1024 địa chỉ. Không cho wildcard. |
+| `targets[].ports`, `protocols` | Port và giao thức (`tls`, `ssh`) được phép. |
+| `rate_limit_per_second`, `max_connections`, `timeout_seconds` | Giới hạn tải lên hệ thống đích. |
+
+Tên miền được phân giải **một lần** khi kiểm tra scope và probe kết nối đúng địa chỉ đó. Target ngoài
+scope không có kết nối nào được mở. Mọi quyết định (allow/deny/stop) đều được ghi vào audit log.
+
+### 5.2. Chạy probe
+
+```bash
+keynonce-guard probe --scope my-scope.yaml --save-captures evidence/ --report html --output probe.html
+```
+
+Mỗi endpoint TLS được thử:
+- một handshake thật bằng thư viện TLS của hệ điều hành (TLS 1.3 và TLS 1.2). Key log của **chính
+  phiên probe** chỉ nằm trong RAM, để đọc được certificate TLS 1.3;
+- các ClientHello chỉ đề nghị SSLv3, TLS 1.0, TLS 1.1, RC4, 3DES, EXPORT/DES, NULL/anon, RSA key
+  transport hoặc DHE. Probe đọc phản hồi của server rồi đóng kết nối.
+
+Endpoint SSH chỉ được đọc banner + KEXINIT, không trao đổi khóa và không đăng nhập. Version trong
+banner (ví dụ `OpenSSH_8.2p1`) được đối chiếu với affected range của CVE.
+
+Byte thật của mọi kết nối được ghi thành file `.pcapng` (mở được bằng Wireshark). File đó đi qua đúng
+pipeline phân tích capture, nên finding, CVE/ATT&CK, report và release gate giống hệt khi upload PCAP.
+
+Trên giao diện web, tab **Quét hệ thống** chỉ chạy probe khi người vận hành máy chủ đặt
+`KNG_SCOPE_FILE`. Người dùng web không tự tải scope lên được, nên không thể biến công cụ thành máy quét
+tùy ý:
+
+```bash
+KNG_SCOPE_FILE=/etc/keynonce/scope.yaml keynonce-guard serve
+```
+
+### 5.3. Quét file cấu hình
+
+Kéo thả `sshd_config`, `nginx.conf`, `ssl.conf`/`httpd.conf`, `openssl.cnf` (hoặc một `.zip`) vào tab
+**Quét hệ thống**, hoặc dùng `keynonce-guard config-scan`. File chỉ được đọc như văn bản. Finding cấu
+hình có status `static_suspicion`, nghĩa là cấu hình *cho phép*. Hãy xác nhận bằng probe hoặc capture.
+Có sẵn ví dụ yếu/cứng trong `examples/configs/`.
+
+### 5.4. Thư viện / phụ thuộc có CVE (SBOM, lockfile)
+
+Tool tìm thư viện mật mã/xác thực đang dùng version có lỗ hổng đã công bố. Ví dụ: `cryptography`,
+`pyjwt`, `paramiko`, `node-forge`, `jsonwebtoken`, `golang.org/x/crypto`, BouncyCastle, Log4j.
+
+1. Lấy inventory thật của hệ thống. Có thể dùng một trong các nguồn sau:
+   - Lockfile có sẵn trong repo: `requirements.txt` (chỉ dòng `==`), `poetry.lock`,
+     `Pipfile.lock`, `package-lock.json`, `go.mod`, `pom.xml`.
+   - SBOM sinh bằng `syft dir:. -o cyclonedx-json > sbom.json`.
+   - SBOM của container: `syft <image> -o cyclonedx-json`, hoặc `cyclonedx-py` / `cyclonedx-npm`
+     (SPDX JSON cũng được).
+2. Upload ở tab **Quét hệ thống → 3. Thư viện / phụ thuộc**, hoặc chạy:
+
+```bash
+keynonce-guard sbom-scan sbom.json package-lock.json      # online: tra OSV + CISA KEV
+keynonce-guard sbom-scan --offline requirements.txt       # chỉ dùng cache + snapshot đã ghim
+```
+
+Máy chủ web chạy trong mạng kín thì đặt `KNG_OFFLINE=1` để không gọi ra ngoài.
+
+Cách tool quyết định:
+
+- Mỗi component được chuẩn hóa thành PURL. Tool lấy danh sách advisory từ OSV (`api.osv.dev`, gồm
+  GHSA/PyPA/Go/…).
+- **Tự kiểm tra version** theo range của từng advisory: PEP 440 cho PyPI, so sánh theo version cho
+  npm/Go/Maven. Kết quả là một trong ba nhãn:
+  - `applicable`: version nằm trong range ảnh hưởng.
+  - `not_affected`: cùng package nhưng là bản đã vá.
+  - `candidate`: không đủ dữ liệu để kết luận.
+- Chỉ nhãn `applicable` mới sinh finding:
+  - **KN019** nếu là thư viện mật mã/xác thực hoặc CWE liên quan mật mã.
+  - **KN020** cho phụ thuộc khác.
+- Advisory trùng (GHSA và PYSEC cùng một CVE) được gộp lại.
+- CVE thuộc danh mục **CISA KEV** (mirror chính thức `cisagov/kev-data`) được gắn nhãn
+  "đang bị khai thác". Severity của finding thành `critical` và release gate thành `FAIL`.
+- Mỗi finding có "nâng lên" = version vá nhỏ nhất xử lý được mọi advisory áp dụng.
+- Package không ghim version không được kết luận và được liệt kê ở phần **Giới hạn**.
+- Mọi advisory được cache kèm URL, sha256 và thời điểm tải. Repo có sẵn snapshot ghim tại
+  `corpus/deps/vulndb` để demo offline. Khi mất mạng, tool tự lùi về cache và ghi rõ trong báo cáo.
+- Đây là kiểm tra *có khai báo dùng version lỗi*. Tool chưa chứng minh code lỗi thực sự được gọi
+  tới (reachability).
+
+Có sẵn ví dụ trong `examples/sbom/vulnerable` (gồm log4j-core 2.14.1, thuộc KEV) và
+`examples/sbom/hardened` (cùng package, bản đã vá → 0 finding).
+Đánh giá E4 nằm ở `docs/evidence/deps-evaluation.json` (`keynonce-guard evaluate-deps`). Kết quả:
+1291 cặp component–version, nhãn lấy từ chính OSV. Khớp theo version cho false-linkage 0. Khớp chỉ
+theo tên (baseline) cho false-linkage 47%.
+
+### 5.5. Threat hunting trên audit log thật
+
+Tab **Telemetry → 1. Audit log**, hoặc chạy:
+
+```bash
+keynonce-guard hunt-scan cloudtrail.json keyvault.json gcp.jsonl audit.log sysmon.xml --baseline baseline.yaml
+```
+
+Nguồn log hỗ trợ và cách lấy:
+
+| Nguồn | Cách export |
+|---|---|
+| AWS CloudTrail | `aws s3 sync s3://<trail-bucket>/AWSLogs/… ./ct`, rồi giải nén `.json.gz` |
+| Azure Key Vault | Diagnostic settings → category AuditEvent → Storage/Log Analytics (JSON `records`) |
+| GCP Audit Logs | `gcloud logging read 'logName:"cloudaudit.googleapis.com%2Fdata_access"' --format=json` |
+| Linux auditd | `auditctl -w /etc/ssl/private -p r -k tls_private_keys`, rồi lấy `/var/log/audit/audit.log` |
+| Sysmon | `wevtutil qe Microsoft-Windows-Sysmon/Operational /f:xml`, hoặc JSON từ Winlogbeat/Elastic |
+
+Các analytic:
+
+- **KN021**: principal hoặc region ngoài baseline dùng secret/khóa.
+- **KN022**: một principal đọc ≥ N secret khác nhau trong cửa sổ thời gian.
+- **KN023**: bị từ chối nhiều lần rồi thành công.
+- **KN024**: disable/xóa/purge khóa bởi principal không phải automation.
+- **KN025**: process ngoài danh sách được phép đọc hoặc ghi file private key.
+
+Mọi finding có status `needs_review`: đó là **giả thuyết cần điều tra**, kèm event ID gốc để tra lại
+log. Tên secret/khóa chỉ hiển thị dạng HMAC. `baseline.yaml` (xem `examples/hunt/baseline.yaml`)
+khai báo các mục sau:
+
+- principal được phép dùng secret/khóa;
+- role automation (dạng glob);
+- region hợp lệ;
+- process được đọc file khóa;
+- ngưỡng burst/denied.
+
+Nếu không có baseline, tool học từ nửa đầu khoảng thời gian của log và chỉ đánh giá nửa sau. Đánh giá
+E5: `keynonce-guard evaluate-hunt`, kết quả ở `docs/evidence/hunt-evaluation.json`.
+
+---
+
+## 6. Dữ liệu CVE / ATT&CK
+
+Không có dữ liệu CVE/ATT&CK nào được gõ tay. Lệnh `keynonce-guard intel-sync` tải:
+
+- bản ghi CVE JSON 5 từ **CVE List chính thức** (`CVEProject/cvelistV5`) — mô tả, CWE, CVSS (CNA/ADP),
+  dải phiên bản bị ảnh hưởng;
+- tùy chọn `--nvd`: NVD CVE API 2.0 (CVSS NVD + dải CPE `versionEndExcluding`);
+- **MITRE ATT&CK Enterprise STIX 2.1** (`mitre-attack/attack-stix-data`) — tên, tactic, URL; kỹ thuật
+  bị revoke được tự ánh xạ sang kỹ thuật thay thế qua quan hệ `revoked-by`.
+
+Kết quả ghi vào `src/keynonce_guard/resources/threat_intel.json` kèm URL, thời điểm và SHA-256 của
+từng bản ghi gốc. Phần do dự án tự định nghĩa chỉ là `intel_watchlist.json`: reason code nào liên quan
+CVE nào, rule nào liên quan kỹ thuật nào, và giả thuyết hunt. Khi scan không có truy cập mạng; CVE chỉ
+là **ứng viên** trừ khi phiên bản sản phẩm quan sát được (ví dụ banner `OpenSSH_9.3`) nằm trong dải
+phiên bản lấy từ bản ghi gốc.
+
+---
+
+## 7. Xử lý sự cố
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| `Loại tệp không được hỗ trợ` | Chỉ nhận `.pcap .pcapng .cap .zip` + keylog `.txt/.keylog/.keys/.log` + `topology.json` |
+| `header capture không hợp lệ` | File không phải pcap/pcapng (kiểm tra magic) hoặc bị hỏng ngay đầu |
+| Cảnh báo "capture bị cắt" | File bị cắt; phần trước đó vẫn được phân tích và ghi trong *Giới hạn* |
+| Phiên TLS "không giải mã" | Thiếu keylog khớp `client_random`; chỉ kiểm tra handshake + nonce explicit |
+| Không có finding | Xem bảng *Độ phủ giao thức* và *Giới hạn* trước khi kết luận |
+| Muốn xóa dữ liệu | Dừng server và xóa file SQLite ở `KEYNONCE_DB_PATH` |

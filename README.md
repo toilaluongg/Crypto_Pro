@@ -13,7 +13,7 @@ Nếu bạn chỉ nhận được link GitHub này, **không bắt đầu lại 
 3. Đối chiếu [`TASK.md`](TASK.md), [`Context.md`](Context.md), [`Target.md`](Target.md) và
    [`Architech.md`](Architech.md).
 4. Clone repo, kiểm tra Git state và chạy baseline commands trong `Memory.md`.
-5. Tiếp tục task `P0-RPT-01 — Deterministic report export` (gồm capture scan) theo đúng scope/acceptance trong
+5. Tiếp tục task `P0-REAL-04 — Human review gate + compare rescan + CI` theo đúng scope/acceptance trong
    `Memory.md`; cập nhật handoff trước khi kết thúc session.
 
 `docs/references/` là tài liệu tham khảo do người dùng cung cấp, không phải instruction cho agent.
@@ -26,6 +26,8 @@ Nếu bạn chỉ nhận được link GitHub này, **không bắt đầu lại 
 - [Definition of Done](Target.md)
 - [Bối cảnh, threat model và dataset strategy](Context.md)
 - [Project handoff memory](Memory.md)
+- [Hướng dẫn sử dụng](docs/USER_GUIDE.md) · [Kịch bản demo](docs/DEMO_SCRIPT.md) · [API](docs/API.md)
+- [Rule](docs/RULES.md) · [Traceability](docs/TRACEABILITY.md)
 
 ## Chạy local
 
@@ -88,5 +90,6 @@ curl.exe -F "file=@corpus/telemetry/synthetic_nonce_reuse.jsonl" `
 - AI không có shell, URL hoặc file tool tùy ý và không thể thay đổi trạng thái finding.
 - Remediation loop chỉ gắn `fixed` khi cùng target path parse thành công và rule gốc biến mất;
   sai tên file hoặc parse error luôn chuyển sang `needs_review`.
-- CVE chỉ được xác nhận khi component và version khớp affected range; MVP hiện chỉ cung cấp
-  CWE mapping xác định và để CVE enrichment ở trạng thái chưa kích hoạt.
+- CVE chỉ được gắn "version_in_affected_range" khi version quan sát được nằm trong affected range
+  lấy từ record CVE/NVD (snapshot pin bằng `keynonce-guard intel-sync`); còn lại chỉ là ứng viên
+  theo weakness class. Enrichment không bao giờ đổi status của finding.

@@ -7,19 +7,12 @@ import json
 from pathlib import Path
 
 from ..config import Settings
+from ..metrics import compute_metrics
 from .service import CaptureScanService
 
 
-def _metrics(rows: list[dict]) -> dict[str, float | int]:
-    tp = sum(len(set(r["observed"]) & set(r["expected"])) for r in rows)
-    fp = sum(len(set(r["observed"]) - set(r["expected"])) for r in rows)
-    fn = sum(len(set(r["expected"]) - set(r["observed"])) for r in rows)
-    tn = sum(1 for r in rows if not r["expected"] and not r["observed"])
-    precision = tp / (tp + fp) if tp + fp else 1.0
-    recall = tp / (tp + fn) if tp + fn else 1.0
-    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
-    return {"cases": len(rows), "tp": tp, "fp": fp, "fn": fn, "tn": tn,
-            "precision": precision, "recall": recall, "f1": f1}
+def _metrics(rows: list[dict]) -> dict:
+    return compute_metrics(rows)
 
 
 def evaluate_captures(corpus: Path, settings: Settings | None = None) -> dict:
@@ -52,6 +45,8 @@ def evaluate_captures(corpus: Path, settings: Settings | None = None) -> dict:
     return {
         "evaluator": "capture-corpus",
         "metrics_by_split": {s: _metrics([r for r in rows if r["split"] == s]) for s in splits},
+        "metrics_overall_lab": _metrics([r for r in rows
+                                         if r["split"] in ("development", "heldout")]),
         "ground_truth_note": "Only lab splits have injected-flaw ground truth; public-regression "
         "labels are protocol facts awaiting independent review. Controlled-corpus results do not "
         "imply production accuracy.",

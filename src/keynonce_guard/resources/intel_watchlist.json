@@ -1,0 +1,193 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Project-authored analyst mapping ONLY (which detector reason codes relate to which CVE IDs, which rules relate to which ATT&CK technique IDs, hunt hypotheses). All CVE/ATT&CK facts are imported from primary sources by `keynonce-guard intel-sync` into threat_intel.json.",
+  "sources": {
+    "cve_list": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/{year}/{bucket}/{cve_id}.json",
+    "nvd": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId={cve_id}",
+    "attack_index": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/index.json"
+  },
+  "cves": [
+    {
+      "id": "CVE-2023-48795",
+      "reasons": [
+        "SSH_PREFIX_TRUNCATION_EXPOSURE_NO_STRICT_KEX"
+      ],
+      "product": "OpenSSH"
+    },
+    {
+      "id": "CVE-2008-5161",
+      "reasons": [
+        "SSH_NEGOTIATED_CIPHER_CBC_MODE",
+        "SSH_NEGOTIATED_CIPHER_3DES",
+        "SSH_NEGOTIATED_CIPHER_BLOWFISH",
+        "SSH_NEGOTIATED_CIPHER_CAST128"
+      ],
+      "product": "OpenSSH"
+    },
+    {
+      "id": "CVE-2016-2183",
+      "reasons": [
+        "WEAK_CIPHER_3DES",
+        "SSH_NEGOTIATED_CIPHER_3DES",
+        "SSH_NEGOTIATED_CIPHER_BLOWFISH"
+      ]
+    },
+    {
+      "id": "CVE-2013-2566",
+      "reasons": [
+        "WEAK_CIPHER_RC4",
+        "SSH_NEGOTIATED_CIPHER_ARCFOUR"
+      ]
+    },
+    {
+      "id": "CVE-2015-2808",
+      "reasons": [
+        "WEAK_CIPHER_RC4",
+        "SSH_NEGOTIATED_CIPHER_ARCFOUR"
+      ]
+    },
+    {
+      "id": "CVE-2009-3555",
+      "reasons": [
+        "SERVER_LACKS_SECURE_RENEGOTIATION_RFC5746"
+      ]
+    },
+    {
+      "id": "CVE-2015-4000",
+      "reasons": [
+        "TLS_DHE_PRIME_BELOW_2048",
+        "SSH_NEGOTIATED_KEX_DH_GROUP1_1024_SHA1",
+        "DH_PRIME_BELOW_2048"
+      ]
+    },
+    {
+      "id": "CVE-2014-3566",
+      "reasons": [
+        "TLS_VERSION_BELOW_1_2"
+      ],
+      "when_version": [
+        "SSLv3"
+      ]
+    },
+    {
+      "id": "CVE-2011-3389",
+      "reasons": [
+        "TLS_VERSION_BELOW_1_2"
+      ],
+      "when_version": [
+        "SSLv3",
+        "TLS1.0"
+      ]
+    }
+  ],
+  "rule_attack": {
+    "KN001": [
+      "T1552.001"
+    ],
+    "KN009": [
+      "T1040",
+      "T1552.004",
+      "T1555.006"
+    ],
+    "KN010": [
+      "T1040",
+      "T1557"
+    ],
+    "KN011": [
+      "T1557",
+      "T1689"
+    ],
+    "KN012": [
+      "T1600.001",
+      "T1557"
+    ],
+    "KN015": [
+      "T1557",
+      "T1600.001"
+    ],
+    "KN016": [
+      "T1557"
+    ],
+    "KN017": [
+      "T1550.001"
+    ],
+    "KN018": [
+      "T1040",
+      "T1078"
+    ],
+    "KN021": [
+      "T1555.006",
+      "T1078.004"
+    ],
+    "KN022": [
+      "T1555.006"
+    ],
+    "KN023": [
+      "T1555.006",
+      "T1078.004"
+    ],
+    "KN024": [
+      "T1485"
+    ],
+    "KN025": [
+      "T1552.004"
+    ]
+  },
+  "hunts": {
+    "T1040": {
+      "hypothesis": "Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu.",
+      "evidence_needed": "Luồng có credential/khóa cleartext hoặc cipher yếu trong capture.",
+      "benign_control": "Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản."
+    },
+    "T1557": {
+      "hypothesis": "Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh.",
+      "evidence_needed": "Version/cipher/cert/kex yếu được server chấp nhận.",
+      "benign_control": "Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng)."
+    },
+    "T1689": {
+      "hypothesis": "Server chọn phiên bản thấp hơn khả năng của client (downgrade).",
+      "evidence_needed": "ClientHello hỗ trợ TLS1.2+ nhưng ServerHello chọn thấp hơn.",
+      "benign_control": "Server thực sự chỉ hỗ trợ bản cũ (không có middlebox can thiệp) — kiểm tra cấu hình server."
+    },
+    "T1552.004": {
+      "hypothesis": "Private key/khóa đối xứng rời khỏi ranh giới bảo vệ (trong traffic, hoặc file khóa bị process lạ đọc/xuất).",
+      "evidence_needed": "PEM/JWK private hoặc raw key trong traffic; auditd/Sysmon cho thấy process ngoài dịch vụ được phép đọc/ghi file .key/.pem/.pfx.",
+      "benign_control": "Key là public test vector hoặc khóa lab dùng một lần."
+    },
+    "T1555.006": {
+      "hypothesis": "Kẻ tấn công lấy secret/khóa từ secret store hoặc KMS trên cloud (đọc trái phép, đọc hàng loạt), hoặc KMS trả khóa thô cho client.",
+      "evidence_needed": "Audit log GetSecretValue/AccessSecretVersion/SecretGet/Decrypt bất thường, hoặc response KMS chứa raw key.",
+      "benign_control": "Job triển khai/backup/rotation đã biết (principal automation), hoặc export khóa có chủ đích qua kênh được bảo vệ."
+    },
+    "T1550.001": {
+      "hypothesis": "Token truy cập có thể bị giả mạo (alg=none) hoặc đánh cắp để tái sử dụng.",
+      "evidence_needed": "JWT không ký hoặc bearer token trên kênh rõ.",
+      "benign_control": "Server từ chối token alg=none (kiểm tra bằng negative test có kiểm soát)."
+    },
+    "T1078": {
+      "hypothesis": "Credential lộ trên đường truyền có thể được dùng để đăng nhập hợp lệ.",
+      "evidence_needed": "Mật khẩu/credential cleartext gắn với dịch vụ đăng nhập.",
+      "benign_control": "Tài khoản đã bị vô hiệu hóa hoặc chỉ có quyền tối thiểu trong lab."
+    },
+    "T1552.001": {
+      "hypothesis": "Khóa hard-code trong source có thể bị trích xuất từ repo/artefact.",
+      "evidence_needed": "Literal key trong mã nguồn.",
+      "benign_control": "Literal là test vector công khai trong thư mục test."
+    },
+    "T1600.001": {
+      "hypothesis": "Không gian khóa bị thu nhỏ (DH/RSA nhỏ) giúp phá mã offline.",
+      "evidence_needed": "DH prime/RSA modulus < 2048 bit.",
+      "benign_control": "Thiết bị legacy đã có kế hoạch thay thế được phê duyệt."
+    },
+    "T1078.004": {
+      "hypothesis": "Tài khoản cloud hợp lệ bị chiếm dụng được dùng để đọc secret/khóa.",
+      "evidence_needed": "Principal hoặc region chưa từng xuất hiện trong baseline, hoặc nhiều lần bị từ chối rồi thành công.",
+      "benign_control": "Nhân sự mới/on-call được cấp quyền có ticket; region mới đã được phê duyệt cho DR."
+    },
+    "T1485": {
+      "hypothesis": "Kẻ tấn công vô hiệu hóa hoặc xóa khóa KMS/secret để phá hủy khả năng giải mã dữ liệu (ransom/sabotage).",
+      "evidence_needed": "DisableKey/ScheduleKeyDeletion/KeyPurge/DestroyCryptoKeyVersion bởi principal không phải automation.",
+      "benign_control": "Quy trình rotation/decommission có change ticket, thực hiện bởi role automation."
+    }
+  }
+}

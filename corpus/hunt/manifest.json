@@ -1,0 +1,290 @@
+{
+  "schema_version": "1.0",
+  "experiment": "E5 hunting analytics",
+  "note": "Synthetic records in documented vendor schemas; each positive has a benign control. Labels fixed before running analytics. Controlled corpus only: not evidence of accuracy on production logs.",
+  "rules": [
+    "KN021",
+    "KN022",
+    "KN023",
+    "KN024",
+    "KN025"
+  ],
+  "cases": [
+    {
+      "case_id": "ct-new-principal",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN021"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "ct-new-principal-benign",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": null,
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "ct-unusual-region",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN021"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "ct-burst",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [
+        "KN022"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "ct-burst-benign-automation",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "ct-denied-then-success",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [
+        "KN023"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "ct-denied-then-success-benign",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "ct-schedule-key-deletion",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [
+        "KN024"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "ct-disable-key-benign-rotation",
+      "source": "cloudtrail",
+      "files": [
+        "cloudtrail.json"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "az-new-principal",
+      "source": "azure-keyvault",
+      "files": [
+        "keyvault-audit.json"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN021"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "az-new-principal-benign",
+      "source": "azure-keyvault",
+      "files": [
+        "keyvault-audit.json"
+      ],
+      "baseline": null,
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "az-key-purge",
+      "source": "azure-keyvault",
+      "files": [
+        "keyvault-audit.json"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN024"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "az-key-delete-benign-automation",
+      "source": "azure-keyvault",
+      "files": [
+        "keyvault-audit.json"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "gcp-burst",
+      "source": "gcp-audit",
+      "files": [
+        "gcp-audit.jsonl"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [
+        "KN022"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "gcp-burst-benign-below-threshold",
+      "source": "gcp-audit",
+      "files": [
+        "gcp-audit.jsonl"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "gcp-denied-then-success",
+      "source": "gcp-audit",
+      "files": [
+        "gcp-audit.jsonl"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [
+        "KN023"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "gcp-denied-benign-no-success",
+      "source": "gcp-audit",
+      "files": [
+        "gcp-audit.jsonl"
+      ],
+      "baseline": "baseline.yaml",
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "auditd-key-read-unexpected",
+      "source": "auditd",
+      "files": [
+        "audit.log"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN025"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "auditd-key-read-benign-nginx",
+      "source": "auditd",
+      "files": [
+        "audit.log"
+      ],
+      "baseline": null,
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "auditd-public-cert-benign",
+      "source": "auditd",
+      "files": [
+        "audit.log"
+      ],
+      "baseline": null,
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "sysmon-certutil-export",
+      "source": "sysmon",
+      "files": [
+        "sysmon.xml"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN025"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "sysmon-key-file-dropped",
+      "source": "sysmon",
+      "files": [
+        "sysmon.xml"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN025"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "sysmon-benign-file-create",
+      "source": "sysmon",
+      "files": [
+        "sysmon.xml"
+      ],
+      "baseline": null,
+      "expected_rules": [],
+      "label": "benign_control"
+    },
+    {
+      "case_id": "sysmon-winlogbeat-openssl-pkcs12",
+      "source": "sysmon",
+      "files": [
+        "sysmon.jsonl"
+      ],
+      "baseline": null,
+      "expected_rules": [
+        "KN025"
+      ],
+      "label": "positive"
+    },
+    {
+      "case_id": "sysmon-winlogbeat-benign",
+      "source": "sysmon",
+      "files": [
+        "sysmon.jsonl"
+      ],
+      "baseline": null,
+      "expected_rules": [],
+      "label": "benign_control"
+    }
+  ]
+}

@@ -43,6 +43,19 @@ CREATE TABLE IF NOT EXISTS test_runs (
     payload_json TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS scan_metadata (
+    scan_id TEXT PRIMARY KEY REFERENCES scans(scan_id),
+    payload_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS action_audit (
+    audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    scan_id TEXT,
+    action TEXT NOT NULL,
+    target TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    reason TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ai_explanations (
     finding_id TEXT PRIMARY KEY REFERENCES findings(finding_id),
     payload_json TEXT NOT NULL,
@@ -161,6 +174,58 @@ class EvidenceStore:
             analyzer_version=scan["analyzer_version"],
         )
         return summary, [Finding.model_validate_json(row["payload_json"]) for row in rows]
+
+    def save_scan_metadata(self, scan_id: str, metadata: dict) -> None:
+        """Secret-free scan context (input kind, target digests, coverage stats)."""
+        with self.connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO scan_metadata(scan_id,payload_json) VALUES (?,?)",
+                (scan_id, json.dumps(metadata, sort_keys=True, default=str)),
+            )
+
+    def add_audit(self, action: str, target: str, decision: str, reason: str,
+                  scan_id: str | None = None) -> None:
+        """Append-only record of every active action (allowed or denied) the tool attempted."""
+        with self.connect() as conn:
+            conn.execute(
+                "INSERT INTO action_audit(scan_id,action,target,decision,reason) VALUES (?,?,?,?,?)",
+                (scan_id, action[:40], target[:300], decision[:20], reason[:200]),
+            )
+
+    def list_audit(self, limit: int = 200) -> list[dict]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT audit_id,created_at,scan_id,action,target,decision,reason "
+                "FROM action_audit ORDER BY audit_id DESC LIMIT ?",
+                (max(1, min(limit, 2000)),),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_scan_metadata(self, scan_id: str) -> dict:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM scan_metadata WHERE scan_id=?", (scan_id,)
+            ).fetchone()
+        return json.loads(row[0]) if row else {}
+
+    def list_scans(self, limit: int = 50) -> list[dict]:
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT scan_id,status,file_count,finding_count,analyzer_version,created_at "
+                "FROM scans ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                (max(1, min(limit, 500)),),
+            ).fetchall()
+        keys = ("scan_id", "status", "file_count", "finding_count", "analyzer_version",
+                "created_at")
+        return [dict(zip(keys, row, strict=True)) for row in rows]
+
+    def ai_explanation(self, finding_id: str) -> dict | None:
+        with self.connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json,validated FROM ai_explanations WHERE finding_id=?",
+                (finding_id,),
+            ).fetchone()
+        return {"explanation": json.loads(row[0]), "validated": bool(row[1])} if row else None
 
     def get_finding(self, finding_id: str) -> Finding | None:
         with self.connect() as conn:

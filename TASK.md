@@ -4,17 +4,79 @@ Quy ước trạng thái: `[x]` đã hoàn tất và có kiểm chứng; `[~]` �
 chứng; `[ ]` chưa thực hiện. Mọi tuyên bố “đạt” phải trỏ được tới test/evidence, không dựa vào
 đánh giá của LLM.
 
-## Đang làm tiếp
+## Đang làm tiếp — P0-REAL (dùng trên hệ thống thật, 2026-12-19)
 
-- [ ] **P0-RPT-01 — Deterministic report export (gồm capture scan)**: task mặc định cho session tiếp theo. Scope,
-  acceptance và non-goals được mô tả tại `Memory.md` mục `NEXT TASK`.
+User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế hoạch theo `docs/references`:
 
-Sau khi hoàn tất, cập nhật cả checkbox này và `Memory.md`; không tự chuyển sang ML/P2.
+- [x] **P0-REAL-01 — Live probe chỉ-đọc + scope guard + config scan** (2026-12-19).
+  - `probe/scope.py`: deny-by-default, hết hạn, CIDR ≤ 1024, không wildcard, resolve một lần rồi
+    kết nối đúng IP đó.
+  - `probe/tls_probe.py`: handshake thật TLS 1.3/1.2 (keylog của phiên probe chỉ trong RAM) +
+    9 ClientHello legacy/weak.
+  - `probe/ssh_probe.py`: banner + KEXINIT.
+  - Bytes được ghi thành pcapng rồi đi qua pipeline capture có sẵn; scan có prefix `PS-`.
+  - Audit table `action_audit`; ngân sách kết nối + rate limit.
+  - `config_scan.py`: sshd/nginx/Apache/OpenSSL, status `static_suspicion`, scan có prefix `CF-`.
+  - CLI `probe/config-scan/audit`; API `/api/v1/probe`, `/api/v1/config/scans`, `/api/v1/audit`;
+    web chỉ dùng scope phía máy chủ (`KNG_SCOPE_FILE`); tab UI "Quét hệ thống".
+  - Bổ sung suite TLS legacy và reason ANON/EXPORT cho KN010.
+  - Evidence: `tests/test_probe.py` (20 test, server TLS/SSH loopback thật).
+- [x] **P0-REAL-02 — SBOM/lockfile → PURL → CVE applicability (OSV) + CISA KEV, rule KN019/KN020**
+  (2026-12-19).
+  - `deps/inventory.py` parse như dữ liệu: CycloneDX, SPDX, requirements (`==`), poetry.lock,
+    Pipfile.lock, package-lock v1–v3, go.mod, pom.xml (từ chối DOCTYPE/ENTITY, resolve `${prop}`).
+  - `deps/versions.py`: PEP 440 + so sánh token cho npm/Go/Maven, range OSV có `last_affected`.
+  - `deps/vulndb.py`: OSV querybatch/vulns + KEV (`cisagov/kev-data`), cache có URL/sha256/ngày;
+    offline dùng cache + snapshot ghim `corpus/deps/vulndb`.
+  - Kết quả: `applicable` / `not_affected` / `candidate`. Chỉ `applicable` sinh finding: KN019
+    (thư viện mật mã/xác thực) hoặc KN020, CWE-1395. KEV → `critical` + gate `FAIL`. Gộp GHSA/PYSEC
+    trùng CVE; có version nâng cấp khuyến nghị. Scan prefix `SB-`.
+  - CLI `sbom-scan`, `evaluate-deps`; API `POST /api/v1/sbom/scans`; card UI trong tab "Quét hệ
+    thống"; report có mục phụ thuộc + giới hạn (unpinned/unchecked/offline).
+  - Traceability TH-09/SR-09. Ví dụ `examples/sbom/{vulnerable,hardened}`.
+  - Evidence:
+    - `tests/test_deps.py`: 19 test, offline, fake fetcher chặn mạng.
+    - `docs/evidence/deps-evaluation.json`: E4 1291 cặp, nhãn từ OSV, hard negative = bản đã vá
+      cùng package. Version-aware TP683/FP0/FN0/TN608, false-linkage 0. Name-only false-linkage
+      0.471.
+- [x] **P0-REAL-03 — Hunting trên audit log thật + analytic có baseline** (2026-12-19).
+  - `hunt/adapters.py`: CloudTrail (KMS/SecretsManager/SSM), Azure Key Vault AuditEvent, GCP Audit
+    (Secret Manager/KMS), auditd SYSCALL/PATH (file private key), Sysmon EID 1/11 (XML + JSON
+    Winlogbeat). XML từ chối DOCTYPE/ENTITY.
+  - `hunt/analytics.py`: KN021 ngoài baseline (principal/region), KN022 burst, KN023
+    denied→success, KN024 hủy khóa bởi non-automation, KN025 process lạ đọc/ghi private key.
+    Baseline từ `baseline.yaml` hoặc học từ nửa đầu log. Status luôn `needs_review`.
+  - Tên resource chỉ lưu HMAC theo scan; event ID gốc để tra lại. Scan prefix `HT-`.
+  - CLI `hunt-scan`, `evaluate-hunt`; API `POST /api/v1/hunt/scans`; card UI tab Telemetry; report
+    mục "Log đã phân tích"; ATT&CK T1555.006/T1078.004/T1485/T1552.004 import qua `intel-sync`.
+  - Evidence: `tests/test_hunt.py` (16 test); `docs/evidence/hunt-evaluation.json` E5: 25 case
+    (13 positive, 12 benign control, 5 nguồn), 125 cặp, FP0/FN0. Corpus tổng hợp theo schema thật,
+    do cùng người viết analytic tạo → chỉ là controlled evidence.
+  - Chưa làm: OTRF Security-Datasets (repo ngoài scope GitHub của session, bị từ chối).
+- [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI:
+  task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
+- [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".
+
+Không làm ML/P2 trước khi xong chuỗi này.
+
+## Đã hoàn tất — P0-RPT/INTEL (2026-12-19)
+
+- [x] **P0-RPT-01** Report xác định JSON/HTML/SARIF 2.1.0 cho scan `S-`/`TS-`/`CS-`: `content_digest`
+  tái lập, `config_fingerprint`, integrity verdict (tamper → `not_verified` + FAIL), release gate
+  PASS/CONDITIONAL/FAIL, limitation/coverage của capture. Evidence: `tests/test_report.py`.
+- [x] **P0-INTEL-01** CVE/ATT&CK import từ nguồn chính (`keynonce-guard intel-sync`): CVE List V5,
+  NVD API 2.0 (tùy chọn), ATT&CK STIX 2.1 (Enterprise 20.1, remap revoked); provenance sha256 cho
+  từng record; CVE chỉ "version_in_affected_range" khi có version quan sát. Evidence: `tests/test_intel.py`.
+- [x] **P0-TRACE-01** Ma trận Threat → SR → Rule → Test → Evidence (`docs/TRACEABILITY.md`, sinh từ code
+  và kiểm tra test tồn tại); metrics macro-F1 + MCC. Evidence: `tests/test_traceability.py`,
+  `tests/test_evaluation_metrics.py`.
+- [x] **P0-UX-01** UI single-page (demo 1 click, PCAP kéo-thả, lịch sử, tài liệu rule), CLI
+  `serve/demo/report/docs`, `scripts/start.sh|ps1`, `docs/USER_GUIDE.md`, `docs/DEMO_SCRIPT.md`.
 
 ## Đã hoàn tất — P0-PCAP (capture pentest, 2026-12-19)
 
 Yêu cầu giáo viên: input demo là nhiều file PCAP bắt từ hệ thống khi trao đổi khóa, mã hóa/giải mã,
-lưu khóa. User ưu tiên chuỗi này trước P0-RPT-01.
+lưu khóa.
 
 - [x] **P0-PCAP-01** Intake an toàn `.pcap/.pcapng/.zip` + keylog/topology: magic check, size/count,
   traversal/symlink/nested zip, budget gói/flow; reader dpkt + TCP reassembly có retransmit/OOO.

@@ -198,6 +198,81 @@ RULES: dict[str, RuleDefinition] = {
         FindingStatus.DYNAMIC_CONFIRMED,
         "Bắt buộc TLS (STARTTLS/implicit TLS) trước khi xác thực; rotate credential đã lộ.",
     ),
+    "KN019": RuleDefinition(
+        "KN019",
+        "vulnerable_crypto_dependency",
+        "Thư viện mật mã/xác thực có lỗ hổng đã công bố áp dụng cho đúng version đang dùng",
+        "CWE-1395",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Nâng cấp lên version đã vá (xem recommended_version); ưu tiên CVE nằm trong CISA KEV.",
+    ),
+    "KN020": RuleDefinition(
+        "KN020",
+        "vulnerable_dependency",
+        "Thành phần phụ thuộc có lỗ hổng đã công bố áp dụng cho đúng version đang dùng",
+        "CWE-1395",
+        Severity.MEDIUM,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Nâng cấp lên version đã vá; ưu tiên CVE trong CISA KEV hoặc thành phần lộ ra mạng.",
+    ),
+    "KN021": RuleDefinition(
+        "KN021",
+        "secret_access_outside_baseline",
+        "Secret/khóa KMS được dùng bởi principal hoặc từ region nằm ngoài baseline",
+        None,
+        Severity.MEDIUM,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Xác minh principal/region với chủ hệ thống; nếu không hợp lệ thì thu hồi credential, "
+        "xoay vòng secret và siết policy truy cập.",
+    ),
+    "KN022": RuleDefinition(
+        "KN022",
+        "secret_retrieval_burst",
+        "Một principal đọc nhiều secret/khóa khác nhau trong thời gian ngắn",
+        None,
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Đối chiếu với job triển khai/backup đã biết; nếu không giải thích được thì xoay vòng các "
+        "secret liên quan và điều tra credential của principal.",
+    ),
+    "KN023": RuleDefinition(
+        "KN023",
+        "secret_access_denied_then_success",
+        "Nhiều lần bị từ chối truy cập secret/khóa rồi thành công",
+        None,
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Kiểm tra thay đổi policy/role ngay trước lần thành công; xoay vòng secret đã bị đọc nếu "
+        "không có thay đổi được phê duyệt.",
+    ),
+    "KN024": RuleDefinition(
+        "KN024",
+        "key_destruction_by_unexpected_principal",
+        "Khóa/secret bị disable, lên lịch xóa hoặc purge bởi principal không phải automation",
+        None,
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Hủy lịch xóa (CancelKeyDeletion/khôi phục soft-delete) trong thời gian chờ; bật "
+        "purge protection và giới hạn quyền hủy khóa cho role break-glass có phê duyệt.",
+    ),
+    "KN025": RuleDefinition(
+        "KN025",
+        "private_key_file_access_by_unexpected_process",
+        "File private key bị đọc/ghi bởi process ngoài danh sách dịch vụ được phép",
+        None,
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Xác minh process và người chạy; nếu không hợp lệ thì coi khóa đã lộ: thu hồi chứng chỉ, "
+        "tạo khóa mới, chuyển khóa vào HSM/KMS và giới hạn quyền đọc file.",
+    ),
 }
 
 
