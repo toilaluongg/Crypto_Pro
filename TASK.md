@@ -1,5 +1,6 @@
 # TASK — KeyNonce Guard
 
+- [x] **PLAN-05** Gộp tiến độ P0-REAL-01–05, các mốc P0–P2 và tiêu chí T01–T14 vào [kế hoạch chung](docs/PLAN.md).
 - [x] **PLAN-04** Ghi lại [kế hoạch cao học Topic 03](docs/PLAN.md) và tiêu chí nghiệm thu.
   Dấu hoàn tất chỉ áp dụng cho tài liệu. Các tính năng được theo dõi riêng.
 
@@ -52,10 +53,10 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Tên resource chỉ lưu HMAC theo scan; event ID gốc để tra lại. Scan prefix `HT-`.
   - CLI `hunt-scan`, `evaluate-hunt`; API `POST /api/v1/hunt/scans`; card UI tab Telemetry; report
     mục "Log đã phân tích"; ATT&CK T1555.006/T1078.004/T1485/T1552.004 import qua `intel-sync`.
-  - Evidence: `tests/test_hunt.py` (16 test); `docs/evidence/hunt-evaluation.json` E5: 25 case
+  - Evidence: `tests/test_hunt.py` (16 test); `docs/evidence/hunt-evaluation.json` E6 theo đề (nhãn cũ E5): 25 case
     (13 positive, 12 benign control, 5 nguồn), 125 cặp, FP0/FN0. Corpus tổng hợp theo schema thật,
     do cùng người viết analytic tạo → chỉ là controlled evidence.
-  - Chưa làm: OTRF Security-Datasets (repo ngoài scope GitHub của session, bị từ chối).
+  - OTRF đã được thử cục bộ trên CloudTrail và Sysmon. Chưa có nhãn dương độc lập.
 - [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI:
   task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
 - [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".

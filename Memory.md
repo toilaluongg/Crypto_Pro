@@ -36,7 +36,7 @@ Làm đúng thứ tự sau trước khi sửa code:
 
 <!-- CURRENT_TASK_ID: P0-REAL-04 -->
 
-Đối chiếu [kế hoạch cao học](docs/PLAN.md) trước khi triển khai. Kiểm tra nhánh
+Đối chiếu [kế hoạch hợp nhất bản 5](docs/PLAN.md) trước khi triển khai. Kiểm tra nhánh
 `feat/review-compare-ci` và các thay đổi cục bộ trước khi làm tiếp để tránh lặp việc.
 Phân biệt nhiều lần chạy của cùng phiên bản với việc kiểm tra lại sau sửa.
 
@@ -86,6 +86,12 @@ Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML
 - Chạy `intel-sync --nvd`.
 
 ## 4. Last completed work
+
+### Kế hoạch hợp nhất · 19/12/2026
+
+[Bản 5](docs/PLAN.md) tập hợp tiến độ R1–R5, thứ tự công việc, ngưỡng T01–T14 và tiêu chí
+cao học. Đã kiểm tra các liên kết nội bộ. P0-REAL-04 vẫn là công việc tích hợp tiếp theo.
+Kết quả cục bộ của R4–R5 chưa được xác minh trên main.
 
 ### Kế hoạch cao học · 19/12/2026
 

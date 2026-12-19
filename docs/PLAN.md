@@ -1,6 +1,6 @@
 # KeyNonce Guard – Công cụ kiểm tra trước phát hành theo Topic 03
 
-> **Kế hoạch cao học · Bản 4 · 19/12/2026**
+> **Kế hoạch cao học · Bản 5 · 19/12/2026**
 > Các tiêu chí nghiệm thu dưới đây là mục tiêu triển khai. Kết quả thử cục bộ được ghi riêng và chưa chứng minh mức độ sẵn sàng của nhánh `main`.
 
 **Topic 03 · Cao học.** Chạy cùng chương trình nhiều lần, thu bằng chứng rồi đưa cả bộ vào hệ thống. Hệ thống tự phân loại dữ liệu, phân tích từng lần chạy, so sánh giữa các lần và xuất một báo cáo đánh giá bảo mật. Người dùng chỉ cần nộp dữ liệu và xem kết quả. PCAP là một lựa chọn.
@@ -20,6 +20,20 @@
 Bản cục bộ trên nhánh `feat/review-compare-ci` đã qua 175 test, Docker và thử trình duyệt. Mốc [`main` tại 2b4b1e4](https://github.com/toilaluongg/Crypto_Pro/tree/2b4b1e4) chưa chứa các thay đổi này. Kết quả trên 1.291 cặp đánh giá và 25 tình huống log có nhãn chỉ áp dụng cho bộ đã đo. Hiện `capture/service.py` gộp nhiều tệp vào một lần quét. Số tệp chưa cho biết số lần chạy.
 
 **Ví dụ cần xử lý đúng.** SBOM Cosign có 258 PURL, bộ dữ liệu offline thiếu 254 mục. Hai bộ log OTRF đọc được nhưng thiếu nhãn dương độc lập. Người dùng cần thấy ngay phần chưa xác minh để tránh kết luận an toàn từ số 0.
+
+## Tiến độ gộp từ kế hoạch kỹ thuật
+
+Mốc đối chiếu là [main tại f58fd22](https://github.com/toilaluongg/Crypto_Pro/tree/f58fd22). Cột cuối nêu phần còn phải làm để nghiệm thu cao học. [TASK.md](../TASK.md) giữ lịch sử kỹ thuật, [Memory.md](../Memory.md) ghi cách tiếp tục phiên làm việc.
+
+| Hạng mục | Bằng chứng đã có | Phần còn lại |
+|---|---|---|
+| P0-REAL-01 · Cấu hình và dữ liệu mạng | Có trên main. [Kiểm thử phạm vi và cấu hình](../tests/test_probe.py) dùng máy chủ cục bộ. | Tách dữ liệu theo lần chạy. Hiển thị phần không đọc được và nguồn của từng nhận định. |
+| P0-REAL-02 · SBOM và CVE | Có trên main. [E4](../docs/evidence/deps-evaluation.json) ghi 683 TP, 608 TN, 0 FP, 0 FN trên 1.291 cặp. Chỉ khớp tên cho tỷ lệ gắn nhầm 47,1%. | Đánh giá truy xuất tách biệt với đối chiếu phiên bản. Bổ sung thử nghiệm E5 theo thời gian và công bố độ phủ từng nguồn. |
+| P0-REAL-03 · Điều tra log | Có trên main. [25 tình huống](../docs/evidence/hunt-evaluation.json) gồm 13 mẫu dương và 12 đối chứng. Đã thử thêm OTRF cục bộ. | Dùng E6 theo đề cho hunting. Nhãn E5 trong dữ liệu lịch sử là tên cũ. Cần nhãn độc lập và tách tập theo máy, ngày. |
+| P0-REAL-04 · Duyệt, so sánh, CI | Có bản cục bộ tại `4c33470`. Kiểm thử gồm hạn ngoại lệ, chuỗi bằng chứng và mã thoát CI. | Đối chiếu nhánh trước khi tích hợp. Kiểm tra chọn đúng bản gốc, xác thực người duyệt, kiểm tra lại và xác minh workflow trên GitHub. |
+| P0-REAL-05 · API, Docker và vận hành | Đã thử cục bộ. Docker báo healthy, API trả 401 nếu thiếu hoặc sai token và 200 nếu đúng. Đã thử tải log qua trình duyệt. | Kiểm tra lại từ bản clone sạch sau tích hợp. Bổ sung hướng dẫn vận hành và phân quyền cá nhân. Token dùng chung chưa chứng minh danh tính người duyệt. |
+
+**Bước tiếp theo.** Đối chiếu bản R4–R5 cục bộ với main, giữ nguyên thay đổi chưa commit và kiểm thử trước khi tích hợp riêng. Việc cập nhật kế hoạch không đưa mã ứng dụng vào main.
 
 ## Quy trình và thứ tự triển khai đề xuất
 
@@ -57,6 +71,27 @@ Ví dụ minh họa dùng ba lần chạy của cùng bản build, mỗi lần c
 | Chỉ cấu hình hoặc SBOM | Báo cáo tĩnh riêng, chưa xác minh hành vi lúc chạy |
 
 **Nguồn và trách nhiệm đề xuất.** Dùng dữ liệu công khai có giấy phép và chương trình nhiều thành phần trong môi trường được phép. Chủ hệ thống quản lý nguồn dữ liệu và quyền truy cập. Người xem chỉ đọc kết quả, không ký duyệt qua UI hay API. Người duyệt dùng danh tính riêng. Không chuyển phê duyệt cũ sang phiên bản mới.
+
+## Các mốc cần hoàn thành
+
+| Mốc | Công việc và điều kiện hoàn tất |
+|---|---|
+| P0 · Tích hợp | Xác minh R4–R5 từ bản clone sạch. Kiểm tra Docker, quyền đọc và duyệt, API, tải nhiều nguồn, phục hồi khi thiếu dữ liệu và khả năng truy vết bằng chứng. |
+| P0 · Đánh giá nhiều lần chạy | Hoàn thành sáu tình huống nhập dữ liệu trong bảng nghiệm thu. Kiểm tra KN004 và KN006 trên dữ liệu có nhãn, bao gồm trường hợp liên quan nhiều tệp và nhiều hàm. Phân biệt chạy lặp với kiểm tra sau sửa. |
+| P0 · Thẩm định độc lập | Đóng băng tập đánh giá, mời người gán nhãn độc lập không xem đầu ra công cụ, bao gồm capture công khai. Đánh giá trên 3–5 dự án Python được phép dùng. Ghi bất đồng nhãn, giới hạn và sai số. |
+| P0 · Báo cáo và demo | Ghi mã lần chạy, phiên bản công cụ, hash cấu hình và bộ dữ liệu. Kiểm tra web, JSON, HTML, PDF và SARIF. Hoàn thiện hướng dẫn, báo cáo, demo, ma trận truy vết và kê khai nguồn. |
+| P1 · Độ tin cậy | Hoàn thiện metadata vòng đời khóa, kiểm thử thuộc tính khi khởi động lại và chạy đồng thời, kiểm tra liên hàm, bảo vệ bản xuất bằng chứng và tăng độ phủ đường lỗi. Kiểm tra lại SARIF và snapshot ngoại tuyến đã có trước khi bổ sung. |
+| Cao học · Đánh giá bắt buộc | So sánh các phương pháp trên cùng tập dữ liệu, gồm mô hình ngôn ngữ riêng và bộ quy tắc riêng. Đo tỷ lệ giải thích có bằng chứng, độ trễ, chi phí và tỷ lệ phải dùng phương án dự phòng. Không có nhà cung cấp thật thì ghi chưa kiểm chứng. |
+| P2 · Nghiên cứu tùy chọn | Sau P0, có thể thử mô hình phát hiện bất thường trên metadata đã làm sạch. Đánh giá riêng đóng góp của mô hình. Mọi đề xuất của ML chỉ ở mức cần xem xét. |
+
+### Cách đọc ngưỡng nghiệm thu
+
+[Target.md](../Target.md) quy định mốc nền T01–T14. Ngưỡng thử nghiệm cao học ở bước 7 được báo cáo riêng, không dùng kết quả phát triển thay cho tập đánh giá độc lập.
+
+- **T01–T04.** Ít nhất 60 trường hợp có xuất xứ, precision ≥ 0,85, recall ≥ 0,80 và tỷ lệ dương tính giả ≤ 15% trên nhóm an toàn hoặc mơ hồ. Chỉ công bố T02–T04 sau khi khóa tập và thẩm định nhãn độc lập.
+- **T05–T08.** Kết quả fixture nhất quán qua ba lần chạy. Mọi nhận định AI có mã bằng chứng. Không chấp nhận kết luận thiếu căn cứ và không để lọt dữ liệu bí mật thử nghiệm.
+- **T09–T11.** Độ phủ dòng lệnh ≥ 85%. Đo thời gian xử lý 200 tệp Python tổng 5 MiB với mục tiêu ≤ 10 giây trên cấu hình đã công bố. Mọi yêu cầu trọng yếu có kiểm thử và bằng chứng.
+- **T12–T14.** Tối thiểu 15 tình huống lab, 10 capture công khai có xuất xứ và 20 capture ở tập public-unseen. Không có ngoại lệ ngoài dự kiến với dữ liệu hỏng hay dương tính giả trên đối chứng. Công bố độ phủ giao thức và giới hạn của nhãn.
 
 ## Nghiệm thu cao học và hồ sơ bàn giao
 
