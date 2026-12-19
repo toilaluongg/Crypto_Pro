@@ -7,6 +7,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .ai import AIAdapter
+from .capture.ingest import CaptureRejected
+from .capture.service import CaptureScanService
 from .config import Settings
 from .harness import FixtureHarness, FixtureRejected
 from .ingest import UploadRejected
@@ -38,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     verifier = VerificationService(store, harness)
     telemetry = TelemetryScanService(store)
     retest = RetestService(store, service)
+    captures = CaptureScanService(settings, store)
 
     app = FastAPI(title="KeyNonce Guard", version="0.1.0")
     app.state.settings = settings
@@ -48,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.verifier = verifier
     app.state.telemetry = telemetry
     app.state.retest = retest
+    app.state.captures = captures
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -86,6 +90,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "summary": result.summary.model_dump(mode="json"),
             "event_count": result.event_count,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.post("/api/v1/captures/scans", status_code=201)
+    async def create_capture_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+    ) -> dict:
+        if len(files) > settings.max_capture_files + 2:
+            raise HTTPException(status_code=400, detail="Số tệp capture vượt giới hạn")
+        items: list[tuple[str, bytes]] = []
+        remaining = settings.max_capture_bytes
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng capture vượt giới hạn")
+            items.append((upload.filename or "capture.pcap", content))
+        try:
+            result = captures.scan_uploads(items)
+        except (CaptureRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "stats": result.stats.as_dict(),
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 

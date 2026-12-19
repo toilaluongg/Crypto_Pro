@@ -63,7 +63,22 @@ def main() -> None:
     evaluate = sub.add_parser("evaluate")
     evaluate.add_argument("--corpus", type=Path, required=True)
     sub.add_parser("ai-harness")
+    capture_scan = sub.add_parser("capture-scan", help="Scan pcap/pcapng files (or a ZIP)")
+    capture_scan.add_argument("paths", type=Path, nargs="+")
+    capture_scan.add_argument("--keylog", type=Path, action="append", default=[])
+    capture_scan.add_argument("--topology", type=Path)
+    capture_scan.add_argument("--no-store", action="store_true")
+    capture_eval = sub.add_parser("evaluate-captures")
+    capture_eval.add_argument("--corpus", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "evaluate-captures":
+        from .capture.evaluate import evaluate_captures
+
+        print(json.dumps(evaluate_captures(args.corpus), indent=2, ensure_ascii=False))
+        return
+    if args.command == "capture-scan":
+        _capture_scan(args)
+        return
     if args.command == "ai-harness":
         print(json.dumps(run_ai_contract_harness(), indent=2, ensure_ascii=False))
         return
@@ -80,6 +95,29 @@ def main() -> None:
         json.dumps(
             {
                 "summary": result.summary.model_dump(mode="json"),
+                "findings": [f.model_dump(mode="json") for f in result.findings],
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+
+
+def _capture_scan(args: argparse.Namespace) -> None:
+    from .capture.service import CaptureScanService
+
+    settings = Settings.from_env()
+    items = [(path.name, path.read_bytes()) for path in args.paths]
+    items += [(f"{path.stem}.keylog", path.read_bytes()) for path in args.keylog]
+    if args.topology:
+        items.append(("topology.json", args.topology.read_bytes()))
+    store = None if args.no_store else EvidenceStore(settings.db_path)
+    result = CaptureScanService(settings, store).scan_uploads(items)
+    print(
+        json.dumps(
+            {
+                "summary": result.summary.model_dump(mode="json"),
+                "stats": result.stats.as_dict(),
                 "findings": [f.model_dump(mode="json") for f in result.findings],
             },
             indent=2,

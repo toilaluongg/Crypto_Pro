@@ -11,6 +11,7 @@ dependencies = [
   "httpx>=0.28,<1",
   "cryptography>=44,<50",
   "pycryptodome>=3.21,<4",
+  "dpkt>=1.9.8,<2",
 ]
 
 [project.optional-dependencies]

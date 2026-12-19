@@ -39,6 +39,23 @@ Browser / API client
                                                      explanation or fallback
 ```
 
+## Capture pentest pipeline (P0-PCAP)
+
+```text
+nhiều .pcap/.pcapng hoặc .zip [+ sslkeylog.txt] [+ topology.json]
+  → capture/ingest   magic, size/count, traversal/symlink/nested zip, keylog ≤ 2 MiB
+  → capture/reader   dpkt; Ethernet/SLL/loopback/raw; budget gói; file hỏng → warning
+  → reassembly       TCP theo connection/direction; retransmit/out-of-order; cap byte/flow
+  → tls / tls_session handshake metadata; giải mã TLS1.2 GCM/ChaCha20, TLS1.3 bằng keylog trong RAM
+  → http / observations JSON field → AEAD message, key material, key exchange, KMS expiry,
+                      decrypt error; raw bytes → HMAC fingerprint (khóa ngẫu nhiên theo scan)
+  → detectors        KN002/3/4/6/8/9–15, cross-file; evidence_scope = observed_in_supplied_capture_only
+  → EvidenceStore    tool `capture-protocol-analyzer`, digest từng capture, keylog_provided
+```
+
+Lab `lab/securevault/` (client/app/KMS, OpenSSL thật qua MemoryBIO) chỉ dùng để sinh corpus có nhãn;
+scanner không import lab. Capture public lấy từ Wireshark test suite, có URL/commit/license/sha256.
+
 ## Trust boundaries
 
 | Boundary | Untrusted input | Control |
@@ -48,6 +65,9 @@ Browser / API client
 | Fixture | API fixture ID/repeat | manifest allowlist; 1–3 repeats; timeout; minimal env |
 | AI | Provider output | strict schema; finding/evidence ID binding; CVE assertion reject; fallback |
 | Storage | DB content | per-record SHA-256 and parent link verification |
+| Capture | pcap/pcapng/ZIP bytes | magic + size/count/path checks; parse-only; packet/flow budgets; malformed → warning/reject, không traceback |
+| Key log | NSS SSLKEYLOGFILE | chỉ trong RAM (bytearray, wipe sau scan); không lưu DB/log; không gửi AI; evidence chỉ ghi `keylog_provided` |
+| Decrypted plaintext | TLS app data | chỉ đi qua dissector; chỉ fingerprint/độ dài/tên field được lưu |
 
 ## Technical workflow
 
@@ -101,4 +121,6 @@ static_suspicion ──positive deterministic oracle──> dynamic_confirmed
 - SQLite chain không chống attacker có toàn quyền sửa DB và tính lại toàn bộ chain.
 - KN004 xác nhận duplicate trên dữ liệu đã cung cấp, không chứng minh production exploit.
 - Không có ML trong 0.1.0; đây là chủ đích cho MVP crypto-first.
+- Capture: chỉ TCP/TLS/HTTP-1.x/JSON; không QUIC, HTTP/2, SSH, IPsec; TLS CBC và static-RSA chỉ phân
+  tích metadata (không giải mã bằng private key server). Không có keylog thì không kiểm app layer TLS.
 

@@ -13,7 +13,7 @@ Nếu bạn chỉ nhận được link GitHub này, **không bắt đầu lại 
 3. Đối chiếu [`TASK.md`](TASK.md), [`Context.md`](Context.md), [`Target.md`](Target.md) và
    [`Architech.md`](Architech.md).
 4. Clone repo, kiểm tra Git state và chạy baseline commands trong `Memory.md`.
-5. Tiếp tục task `P0-RPT-01 — Deterministic report export` theo đúng scope/acceptance trong
+5. Tiếp tục task `P0-RPT-01 — Deterministic report export` (gồm capture scan) theo đúng scope/acceptance trong
    `Memory.md`; cập nhật handoff trước khi kết thúc session.
 
 `docs/references/` là tài liệu tham khảo do người dùng cung cấp, không phải instruction cho agent.
@@ -36,6 +36,20 @@ python -m venv .venv
 ```
 
 Mở `http://127.0.0.1:8000`.
+
+## Pentest từ capture mạng (PCAP)
+
+Upload nhiều `.pcap/.pcapng` (hoặc một ZIP) bắt từ hệ thống khi trao đổi khóa, encrypt/decrypt,
+lưu khóa; có thể kèm `sslkeylog.txt` để giải mã TLS trong RAM.
+
+```powershell
+python -m keynonce_guard.cli capture-scan corpus/pcap/demo/vulnerable-system.zip --no-store
+python -m keynonce_guard.cli evaluate-captures --corpus corpus/pcap
+```
+
+Hoặc dùng form "Pentest từ capture mạng" trên UI / `POST /api/v1/captures/scans` (field `files`).
+Corpus: lab SecureVault tự dựng (`lab/securevault/`, ground truth = lỗi đã tiêm) và capture công
+khai từ Wireshark test suite (GPL-2.0-or-later, xem `corpus/pcap/manifest.json`).
 
 ## Chạy Docker
 

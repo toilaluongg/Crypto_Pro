@@ -1,0 +1,1429 @@
+{
+  "schema_version": "1.0",
+  "generator_version": "1.0.0",
+  "notes": [
+    "Lab keylogs and keys are synthetic secrets of throw-away lab sessions.",
+    "Public keylogs are published Wireshark test vectors.",
+    "Only lab splits have ground truth; public labels await independent review."
+  ],
+  "cases": [
+    {
+      "case_id": "lab-hardened-tls13-dev",
+      "family_id": "lab-hardened-tls13",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/hardened-tls13/01-key-exchange.pcapng",
+        "lab/development/hardened-tls13/02-encrypt-decrypt.pcapng",
+        "lab/development/hardened-tls13/03-kms-store-key.pcapng",
+        "lab/development/hardened-tls13/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/hardened-tls13/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/hardened-tls13/01-key-exchange.pcapng": "sha256:769f54e7bccaeb668d407cbc2db45ac0186561f663deeec72f86e1ca3bb993bd",
+        "lab/development/hardened-tls13/02-encrypt-decrypt.pcapng": "sha256:9786e4bb5d5b1565683b7764a188f7ec033a7f09b3ac59ea4e1a9e2588db7ad1",
+        "lab/development/hardened-tls13/03-kms-store-key.pcapng": "sha256:4651bcc6c8cd03347dbf98b4cdfd52a43f0fe8f74d30ed786ba8f3372eac3076",
+        "lab/development/hardened-tls13/04-encrypt-decrypt-later.pcapng": "sha256:c68009abcbe38c2529639d57cb7bda400350dc794bd2849ed5c01a0d95001c6a",
+        "lab/development/hardened-tls13/sslkeylog.txt": "sha256:030092d0a90b3e11fad2f9f66b3615546bb114b4bbceb3775c884eaf17a1277c"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1000
+    },
+    {
+      "case_id": "lab-hardened-tls12-ecdhe-dev",
+      "family_id": "lab-hardened-tls12-ecdhe",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/hardened-tls12-ecdhe/01-key-exchange.pcapng",
+        "lab/development/hardened-tls12-ecdhe/02-encrypt-decrypt.pcapng",
+        "lab/development/hardened-tls12-ecdhe/03-kms-store-key.pcapng",
+        "lab/development/hardened-tls12-ecdhe/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/hardened-tls12-ecdhe/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/hardened-tls12-ecdhe/01-key-exchange.pcapng": "sha256:07e3ab91deb0ad012250dad067724ccbe6646bfecdab2cf45c5b7f3b37561abe",
+        "lab/development/hardened-tls12-ecdhe/02-encrypt-decrypt.pcapng": "sha256:0f06926d7165e6863f6916d7244993a43e2406e5fe204018a480875dabf7a146",
+        "lab/development/hardened-tls12-ecdhe/03-kms-store-key.pcapng": "sha256:de3e9dc83cd7c858fe63c282a00d89089fa9620599a2c7858882109810977d41",
+        "lab/development/hardened-tls12-ecdhe/04-encrypt-decrypt-later.pcapng": "sha256:e19ab024e4399bfaba4c7c87f4bb680e793127c10b529fd6d1e79913c7e798b9",
+        "lab/development/hardened-tls12-ecdhe/sslkeylog.txt": "sha256:9baeb95d6a748632349d9031224e631dd59b7f52a693706e723ef5607a3de905"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1001
+    },
+    {
+      "case_id": "lab-safe-counter-nonce-persistent-dev",
+      "family_id": "lab-safe-counter-nonce-persistent",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/safe-counter-nonce-persistent/01-key-exchange.pcapng",
+        "lab/development/safe-counter-nonce-persistent/02-encrypt-decrypt.pcapng",
+        "lab/development/safe-counter-nonce-persistent/03-kms-store-key.pcapng",
+        "lab/development/safe-counter-nonce-persistent/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/safe-counter-nonce-persistent/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/safe-counter-nonce-persistent/01-key-exchange.pcapng": "sha256:28270bcaa8f07133b7302f3a330b7b13115dc34d89feef33c60822b8d150b9a5",
+        "lab/development/safe-counter-nonce-persistent/02-encrypt-decrypt.pcapng": "sha256:568684e6a2aad0ceb3c6a4968f78b3ffbbec12f84bf1811026a165b63dcc0c85",
+        "lab/development/safe-counter-nonce-persistent/03-kms-store-key.pcapng": "sha256:6bcc5b01910650bbd5799f9b036d67d02ec469342b4c9d9243d521235a715655",
+        "lab/development/safe-counter-nonce-persistent/04-encrypt-decrypt-later.pcapng": "sha256:355b41efbfd401ceb74223677e645b9fd80b0cdf06772af29a95ad4ae7a5e5e1",
+        "lab/development/safe-counter-nonce-persistent/sslkeylog.txt": "sha256:ddb43ccfe8b79e4f3cbf19a902bd2f2ce97f66dcc0293e9936313396dd6f7530"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1002
+    },
+    {
+      "case_id": "lab-safe-kms-wrapped-key-cleartext-dev",
+      "family_id": "lab-safe-kms-wrapped-key-cleartext",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/safe-kms-wrapped-key-cleartext/01-key-exchange.pcapng",
+        "lab/development/safe-kms-wrapped-key-cleartext/02-encrypt-decrypt.pcapng",
+        "lab/development/safe-kms-wrapped-key-cleartext/03-kms-store-key.pcapng",
+        "lab/development/safe-kms-wrapped-key-cleartext/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/safe-kms-wrapped-key-cleartext/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/safe-kms-wrapped-key-cleartext/01-key-exchange.pcapng": "sha256:76227cb9acb23f084e6b160aee59bad99287e9d9bcb5b87d3d5e94a04dae94e1",
+        "lab/development/safe-kms-wrapped-key-cleartext/02-encrypt-decrypt.pcapng": "sha256:df584994ec4fbf9a1f41798d21b7f0e70c1b77e22b8fc84376824bef88a4572a",
+        "lab/development/safe-kms-wrapped-key-cleartext/03-kms-store-key.pcapng": "sha256:23179e8ae8f87b5adbb336cfb3c8c4621a15b71e168d0e6c477c062b2b72eb37",
+        "lab/development/safe-kms-wrapped-key-cleartext/04-encrypt-decrypt-later.pcapng": "sha256:20c66d1d7f14398d670dc849ae42e2b408dc91a86b08621a61d9096b0da9c0b7",
+        "lab/development/safe-kms-wrapped-key-cleartext/sslkeylog.txt": "sha256:43fc12215a65b3eb1906c4579be3c1134a23512d996052cfa356bb01c24c13d0"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1003
+    },
+    {
+      "case_id": "lab-fixed-nonce-dev",
+      "family_id": "lab-fixed-nonce",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/fixed-nonce/01-key-exchange.pcapng",
+        "lab/development/fixed-nonce/02-encrypt-decrypt.pcapng",
+        "lab/development/fixed-nonce/03-kms-store-key.pcapng",
+        "lab/development/fixed-nonce/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/fixed-nonce/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN003"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/fixed-nonce/01-key-exchange.pcapng": "sha256:d508e2e58f6d76b227f97c053b05f2880a4fae29d8a3a0d7d30e243cfdbb2aa0",
+        "lab/development/fixed-nonce/02-encrypt-decrypt.pcapng": "sha256:2aee359d6134df3144959a0dc9166ed1d3335b2f3306bef2673c1045088d425f",
+        "lab/development/fixed-nonce/03-kms-store-key.pcapng": "sha256:de08ad23e95aeb808ca52144fc0e8f0eaf86fb7ddce1a1b3225e024338810d47",
+        "lab/development/fixed-nonce/04-encrypt-decrypt-later.pcapng": "sha256:a869445a628a02b75af61ad1a1ff358e5b8ea21fac50833ed217d6756525b767",
+        "lab/development/fixed-nonce/sslkeylog.txt": "sha256:5a8523bb6e9e51c9b67209b5caccad1fbd8aa07f1e9595e72ac5b9609639da0d"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1004
+    },
+    {
+      "case_id": "lab-counter-reset-on-restart-dev",
+      "family_id": "lab-counter-reset-on-restart",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/counter-reset-on-restart/01-key-exchange.pcapng",
+        "lab/development/counter-reset-on-restart/02-encrypt-decrypt.pcapng",
+        "lab/development/counter-reset-on-restart/03-kms-store-key.pcapng",
+        "lab/development/counter-reset-on-restart/04-after-service-restart.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/counter-reset-on-restart/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN004"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/counter-reset-on-restart/01-key-exchange.pcapng": "sha256:fba1c05191c53bbf4d6a69f4af2416e016e9a8538dc2189fa19b15c3cb9d316f",
+        "lab/development/counter-reset-on-restart/02-encrypt-decrypt.pcapng": "sha256:3eb2aba28fe361d9b367e27ed7f9b7cfc435981a7ae329ee3c830030c82c2fb8",
+        "lab/development/counter-reset-on-restart/03-kms-store-key.pcapng": "sha256:e5c94ca538fab055cb959a0d17bb7ce544c913a50dfae0fcb1720927eb2f2539",
+        "lab/development/counter-reset-on-restart/04-after-service-restart.pcapng": "sha256:708606a3e7c44155ecf4199c188437400cf68726b209f9aee6e9527f7bdafc63",
+        "lab/development/counter-reset-on-restart/sslkeylog.txt": "sha256:3e3f6207071e900427979360f66511a99f49bb7489c200daf5047b50c92773cc"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1005
+    },
+    {
+      "case_id": "lab-time-derived-nonce-dev",
+      "family_id": "lab-time-derived-nonce",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/time-derived-nonce/01-key-exchange.pcapng",
+        "lab/development/time-derived-nonce/02-encrypt-decrypt.pcapng",
+        "lab/development/time-derived-nonce/03-kms-store-key.pcapng",
+        "lab/development/time-derived-nonce/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/time-derived-nonce/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN002"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/time-derived-nonce/01-key-exchange.pcapng": "sha256:b928b231b4affd64ee64fb91ebd011372aac8734e2473fa73048fb4689547bc8",
+        "lab/development/time-derived-nonce/02-encrypt-decrypt.pcapng": "sha256:642303586e456eb57dbfe2f821e2616529a4d2342c060047f4dd52cddf561179",
+        "lab/development/time-derived-nonce/03-kms-store-key.pcapng": "sha256:af401bc84a844fc8f47e8ca66d09f888b5dec07190c400bf61e64bc9320db3f7",
+        "lab/development/time-derived-nonce/04-encrypt-decrypt-later.pcapng": "sha256:77f7aa711e8a1e617aeb3ca767d803297e188175bd36ea6028a4abc4b12bf6dd",
+        "lab/development/time-derived-nonce/sslkeylog.txt": "sha256:e176099435eb6d57ecfcb799f4670e96e2fe72a5ff3668ded6227f7b72cbd078"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1006
+    },
+    {
+      "case_id": "lab-short-gcm-nonce-dev",
+      "family_id": "lab-short-gcm-nonce",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/short-gcm-nonce/01-key-exchange.pcapng",
+        "lab/development/short-gcm-nonce/02-encrypt-decrypt.pcapng",
+        "lab/development/short-gcm-nonce/03-kms-store-key.pcapng",
+        "lab/development/short-gcm-nonce/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/short-gcm-nonce/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN008"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/short-gcm-nonce/01-key-exchange.pcapng": "sha256:af16e892cf2a2834ddca81331fcb16975635782109883dda2ab32b7dab53bdbe",
+        "lab/development/short-gcm-nonce/02-encrypt-decrypt.pcapng": "sha256:c47a7994e06a436ad6f7f3701f157fe9c5aa7c883aed16ca8e9cc02b25fe664d",
+        "lab/development/short-gcm-nonce/03-kms-store-key.pcapng": "sha256:b61b66b26d12bbe9df8d8595b81cf823fe454c8ebd20770412277035a7abb84d",
+        "lab/development/short-gcm-nonce/04-encrypt-decrypt-later.pcapng": "sha256:7fd1f0c635925304433abbbe0e47fb0ab703f9c390363fecc06520d6bba4476c",
+        "lab/development/short-gcm-nonce/sslkeylog.txt": "sha256:4f802f391e2e20fd7275e66dad890867a1b562e0da7f8577def525ac2d8c6411"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1007
+    },
+    {
+      "case_id": "lab-static-server-ecdh-dev",
+      "family_id": "lab-static-server-ecdh",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/static-server-ecdh/01-key-exchange.pcapng",
+        "lab/development/static-server-ecdh/02-encrypt-decrypt.pcapng",
+        "lab/development/static-server-ecdh/03-key-exchange-again.pcapng",
+        "lab/development/static-server-ecdh/04-key-exchange-third.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/static-server-ecdh/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN012"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/static-server-ecdh/01-key-exchange.pcapng": "sha256:4f4d6ac93d1d6351d957bca78cd479a5feb3173bdb807cb25e0407cc741c0783",
+        "lab/development/static-server-ecdh/02-encrypt-decrypt.pcapng": "sha256:89f5ab58d23a8fbb803320e1f93d76a34ad6146b715c59c48287dad22ccd6d2b",
+        "lab/development/static-server-ecdh/03-key-exchange-again.pcapng": "sha256:41f102313fafc872f81c21978eafcd8b2930197744f25badbf2aeabf39b1eccc",
+        "lab/development/static-server-ecdh/04-key-exchange-third.pcapng": "sha256:5aeb792fc842f7b8862c9b4e7c113237ec6fdea33a2fa75af03dc902439904f8",
+        "lab/development/static-server-ecdh/sslkeylog.txt": "sha256:67824065ae5390c2685852765979aa2c3be2973a15f2edd13d478046bcffd731"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1008
+    },
+    {
+      "case_id": "lab-weak-ffdh-1024-dev",
+      "family_id": "lab-weak-ffdh-1024",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/weak-ffdh-1024/01-key-exchange.pcapng",
+        "lab/development/weak-ffdh-1024/02-encrypt-decrypt.pcapng",
+        "lab/development/weak-ffdh-1024/03-kms-store-key.pcapng",
+        "lab/development/weak-ffdh-1024/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/weak-ffdh-1024/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN012"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/weak-ffdh-1024/01-key-exchange.pcapng": "sha256:4bb436f786673eeebd6219749bdf9df994802bd194d37c87a13340f2cf94c380",
+        "lab/development/weak-ffdh-1024/02-encrypt-decrypt.pcapng": "sha256:5d2bcb4be061ef997217daa27eb79f730b023dda57a945f8442f71470abdf9ac",
+        "lab/development/weak-ffdh-1024/03-kms-store-key.pcapng": "sha256:36dccd324ec708101e4b7321c24d66a2fe386d7ff028bbf776350a6d8a03d8b8",
+        "lab/development/weak-ffdh-1024/04-encrypt-decrypt-later.pcapng": "sha256:b6d3f07313ef7888995a6491803048b0e389b41a203fb60bcb199318b692f504",
+        "lab/development/weak-ffdh-1024/sslkeylog.txt": "sha256:f5c77350dcb5c18654bb84e0f4e8347aa0509374ccd6c4b3c818e18c49e9efe7"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1009
+    },
+    {
+      "case_id": "lab-kms-raw-key-cleartext-dev",
+      "family_id": "lab-kms-raw-key-cleartext",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/kms-raw-key-cleartext/01-key-exchange.pcapng",
+        "lab/development/kms-raw-key-cleartext/02-encrypt-decrypt.pcapng",
+        "lab/development/kms-raw-key-cleartext/03-kms-store-key.pcapng",
+        "lab/development/kms-raw-key-cleartext/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/kms-raw-key-cleartext/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN009"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/kms-raw-key-cleartext/01-key-exchange.pcapng": "sha256:5245e8d11755ebe6b155eea83ca0c6a65610a46b057d45c2ea5d8098ab712a55",
+        "lab/development/kms-raw-key-cleartext/02-encrypt-decrypt.pcapng": "sha256:92c2a470b203bfe246577ad86689b14774545dd4659330fe4ea72a544d698595",
+        "lab/development/kms-raw-key-cleartext/03-kms-store-key.pcapng": "sha256:13b3d21dfeaecc8f73de4f838df0b2558339bfe934855a9c6f1ef8ee4212bb06",
+        "lab/development/kms-raw-key-cleartext/04-encrypt-decrypt-later.pcapng": "sha256:e852cb4c15878ef83c3bfffaf68c26a5774ccfb8db13db55afc3148ceb83e4a8",
+        "lab/development/kms-raw-key-cleartext/sslkeylog.txt": "sha256:130d7cb438cf48f15c10f7e6ad957ad346bcb951ea6e1795a4e6636d85b857a1"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1010
+    },
+    {
+      "case_id": "lab-aes-ecb-dev",
+      "family_id": "lab-aes-ecb",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/aes-ecb/01-key-exchange.pcapng",
+        "lab/development/aes-ecb/02-encrypt-decrypt.pcapng",
+        "lab/development/aes-ecb/03-kms-store-key.pcapng",
+        "lab/development/aes-ecb/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/aes-ecb/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN013"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/aes-ecb/01-key-exchange.pcapng": "sha256:941a79a4d270b71fa3b7f75f15440924ea63968d912c6a2a421efba61545847f",
+        "lab/development/aes-ecb/02-encrypt-decrypt.pcapng": "sha256:782365f270129a354e0e6595ae5c2d239052877e76e160f6a4d9216e75fe1dc4",
+        "lab/development/aes-ecb/03-kms-store-key.pcapng": "sha256:76c5b28b98146c4ca9e959eae75f837153579e374cbe75389e1ffc05a8ced62b",
+        "lab/development/aes-ecb/04-encrypt-decrypt-later.pcapng": "sha256:d1028f60542cfe88006190f9b7bb365c52ce92580da534ff5d4e89a686c70d34",
+        "lab/development/aes-ecb/sslkeylog.txt": "sha256:ffc0bf38f07b6ee3bbd4bc9a89e36b70a88106d42d0a298d2f17564e091886b6"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1011
+    },
+    {
+      "case_id": "lab-cbc-padding-oracle-dev",
+      "family_id": "lab-cbc-padding-oracle",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/cbc-padding-oracle/01-key-exchange.pcapng",
+        "lab/development/cbc-padding-oracle/02-encrypt-decrypt.pcapng",
+        "lab/development/cbc-padding-oracle/03-kms-store-key.pcapng",
+        "lab/development/cbc-padding-oracle/04-attacker-tamper-probe.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/cbc-padding-oracle/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN014"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/cbc-padding-oracle/01-key-exchange.pcapng": "sha256:dc3950e7051164464ff485fea3e1d7cc2d31f85beddaf1236d33ef5ffc35b6dd",
+        "lab/development/cbc-padding-oracle/02-encrypt-decrypt.pcapng": "sha256:f12e8a9962c9d5a82d491fd34d9ae40b213d21baf3b4df40abe07319304f6c40",
+        "lab/development/cbc-padding-oracle/03-kms-store-key.pcapng": "sha256:7e87a0bcbc7f1c8973ba77cabdae7bf7aed0a7257d99cd920799347e58da292c",
+        "lab/development/cbc-padding-oracle/04-attacker-tamper-probe.pcapng": "sha256:9f595e7dff9b68fb93306db77b96992a1d25775d1c510c5c098bd608287edacf",
+        "lab/development/cbc-padding-oracle/sslkeylog.txt": "sha256:024579e564759298cbc45022b89a1cbdf8087618e08faa63abe4ab2ace45390f"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1012
+    },
+    {
+      "case_id": "lab-expired-key-still-used-dev",
+      "family_id": "lab-expired-key-still-used",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/expired-key-still-used/01-key-exchange.pcapng",
+        "lab/development/expired-key-still-used/02-kms-store-key.pcapng",
+        "lab/development/expired-key-still-used/03-encrypt-after-expiry.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/expired-key-still-used/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN006"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/expired-key-still-used/01-key-exchange.pcapng": "sha256:df44832fa0a6b32bcf05c072a8eda05f7d87640bdcba3326182ffdfe48d34e54",
+        "lab/development/expired-key-still-used/02-kms-store-key.pcapng": "sha256:e52b006b0ac1b16f86bcbd8f26a039cc21559219d0265affc5d784939d17692c",
+        "lab/development/expired-key-still-used/03-encrypt-after-expiry.pcapng": "sha256:ce1045e5381cc9512137d7378bcd09f38eeb56845f3dc4e28d2af06824735d86",
+        "lab/development/expired-key-still-used/sslkeylog.txt": "sha256:9d45cd04cc921c6db120f38b463aa9c6fe1521379d60d477f67386068b5c2d6f"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1013
+    },
+    {
+      "case_id": "lab-weak-cert-rsa1024-expired-dev",
+      "family_id": "lab-weak-cert-rsa1024-expired",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/weak-cert-rsa1024-expired/01-key-exchange.pcapng",
+        "lab/development/weak-cert-rsa1024-expired/02-encrypt-decrypt.pcapng",
+        "lab/development/weak-cert-rsa1024-expired/03-kms-store-key.pcapng",
+        "lab/development/weak-cert-rsa1024-expired/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/weak-cert-rsa1024-expired/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN015"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/weak-cert-rsa1024-expired/01-key-exchange.pcapng": "sha256:3d05b80a663ba59778c8dedd072be6bd303bb7bae3d4299d730dd193a3562e75",
+        "lab/development/weak-cert-rsa1024-expired/02-encrypt-decrypt.pcapng": "sha256:6494ef18ad59e6d0cc28508a32f27885a32d2b4adc023c8f53a2f0216e62bc28",
+        "lab/development/weak-cert-rsa1024-expired/03-kms-store-key.pcapng": "sha256:6391e6abc6f3b5de1227ca969d807e444e129c33ebfed6d85f1957dfa2975836",
+        "lab/development/weak-cert-rsa1024-expired/04-encrypt-decrypt-later.pcapng": "sha256:455a6773ac6afd8f0d286d7092e5b49d1beeab1e1eb9be99f454cfaa2acd23e4",
+        "lab/development/weak-cert-rsa1024-expired/sslkeylog.txt": "sha256:5a8a48b13ee4c980f91013160067487357df5cd37a18d4000ef58d193c8ce376"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1014
+    },
+    {
+      "case_id": "lab-tls12-static-rsa-dev",
+      "family_id": "lab-tls12-static-rsa",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/tls12-static-rsa/01-key-exchange.pcapng",
+        "lab/development/tls12-static-rsa/02-encrypt-decrypt.pcapng",
+        "lab/development/tls12-static-rsa/03-kms-store-key.pcapng",
+        "lab/development/tls12-static-rsa/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/tls12-static-rsa/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN010"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/tls12-static-rsa/01-key-exchange.pcapng": "sha256:8fdc7d8aef07eede9f7a292bc3d70f6a0778451bdb87c62871a9829bdbdaf350",
+        "lab/development/tls12-static-rsa/02-encrypt-decrypt.pcapng": "sha256:2e0de796aaf84158a4f0c56da9ad7f8dd9985f96fcd7b00d09b2cded84be03e2",
+        "lab/development/tls12-static-rsa/03-kms-store-key.pcapng": "sha256:ea07e44f4f040e6aeb32e026eb363a9668781f6dd37b613c04a3b8732192a013",
+        "lab/development/tls12-static-rsa/04-encrypt-decrypt-later.pcapng": "sha256:401e3e13e91f69f11c55f146d5071ac5fea214650e0cf8697074c19430eeb67c",
+        "lab/development/tls12-static-rsa/sslkeylog.txt": "sha256:a6b3fc8095f9ca3cbe154a3dfb3bdc916741955ca9bb74ad40f06a1bc62b57a8"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1015
+    },
+    {
+      "case_id": "lab-tls12-dhe-1024-dev",
+      "family_id": "lab-tls12-dhe-1024",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/tls12-dhe-1024/01-key-exchange.pcapng",
+        "lab/development/tls12-dhe-1024/02-encrypt-decrypt.pcapng",
+        "lab/development/tls12-dhe-1024/03-kms-store-key.pcapng",
+        "lab/development/tls12-dhe-1024/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/development/tls12-dhe-1024/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN012"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/tls12-dhe-1024/01-key-exchange.pcapng": "sha256:52bd9f9760829d45a5b57f2a3ffaa22e4803bed51fb0fbdbd888fde94ea6581a",
+        "lab/development/tls12-dhe-1024/02-encrypt-decrypt.pcapng": "sha256:f81d6ae68f43f7b536591e3ba2820571427bad87b030b5f332788f82f552baba",
+        "lab/development/tls12-dhe-1024/03-kms-store-key.pcapng": "sha256:e8e4071db91d48eb85b8221c9bda7714b4b881ce5ec4ab3900c6c275ad9ddf43",
+        "lab/development/tls12-dhe-1024/04-encrypt-decrypt-later.pcapng": "sha256:8310230b81357460302194989c0de8f5242f6344341e987f18fe9363a73c8efd",
+        "lab/development/tls12-dhe-1024/sslkeylog.txt": "sha256:a4e9f7a0187e7b23ae8a14e2dfc331b60e6c622679988875ca7f094eb105532b"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1016
+    },
+    {
+      "case_id": "lab-plaintext-app-cleartext-transport-dev",
+      "family_id": "lab-plaintext-app-cleartext-transport",
+      "split": "development",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/development/plaintext-app-cleartext-transport/01-key-exchange.pcapng",
+        "lab/development/plaintext-app-cleartext-transport/02-encrypt-decrypt.pcapng",
+        "lab/development/plaintext-app-cleartext-transport/03-kms-store-key.pcapng",
+        "lab/development/plaintext-app-cleartext-transport/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/plaintext-app-cleartext-transport/01-key-exchange.pcapng": "sha256:fd4aabd16c7514a4ca6c10d8c027842a0eb0f5b4cec2e3abf99609af6838cf32",
+        "lab/development/plaintext-app-cleartext-transport/02-encrypt-decrypt.pcapng": "sha256:a3be01f297005b10f47e73ebeb1cf609da7c3b5c58cf76a0e937bcb1c09f49e5",
+        "lab/development/plaintext-app-cleartext-transport/03-kms-store-key.pcapng": "sha256:534ea945a9bba51c5bb1386a4c5c496d7af0c38742e6f37fe249bd93b2c77bfb",
+        "lab/development/plaintext-app-cleartext-transport/04-encrypt-decrypt-later.pcapng": "sha256:f40effe3167c6f8714bc354013320a7254aa500f008f50fd5872d86fc5356878"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1017
+    },
+    {
+      "case_id": "lab-tls-downgrade-rc4-dev",
+      "family_id": "lab-tls-downgrade-rc4",
+      "split": "development",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/development/tls-downgrade-rc4/01-legacy-client-session.pcapng",
+        "lab/development/tls-downgrade-rc4/02-legacy-client-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN010",
+        "KN011"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/development/tls-downgrade-rc4/01-legacy-client-session.pcapng": "sha256:e2df38d66b07fe6a533dce7f65642544ac7c8c5690d5f7e473bc0ccbd5d4746f",
+        "lab/development/tls-downgrade-rc4/02-legacy-client-session.pcapng": "sha256:9c065f1db0e0ddbaffc655469c40d0705698b582cba150760fdaa27b61fa179b"
+      },
+      "generator_version": "1.0.0",
+      "seed": 1018
+    },
+    {
+      "case_id": "lab-hardened-tls13-hel",
+      "family_id": "lab-hardened-tls13",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/hardened-tls13/01-key-exchange.pcapng",
+        "lab/heldout/hardened-tls13/02-encrypt-decrypt.pcapng",
+        "lab/heldout/hardened-tls13/03-kms-store-key.pcapng",
+        "lab/heldout/hardened-tls13/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/hardened-tls13/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/hardened-tls13/01-key-exchange.pcapng": "sha256:534dd409a8c3da268916a090b187aae76d7c7e6f449864e847c997a7660853a9",
+        "lab/heldout/hardened-tls13/02-encrypt-decrypt.pcapng": "sha256:0577d87060a7c660081f3976b3a4af58522579f5ee3d02ad4a539f6d77aa5be1",
+        "lab/heldout/hardened-tls13/03-kms-store-key.pcapng": "sha256:2d3e21cfcdecfa049c1688230d04259adaa09ee9c45acc2b08e5a73af380dd2d",
+        "lab/heldout/hardened-tls13/04-encrypt-decrypt-later.pcapng": "sha256:183fb30f9145cd71f008b4003eb6c20a3c9195e5f6c0ec735a67abffeb2605b9",
+        "lab/heldout/hardened-tls13/sslkeylog.txt": "sha256:5e362ca67b761064c310c8ee727590f086bde3a87616ee3dcb11c99a8ebc4c74"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5000
+    },
+    {
+      "case_id": "lab-hardened-tls12-ecdhe-hel",
+      "family_id": "lab-hardened-tls12-ecdhe",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/hardened-tls12-ecdhe/01-key-exchange.pcapng",
+        "lab/heldout/hardened-tls12-ecdhe/02-encrypt-decrypt.pcapng",
+        "lab/heldout/hardened-tls12-ecdhe/03-kms-store-key.pcapng",
+        "lab/heldout/hardened-tls12-ecdhe/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/hardened-tls12-ecdhe/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/hardened-tls12-ecdhe/01-key-exchange.pcapng": "sha256:2c0bd8ae6467e0504b86fe47e4131d9e50d3c9fa50cb5f72fe6aa1643ffc828e",
+        "lab/heldout/hardened-tls12-ecdhe/02-encrypt-decrypt.pcapng": "sha256:94d1e4bf86af7c92ff8b57edfe5fbf6b0919e03043f277d4c42a1ea92d223f52",
+        "lab/heldout/hardened-tls12-ecdhe/03-kms-store-key.pcapng": "sha256:a02daff3498790e70b47917f00e7f4ccf7dffd66f3ab4aa2a2bb51e92bb24ceb",
+        "lab/heldout/hardened-tls12-ecdhe/04-encrypt-decrypt-later.pcapng": "sha256:c1aa9c7f8d3ff06a7fa6d4f60aacf03a64220f997016b7a01ae3cd3b7b86fc5d",
+        "lab/heldout/hardened-tls12-ecdhe/sslkeylog.txt": "sha256:461c8c582d8a60fc8fad183fdc11fb80b970ac8cc21a92249fb0998a69227c6f"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5001
+    },
+    {
+      "case_id": "lab-safe-counter-nonce-persistent-hel",
+      "family_id": "lab-safe-counter-nonce-persistent",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/safe-counter-nonce-persistent/01-key-exchange.pcapng",
+        "lab/heldout/safe-counter-nonce-persistent/02-encrypt-decrypt.pcapng",
+        "lab/heldout/safe-counter-nonce-persistent/03-kms-store-key.pcapng",
+        "lab/heldout/safe-counter-nonce-persistent/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/safe-counter-nonce-persistent/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/safe-counter-nonce-persistent/01-key-exchange.pcapng": "sha256:dee6ad47cf2b2ce9fee40c543fdffcbd415767ce86fad05f229053a815ff0ea1",
+        "lab/heldout/safe-counter-nonce-persistent/02-encrypt-decrypt.pcapng": "sha256:7dbde48827a581e3f03f102813d0a88f5ad9191b1ff9629d16a9ad69ae6dc4b2",
+        "lab/heldout/safe-counter-nonce-persistent/03-kms-store-key.pcapng": "sha256:7a4fe0139ee4bc5c65cf4db5071e161250adcd2bacd724a304575159ab2c6c69",
+        "lab/heldout/safe-counter-nonce-persistent/04-encrypt-decrypt-later.pcapng": "sha256:1e6ab68a901c7988db0fb8e2b93f7ce9fb16d68d2a0b0acc221411c03d38617c",
+        "lab/heldout/safe-counter-nonce-persistent/sslkeylog.txt": "sha256:22a6cbffe222a9097ab570fa164ac1f5d3adfdca34dbe6ff9ea4e290eb7238de"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5002
+    },
+    {
+      "case_id": "lab-safe-kms-wrapped-key-cleartext-hel",
+      "family_id": "lab-safe-kms-wrapped-key-cleartext",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/safe-kms-wrapped-key-cleartext/01-key-exchange.pcapng",
+        "lab/heldout/safe-kms-wrapped-key-cleartext/02-encrypt-decrypt.pcapng",
+        "lab/heldout/safe-kms-wrapped-key-cleartext/03-kms-store-key.pcapng",
+        "lab/heldout/safe-kms-wrapped-key-cleartext/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/safe-kms-wrapped-key-cleartext/sslkeylog.txt"
+      ],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/safe-kms-wrapped-key-cleartext/01-key-exchange.pcapng": "sha256:2892e29c1137617f831d66ccb5e3260719b90b602d83ce0ca61d6ebc4dec83ee",
+        "lab/heldout/safe-kms-wrapped-key-cleartext/02-encrypt-decrypt.pcapng": "sha256:a7cc7255977d188c9ceb4a58699b5f7086e53317f7cf47b58dcb64e9d1c6317c",
+        "lab/heldout/safe-kms-wrapped-key-cleartext/03-kms-store-key.pcapng": "sha256:ce4dfce2c41c0fcdf30f3af2694a0dfb86b614bb021068db51ae1f56c91f69e5",
+        "lab/heldout/safe-kms-wrapped-key-cleartext/04-encrypt-decrypt-later.pcapng": "sha256:faf51328613e8344aeddc20c2878397b0cb5d4f416bc9478854dd0d5f8204908",
+        "lab/heldout/safe-kms-wrapped-key-cleartext/sslkeylog.txt": "sha256:fa53911e11d17a9ed493b3c5f8157d2274de92edc25aee44763997bfe5c5d07b"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5003
+    },
+    {
+      "case_id": "lab-fixed-nonce-hel",
+      "family_id": "lab-fixed-nonce",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/fixed-nonce/01-key-exchange.pcapng",
+        "lab/heldout/fixed-nonce/02-encrypt-decrypt.pcapng",
+        "lab/heldout/fixed-nonce/03-kms-store-key.pcapng",
+        "lab/heldout/fixed-nonce/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/fixed-nonce/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN003"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/fixed-nonce/01-key-exchange.pcapng": "sha256:34a51ecd1e4e5c7e64b67de9fbf66df38b97534fb5fbc90604ea2e6085c80e0d",
+        "lab/heldout/fixed-nonce/02-encrypt-decrypt.pcapng": "sha256:2aa0a287e6c9ab9f165aafd4e5796fd2696eb3e2d0107ef6bde3273d33bb3718",
+        "lab/heldout/fixed-nonce/03-kms-store-key.pcapng": "sha256:cfdd2519eff59039cfdc5a57d56cf3c47991045f3ec8865095e8390c672cf043",
+        "lab/heldout/fixed-nonce/04-encrypt-decrypt-later.pcapng": "sha256:c4e84d724151293f15e7158291ff1a98a0d5061ec9ac0b0e7efa2c797eb39c4d",
+        "lab/heldout/fixed-nonce/sslkeylog.txt": "sha256:0253f7dda1c7c31db612d90c74d92a08172573a06729460a6d3134a4e20732c5"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5004
+    },
+    {
+      "case_id": "lab-counter-reset-on-restart-hel",
+      "family_id": "lab-counter-reset-on-restart",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/counter-reset-on-restart/01-key-exchange.pcapng",
+        "lab/heldout/counter-reset-on-restart/02-encrypt-decrypt.pcapng",
+        "lab/heldout/counter-reset-on-restart/03-kms-store-key.pcapng",
+        "lab/heldout/counter-reset-on-restart/04-after-service-restart.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/counter-reset-on-restart/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN004"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/counter-reset-on-restart/01-key-exchange.pcapng": "sha256:c1d22b74f2e394f0a6e83e4151c8ee226e85bfcc69794c2e8be4ec9404e39b8e",
+        "lab/heldout/counter-reset-on-restart/02-encrypt-decrypt.pcapng": "sha256:a837772169e275c211b38591584f23c2b51d7acf3d82d6145bbd3d1144957969",
+        "lab/heldout/counter-reset-on-restart/03-kms-store-key.pcapng": "sha256:aab06f23be690dd2073823fc2af6699a3821733abd5df660dc4d64e3a4db99da",
+        "lab/heldout/counter-reset-on-restart/04-after-service-restart.pcapng": "sha256:5e65af9629d2eb6c245f727709c75cba57e6ad5f99565be89bd80fd18b350c3a",
+        "lab/heldout/counter-reset-on-restart/sslkeylog.txt": "sha256:6279af2df39fa0e308435ca3ff4e03f54603adc39d7c90eecf23b5df2417df0b"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5005
+    },
+    {
+      "case_id": "lab-time-derived-nonce-hel",
+      "family_id": "lab-time-derived-nonce",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/time-derived-nonce/01-key-exchange.pcapng",
+        "lab/heldout/time-derived-nonce/02-encrypt-decrypt.pcapng",
+        "lab/heldout/time-derived-nonce/03-kms-store-key.pcapng",
+        "lab/heldout/time-derived-nonce/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/time-derived-nonce/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN002"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/time-derived-nonce/01-key-exchange.pcapng": "sha256:912fba13c440c23e77a0efd91941e67e6228a8fc78f6e7cca1148b7a0dc589c8",
+        "lab/heldout/time-derived-nonce/02-encrypt-decrypt.pcapng": "sha256:6233acb8bda0d08e3f00e67d43a52a3bb8237d0478e726825fe68c91abb0f151",
+        "lab/heldout/time-derived-nonce/03-kms-store-key.pcapng": "sha256:2fa9fff2e9255355c1d45bec6eb7298ba44c734faf73e9d52a2a78e461492aa7",
+        "lab/heldout/time-derived-nonce/04-encrypt-decrypt-later.pcapng": "sha256:932849fc880bb76379fe6387a1ba843262178361173ea175473b52a2fa033855",
+        "lab/heldout/time-derived-nonce/sslkeylog.txt": "sha256:31dbf9733ff94a76f7f0e2c6f61cbd74112bb6fb714a9133b7e0f9a5afb3a018"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5006
+    },
+    {
+      "case_id": "lab-short-gcm-nonce-hel",
+      "family_id": "lab-short-gcm-nonce",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/short-gcm-nonce/01-key-exchange.pcapng",
+        "lab/heldout/short-gcm-nonce/02-encrypt-decrypt.pcapng",
+        "lab/heldout/short-gcm-nonce/03-kms-store-key.pcapng",
+        "lab/heldout/short-gcm-nonce/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/short-gcm-nonce/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN008"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/short-gcm-nonce/01-key-exchange.pcapng": "sha256:8d9031dd1af9aba0e3b5ba5339827bf2b27daac8e6f56486696ccd38fce8f3ea",
+        "lab/heldout/short-gcm-nonce/02-encrypt-decrypt.pcapng": "sha256:c7ad1e9dc18d43c4fd407a11cc66014d0882795166736335f6bc9fa313681740",
+        "lab/heldout/short-gcm-nonce/03-kms-store-key.pcapng": "sha256:e65d9781a726befe96127ee91e34748546880cf4d04b0280e8f9f79fcbd55248",
+        "lab/heldout/short-gcm-nonce/04-encrypt-decrypt-later.pcapng": "sha256:b354b062cf2799d45916fff2a9999fe46be21b9172ea9d2115219b4e9569f854",
+        "lab/heldout/short-gcm-nonce/sslkeylog.txt": "sha256:829734af2c375aab63a358507b8adf0cee5676988e37f657ac24778b0e289915"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5007
+    },
+    {
+      "case_id": "lab-static-server-ecdh-hel",
+      "family_id": "lab-static-server-ecdh",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/static-server-ecdh/01-key-exchange.pcapng",
+        "lab/heldout/static-server-ecdh/02-encrypt-decrypt.pcapng",
+        "lab/heldout/static-server-ecdh/03-key-exchange-again.pcapng",
+        "lab/heldout/static-server-ecdh/04-key-exchange-third.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/static-server-ecdh/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN012"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/static-server-ecdh/01-key-exchange.pcapng": "sha256:31ac72394f79b92dc4f5a38cf3b4dd616ffe8f469d47e3939b75c18fdf96f435",
+        "lab/heldout/static-server-ecdh/02-encrypt-decrypt.pcapng": "sha256:4a82873d848d51fcbf78be627c4e109dfba74f6abe6f6bb7128084df08f80a7f",
+        "lab/heldout/static-server-ecdh/03-key-exchange-again.pcapng": "sha256:aefe6b3c12cc2982586e5265f77cf4be511b2bd45ec53dfd4b3aaee28c187cd7",
+        "lab/heldout/static-server-ecdh/04-key-exchange-third.pcapng": "sha256:2b83cc00ea951ccde8b337808e4841a0bf5ebd9788c70411ed5ba30544145ae4",
+        "lab/heldout/static-server-ecdh/sslkeylog.txt": "sha256:1886892bc54493c9a9164b45527d473f6aa6605ca75c75e98513908b028fafaf"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5008
+    },
+    {
+      "case_id": "lab-weak-ffdh-1024-hel",
+      "family_id": "lab-weak-ffdh-1024",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/weak-ffdh-1024/01-key-exchange.pcapng",
+        "lab/heldout/weak-ffdh-1024/02-encrypt-decrypt.pcapng",
+        "lab/heldout/weak-ffdh-1024/03-kms-store-key.pcapng",
+        "lab/heldout/weak-ffdh-1024/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/weak-ffdh-1024/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN012"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/weak-ffdh-1024/01-key-exchange.pcapng": "sha256:759588c2d9ef315965c4460c135b4dcec635979739c83fedb1788c0599b1be41",
+        "lab/heldout/weak-ffdh-1024/02-encrypt-decrypt.pcapng": "sha256:f2666eed7531364f79b6c722c5412ce472d2a3dd1e724ac1c984b9eb90d572c2",
+        "lab/heldout/weak-ffdh-1024/03-kms-store-key.pcapng": "sha256:91f51069dccf38e36e18d0b5804ce5813ddd4c15ce16c96f72b9a69ae7e27154",
+        "lab/heldout/weak-ffdh-1024/04-encrypt-decrypt-later.pcapng": "sha256:99879329a73ba5e40a77d6340e2bdb38f8cd34338cfaf332dffce21a49ae579f",
+        "lab/heldout/weak-ffdh-1024/sslkeylog.txt": "sha256:c3339967efc3a62e8de1204b2d5a11db6b9c41f9b1e3ee12c0ae5edb5f08ecf7"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5009
+    },
+    {
+      "case_id": "lab-kms-raw-key-cleartext-hel",
+      "family_id": "lab-kms-raw-key-cleartext",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/kms-raw-key-cleartext/01-key-exchange.pcapng",
+        "lab/heldout/kms-raw-key-cleartext/02-encrypt-decrypt.pcapng",
+        "lab/heldout/kms-raw-key-cleartext/03-kms-store-key.pcapng",
+        "lab/heldout/kms-raw-key-cleartext/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/kms-raw-key-cleartext/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN009"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/kms-raw-key-cleartext/01-key-exchange.pcapng": "sha256:40c1e1f00429d9368ec65f42a2fcb97e23f7ff6a486b96d00eeb522670bf27a4",
+        "lab/heldout/kms-raw-key-cleartext/02-encrypt-decrypt.pcapng": "sha256:499e45dc1dfd8427f37a5f821cec9b7489e5b2c33bc0a9acb6276b717c16fd43",
+        "lab/heldout/kms-raw-key-cleartext/03-kms-store-key.pcapng": "sha256:47c39946f4c20724405e3e0fc2cacd59c59d48bef83dedb4697aac916ded1593",
+        "lab/heldout/kms-raw-key-cleartext/04-encrypt-decrypt-later.pcapng": "sha256:5792633c11ca1f9b82a8ff4706505a610d236a7ec2a45073f096235f2b0cf12f",
+        "lab/heldout/kms-raw-key-cleartext/sslkeylog.txt": "sha256:1c98df8240304e0de394760870d558334997c41dc45da439e5ac35405598c396"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5010
+    },
+    {
+      "case_id": "lab-aes-ecb-hel",
+      "family_id": "lab-aes-ecb",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/aes-ecb/01-key-exchange.pcapng",
+        "lab/heldout/aes-ecb/02-encrypt-decrypt.pcapng",
+        "lab/heldout/aes-ecb/03-kms-store-key.pcapng",
+        "lab/heldout/aes-ecb/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/aes-ecb/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN013"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/aes-ecb/01-key-exchange.pcapng": "sha256:c10a4797952bd856ce9c1737763d88e9cb25e36378a49a4ce1b3bfc860fbabc7",
+        "lab/heldout/aes-ecb/02-encrypt-decrypt.pcapng": "sha256:5c2dc392303b62a191afd5dd7c0d1bb4664dcf0142288f51a71bdcc9fbd27b4b",
+        "lab/heldout/aes-ecb/03-kms-store-key.pcapng": "sha256:e6c55e2c7e074bc372e71206fd3234dc4e9bace3784dd397f548cd144bcdb3ae",
+        "lab/heldout/aes-ecb/04-encrypt-decrypt-later.pcapng": "sha256:59636cc81ac18f160e27a3f1f50b8f630219b4c2bc6b19097547435817068fac",
+        "lab/heldout/aes-ecb/sslkeylog.txt": "sha256:9a81213c372a6fcf0feb95c8e54d1c8512214293f94435a64cd583e7f0aa669b"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5011
+    },
+    {
+      "case_id": "lab-cbc-padding-oracle-hel",
+      "family_id": "lab-cbc-padding-oracle",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/cbc-padding-oracle/01-key-exchange.pcapng",
+        "lab/heldout/cbc-padding-oracle/02-encrypt-decrypt.pcapng",
+        "lab/heldout/cbc-padding-oracle/03-kms-store-key.pcapng",
+        "lab/heldout/cbc-padding-oracle/04-attacker-tamper-probe.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/cbc-padding-oracle/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN014"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/cbc-padding-oracle/01-key-exchange.pcapng": "sha256:355fc50c1334a200a1a1251f421bfa79d2b41598785c8326c6b62a9c7a313df8",
+        "lab/heldout/cbc-padding-oracle/02-encrypt-decrypt.pcapng": "sha256:fdec293dec25631ef7eda4e6c234719cc984c0047e4e4e2d2739f2a8f09e40b1",
+        "lab/heldout/cbc-padding-oracle/03-kms-store-key.pcapng": "sha256:c8cfd68da06588c26f670fa4c07c2d97ef69c93d6129fd58a079f0646019f3d5",
+        "lab/heldout/cbc-padding-oracle/04-attacker-tamper-probe.pcapng": "sha256:0e3e8d99a40a31737f7267cc88599dac4fc588647f271ac1d1f561e9430fd0cc",
+        "lab/heldout/cbc-padding-oracle/sslkeylog.txt": "sha256:498b68c9e1421187a56820b659b7cd1b05ff67782de6d88ce0e95d0bed094b03"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5012
+    },
+    {
+      "case_id": "lab-expired-key-still-used-hel",
+      "family_id": "lab-expired-key-still-used",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/expired-key-still-used/01-key-exchange.pcapng",
+        "lab/heldout/expired-key-still-used/02-kms-store-key.pcapng",
+        "lab/heldout/expired-key-still-used/03-encrypt-after-expiry.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/expired-key-still-used/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN006"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/expired-key-still-used/01-key-exchange.pcapng": "sha256:79e116c91311f1bf9239a6daa73c70480e53f87b34d9ff2d0deeba517e58d035",
+        "lab/heldout/expired-key-still-used/02-kms-store-key.pcapng": "sha256:56a4fe80e7decd1303098e4abdabce3c14593802f2cf5486dcaa11fed69fcea6",
+        "lab/heldout/expired-key-still-used/03-encrypt-after-expiry.pcapng": "sha256:c9e5089cf7ba605a2e14a7842c695e40bb696f40ff394ac9d0ae70abf4c633b8",
+        "lab/heldout/expired-key-still-used/sslkeylog.txt": "sha256:04329dd84bf4c8cc809132b0f96347de1a87f123bf62ffcad2a077cddc4fec7c"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5013
+    },
+    {
+      "case_id": "lab-weak-cert-rsa1024-expired-hel",
+      "family_id": "lab-weak-cert-rsa1024-expired",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/weak-cert-rsa1024-expired/01-key-exchange.pcapng",
+        "lab/heldout/weak-cert-rsa1024-expired/02-encrypt-decrypt.pcapng",
+        "lab/heldout/weak-cert-rsa1024-expired/03-kms-store-key.pcapng",
+        "lab/heldout/weak-cert-rsa1024-expired/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/weak-cert-rsa1024-expired/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN015"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/weak-cert-rsa1024-expired/01-key-exchange.pcapng": "sha256:be4f3f8f0cbd70701b08077039650efa60d85ff06c8538a420164c5a1aaaa287",
+        "lab/heldout/weak-cert-rsa1024-expired/02-encrypt-decrypt.pcapng": "sha256:f38115299b524baa39ae6acfb01f771c7cd9cc3ce757c3f02edadb2805a7a1f7",
+        "lab/heldout/weak-cert-rsa1024-expired/03-kms-store-key.pcapng": "sha256:8934d3dab55a7c1891f7685830c304307ea1e9d8d2bdd0cae4493dd7bad5acf0",
+        "lab/heldout/weak-cert-rsa1024-expired/04-encrypt-decrypt-later.pcapng": "sha256:6769cc3c733dd64a51eee6239903c745c95380e632037c7e83088632df8ab9df",
+        "lab/heldout/weak-cert-rsa1024-expired/sslkeylog.txt": "sha256:f2775d6006fe89e28e2d2540b6a72b23f62fed0ef12ca4becf948636d32bd364"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5014
+    },
+    {
+      "case_id": "lab-tls12-static-rsa-hel",
+      "family_id": "lab-tls12-static-rsa",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/tls12-static-rsa/01-key-exchange.pcapng",
+        "lab/heldout/tls12-static-rsa/02-encrypt-decrypt.pcapng",
+        "lab/heldout/tls12-static-rsa/03-kms-store-key.pcapng",
+        "lab/heldout/tls12-static-rsa/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/tls12-static-rsa/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN010"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/tls12-static-rsa/01-key-exchange.pcapng": "sha256:fc98226a6fa120c9d05103fa3614190377971cb70710b6c3481cc704ee76b2a2",
+        "lab/heldout/tls12-static-rsa/02-encrypt-decrypt.pcapng": "sha256:b43e801309a9d3600cf164f8a56d80563e019098a4bdc6c5eea66c0647c533a7",
+        "lab/heldout/tls12-static-rsa/03-kms-store-key.pcapng": "sha256:e05e6edd64659dc8f01b1afcd68c5fdc174ae0c6b7ba13813d35705e8b10c172",
+        "lab/heldout/tls12-static-rsa/04-encrypt-decrypt-later.pcapng": "sha256:978d1be16b6c34f204d2e7f43a5f8311561afdebc4cc044d541d90163afdd3b3",
+        "lab/heldout/tls12-static-rsa/sslkeylog.txt": "sha256:f7d62f5b5d538270279f20d475a08c1ced67c6bda2104ce6e71c001129bc1f7a"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5015
+    },
+    {
+      "case_id": "lab-tls12-dhe-1024-hel",
+      "family_id": "lab-tls12-dhe-1024",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/tls12-dhe-1024/01-key-exchange.pcapng",
+        "lab/heldout/tls12-dhe-1024/02-encrypt-decrypt.pcapng",
+        "lab/heldout/tls12-dhe-1024/03-kms-store-key.pcapng",
+        "lab/heldout/tls12-dhe-1024/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [
+        "lab/heldout/tls12-dhe-1024/sslkeylog.txt"
+      ],
+      "expected_rules": [
+        "KN012"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/tls12-dhe-1024/01-key-exchange.pcapng": "sha256:9fc58c403f6aca8f4a7faa1d759821bc151349d04ed60d618bded92fea1cb7e5",
+        "lab/heldout/tls12-dhe-1024/02-encrypt-decrypt.pcapng": "sha256:787ef5f698a846162c3781cf2dfd402bae3917c6fe0f518d1ad380b68d0a714e",
+        "lab/heldout/tls12-dhe-1024/03-kms-store-key.pcapng": "sha256:2e39ff123e402f98a655f955a6df2125d4543af2cadd9e266c634575043a6064",
+        "lab/heldout/tls12-dhe-1024/04-encrypt-decrypt-later.pcapng": "sha256:ed800a6d1527ab93a4ebc2e3727526fddcde959d9dd1238eee1875ef4ca05197",
+        "lab/heldout/tls12-dhe-1024/sslkeylog.txt": "sha256:438c1b5bd39aa0336655cd9ef17bc918258c0dd8bb2dbf03d22c353e234c4bb2"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5016
+    },
+    {
+      "case_id": "lab-plaintext-app-cleartext-transport-hel",
+      "family_id": "lab-plaintext-app-cleartext-transport",
+      "split": "heldout",
+      "origin_type": "lab-generated",
+      "captures": [
+        "lab/heldout/plaintext-app-cleartext-transport/01-key-exchange.pcapng",
+        "lab/heldout/plaintext-app-cleartext-transport/02-encrypt-decrypt.pcapng",
+        "lab/heldout/plaintext-app-cleartext-transport/03-kms-store-key.pcapng",
+        "lab/heldout/plaintext-app-cleartext-transport/04-encrypt-decrypt-later.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/plaintext-app-cleartext-transport/01-key-exchange.pcapng": "sha256:e06f13340163bacaecbd4093d8c1be85fb3b1f304a228c4a5f9ba9c803d12349",
+        "lab/heldout/plaintext-app-cleartext-transport/02-encrypt-decrypt.pcapng": "sha256:79495ed3cc7b1b89d2cd47110f5f14b2177b6be97e90545790f39e75fed4e574",
+        "lab/heldout/plaintext-app-cleartext-transport/03-kms-store-key.pcapng": "sha256:16bb161c0f7dc8a54b91fc3d2ae4c8ae89cd0258700b5bce311dabcf498e9495",
+        "lab/heldout/plaintext-app-cleartext-transport/04-encrypt-decrypt-later.pcapng": "sha256:f2b25627099d67445a6a7cb43f5113b84d33a0dbc9f3af77749771522af87726"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5017
+    },
+    {
+      "case_id": "lab-tls-downgrade-rc4-hel",
+      "family_id": "lab-tls-downgrade-rc4",
+      "split": "heldout",
+      "origin_type": "lab-handcrafted",
+      "captures": [
+        "lab/heldout/tls-downgrade-rc4/01-legacy-client-session.pcapng",
+        "lab/heldout/tls-downgrade-rc4/02-legacy-client-session.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN010",
+        "KN011"
+      ],
+      "label_source": "injected_lab_flaw",
+      "sha256": {
+        "lab/heldout/tls-downgrade-rc4/01-legacy-client-session.pcapng": "sha256:333f82c7bcdf9c6afe978f605c609a6f81d26a987d64ca86fa371d26fbf44973",
+        "lab/heldout/tls-downgrade-rc4/02-legacy-client-session.pcapng": "sha256:b443d051c6a08b6382c886901c332941728fad07726987ad9812bbbc0ea804dc"
+      },
+      "generator_version": "1.0.0",
+      "seed": 5018
+    },
+    {
+      "case_id": "ws-rsasnakeoil2",
+      "family_id": "ws-rsasnakeoil2",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/rsasnakeoil2.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN010"
+      ],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "SSLv3, RSA key transport, 3DES",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/rsasnakeoil2.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/rsasnakeoil2.pcap": "sha256:f3f74008e2585d35479b7a234010a584803c240d82723f1f857bac0eb8a8db57"
+      }
+    },
+    {
+      "case_id": "ws-rsa-p-lt-q",
+      "family_id": "ws-rsa-p-lt-q",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/rsa-p-lt-q.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN010",
+        "KN015"
+      ],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.2 RSA key transport, 1024-bit RSA certificate",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/rsa-p-lt-q.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/rsa-p-lt-q.pcap": "sha256:d45f32395689bc59d49ae2a30d8c536afaaf50482af9360099d2f1f541925d10"
+      }
+    },
+    {
+      "case_id": "ws-dhe1",
+      "family_id": "ws-dhe1",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/dhe1.pcapng"
+      ],
+      "keylogs": [
+        "public/wireshark/dhe1_keylog.dat"
+      ],
+      "expected_rules": [
+        "KN010"
+      ],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.0 resumed DHE session",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/dhe1.pcapng",
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/keys/dhe1_keylog.dat"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/dhe1.pcapng": "sha256:4a3a5689f0aa019ed5a48238dcc16b6a2ff6f379cb48e45ff00715503f81fafa",
+        "public/wireshark/dhe1_keylog.dat": "sha256:8af40422260df8b337f7f6cf483b5a0f691bf5d0b41370e76db0eae7e37db4bc"
+      }
+    },
+    {
+      "case_id": "ws-tls-renegotiation",
+      "family_id": "ws-tls-renegotiation",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls-renegotiation.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN010",
+        "KN015"
+      ],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.2 RSA key transport, 1024-bit RSA certificate",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls-renegotiation.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls-renegotiation.pcap": "sha256:a3472920f5080ac32ab56d86def19dcbb418f25f4e197674d0d2a6a6e59a34ae"
+      }
+    },
+    {
+      "case_id": "ws-tls-coverage",
+      "family_id": "ws-tls-coverage",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls_coverage.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [
+        "KN010",
+        "KN015"
+      ],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "Mixed sessions incl. SSLv3 RC4, TLS1.0, small RSA certificates",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls_coverage.pcapng"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls_coverage.pcapng": "sha256:64519b0e25009cea369dd2ac04eb23e7b19d81142e4bdf61f97c042f343a71fd"
+      }
+    },
+    {
+      "case_id": "ws-tls12-aes256gcm",
+      "family_id": "ws-tls12-aes256gcm",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls12-aes256gcm.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.2 PSK AES-256-GCM",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls12-aes256gcm.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls12-aes256gcm.pcap": "sha256:24d95f17af5b0b6a6d178ddfc920b62429759d96c29ca568479bfa34fba4f826"
+      }
+    },
+    {
+      "case_id": "ws-tls12-aes128ccm",
+      "family_id": "ws-tls12-aes128ccm",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls12-aes128ccm.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.2 PSK AES-128-CCM",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls12-aes128ccm.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls12-aes128ccm.pcap": "sha256:175e4e1186aa06029e5c5a8abedb98c2d36a2fd0033f1e39f3272299ee246a57"
+      }
+    },
+    {
+      "case_id": "ws-tls12-chacha20poly1305",
+      "family_id": "ws-tls12-chacha20poly1305",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls12-chacha20poly1305.pcap"
+      ],
+      "keylogs": [
+        "public/wireshark/tls12-chacha20poly1305.keys"
+      ],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.2 ChaCha20 suites, decryptable",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls12-chacha20poly1305.pcap",
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/keys/tls12-chacha20poly1305.keys"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls12-chacha20poly1305.pcap": "sha256:fc69b8b1bf48472957477c86d585bed1bf9fcd168484aa9c20ba9435d62d1f7b",
+        "public/wireshark/tls12-chacha20poly1305.keys": "sha256:bc3708c778ead641e15e23e26c080421c60742294662fcad0735a650deb5cf67"
+      }
+    },
+    {
+      "case_id": "ws-tls12-dsb",
+      "family_id": "ws-tls12-dsb",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls12-dsb.pcapng"
+      ],
+      "keylogs": [
+        "public/wireshark/tls12-dsb-1.keys",
+        "public/wireshark/tls12-dsb-2.keys"
+      ],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.2 ECDHE AES-GCM, decryptable",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls12-dsb.pcapng",
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/keys/tls12-dsb-1.keys",
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/keys/tls12-dsb-2.keys"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls12-dsb.pcapng": "sha256:d6034147bd02a206cca5d335d11c1292e7ed44a42d58f342c05bbd31318f81d8",
+        "public/wireshark/tls12-dsb-1.keys": "sha256:28e19306aff77190273e642cd3bd2b5cc7bc5bcdc28cf56e1390f0cbb6d1732d",
+        "public/wireshark/tls12-dsb-2.keys": "sha256:8aa903d87cedbd58aeb6a7b0818bcbbe3ddaa1d16929241c0feb9364f6670b25"
+      }
+    },
+    {
+      "case_id": "ws-tls13-rfc8446",
+      "family_id": "ws-tls13-rfc8446",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls13-rfc8446.pcap"
+      ],
+      "keylogs": [
+        "public/wireshark/tls13-rfc8446.keys"
+      ],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "RFC 8448 TLS1.3 example traffic, decryptable",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls13-rfc8446.pcap",
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/keys/tls13-rfc8446.keys"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls13-rfc8446.pcap": "sha256:e24aaedb2912f9ea371f8a1fbd360ccccc0154737aa5e422e206cd8bc0b783aa",
+        "public/wireshark/tls13-rfc8446.keys": "sha256:cefaad7c60d41c4aaa9c02aa6ce5d08a9566216b29f9bc3d74495a799e4ec946"
+      }
+    },
+    {
+      "case_id": "ws-tls13-draft20-chacha",
+      "family_id": "ws-tls13-draft20-chacha",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls13-20-chacha20poly1305.pcap"
+      ],
+      "keylogs": [
+        "public/wireshark/tls13-20-chacha20poly1305.keys"
+      ],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.3 draft-20 ChaCha20, decryptable",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls13-20-chacha20poly1305.pcap",
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/keys/tls13-20-chacha20poly1305.keys"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls13-20-chacha20poly1305.pcap": "sha256:0fcafe42260b12a29f87e2e778740989d97f2b2be2eacfd1ddc3c070d8eeb8af",
+        "public/wireshark/tls13-20-chacha20poly1305.keys": "sha256:c9b1a15ba592ed4c68b3c022bfbacbea899e8c30eabc2d65f583bd0394fee17e"
+      }
+    },
+    {
+      "case_id": "ws-tls-fragmented-handshakes",
+      "family_id": "ws-tls-fragmented-handshakes",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls-fragmented-handshakes.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "Robustness: fragmented handshakes",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls-fragmented-handshakes.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls-fragmented-handshakes.pcap": "sha256:08418b3a5e4cfa3aa84ed681f0d4d86307ea477c153da03901c4571a39c51f20"
+      }
+    },
+    {
+      "case_id": "ws-tls-handshake-robustness",
+      "family_id": "ws-tls-handshake-robustness",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/tls_handshake_robustness.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "Robustness: malformed handshakes",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/tls_handshake_robustness.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/tls_handshake_robustness.pcap": "sha256:f8b447bf1b2dfb233fade5753069c7c099ad196b249ff4e6809842d1d1643653"
+      }
+    },
+    {
+      "case_id": "ws-redis-cluster-tls",
+      "family_id": "ws-redis-cluster-tls",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/redis_cluster_tls.pcapng"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "TLS1.3 service traffic",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/redis_cluster_tls.pcapng"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/redis_cluster_tls.pcapng": "sha256:b9afb8a7688549cbec5080e2fe75bf2d435d044b2e67dde116e2184b89b3a36d"
+      }
+    },
+    {
+      "case_id": "ws-retrans-tls",
+      "family_id": "ws-retrans-tls",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/retrans-tls.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "Robustness: TCP retransmission",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/retrans-tls.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/retrans-tls.pcap": "sha256:3bd97ec9fbfa5834e231f6b3088e2941d4a299ae7b7629042240970864e19984"
+      }
+    },
+    {
+      "case_id": "ws-http",
+      "family_id": "ws-http",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/http.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "Cleartext HTTP",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/http.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/http.pcap": "sha256:69e489a26a59208a1dd56fbea4c606b1e59e8ac32d3d4789ca6cc81e71bad3f2"
+      }
+    },
+    {
+      "case_id": "ws-http-ooo",
+      "family_id": "ws-http-ooo",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/http-ooo.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "Robustness: out-of-order TCP",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/http-ooo.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/http-ooo.pcap": "sha256:75b515999c27187200d400810063a7ffb0404d4c966ccee731da9e5b3dc2e9ce"
+      }
+    },
+    {
+      "case_id": "ws-http-ooo2",
+      "family_id": "ws-http-ooo2",
+      "split": "public-regression",
+      "origin_type": "public",
+      "captures": [
+        "public/wireshark/http-ooo2.pcap"
+      ],
+      "keylogs": [],
+      "expected_rules": [],
+      "label_source": "protocol_facts_pending_independent_review",
+      "note": "Robustness: out-of-order TCP",
+      "source_url": [
+        "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/http-ooo2.pcap"
+      ],
+      "license": "GPL-2.0-or-later (Wireshark test suite)",
+      "sha256": {
+        "public/wireshark/http-ooo2.pcap": "sha256:261a09f822c1d56e8d5ea7642f84aa86dd2b0eb758689c395bbaa8c2bd128d39"
+      }
+    }
+  ]
+}

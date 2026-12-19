@@ -1,0 +1,740 @@
+{
+  "evaluator": "capture-corpus",
+  "metrics_by_split": {
+    "development": {
+      "cases": 19,
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "tn": 5,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "heldout": {
+      "cases": 19,
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "tn": 5,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "public-regression": {
+      "cases": 18,
+      "tp": 8,
+      "fp": 0,
+      "fn": 0,
+      "tn": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "ground_truth_note": "Only lab splits have injected-flaw ground truth; public-regression labels are protocol facts awaiting independent review. Controlled-corpus results do not imply production accuracy.",
+  "cases": [
+    {
+      "case_id": "lab-hardened-tls13-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-hardened-tls12-ecdhe-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-safe-counter-nonce-persistent-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-safe-kms-wrapped-key-cleartext-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 3,
+      "tls_decrypted": 3
+    },
+    {
+      "case_id": "lab-fixed-nonce-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN003"
+      ],
+      "observed": [
+        "KN003"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-counter-reset-on-restart-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN004"
+      ],
+      "observed": [
+        "KN004"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-time-derived-nonce-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN002"
+      ],
+      "observed": [
+        "KN002"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-short-gcm-nonce-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN008"
+      ],
+      "observed": [
+        "KN008"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-static-server-ecdh-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN012"
+      ],
+      "observed": [
+        "KN012"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-weak-ffdh-1024-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN012"
+      ],
+      "observed": [
+        "KN012"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-kms-raw-key-cleartext-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN009"
+      ],
+      "observed": [
+        "KN009"
+      ],
+      "passed": true,
+      "tls_sessions": 3,
+      "tls_decrypted": 3
+    },
+    {
+      "case_id": "lab-aes-ecb-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN013"
+      ],
+      "observed": [
+        "KN013"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-cbc-padding-oracle-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN014"
+      ],
+      "observed": [
+        "KN014"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-expired-key-still-used-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN006"
+      ],
+      "observed": [
+        "KN006"
+      ],
+      "passed": true,
+      "tls_sessions": 3,
+      "tls_decrypted": 3
+    },
+    {
+      "case_id": "lab-weak-cert-rsa1024-expired-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN015"
+      ],
+      "observed": [
+        "KN015"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-tls12-static-rsa-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN010"
+      ],
+      "observed": [
+        "KN010"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-tls12-dhe-1024-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN012"
+      ],
+      "observed": [
+        "KN012"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-plaintext-app-cleartext-transport-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-tls-downgrade-rc4-dev",
+      "split": "development",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN010",
+        "KN011"
+      ],
+      "observed": [
+        "KN010",
+        "KN011"
+      ],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-hardened-tls13-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-hardened-tls12-ecdhe-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-safe-counter-nonce-persistent-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-safe-kms-wrapped-key-cleartext-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 3,
+      "tls_decrypted": 3
+    },
+    {
+      "case_id": "lab-fixed-nonce-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN003"
+      ],
+      "observed": [
+        "KN003"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-counter-reset-on-restart-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN004"
+      ],
+      "observed": [
+        "KN004"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-time-derived-nonce-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN002"
+      ],
+      "observed": [
+        "KN002"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-short-gcm-nonce-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN008"
+      ],
+      "observed": [
+        "KN008"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-static-server-ecdh-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN012"
+      ],
+      "observed": [
+        "KN012"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-weak-ffdh-1024-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN012"
+      ],
+      "observed": [
+        "KN012"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-kms-raw-key-cleartext-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN009"
+      ],
+      "observed": [
+        "KN009"
+      ],
+      "passed": true,
+      "tls_sessions": 3,
+      "tls_decrypted": 3
+    },
+    {
+      "case_id": "lab-aes-ecb-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN013"
+      ],
+      "observed": [
+        "KN013"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-cbc-padding-oracle-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN014"
+      ],
+      "observed": [
+        "KN014"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-expired-key-still-used-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN006"
+      ],
+      "observed": [
+        "KN006"
+      ],
+      "passed": true,
+      "tls_sessions": 3,
+      "tls_decrypted": 3
+    },
+    {
+      "case_id": "lab-weak-cert-rsa1024-expired-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN015"
+      ],
+      "observed": [
+        "KN015"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-tls12-static-rsa-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN010"
+      ],
+      "observed": [
+        "KN010"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-tls12-dhe-1024-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN012"
+      ],
+      "observed": [
+        "KN012"
+      ],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "lab-plaintext-app-cleartext-transport-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "lab-tls-downgrade-rc4-hel",
+      "split": "heldout",
+      "label_source": "injected_lab_flaw",
+      "expected": [
+        "KN010",
+        "KN011"
+      ],
+      "observed": [
+        "KN010",
+        "KN011"
+      ],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-rsasnakeoil2",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [
+        "KN010"
+      ],
+      "observed": [
+        "KN010"
+      ],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-rsa-p-lt-q",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [
+        "KN010",
+        "KN015"
+      ],
+      "observed": [
+        "KN010",
+        "KN015"
+      ],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-dhe1",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [
+        "KN010"
+      ],
+      "observed": [
+        "KN010"
+      ],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-tls-renegotiation",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [
+        "KN010",
+        "KN015"
+      ],
+      "observed": [
+        "KN010",
+        "KN015"
+      ],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-tls-coverage",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [
+        "KN010",
+        "KN015"
+      ],
+      "observed": [
+        "KN010",
+        "KN015"
+      ],
+      "passed": true,
+      "tls_sessions": 15,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-tls12-aes256gcm",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-tls12-aes128ccm",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-tls12-chacha20poly1305",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 7,
+      "tls_decrypted": 4
+    },
+    {
+      "case_id": "ws-tls12-dsb",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 2
+    },
+    {
+      "case_id": "ws-tls13-rfc8446",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 1
+    },
+    {
+      "case_id": "ws-tls13-draft20-chacha",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 2,
+      "tls_decrypted": 2
+    },
+    {
+      "case_id": "ws-tls-fragmented-handshakes",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 100,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-tls-handshake-robustness",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 4,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-redis-cluster-tls",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 1,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-retrans-tls",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-http",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-http-ooo",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    },
+    {
+      "case_id": "ws-http-ooo2",
+      "split": "public-regression",
+      "label_source": "protocol_facts_pending_independent_review",
+      "expected": [],
+      "observed": [],
+      "passed": true,
+      "tls_sessions": 0,
+      "tls_decrypted": 0
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+"""Minimal, budgeted TCP stream reassembly (per connection and direction)."""
+
+from __future__ import annotations
+
+import bisect
+from dataclasses import dataclass, field
+
+from .reader import TcpSegment
+
+Endpoint = tuple[str, int]
+
+
+@dataclass
+class HalfStream:
+    data: bytearray = field(default_factory=bytearray, repr=False)
+    offsets: list[int] = field(default_factory=list)
+    frames: list[int] = field(default_factory=list)
+    times: list[float] = field(default_factory=list)
+    gaps: int = 0
+    truncated: bool = False
+
+    def frame_at(self, offset: int) -> int:
+        if not self.offsets:
+            return 1
+        index = max(0, bisect.bisect_right(self.offsets, offset) - 1)
+        return self.frames[index]
+
+    def time_at(self, offset: int) -> float:
+        if not self.offsets:
+            return 0.0
+        index = max(0, bisect.bisect_right(self.offsets, offset) - 1)
+        return self.times[index]
+
+
+@dataclass
+class Connection:
+    file: str
+    index: int
+    client: Endpoint
+    server: Endpoint
+    start_ts: float
+    to_server: HalfStream = field(default_factory=HalfStream)
+    to_client: HalfStream = field(default_factory=HalfStream)
+
+    @property
+    def flow(self) -> str:
+        return f"{self.client[0]}:{self.client[1]}->{self.server[0]}:{self.server[1]}"
+
+
+def reassemble(segments: list[TcpSegment], max_flow_bytes: int) -> list[Connection]:
+    grouped: dict[frozenset[Endpoint], list[TcpSegment]] = {}
+    order: list[frozenset[Endpoint]] = []
+    for segment in segments:
+        key = frozenset({(segment.src, segment.sport), (segment.dst, segment.dport)})
+        if key not in grouped:
+            grouped[key] = []
+            order.append(key)
+        grouped[key].append(segment)
+
+    connections: list[Connection] = []
+    for index, key in enumerate(order, 1):
+        items = grouped[key]
+        syn = next((s for s in items if s.syn and not s.ack), None)
+        first = syn or items[0]
+        client = (first.src, first.sport)
+        server = (first.dst, first.dport)
+        if syn is None and first.sport < first.dport:
+            client, server = server, client
+        conn = Connection(items[0].file, index, client, server, items[0].ts)
+        for direction, half in ((client, conn.to_server), (server, conn.to_client)):
+            _assemble(
+                [s for s in items if (s.src, s.sport) == direction], half, max_flow_bytes
+            )
+        connections.append(conn)
+    return connections
+
+
+def _assemble(segments: list[TcpSegment], half: HalfStream, max_bytes: int) -> None:
+    if not segments:
+        return
+    syn = next((s for s in segments if s.syn), None)
+    base = (syn.seq + 1) if syn else min(s.seq for s in segments)
+    data_segments = sorted(
+        (s for s in segments if s.payload), key=lambda s: ((s.seq - base) % 2**32, s.frame)
+    )
+    expected = 0
+    for segment in data_segments:
+        relative = (segment.seq - base) % 2**32
+        payload = segment.payload
+        if relative + len(payload) <= expected:
+            continue  # retransmission
+        if relative < expected:
+            payload = payload[expected - relative :]
+            relative = expected
+        elif relative > expected:
+            half.gaps += 1
+        if len(half.data) + len(payload) > max_bytes:
+            half.truncated = True
+            return
+        half.offsets.append(len(half.data))
+        half.frames.append(segment.frame)
+        half.times.append(segment.ts)
+        half.data.extend(payload)
+        expected = relative + len(payload)
