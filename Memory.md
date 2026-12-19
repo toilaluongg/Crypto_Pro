@@ -172,7 +172,7 @@ Không làm trong task này: kết nối trực tiếp tài khoản cloud của 
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 132 passed | verified |
+| Unit/integration + handoff contract tests | 133 passed | verified |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |

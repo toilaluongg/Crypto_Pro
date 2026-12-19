@@ -72,6 +72,21 @@ def http_fetch(url: str, body: bytes | None = None) -> bytes:
     return data
 
 
+_PEM_PRIVATE = re.compile(
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----", re.DOTALL)
+
+
+def redact_record(record: dict) -> bool:
+    """Strip PEM private-key blocks (advisory PoCs) from free text before caching."""
+    changed = False
+    for key in ("details", "summary"):
+        text = record.get(key)
+        if isinstance(text, str) and _PEM_PRIVATE.search(text):
+            record[key] = _PEM_PRIVATE.sub("[REDACTED PRIVATE KEY BLOCK]", text)
+            changed = True
+    return changed
+
+
 def _sha(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
@@ -116,8 +131,11 @@ class VulnStore:
             return None
         raw = self.fetch(f"{OSV_API}/vulns/{vuln_id}", None)
         data = json.loads(raw)
-        wrapped = {"record": data, "provenance": {"url": f"{OSV_API}/vulns/{vuln_id}",
-                                                  "sha256": _sha(raw), "retrieved_at": _now()}}
+        provenance = {"url": f"{OSV_API}/vulns/{vuln_id}", "sha256": _sha(raw),
+                      "retrieved_at": _now()}
+        if redact_record(data):
+            provenance["redacted"] = "private key blocks removed from free text; sha256 is raw"
+        wrapped = {"record": data, "provenance": provenance}
         path.write_text(json.dumps(wrapped, sort_keys=True), encoding="utf-8")
         self.stats["fetched"] += 1
         return wrapped

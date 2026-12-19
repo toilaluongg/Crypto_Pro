@@ -237,3 +237,14 @@ def test_online_path_uses_querybatch_and_non_crypto_component_is_kn020(tmp_path:
     assert finding.evidence["recommended_version"] == "2.0"
     assert "querybatch" in calls and record["id"] in calls
     assert result.info["assessment_counts"]["applicable"] == 1  # webthing2 is another package
+
+
+def test_cached_advisories_never_store_private_key_blocks(tmp_path: Path) -> None:
+    pem = "-----BEGIN EC PRIVATE KEY-----\nAAAA\n-----END EC PRIVATE KEY-----"
+    record = {"id": "GHSA-test-0000-0002", "details": f"PoC:\n{pem}\nend", "affected": []}
+    vulns = VulnStore(tmp_path, fetch=lambda url, body: json.dumps(record).encode())
+    stored = vulns.record("GHSA-test-0000-0002")
+    assert "PRIVATE KEY-----" not in json.dumps(stored)
+    assert stored["provenance"]["redacted"]
+    assert not any("PRIVATE KEY-----" in p.read_text(encoding="utf-8")
+                   for p in SNAPSHOT.rglob("*.json"))

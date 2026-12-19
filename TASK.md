@@ -35,7 +35,7 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     thống"; report có mục phụ thuộc + giới hạn (unpinned/unchecked/offline).
   - Traceability TH-09/SR-09. Ví dụ `examples/sbom/{vulnerable,hardened}`.
   - Evidence:
-    - `tests/test_deps.py`: 18 test, offline, fake fetcher chặn mạng.
+    - `tests/test_deps.py`: 19 test, offline, fake fetcher chặn mạng.
     - `docs/evidence/deps-evaluation.json`: E4 1291 cặp, nhãn từ OSV, hard negative = bản đã vá
       cùng package. Version-aware TP683/FP0/FN0/TN608, false-linkage 0. Name-only false-linkage
       0.471.
