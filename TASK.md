@@ -123,12 +123,16 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     HttpOnly SameSite=Strict từ `POST /api/v1/session`); `serve` từ chối bind ngoài loopback khi thiếu
     token. Dockerfile chạy `keynonce-guard serve` để áp dụng kiểm tra; compose bắt buộc token.
   - Docker: [`docs/evidence/docker.json`](docs/evidence/docker.json) — thiếu token thì dừng; health
-    200; 401/401/200; quét SBOM 201; healthy; user không phải root. Compose chưa chạy.
+    200; 401/401/200; quét SBOM 201; healthy; user không phải root. `docker compose up` từ bản clone
+    sạch: thiếu token thì từ chối, có token thì healthy, bundle 201 trên rootfs chỉ đọc.
   - USER_GUIDE §1 (token, Docker, biến môi trường), §5.7 quy trình end-to-end; Architech.md bảng
     module + trust boundary mới; `intel-sync --nvd` chạy được (9 CVE có NVD, 11 kỹ thuật ATT&CK).
   - Evidence: `tests/test_auth.py` (5 test). Token là khóa dùng chung, chưa phải danh tính người duyệt.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
+  - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;
+    `docker compose up` healthy (xem `docs/evidence/docker.json`).
+  - Còn lại: merge nhánh local khi user push; kiểm tra trên máy Windows.
 
 Không làm ML/P2 trước khi xong chuỗi này.
 

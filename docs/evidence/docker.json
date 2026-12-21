@@ -3,19 +3,78 @@
   "where": "cloud session, Docker Engine 29.9.3 started inside the container",
   "image": "Dockerfile at this commit; the build added the session proxy CA in a throwaway copy of the Dockerfile (pip behind a TLS-intercepting proxy), the repository Dockerfile itself was not changed for that",
   "checks": [
-    {"check": "start without KNG_API_TOKEN", "result": "container exits 1: 'Bind tới 0.0.0.0 cần KNG_API_TOKEN (≥ 16 ký tự)'"},
-    {"check": "GET /health", "result": 200},
-    {"check": "GET /api/v1/scans without token", "result": 401},
-    {"check": "GET /api/v1/scans with wrong token", "result": 401},
-    {"check": "GET /api/v1/scans with token", "result": 200},
-    {"check": "POST /api/v1/sbom/scans with token", "result": 201},
-    {"check": "HEALTHCHECK after 30 s", "result": "healthy"},
-    {"check": "runtime user", "result": "appuser (uid 10001)"},
-    {"check": "browser (Playwright/Chromium)", "result": "token asked once, HttpOnly SameSite=Strict cookie, history and report links work, 0 JS errors"}
+    {
+      "check": "start without KNG_API_TOKEN",
+      "result": "container exits 1: 'Bind tới 0.0.0.0 cần KNG_API_TOKEN (≥ 16 ký tự)'"
+    },
+    {
+      "check": "GET /health",
+      "result": 200
+    },
+    {
+      "check": "GET /api/v1/scans without token",
+      "result": 401
+    },
+    {
+      "check": "GET /api/v1/scans with wrong token",
+      "result": 401
+    },
+    {
+      "check": "GET /api/v1/scans with token",
+      "result": 200
+    },
+    {
+      "check": "POST /api/v1/sbom/scans with token",
+      "result": 201
+    },
+    {
+      "check": "HEALTHCHECK after 30 s",
+      "result": "healthy"
+    },
+    {
+      "check": "runtime user",
+      "result": "appuser (uid 10001)"
+    },
+    {
+      "check": "browser (Playwright/Chromium)",
+      "result": "token asked once, HttpOnly SameSite=Strict cookie, history and report links work, 0 JS errors"
+    }
   ],
   "not_verified": [
-    "docker compose up (compose.yaml) was not run; only docker build/run",
-    "a clean clone on another machine",
-    "TLS in front of the API (use a reverse proxy; the cookie is marked Secure only over https)"
-  ]
+    "TLS in front of the API (use a reverse proxy; the cookie is marked Secure only over https)",
+    "a clean clone on a machine other than the cloud container (Windows)",
+    "online OSV/KEV from inside the container"
+  ],
+  "compose": {
+    "commit": "9b8cb99",
+    "source": "fresh git clone from GitHub",
+    "checks": [
+      {
+        "check": "docker compose up without .env",
+        "result": "refused: 'required variable KNG_API_TOKEN is missing a value'"
+      },
+      {
+        "check": "docker compose up with .env token (read_only rootfs, cap_drop ALL, no-new-privileges, 512m)",
+        "result": "healthy after 40 s"
+      },
+      {
+        "check": "GET /health",
+        "result": 200
+      },
+      {
+        "check": "GET /api/v1/scans without / with token",
+        "result": "401 / 200"
+      },
+      {
+        "check": "POST /api/v1/bundles (PCAP + log + SBOM zip) with token",
+        "result": 201
+      }
+    ]
+  },
+  "clean_clone": {
+    "commit": "9b8cb99",
+    "pip_install": "-e .[dev] ok",
+    "ruff": "clean",
+    "pytest": "183 passed"
+  }
 }
