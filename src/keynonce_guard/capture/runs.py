@@ -86,15 +86,19 @@ def assign_runs(paths: Iterable[str], manifest: dict[str, str] | None = None
 
 def summarize_runs(runs: dict[str, str | None], method: dict[str, str],
                    file_packets: dict[str, int], findings: list[Any],
-                   duplicates: dict[str, str]) -> dict[str, Any]:
-    """Per-run statistics plus which findings repeat across runs."""
+                   duplicates: dict[str, str], unit: str = "packets") -> dict[str, Any]:
+    """Per-run statistics plus which findings repeat across runs.
+
+    ``unit`` names the per-file count (``packets`` for captures, ``events`` for audit logs) so
+    capture and log scans of the same bundle share one run vocabulary.
+    """
     per_run: dict[str, dict[str, Any]] = {}
     for path, run in sorted(runs.items()):
         if run is None:
             continue
-        entry = per_run.setdefault(run, {"files": [], "packets": 0, "finding_ids": []})
+        entry = per_run.setdefault(run, {"files": [], unit: 0, "finding_ids": []})
         entry["files"].append(path)
-        entry["packets"] += file_packets.get(path, 0)
+        entry[unit] += file_packets.get(path, 0)
     unassigned = sorted(p for p, r in runs.items() if r is None)
     presence: dict[str, list[str]] = {}
     for finding in findings:
@@ -118,6 +122,7 @@ def summarize_runs(runs: dict[str, str | None], method: dict[str, str],
                                      if run_count > 1 and len(r) == run_count),
         "findings_in_some_runs": sum(1 for r in presence.values()
                                      if 0 < len(r) < run_count),
+        "unit": unit,
         "note": "Phân tích chéo (ví dụ nonce lặp) vẫn chạy trên toàn bộ tệp; lần chạy chỉ dùng để "
                 "quy kết nguồn và đếm lặp lại. Nhiều tệp không đồng nghĩa nhiều lần chạy.",
     }

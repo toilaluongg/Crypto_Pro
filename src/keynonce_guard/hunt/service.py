@@ -10,6 +10,13 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
+from ..capture.runs import (
+    RUNS_MANIFEST,
+    RunManifestError,
+    assign_runs,
+    parse_runs_manifest,
+    summarize_runs,
+)
 from ..evidence import Fingerprinter
 from ..ingest import UploadRejected, _safe_path
 from ..models import EvidenceRecord, Finding, Location, ScanSummary
@@ -77,8 +84,9 @@ class HuntScanService:
             supplied = parse_baseline(baseline_data) if baseline_data else None
         except BaselineError as exc:
             raise HuntRejected(str(exc)) from exc
-        files = _expand(items)
+        files, manifest, duplicates = self._split(_expand(items))
         events: list[AuditEvent] = []
+        file_events: dict[str, int] = {}
         digests: dict[str, str] = {}
         formats: dict[str, dict[str, int]] = {}
         errors: list[str] = []
@@ -91,6 +99,7 @@ class HuntScanService:
                 formats[path] = {"unsupported": 1}
                 continue
             formats[path] = seen
+            file_events[path] = len(parsed)
             events.extend(parsed)
             if len(events) > MAX_EVENTS:
                 raise HuntRejected(f"Vượt ngân sách {MAX_EVENTS} sự kiện")
@@ -104,6 +113,11 @@ class HuntScanService:
         hits = run_analytics(events, baseline)
         fingerprinter = Fingerprinter()  # per-scan key: resources correlate within a scan only
         findings = [self._finding(scan_id, hit, baseline, fingerprinter) for hit in hits]
+        run_of, methods = assign_runs([path for path, _ in files], manifest)
+        runs = summarize_runs(run_of, methods, file_events, findings, duplicates, unit="events")
+        runs["note"] = ("Baseline và analytic chạy trên toàn bộ log; lần chạy chỉ dùng để quy kết "
+                        "nguồn và đếm lặp lại. Cùng mã lần chạy với bộ PCAP thì đối chiếu được "
+                        "hai báo cáo theo mã đó.")
         operations: dict[str, int] = {}
         for event in events:
             operations[event.operation] = operations.get(event.operation, 0) + 1
@@ -116,10 +130,11 @@ class HuntScanService:
             "time_range": ([events[0].timestamp.isoformat(), events[-1].timestamp.isoformat()]
                            if events else None),
             "baseline": baseline.public(),
+            "runs": runs,
         }
         summary = ScanSummary(
             scan_id=scan_id,
-            status="completed_with_warnings" if errors else "completed",
+            status="completed_with_warnings" if errors or duplicates else "completed",
             file_count=len(files),
             finding_count=len(findings),
             elapsed_ms=int((time.perf_counter() - started) * 1000),
@@ -128,6 +143,29 @@ class HuntScanService:
         if self.store is not None:
             self._persist(summary, findings, digests, info)
         return HuntScanResult(summary, findings, events, info)
+
+    @staticmethod
+    def _split(files: list[tuple[str, bytes]]
+               ) -> tuple[list[tuple[str, bytes]], dict[str, str] | None, dict[str, str]]:
+        """Pull out runs.json and drop byte-identical logs (they would double-count events)."""
+        kept: list[tuple[str, bytes]] = []
+        manifest: dict[str, str] | None = None
+        duplicates: dict[str, str] = {}
+        seen: dict[str, str] = {}
+        for path, data in files:
+            if path.rsplit("/", 1)[-1].lower() == RUNS_MANIFEST:
+                try:
+                    manifest = parse_runs_manifest(data)
+                except RunManifestError as exc:
+                    raise HuntRejected(str(exc)) from exc
+                continue
+            digest = hashlib.sha256(data).hexdigest()
+            if digest in seen:
+                duplicates[path] = seen[digest]
+                continue
+            seen[digest] = path
+            kept.append((path, data))
+        return kept, manifest, duplicates
 
     @staticmethod
     def _finding(scan_id: str, hit: Hit, baseline: Baseline, fp: Fingerprinter) -> Finding:

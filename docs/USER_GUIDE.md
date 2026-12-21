@@ -307,6 +307,11 @@ khai báo các mục sau:
 Nếu không có baseline, tool học từ nửa đầu khoảng thời gian của log và chỉ đánh giá nửa sau. Đánh giá
 E5: `keynonce-guard evaluate-hunt`, kết quả ở `docs/evidence/hunt-evaluation.json`.
 
+**Nhiều lần chạy.** Log được gán lần chạy theo đúng quy tắc của PCAP ở mục 4.1: `runs.json`, thư
+mục `run1/`, `run2/` hoặc tên `run-N`. Đặt log và PCAP của cùng một lần chạy trong thư mục cùng
+tên thì hai báo cáo dùng chung mã lần chạy, ví dụ `run2`, và đối chiếu được theo mã đó. Log trùng
+nội dung bị bỏ qua để không đếm sự kiện hai lần. Baseline và analytic vẫn chạy trên toàn bộ log.
+
 ---
 
 ## 6. Dữ liệu CVE / ATT&CK

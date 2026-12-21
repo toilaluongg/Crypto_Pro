@@ -405,12 +405,12 @@ function renderReport(r) {
       <table><thead><tr><th>Rule</th><th>Lỗ hổng</th><th>Severity</th><th>Status</th><th>CWE</th><th>Vị trí</th><th>Lần</th></tr></thead><tbody>${findings}</tbody></table>`
       : '<div class="msg info">Không có finding trong phạm vi input. Điều này không đồng nghĩa hệ thống an toàn — xem phần giới hạn bên dưới.</div>'}
     </div>
-    ${stats.runs && s.kind === 'capture' ? `<div class="card"><h2>Lần chạy</h2>
+    ${stats.runs && stats.runs.runs && (s.kind === 'capture' || s.kind === 'hunt') ? `<div class="card"><h2>Lần chạy</h2>
       <p>${stats.runs.run_count_status === 'unknown'
         ? `<span class="pill sev-medium">Chưa xác định</span> ${esc(s.file_count)} tệp nhưng không có <code>runs.json</code>, thư mục theo lần chạy hay tên <code>run-N</code> — không suy ra số lần chạy từ số tệp.`
         : `<b>${esc(stats.runs.run_count)}</b> lần chạy (${esc(stats.runs.methods.join(', '))})${stats.runs.run_count_status === 'partial' ? ' · <span class="pill sev-medium">một số tệp chưa gán</span>' : ''} · ${esc(stats.runs.findings_in_every_run)} finding lặp ở mọi lần, ${esc(stats.runs.findings_in_some_runs)} chỉ ở một số lần.`}</p>
-      ${Object.keys(stats.runs.runs).length ? `<table><thead><tr><th>Lần chạy</th><th>Tệp</th><th>Gói</th><th>Finding</th></tr></thead><tbody>
-      ${Object.entries(stats.runs.runs).map(([id, x]) => `<tr><td><b>${esc(id)}</b></td><td><small>${x.files.map(esc).join('<br>')}</small></td><td>${esc(x.packets)}</td><td>${x.finding_ids.length}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${Object.keys(stats.runs.runs).length ? `<table><thead><tr><th>Lần chạy</th><th>Tệp</th><th>${stats.runs.unit === 'events' ? 'Sự kiện' : 'Gói'}</th><th>Finding</th></tr></thead><tbody>
+      ${Object.entries(stats.runs.runs).map(([id, x]) => `<tr><td><b>${esc(id)}</b></td><td><small>${x.files.map(esc).join('<br>')}</small></td><td>${esc(x[stats.runs.unit || 'packets'] ?? 0)}</td><td>${x.finding_ids.length}</td></tr>`).join('')}</tbody></table>` : ''}
       ${Object.keys(stats.runs.duplicate_files || {}).length ? `<p class="muted">Bỏ qua tệp trùng nội dung: ${Object.entries(stats.runs.duplicate_files).map(([a, b]) => `${esc(a)} = ${esc(b)}`).join('; ')}</p>` : ''}</div>` : ''}
     ${r.probe ? `<div class="card"><h2>Kết quả probe — scope ${esc(r.probe.scope?.name)} (cấp quyền: ${esc(r.probe.scope?.authorized_by)})</h2>
       <table><thead><tr><th>Target</th><th>Phép thử</th><th>Kết quả</th><th>Thương lượng</th></tr></thead><tbody>

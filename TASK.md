@@ -67,6 +67,14 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Evidence: `tests/test_capture_runs.py` (8 test). Capture eval không đổi.
   - Chưa làm: ghép PCAP + log cùng mã lần chạy (cần hợp nhất scan capture/hunt), phân biệt chạy
     lặp với kiểm tra lại sau sửa (thuộc compare của R4).
+- [x] **P0-RUN-02 — Log/telemetry dùng chung mã lần chạy với PCAP** (2026-12-21).
+  - `hunt/service.py` dùng `capture/runs.py`: `runs.json` → thư mục → `run-N`, loại log trùng
+    SHA-256, đếm sự kiện và finding theo lần chạy, finding có `evidence.runs`.
+  - Report/UI hiện mục "Lần chạy" cho scan hunt với cột "Sự kiện".
+  - Evidence: `tests/test_hunt.py` thêm 2 test (18 test). Hunt eval không đổi (TP13/FP0/FN0/TN112).
+    Playwright: zip 2 thư mục log → 2 lần chạy, 14 và 63 sự kiện, 0 lỗi JS.
+  - Chưa làm: một lần tải lên chứa cả PCAP lẫn log để ra một báo cáo gộp. Hiện tại là hai scan
+    cùng mã lần chạy.
 - [x] **P0-SBOM-COV-01 — Độ phủ SBOM hiển thị cạnh kết quả** (2026-12-21).
   - `deps/service.py::coverage_summary`: declared/checked/unchecked/unpinned/without_purl/
     unreadable_files, tỷ lệ và trạng thái complete/partial/none. Mục CycloneDX/SPDX không có PURL

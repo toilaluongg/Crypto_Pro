@@ -169,3 +169,42 @@ def test_hunt_corpus_meets_e5_acceptance() -> None:
     assert result["overall"]["fp"] == 0 and result["overall"]["fn"] == 0
     assert set(result["per_source"]) == {"cloudtrail", "azure-keyvault", "gcp-audit", "auditd",
                                          "sysmon"}
+
+
+# ------------------------------------------------------------------ runs (shared with captures)
+EX = ROOT / "examples" / "hunt"
+
+
+def test_log_runs_use_the_capture_run_vocabulary(tmp_path: Path) -> None:
+    """run1/ and run2/ folders map to the same run ids a capture bundle would get."""
+    store = EvidenceStore(tmp_path / "db.sqlite")
+    items = [("run1/audit.log", (EX / "audit.log").read_bytes()),
+             ("run1/sysmon.xml", (EX / "sysmon.xml").read_bytes()),
+             ("run2/cloudtrail-burst.json", (EX / "cloudtrail-burst.json").read_bytes()),
+             ("run2/audit-copy.log", (EX / "audit.log").read_bytes())]
+    result = HuntScanService(store).scan_uploads(items, (EX / "baseline.yaml").read_bytes())
+    runs = result.info["runs"]
+    assert runs["unit"] == "events" and runs["methods"] == ["directory"]
+    assert set(runs["runs"]) == {"run1", "run2"}
+    assert runs["duplicate_files"] == {"run2/audit-copy.log": "run1/audit.log"}
+    assert runs["runs"]["run1"]["events"] > 0 and runs["runs"]["run2"]["events"] > 0
+    assert result.summary.status == "completed_with_warnings"
+    assert all(set(f.evidence["runs"]) <= {"run1", "run2"} and f.evidence["runs"]
+               for f in result.findings)
+    report = build_report(store, result.summary.scan_id, Settings.from_env())
+    assert report["scan"]["stats"]["runs"]["run_count"] == 2
+    assert any("trùng nội dung" in item for item in report["limitations"])
+    html = render_html(report)
+    assert "Lần chạy (2, identified)" in html and "Sự kiện" in html
+
+
+def test_log_runs_from_manifest_and_unknown(tmp_path: Path) -> None:
+    log = (EX / "audit.log").read_bytes()
+    manifest = json.dumps({"runs": {"lan-1": ["audit.log"]}}).encode()
+    result = HuntScanService(None).scan_uploads([("audit.log", log), ("runs.json", manifest)])
+    assert result.info["runs"]["runs"]["lan-1"]["files"] == ["audit.log"]
+    assert result.info["runs"]["methods"] == ["manifest"]
+    loose = HuntScanService(None).scan_uploads([("audit.log", log)])
+    assert loose.info["runs"]["run_count_status"] == "unknown"
+    with pytest.raises(HuntRejected):
+        HuntScanService(None).scan_uploads([("audit.log", log), ("runs.json", b"[]")])

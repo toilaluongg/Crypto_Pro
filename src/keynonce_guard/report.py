@@ -151,10 +151,12 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
             items.append("File không nhận diện được định dạng log: " + ", ".join(unknown[:20]))
         for error in hunt.get("parse_errors", [])[:10]:
             items.append(f"Không đọc được log: {error}")
-    if kind == "capture":
-        runs = stats.get("runs") or {}
-        if runs.get("run_count_status") == "unknown":
-            items.append(f"Chưa xác định được lần chạy: {stats.get('files', 0)} tệp không có "
+    if kind in ("capture", "hunt"):
+        runs = (stats.get("runs") if kind == "capture"
+                else metadata.get("hunt", {}).get("runs")) or {}
+        file_count = stats.get("files", len(runs.get("unassigned_files", [])))
+        if runs and runs.get("run_count_status") == "unknown":
+            items.append(f"Chưa xác định được lần chạy: {file_count} tệp không có "
                          "runs.json, thư mục theo lần chạy hay tên dạng run-N; không suy ra số lần "
                          "chạy từ số tệp.")
         elif runs.get("unassigned_files"):
@@ -253,7 +255,8 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
         "scan": {**summary.model_dump(mode="json"), "kind": kind,
                  "target_digests": metadata.get("target_digests", {}),
                  "bundle_digest": metadata.get("bundle_digest"),
-                 "stats": metadata.get("stats", {})},
+                 "stats": (metadata.get("stats", {}) if kind != "hunt" else
+                           {"runs": metadata.get("hunt", {}).get("runs") or {}})},
         "integrity": {"verdict": "verified" if integrity_valid else "not_verified",
                       **integrity},
         "summary": {"finding_count": len(rows), **counts},
@@ -352,14 +355,15 @@ def render_html(report: dict[str, Any]) -> str:
         f"<th>Thương lượng</th></tr></thead><tbody>{probe_rows}</tbody></table></section>"
         if probe else "")
     runs = scan.get("stats", {}).get("runs") or {}
+    unit = runs.get("unit", "packets")
     run_rows = "".join(
-        f"<tr><td>{_e(run)}</td><td>{_e(', '.join(info['files']))}</td><td>{_e(info['packets'])}"
+        f"<tr><td>{_e(run)}</td><td>{_e(', '.join(info['files']))}</td><td>{_e(info.get(unit, 0))}"
         f"</td><td>{_e(len(info['finding_ids']))}</td></tr>"
         for run, info in sorted(runs.get("runs", {}).items()))
     runs_html = (
         f"<section><h2>Lần chạy ({_e(runs.get('run_count'))}, {_e(runs.get('run_count_status'))}"
-        f")</h2><table><thead><tr><th>Lần chạy</th><th>Tệp</th><th>Gói</th><th>Finding</th></tr>"
-        f"</thead><tbody>{run_rows or '<tr><td colspan=4>Chưa xác định được lần chạy.</td></tr>'}"
+        f")</h2><table><thead><tr><th>Lần chạy</th><th>Tệp</th>"
+        f"<th>{'Sự kiện' if unit == 'events' else 'Gói'}</th><th>Finding</th></tr></thead><tbody>{run_rows or '<tr><td colspan=4>Chưa xác định được lần chạy.</td></tr>'}"
         f"</tbody></table><p><small>{_e(runs.get('note'))}</small></p></section>" if runs else "")
     cov = (report.get("dependencies") or {}).get("coverage") or {}
     unchecked_list = ", ".join((report.get("dependencies") or {}).get("unchecked_components")
