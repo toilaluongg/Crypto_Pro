@@ -119,6 +119,7 @@ keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộ
 keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
 keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
 keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
+keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + log + SBOM, ghép theo lần chạy (§4.2)
 ```
 
 (Nếu chưa cài script `keynonce-guard`, dùng `python -m keynonce_guard.cli …`.)
@@ -158,6 +159,33 @@ lặp ở mọi lần hay chỉ ở một số lần.
 - Phân tích chéo (ví dụ nonce lặp sau restart) vẫn chạy trên toàn bộ tệp.
 - Tệp trùng nội dung (cùng SHA-256) chỉ được phân tích một lần để không đếm trùng finding. Tệp bị
   bỏ qua được liệt kê trong phần giới hạn.
+
+### 4.2. Tải cả bộ: PCAP + log + SBOM trong một lần
+
+Khi mỗi lần chạy có cả capture lẫn log, đặt chúng chung một thư mục:
+
+```text
+evidence.zip
+├── run1/  client.pcapng  sslkeylog.txt  audit.log
+├── run2/  client.pcapng  cloudtrail.json
+└── requirements.txt          (SBOM/lockfile: ngữ cảnh phiên bản, không phải một lần chạy)
+```
+
+Tải ZIP ở thẻ **Tải cả bộ** trên trang Bắt đầu, hoặc chạy:
+
+```bash
+keynonce-guard bundle-scan evidence/        # thư mục hoặc .zip; giữ run1/, run2/ làm mã lần chạy
+```
+
+- Tool tách tệp theo loại. PCAP/keylog đi vào phân tích capture. CloudTrail, Key Vault, GCP,
+  auditd và Sysmon đi vào hunting. SBOM/lockfile đi vào tra CVE.
+- Mỗi phần thành một scan riêng, có báo cáo và evidence chain riêng.
+- Lần chạy được gán **một lần cho cả PCAP và log**, nên `run2` của PCAP và `run2` của log là cùng
+  một lần chạy.
+- Bảng "Theo lần chạy" hiện từng lần với số gói, số sự kiện và số finding của mỗi nguồn. Lần chạy
+  chỉ có một nguồn bị đánh dấu, gate gộp không thể là PASS, và tool không suy ra nguồn còn thiếu.
+- Gate gộp là gate xấu nhất của các phần. Phần không phân tích được (ví dụ log không nhận dạng)
+  được ghi rõ, các phần khác vẫn chạy.
 
 ---
 

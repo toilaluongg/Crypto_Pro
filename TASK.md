@@ -67,6 +67,16 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Evidence: `tests/test_capture_runs.py` (8 test). Capture eval không đổi.
   - Chưa làm: ghép PCAP + log cùng mã lần chạy (cần hợp nhất scan capture/hunt), phân biệt chạy
     lặp với kiểm tra lại sau sửa (thuộc compare của R4).
+- [x] **P0-BUNDLE-01 — Một lần tải lên cho PCAP + log + SBOM, ghép theo mã lần chạy** (2026-12-21).
+  - `bundle.py`: định tuyến theo tên rồi nội dung, gán lần chạy một lần cho cả PCAP và log rồi
+    truyền cùng `runs.json` cho từng phần (tránh mất `run2` khi một phần chỉ có một thư mục).
+    Mỗi phần là scan riêng; bảng ghép theo lần chạy; lần chạy thiếu một nguồn bị đánh dấu;
+    gate gộp = xấu nhất, có phần lỗi hoặc thiếu nguồn thì không PASS.
+  - `POST /api/v1/bundles`, CLI `bundle-scan` (thư mục/zip), thẻ "Tải cả bộ" trên trang Bắt đầu.
+  - Evidence: `tests/test_bundle.py` (6 test). Playwright: zip 2 lần chạy + requirements →
+    gate FAIL, run1/run2 có cả PCAP và log, mở báo cáo từng phần được, 0 lỗi JS.
+  - Chưa làm: bundle chưa được lưu thành bản ghi riêng (mở lại từ Lịch sử theo từng phần), chưa
+    tương quan thời gian giữa sự kiện log và gói tin trong cùng lần chạy.
 - [x] **P0-RUN-02 — Log/telemetry dùng chung mã lần chạy với PCAP** (2026-12-21).
   - `hunt/service.py` dùng `capture/runs.py`: `runs.json` → thư mục → `run-N`, loại log trùng
     SHA-256, đếm sự kiện và finding theo lần chạy, finding có `evidence.runs`.

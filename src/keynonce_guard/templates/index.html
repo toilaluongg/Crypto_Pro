@@ -91,6 +91,18 @@
     <div id="demo-msg"></div>
   </div>
   <div class="card">
+    <h2>Tải cả bộ: PCAP + log + SBOM của nhiều lần chạy</h2>
+    <p class="muted" style="margin-top:0">Một ZIP chứa thư mục <code>run1/</code>, <code>run2/</code>… (hoặc <code>runs.json</code>), mỗi thư mục có PCAP và log của lần chạy đó; SBOM/lockfile đặt ở ngoài.
+      Tool tự tách theo loại, phân tích từng phần như ở các tab riêng rồi ghép theo mã lần chạy. SBOM chỉ là ngữ cảnh phiên bản, không tính là một lần chạy.</p>
+    <label class="drop" id="bundle-drop">
+      <input id="bundle-files" type="file" multiple>
+      <b>Kéo thả ZIP hoặc nhiều tệp</b> (.pcapng, sslkeylog.txt, CloudTrail/Key Vault JSON, audit.log, Sysmon, requirements.txt, SBOM…)
+      <div class="files" id="bundle-list"></div>
+    </label>
+    <div class="row"><button class="btn" id="bundle-run">Phân tích cả bộ</button><span class="muted" id="bundle-note"></span></div>
+    <div id="bundle-out"></div>
+  </div>
+  <div class="card">
     <h2>3 bước sử dụng</h2>
     <div class="grid">
       <div class="step"><b>1. Tải dữ liệu</b>Chọn tab <i>Pentest PCAP</i>, kéo thả nhiều file <code>.pcap/.pcapng</code> hoặc một ZIP; có thể kèm <code>sslkeylog.txt</code> để giải mã TLS (chỉ dùng trong RAM).</div>
@@ -273,6 +285,7 @@ bindDrop('#tel-drop', '#tel-file', '#tel-list');
 bindDrop('#cfg-drop', '#cfg-files', '#cfg-list');
 bindDrop('#sbom-drop', '#sbom-files', '#sbom-list');
 bindDrop('#hunt-drop', '#hunt-files', '#hunt-list');
+bindDrop('#bundle-drop', '#bundle-files', '#bundle-list');
 bindDrop('#hunt-base-drop', '#hunt-baseline', '#hunt-base-list');
 
 async function call(btn, url, options) {
@@ -327,6 +340,34 @@ $('#hunt-run').onclick = async ev => {
   const base = $('#hunt-baseline').files[0]; if (base) fd.append('baseline', base);
   try { const b = await call(ev.target, '/api/v1/hunt/scans', {method:'POST', body:fd}); $('#hunt-note').textContent=''; openScan(b.summary.scan_id); }
   catch (e) { error($('#hunt-note'), e); }
+};
+const PART_LABEL = {capture: 'PCAP', log: 'Log / telemetry', inventory: 'SBOM / lockfile'};
+function renderBundle(b) {
+  const g = b.gate, runs = b.runs || {};
+  const parts = Object.entries(b.parts).map(([k, p]) => `<tr><td><b>${esc(PART_LABEL[k] || k)}</b></td>
+    <td>${p.error ? `<span class="pill sev-high">lỗi</span> ${esc(p.error)}` : `<span class="pill gate-${esc(p.gate)}" style="color:#fff">${esc(p.gate)}</span>`}</td>
+    <td>${esc(p.file_count ?? (p.files || []).length)}</td><td>${esc(p.finding_count ?? '—')}</td>
+    <td>${p.coverage ? `${esc(p.coverage.checked)}/${esc(p.coverage.declared)} mục đã đối chiếu` : ''}</td>
+    <td>${p.scan_id ? `<button class="btn secondary" data-scan="${esc(p.scan_id)}">Mở báo cáo</button>` : ''}</td></tr>`).join('');
+  const cell = (x, unit) => x ? `${esc(x.files.length)} tệp · ${esc(x[unit])} ${unit === 'packets' ? 'gói' : 'sự kiện'} · <b>${esc(x.finding_ids.length)}</b> finding` : '<span class="pill sev-medium">không có</span>';
+  const rows = Object.entries(runs.runs || {}).map(([id, r]) => `<tr><td><b>${esc(id)}</b></td><td>${cell(r.capture, 'packets')}</td><td>${cell(r.log, 'events')}</td></tr>`).join('');
+  $('#bundle-out').innerHTML = `<div class="row" style="margin-top:12px"><span class="pill gate-${esc(g.decision)}" style="color:#fff;font-size:1rem">${esc(g.decision)}</span>
+      <span class="muted">Gate gộp (khuyến nghị, cần người duyệt ký) · ${esc(b.bundle_id)}</span></div>
+    <ul>${g.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <table><thead><tr><th>Phần</th><th>Gate</th><th>Tệp</th><th>Finding</th><th>Độ phủ</th><th></th></tr></thead><tbody>${parts}</tbody></table>
+    <h3>Theo lần chạy (${esc(runs.run_count)}, ${esc(runs.run_count_status)}${(runs.methods || []).length ? ' · ' + esc(runs.methods.join(', ')) : ''})</h3>
+    ${rows ? `<table><thead><tr><th>Lần chạy</th><th>PCAP</th><th>Log</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="msg info">Chưa xác định được lần chạy: không có runs.json, thư mục theo lần chạy hay tên run-N.</p>'}
+    ${(runs.unassigned_files || []).length ? `<p class="muted">Tệp chưa gán lần chạy: ${esc(runs.unassigned_files.join(', '))}</p>` : ''}
+    <p class="muted">${esc(runs.note || '')}</p>`;
+  document.querySelectorAll('#bundle-out [data-scan]').forEach(x => x.onclick = () => openScan(x.dataset.scan));
+}
+$('#bundle-run').onclick = async ev => {
+  const files = $('#bundle-files').files;
+  if (!files.length) return error($('#bundle-note'), 'Hãy chọn ZIP hoặc các tệp của bộ dữ liệu.');
+  const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
+  $('#bundle-note').textContent = 'Đang phân tích từng phần…';
+  try { const b = await call(ev.target, '/api/v1/bundles', {method:'POST', body:fd}); $('#bundle-note').textContent=''; renderBundle(b); }
+  catch (e) { error($('#bundle-note'), e); }
 };
 async function loadScope() {
   const res = await fetch('/api/v1/probe/scope'); const b = await res.json();

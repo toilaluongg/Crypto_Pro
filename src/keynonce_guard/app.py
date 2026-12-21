@@ -171,6 +171,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 
+    @app.post("/api/v1/bundles", status_code=201)
+    async def create_bundle(
+        files: list[UploadFile] = File(...),  # noqa: B008
+        baseline: UploadFile | None = File(None),  # noqa: B008
+    ) -> dict:
+        """PCAPs + audit logs + SBOM in one upload; each part becomes its own scan."""
+        from .bundle import MAX_FILES, BundleService
+
+        if len(files) > MAX_FILES:
+            raise HTTPException(status_code=400, detail=f"Tối đa {MAX_FILES} tệp")
+        items: list[tuple[str, bytes]] = []
+        remaining = settings.max_capture_bytes + 70 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng bundle vượt giới hạn")
+            items.append((upload.filename or "upload.bin", content))
+        baseline_data = await baseline.read(1024 * 1024 + 1) if baseline else None
+        try:
+            result = BundleService(settings, store, captures).scan_uploads(
+                items, baseline_data or None)
+        except UploadRejected as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return result.as_dict()
+
     @app.post("/api/v1/hunt/scans", status_code=201)
     async def create_hunt_scan(
         files: list[UploadFile] = File(...),  # noqa: B008

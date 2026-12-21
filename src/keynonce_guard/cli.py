@@ -98,6 +98,12 @@ def main() -> None:
                                help="E4: version-aware vs name-only dependency linkage")
     eval_deps.add_argument("--corpus", type=Path, default=Path("corpus/deps"))
     eval_deps.add_argument("--output", type=Path)
+    bundle = sub.add_parser("bundle-scan", help="PCAP + audit log + SBOM from the same runs in "
+                                                "one go; joins the parts by run id")
+    bundle.add_argument("paths", type=Path, nargs="+",
+                        help="files, folders (run1/, run2/ … kept as run ids) or a .zip")
+    bundle.add_argument("--baseline", type=Path)
+    bundle.add_argument("--offline", action="store_true")
     hunt = sub.add_parser("hunt-scan", help="Hunt in real audit logs (CloudTrail, Azure Key "
                                             "Vault, GCP Audit, auditd, Sysmon)")
     hunt.add_argument("paths", type=Path, nargs="+")
@@ -136,6 +142,9 @@ def main() -> None:
         return
     if args.command == "sbom-scan":
         _sbom_scan(args)
+        return
+    if args.command == "bundle-scan":
+        _bundle_scan(args)
         return
     if args.command == "evaluate-deps":
         from .deps.evaluate import evaluate_dependencies
@@ -307,6 +316,35 @@ def _config_scan(args: argparse.Namespace) -> None:
                       "recognized": result.recognized,
                       "findings": [f.model_dump(mode="json") for f in result.findings]},
                      indent=2, ensure_ascii=False))
+
+
+def _bundle_items(paths: list[Path]) -> list[tuple[str, bytes]]:
+    """Files keep their path relative to the folder given, so run folders survive."""
+    items: list[tuple[str, bytes]] = []
+    for path in paths:
+        if path.is_dir():
+            for child in sorted(p for p in path.rglob("*") if p.is_file() and not p.is_symlink()):
+                items.append((child.relative_to(path).as_posix(), child.read_bytes()))
+        else:
+            items.append((path.name, path.read_bytes()))
+    return items
+
+
+def _bundle_scan(args: argparse.Namespace) -> None:
+    from dataclasses import replace
+
+    from .bundle import BundleService
+    from .ingest import UploadRejected
+
+    settings = Settings.from_env()
+    if args.offline:
+        settings = replace(settings, offline=True)
+    try:
+        result = BundleService(settings, EvidenceStore(settings.db_path)).scan_uploads(
+            _bundle_items(args.paths), args.baseline.read_bytes() if args.baseline else None)
+    except UploadRejected as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps(result.as_dict(), indent=2, ensure_ascii=False))
 
 
 def _sbom_scan(args: argparse.Namespace) -> None:
