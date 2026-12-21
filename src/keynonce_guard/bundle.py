@@ -29,6 +29,7 @@ from .storage import EvidenceStore
 
 MAX_FILES = 300
 GATE_ORDER = {"PASS": 0, "CONDITIONAL": 1, "FAIL": 2}
+TIME_TOLERANCE_S = 600  # clocks of the capture host and the log source may drift a little
 PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile"}
 LOCKFILE_NAMES = ("poetry.lock", "pipfile.lock", "package-lock.json", "go.mod", "pom.xml")
 
@@ -110,10 +111,21 @@ def merge_runs(capture: dict[str, Any] | None, hunt: dict[str, Any] | None) -> d
         for run_id, info in ((runs or {}).get("runs") or {}).items():
             table.setdefault(run_id, {})[label] = {
                 "files": info.get("files", []), unit: info.get(unit, 0),
-                "finding_ids": info.get("finding_ids", [])}
+                "finding_ids": info.get("finding_ids", []),
+                "time_range": info.get("time_range")}
     parts = [p for p in (capture, hunt) if p]
     unassigned = sorted({f for p in parts for f in p.get("unassigned_files", [])})
     only_one = sorted(r for r, sides in table.items() if parts and len(sides) < len(parts))
+    mismatched: list[str] = []
+    gaps: dict[str, float] = {}
+    for run_id, sides in sorted(table.items()):
+        cap = (sides.get("capture") or {}).get("time_range")
+        log = (sides.get("log") or {}).get("time_range")
+        if cap and log:
+            gap = max(cap[0] - log[1], log[0] - cap[1], 0.0)
+            gaps[run_id] = round(gap, 1)
+            if gap > TIME_TOLERANCE_S:
+                mismatched.append(run_id)
     status = ("unknown" if not table else
               "partial" if unassigned else "identified")
     return {
@@ -122,6 +134,9 @@ def merge_runs(capture: dict[str, Any] | None, hunt: dict[str, Any] | None) -> d
         "runs": dict(sorted(table.items())),
         "unassigned_files": unassigned,
         "runs_missing_a_source": only_one if len(parts) > 1 else [],
+        "runs_time_mismatch": mismatched,
+        "time_gap_seconds": gaps,
+        "time_tolerance_seconds": TIME_TOLERANCE_S,
         "note": ("Hai nguồn được ghép theo mã lần chạy (runs.json, thư mục hoặc tên run-N). Một lần "
                  "chạy chỉ có PCAP hoặc chỉ có log được đánh dấu, không suy ra nguồn còn thiếu."),
     }
@@ -234,6 +249,12 @@ class BundleService:
         if result.runs.get("runs_missing_a_source"):
             reasons.append("Lần chạy chỉ có một nguồn: "
                            + ", ".join(result.runs["runs_missing_a_source"][:20]))
+            if decision == "PASS":
+                decision = "CONDITIONAL"
+        if result.runs.get("runs_time_mismatch"):
+            reasons.append("PCAP và log của cùng lần chạy lệch thời gian quá "
+                           f"{TIME_TOLERANCE_S // 60} phút, có thể ghép nhầm nguồn: "
+                           + ", ".join(result.runs["runs_time_mismatch"][:20]))
             if decision == "PASS":
                 decision = "CONDITIONAL"
         return {

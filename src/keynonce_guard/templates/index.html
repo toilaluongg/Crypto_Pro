@@ -355,13 +355,15 @@ function renderBundle(b) {
     <td>${p.coverage ? `${esc(p.coverage.checked)}/${esc(p.coverage.declared)} mục đã đối chiếu` : ''}</td>
     <td>${p.scan_id ? `<button class="btn secondary" data-scan="${esc(p.scan_id)}">Mở báo cáo</button>` : ''}</td></tr>`).join('');
   const cell = (x, unit) => x ? `${esc(x.files.length)} tệp · ${esc(x[unit])} ${unit === 'packets' ? 'gói' : 'sự kiện'} · <b>${esc(x.finding_ids.length)}</b> finding` : '<span class="pill sev-medium">không có</span>';
-  const rows = Object.entries(runs.runs || {}).map(([id, r]) => `<tr><td><b>${esc(id)}</b></td><td>${cell(r.capture, 'packets')}</td><td>${cell(r.log, 'events')}</td></tr>`).join('');
+  const gap = id => { const g = (runs.time_gap_seconds || {})[id]; if (g === undefined) return '—';
+    return (runs.runs_time_mismatch || []).includes(id) ? `<span class="pill sev-high">lệch ${g >= 86400 ? esc((g / 86400).toFixed(1)) + ' ngày' : g >= 3600 ? esc((g / 3600).toFixed(1)) + ' giờ' : esc(Math.round(g / 60)) + ' phút'}</span>` : '<span class="pill">khớp</span>'; };
+  const rows = Object.entries(runs.runs || {}).map(([id, r]) => `<tr><td><b>${esc(id)}</b></td><td>${cell(r.capture, 'packets')}</td><td>${cell(r.log, 'events')}</td><td>${gap(id)}</td></tr>`).join('');
   $('#bundle-out').innerHTML = `<div class="row" style="margin-top:12px"><span class="pill gate-${esc(g.decision)}" style="color:#fff;font-size:1rem">${esc(g.decision)}</span>
       <span class="muted">Gate gộp (khuyến nghị, cần người duyệt ký) · ${esc(b.bundle_id)}</span></div>
     <ul>${g.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <table><thead><tr><th>Phần</th><th>Gate</th><th>Tệp</th><th>Finding</th><th>Độ phủ</th><th></th></tr></thead><tbody>${parts}</tbody></table>
     <h3>Theo lần chạy (${esc(runs.run_count)}, ${esc(runs.run_count_status)}${(runs.methods || []).length ? ' · ' + esc(runs.methods.join(', ')) : ''})</h3>
-    ${rows ? `<table><thead><tr><th>Lần chạy</th><th>PCAP</th><th>Log</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="msg info">Chưa xác định được lần chạy: không có runs.json, thư mục theo lần chạy hay tên run-N.</p>'}
+    ${rows ? `<table><thead><tr><th>Lần chạy</th><th>PCAP</th><th>Log</th><th>Thời gian PCAP ↔ log</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="msg info">Chưa xác định được lần chạy: không có runs.json, thư mục theo lần chạy hay tên run-N.</p>'}
     ${(runs.unassigned_files || []).length ? `<p class="muted">Tệp chưa gán lần chạy: ${esc(runs.unassigned_files.join(', '))}</p>` : ''}
     <p class="muted">${esc(runs.note || '')}</p>`;
   document.querySelectorAll('#bundle-out [data-scan]').forEach(x => x.onclick = () => openScan(x.dataset.scan));

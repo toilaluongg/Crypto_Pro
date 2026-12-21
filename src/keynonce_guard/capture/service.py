@@ -145,7 +145,7 @@ class CaptureScanService:
         findings = builder.findings(scan_id)
         runs, methods = assign_runs([c.path for c in bundle.files], bundle.run_manifest)
         stats.runs = summarize_runs(runs, methods, stats.file_packets, findings,
-                                    bundle.duplicates)
+                                    bundle.duplicates, file_times=read_stats.file_times)
         if bundle.duplicates:
             stats.warnings.append(f"{len(bundle.duplicates)} tệp trùng nội dung bị bỏ qua để "
                                   "không đếm trùng bằng chứng")

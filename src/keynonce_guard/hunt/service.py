@@ -87,6 +87,7 @@ class HuntScanService:
         files, manifest, duplicates = self._split(_expand(items))
         events: list[AuditEvent] = []
         file_events: dict[str, int] = {}
+        file_times: dict[str, list[float]] = {}
         digests: dict[str, str] = {}
         formats: dict[str, dict[str, int]] = {}
         errors: list[str] = []
@@ -100,6 +101,9 @@ class HuntScanService:
                 continue
             formats[path] = seen
             file_events[path] = len(parsed)
+            stamps = [e.timestamp.timestamp() for e in parsed]
+            if stamps:
+                file_times[path] = [min(stamps), max(stamps)]
             events.extend(parsed)
             if len(events) > MAX_EVENTS:
                 raise HuntRejected(f"Vượt ngân sách {MAX_EVENTS} sự kiện")
@@ -114,7 +118,8 @@ class HuntScanService:
         fingerprinter = Fingerprinter()  # per-scan key: resources correlate within a scan only
         findings = [self._finding(scan_id, hit, baseline, fingerprinter) for hit in hits]
         run_of, methods = assign_runs([path for path, _ in files], manifest)
-        runs = summarize_runs(run_of, methods, file_events, findings, duplicates, unit="events")
+        runs = summarize_runs(run_of, methods, file_events, findings, duplicates, unit="events",
+                              file_times=file_times)
         runs["note"] = ("Baseline và analytic chạy trên toàn bộ log; lần chạy chỉ dùng để quy kết "
                         "nguồn và đếm lặp lại. Cùng mã lần chạy với bộ PCAP thì đối chiếu được "
                         "hai báo cáo theo mã đó.")

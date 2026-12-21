@@ -85,6 +85,10 @@ def test_mixed_bundle_joins_parts_by_run_id(tmp_path: Path) -> None:
     # run3 has logs only: flagged, never filled in
     assert runs["runs"]["run3"].keys() == {"log"}
     assert runs["runs_missing_a_source"] == ["run3"]
+    # lab PCAPs and the example logs were recorded on different days: flagged, not trusted
+    assert runs["runs"]["run1"]["capture"]["time_range"] and runs["runs"]["run1"]["log"]["time_range"]
+    assert set(runs["runs_time_mismatch"]) == {"run1", "run2"}
+    assert runs["time_gap_seconds"]["run1"] > 600
     # SBOM is context, never a run
     assert "requirements.txt" not in json.dumps(runs)
     assert parts["inventory"]["finding_count"] >= 1  # rsa 4.0 has applicable advisories
@@ -113,6 +117,17 @@ def test_failed_part_is_reported_and_others_still_run(tmp_path: Path) -> None:
         service.scan_uploads([])
     with pytest.raises(UploadRejected):  # path traversal inside the zip
         service.scan_uploads([("x.zip", _zip({"../evil.pcapng": rsa}))])
+
+
+def test_overlapping_times_are_not_flagged() -> None:
+    capture = {"runs": {"run1": {"files": ["a.pcapng"], "packets": 5, "finding_ids": [],
+                                 "time_range": [1000.0, 1100.0]}}, "unassigned_files": []}
+    log = {"runs": {"run1": {"files": ["a.log"], "events": 3, "finding_ids": [],
+                             "time_range": [1090.0, 1500.0]}}, "unassigned_files": []}
+    merged = merge_runs(capture, log)
+    assert merged["runs_time_mismatch"] == [] and merged["time_gap_seconds"] == {"run1": 0.0}
+    log["runs"]["run1"]["time_range"] = [1800.0, 1900.0]  # 700 s after the capture ends
+    assert merge_runs(capture, log)["runs_time_mismatch"] == ["run1"]
 
 
 def test_merge_runs_without_any_run_is_unknown() -> None:

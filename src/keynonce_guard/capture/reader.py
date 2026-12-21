@@ -62,6 +62,7 @@ class ReadStats:
     non_ip: int = 0
     unsupported_linktype: int = 0
     warnings: list[str] = field(default_factory=list)
+    file_times: dict[str, list[float]] = field(default_factory=dict)  # path -> [first, last]
 
 
 def read_segments(
@@ -99,6 +100,8 @@ def read_packets(
             break
         frame += 1
         stats.packets += 1
+        span = stats.file_times.setdefault(capture.path, [float(ts), float(ts)])
+        span[0], span[1] = min(span[0], float(ts)), max(span[1], float(ts))
         if stats.packets > packet_budget:
             raise CaptureRejected("Vượt ngân sách số gói tin")
         packet = _decode(capture.path, frame, float(ts), buf, linktype, stats)

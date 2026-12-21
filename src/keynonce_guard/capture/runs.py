@@ -86,7 +86,8 @@ def assign_runs(paths: Iterable[str], manifest: dict[str, str] | None = None
 
 def summarize_runs(runs: dict[str, str | None], method: dict[str, str],
                    file_packets: dict[str, int], findings: list[Any],
-                   duplicates: dict[str, str], unit: str = "packets") -> dict[str, Any]:
+                   duplicates: dict[str, str], unit: str = "packets",
+                   file_times: dict[str, list[float]] | None = None) -> dict[str, Any]:
     """Per-run statistics plus which findings repeat across runs.
 
     ``unit`` names the per-file count (``packets`` for captures, ``events`` for audit logs) so
@@ -99,6 +100,11 @@ def summarize_runs(runs: dict[str, str | None], method: dict[str, str],
         entry = per_run.setdefault(run, {"files": [], unit: 0, "finding_ids": []})
         entry["files"].append(path)
         entry[unit] += file_packets.get(path, 0)
+        span = (file_times or {}).get(path)
+        if span:  # epoch seconds of the first and last packet/event seen in this run
+            old = entry.get("time_range")
+            entry["time_range"] = ([min(old[0], span[0]), max(old[1], span[1])] if old
+                                   else [span[0], span[1]])
     unassigned = sorted(p for p, r in runs.items() if r is None)
     presence: dict[str, list[str]] = {}
     for finding in findings:
