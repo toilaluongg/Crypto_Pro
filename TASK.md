@@ -233,7 +233,13 @@ lưu khóa.
 - [x] Thêm CVE enrichment offline snapshot; chỉ xác nhận khi component/version khớp affected range.
   Evidence: `deps/vulndb.py` (OSV cache sha256 + ngày, KEV), `deps/versions.py` (introduced ≤ v < fixed /
   last_affected), `tests/test_deps.py`, `docs/evidence/deps-evaluation.json`.
-- [ ] Tăng branch coverage upload/AI failure paths; mục tiêu line coverage tối thiểu 85%.
+- [x] Tăng branch coverage upload/AI failure paths; mục tiêu line coverage tối thiểu 85%.
+  Evidence: `tests/test_failure_paths.py` (40 test: AI tắt/thiếu cấu hình, HTTP 5xx, JSON sai, evidence
+  ID bịa, finding ID sai, CVE bịa, retry rồi fallback, payload không chứa source; upload source/capture
+  bị từ chối theo path, NUL, UTF-8, symlink, ZIP lồng, zip-bomb, giới hạn số tệp/dung lượng, topology).
+  `pytest --cov=keynonce_guard --cov-branch` 2026-12-21: line 88.6% (6034/6808), line+branch 87%;
+  `ai.py` 100%, `ingest.py` 100%, `capture/ingest.py` 98%. `cli.py` (47%) và `harness_worker.py`
+  (0%, chạy trong subprocess nên coverage không đo được) còn thấp.
 
 ## P2 — nghiên cứu tùy chọn, chỉ làm khi P0 đã đạt
 
