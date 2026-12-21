@@ -209,8 +209,12 @@ lưu khóa.
 - [ ] Bổ sung blind review cho nhãn held-out; reviewer không xem output rule trước khi gán nhãn.
 - [ ] Thêm repository-level benchmark trên 3–5 dự án Python được phép dùng.
 - [ ] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
-- [ ] Xuất report JSON + HTML/PDF gồm config hash, corpus hash, tool version và run ID
-  (`P0-RPT-01`), bao gồm cả capture scan (`CS-...`).
+- [x] Xuất report JSON + HTML/PDF gồm config hash, corpus hash, tool version và run ID
+  (`P0-RPT-01`), bao gồm cả capture scan (`CS-...`). Evidence: `validation_corpus.corpus_digest`
+  (`src/keynonce_guard/validation.py`, resource sinh bởi `keynonce-guard docs`, test chống stale
+  `tests/test_traceability.py::test_validation_corpus_digest_is_up_to_date`) + `config_fingerprint`,
+  `tool.version`, `report_id`/`scan_id`; test `tests/test_report.py::test_report_is_reproducible_and_traceable`.
+  PDF: in trang HTML từ trình duyệt (không thêm dependency render PDF).
 - [ ] Blind review nhãn capture public (`label_source: protocol_facts_pending_independent_review`).
 - [ ] Chạy AI harness với provider thật trên golden set; đo groundedness, latency, token/cost và
   fallback rate. Không gửi secret/source thô.

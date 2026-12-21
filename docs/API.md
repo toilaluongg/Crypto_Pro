@@ -54,6 +54,8 @@ report_id, generated_at            # thay đổi mỗi lần xuất
 content_digest                     # sha256 phần nội dung còn lại → so sánh tái lập
 tool {name, version, analyzer_version, tool_id, intel_snapshot}
 config_fingerprint                 # sha256 cấu hình (không gồm API key)
+validation_corpus {corpus_digest, corpus{set: {files, digest}}, note}
+                                   # corpus kiểm thử + kết quả đánh giá đã công bố (provenance)
 scan {scan_id, kind, file_count, target_digests, bundle_digest, stats, ...}
 integrity {verdict: verified|not_verified, valid, checked_records, broken}
 summary {finding_count, severity{}, status{}}

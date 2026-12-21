@@ -134,7 +134,7 @@ def main() -> None:
     eval_hunt.add_argument("--output", type=Path)
     audit = sub.add_parser("audit", help="Show the active-action audit log")
     audit.add_argument("--limit", type=int, default=50)
-    docs = sub.add_parser("docs", help="Regenerate docs/RULES.md and docs/TRACEABILITY.md")
+    docs = sub.add_parser("docs", help="Regenerate docs/RULES.md, docs/TRACEABILITY.md and the corpus digest")
     docs.add_argument("--root", type=Path, default=Path("."))
     args = parser.parse_args()
     if args.command == "docs":

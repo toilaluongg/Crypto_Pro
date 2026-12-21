@@ -103,4 +103,6 @@ def write_docs(root: Path) -> list[Path]:
                root / "docs" / "TRACEABILITY.md": render_traceability()}
     for path, text in targets.items():
         path.write_text(text, encoding="utf-8")
-    return list(targets)
+    from .validation import write
+
+    return [*targets, write(root)]

@@ -22,6 +22,7 @@ from .models import FindingStatus, Severity
 from .review import NON_BLOCKING, effective_review
 from .rules import RULES
 from .storage import EvidenceStore
+from .validation import load_validation
 
 TRACE_PATH = Path(__file__).resolve().parent / "resources" / "traceability.json"
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -274,6 +275,8 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
                  "tool_id": metadata.get("tool_id"),
                  "intel_snapshot": load_intel()["snapshot_id"]},
         "config_fingerprint": config_fingerprint(settings),
+        "validation_corpus": ({k: load_validation().get(k) for k in (
+            "corpus_digest", "corpus", "note")} if load_validation() else None),
         "scan": {**summary.model_dump(mode="json"), "kind": kind,
                  "target_digests": metadata.get("target_digests", {}),
                  "bundle_digest": metadata.get("bundle_digest"),
@@ -440,6 +443,7 @@ dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:
 <dt>Công cụ</dt><dd>{_e(report['tool']['name'])} {_e(report['tool']['version'])} /
 {_e(report['tool']['analyzer_version'])} / intel {_e(report['tool']['intel_snapshot'])}</dd>
 <dt>Config fingerprint</dt><dd><code>{_e(report['config_fingerprint'])}</code></dd>
+<dt>Corpus digest</dt><dd><code>{_e((report.get('validation_corpus') or {}).get('corpus_digest') or '—')}</code></dd>
 <dt>Evidence integrity</dt><dd>{_e(report['integrity']['verdict'])}
 ({_e(report['integrity'].get('checked_records'))} bản ghi)</dd>
 <dt>Bundle digest</dt><dd><code>{_e(scan.get('bundle_digest') or '—')}</code></dd>

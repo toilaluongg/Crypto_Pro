@@ -85,6 +85,9 @@ def test_report_is_reproducible_and_traceable(tmp_path: Path) -> None:
     assert {"CVE-2008-5161", "CVE-2015-4000", "CVE-2016-2183"} <= cves
     assert first["scan"]["kind"] == "capture" and first["scan"]["bundle_digest"]
     assert first["config_fingerprint"].startswith("sha256:")
+    corpus = first["validation_corpus"]
+    assert corpus["corpus_digest"].startswith("sha256:") and {"pcap", "source"} <= set(corpus["corpus"])
+    assert corpus["corpus_digest"] in render_html(first)
     assert first["release_gate"]["requires_human_signoff"] is True
     sarif = to_sarif(first)
     assert sarif["version"] == "2.1.0"

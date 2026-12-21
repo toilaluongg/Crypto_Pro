@@ -56,7 +56,7 @@ Tab **Pentest PCAP** → chọn `ssh_coverage.pcap`, `mysql_coverage.pcap`, `lda
 
 ## Bước 5 — Báo cáo và kiểm toán (2 phút)
 
-1. **Mở báo cáo HTML**: run/report ID, UTC timestamp, content digest, config fingerprint, digest từng
+1. **Mở báo cáo HTML**: run/report ID, UTC timestamp, content digest, config fingerprint, corpus digest, digest từng
    file input, evidence ID từng finding, ma trận truy vết, giới hạn.
 2. Tải **SARIF** → có thể đưa vào GitHub code scanning / CI.
 3. Tab **Lịch sử scan** → **Kiểm tra toàn vẹn evidence**: chuỗi hash hợp lệ. (Nếu ai đó sửa DB, report

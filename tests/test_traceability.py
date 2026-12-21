@@ -38,3 +38,10 @@ def test_generated_documents_are_up_to_date() -> None:
 
     assert (ROOT / "docs" / "TRACEABILITY.md").read_text(encoding="utf-8") == render_traceability()
     assert (ROOT / "docs" / "RULES.md").read_text(encoding="utf-8") == render_rules()
+
+
+def test_validation_corpus_digest_is_up_to_date() -> None:
+    from keynonce_guard.validation import RESOURCE, render
+
+    assert RESOURCE.read_text(encoding="utf-8") == render(ROOT), (
+        "corpus/ or docs/evidence changed: run `keynonce-guard docs`")

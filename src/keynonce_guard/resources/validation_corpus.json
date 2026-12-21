@@ -1,0 +1,39 @@
+{
+  "corpus": {
+    "deps": {
+      "digest": "sha256:7697d95e14610f6a5104cef7e777d5afe29dcaaaf54d2b6af962191eaf5eec7f",
+      "files": 307
+    },
+    "fixtures": {
+      "digest": "sha256:a791599dfa7468f8d5d5382fa0ccc7578cdb252260e0fe7c2e76283bcb430b5d",
+      "files": 1
+    },
+    "hunt": {
+      "digest": "sha256:3915b3ca45c2b3e7b83845434aa46f434b132b3ebc2ee106cef95a0273441bb1",
+      "files": 37
+    },
+    "pcap": {
+      "digest": "sha256:88eeaaa3c435448c71dcb4968137560fd6598b1019d9508c5e68ff2c6516d63a",
+      "files": 258
+    },
+    "source": {
+      "digest": "sha256:d6c450edeb24515554d1b0039a78624003376a481427ed314328f49d0202948e",
+      "files": 61
+    },
+    "telemetry": {
+      "digest": "sha256:12a391bd2ab1f637d1486a8bb226446b0c17f90c8f023621bd1ce33e1958dae5",
+      "files": 1
+    }
+  },
+  "corpus_digest": "sha256:840995db1f72d873f6e4640da06e90e323aff217f86b55a42c05b5478ba1e404",
+  "evaluation_evidence": {
+    "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
+    "capture-evaluation.json": "sha256:3e4d0469a1e04538336c3c8ecb7ddb47950b443df27a15ee3e9f8538121ccf5e",
+    "corpus-evaluation.json": "sha256:e2781133d3c8fa9e1c514e16a5ee5b8c0b9e15630268386aaf64477768bf265e",
+    "cosign-sbom-coverage.json": "sha256:3987e10038ee6dbd23f9cd088b2e03afc01519f5d44082676e26e9ba16f1031a",
+    "deps-evaluation.json": "sha256:1a797e177b0553849dead2e83883aba245a42ce27be6a20424a0191d08dd3696",
+    "docker.json": "sha256:3ffb4d5da3f64adfb057fe0e93765e11c873f49b2d97a590d66efc44f83a6f0e",
+    "hunt-evaluation.json": "sha256:2e8c19aeca6c03d73a102b7b34e47c60e592f30e4cc0f5f97d0beb89fa7510e7"
+  },
+  "note": "Digest của corpus kiểm thử và kết quả đánh giá đã công bố; không phải độ chính xác trên input đang quét."
+}
