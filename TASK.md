@@ -203,7 +203,9 @@ lưu khóa.
 
 ## P0 — bắt buộc trước demo/hội đồng
 
-- [ ] Chạy Docker Compose khi Docker daemon hoạt động; lưu log health/API và resource limits.
+- [x] Chạy Docker Compose khi Docker daemon hoạt động; lưu log health/API và resource limits.
+  Evidence: `docs/evidence/docker.json` (compose từ chối khi thiếu token; có token thì healthy,
+  read_only, cap_drop ALL, 512m; bundle upload 201). Chưa kiểm chứng trên máy Windows của user.
 - [ ] Bổ sung blind review cho nhãn held-out; reviewer không xem output rule trước khi gán nhãn.
 - [ ] Thêm repository-level benchmark trên 3–5 dự án Python được phép dùng.
 - [ ] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
@@ -219,10 +221,14 @@ lưu khóa.
 
 - [ ] Dùng property-based testing cho nonce generation, restart và concurrency.
 - [ ] Thêm interprocedural summaries cho wrapper tự viết quanh AEAD/RNG.
-- [ ] Thêm SARIF export để tích hợp CI pre-production.
+- [x] Thêm SARIF export để tích hợp CI pre-production. Evidence: `report.to_sarif`, `keynonce-guard ci
+  --sarif`, `examples/ci/keynonce-guard.yml`; test `tests/test_review.py::test_ci_exit_codes_and_sarif`,
+  `test_sarif_suppresses_reviewed_findings`.
 - [ ] Thêm key-lifecycle metadata schema: owner, purpose, activation, expiry, rotation, revocation.
 - [ ] Ký evidence root hoặc export append-only để tăng khả năng phát hiện DB tampering.
-- [ ] Thêm CVE enrichment offline snapshot; chỉ xác nhận khi component/version khớp affected range.
+- [x] Thêm CVE enrichment offline snapshot; chỉ xác nhận khi component/version khớp affected range.
+  Evidence: `deps/vulndb.py` (OSV cache sha256 + ngày, KEV), `deps/versions.py` (introduced ≤ v < fixed /
+  last_affected), `tests/test_deps.py`, `docs/evidence/deps-evaluation.json`.
 - [ ] Tăng branch coverage upload/AI failure paths; mục tiêu line coverage tối thiểu 85%.
 
 ## P2 — nghiên cứu tùy chọn, chỉ làm khi P0 đã đạt
