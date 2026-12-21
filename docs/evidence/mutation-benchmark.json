@@ -1,0 +1,495 @@
+{
+  "experiment": "Mutation benchmark trên mã thật: thay từng lời gọi sinh ngẫu nhiên an toàn bằng b'\\x00' * size, quét lại cả dự án",
+  "measured_on": "2026-12-21",
+  "script": "scripts/mutation_benchmark.py",
+  "corpus": "9 thư viện trong docs/evidence/repo-benchmark.json (cùng sdist, cùng sha256); bỏ file test",
+  "detection_rule": "mutant được tính là phát hiện khi xuất hiện finding KN001/2/3/6/7/8 mà bản gốc không có",
+  "labelling": "Nhãn phạm vi do người viết tool gán sau khi đọc call site (không blind); lý do ghi ở từng mutant",
+  "totals": {
+    "mutants": 44,
+    "detected": 8,
+    "by_category": {
+      "in_scope": 15,
+      "dh_private_value_no_sink": 5,
+      "invalid_mutant_key_object": 8,
+      "out_of_scope_not_key_or_nonce": 15,
+      "no_consumer_in_scanned_code": 1
+    }
+  },
+  "in_scope": {
+    "definition": "giá trị là khóa hoặc nonce/IV đối xứng và được dùng để mã hóa trong phần mã đã quét",
+    "total": 15,
+    "detected": 8,
+    "recall": 0.533,
+    "detected_before_this_change": 6
+  },
+  "false_positives_on_unmutated_projects": 0,
+  "limits": [
+    "Recall chỉ đo trên lỗi kiểu 'nguồn ngẫu nhiên thành hằng'; không đo các kiểu lỗi khác",
+    "Nhãn phạm vi không blind; 15 mutant trong phạm vi là mẫu nhỏ",
+    "Miss còn lại: mode/khóa chọn lúc chạy (algorithm suite), giá trị trong tuple/dict trả về từ factory, sink của SDK chưa mô hình hóa, số mũ riêng DH dùng trong pow()"
+  ],
+  "mutants": [
+    {
+      "project": "PyNaCl-1.5.0",
+      "file": "src/nacl/utils.py",
+      "line": 71,
+      "code": "return os.urandom(size)",
+      "detected": true,
+      "findings": [
+        "KN003@src/nacl/public.py:254 NONCE_CONSTANT",
+        "KN003@src/nacl/secret.py:106 NONCE_CONSTANT",
+        "KN003@src/nacl/secret.py:257 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "SecretStorage-3.3.3",
+      "file": "secretstorage/dhcrypto.py",
+      "line": 45,
+      "code": "self.my_private_key = int.from_bytes(os.urandom(0x80), 'big')",
+      "detected": false,
+      "findings": [],
+      "category": "dh_private_value_no_sink",
+      "note": "số mũ riêng DH, dùng trong pow()"
+    },
+    {
+      "project": "SecretStorage-3.3.3",
+      "file": "secretstorage/util.py",
+      "line": 116,
+      "code": "aes_iv = os.urandom(0x10)",
+      "detected": true,
+      "findings": [
+        "KN003@secretstorage/util.py:118 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "file": "authlib/jose/drafts/_jwe_algorithms.py",
+      "line": 97,
+      "code": "return key.generate_key(key['crv'], is_private=True)",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "generate_key trả về object khóa bất đối xứng"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "file": "authlib/jose/rfc7516/models.py",
+      "line": 60,
+      "code": "return os.urandom(self.CEK_SIZE // 8)",
+      "detected": false,
+      "findings": [],
+      "category": "in_scope",
+      "note": "CEK trả về qua dict từ alg.wrap(...) đa hình rồi vào enc.encrypt"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "file": "authlib/jose/rfc7516/models.py",
+      "line": 63,
+      "code": "return os.urandom(self.IV_SIZE // 8)",
+      "detected": true,
+      "findings": [
+        "KN003@authlib/jose/rfc7516/jwe.py:130 NONCE_CONSTANT",
+        "KN003@authlib/jose/rfc7516/jwe.py:355 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "file": "authlib/jose/rfc7517/jwk.py",
+      "line": 20,
+      "code": "return key_cls.generate_key(crv_or_size, options, is_private)",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "generate_key trả về object khóa bất đối xứng"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "file": "authlib/jose/rfc7518/jwe_algs.py",
+      "line": 159,
+      "code": "iv = os.urandom(iv_size // 8)",
+      "detected": true,
+      "findings": [
+        "KN003@authlib/jose/rfc7518/jwe_algs.py:161 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "file": "authlib/jose/rfc7518/jwe_algs.py",
+      "line": 258,
+      "code": "return key.generate_key(key['crv'], is_private=True)",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "generate_key trả về object khóa bất đối xứng"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "file": "authlib/oauth2/rfc7591/endpoint.py",
+      "line": 166,
+      "code": "return binascii.hexlify(os.urandom(24)).decode('ascii')",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "client secret (token)"
+    },
+    {
+      "project": "aws-encryption-sdk-3.3.0",
+      "file": "examples/src/basic_file_encryption_with_multiple_providers.py",
+      "line": 80,
+      "code": "static_key_id = os.urandom(8)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "key id"
+    },
+    {
+      "project": "aws-encryption-sdk-3.3.0",
+      "file": "examples/src/basic_file_encryption_with_raw_key_provider.py",
+      "line": 32,
+      "code": "static_key = os.urandom(32)",
+      "detected": false,
+      "findings": [],
+      "category": "in_scope",
+      "note": "sink là WrappingKey/RawMasterKey của aws SDK, chưa mô hình hóa"
+    },
+    {
+      "project": "aws-encryption-sdk-3.3.0",
+      "file": "examples/src/basic_file_encryption_with_raw_key_provider.py",
+      "line": 51,
+      "code": "key_id = os.urandom(8)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "key id"
+    },
+    {
+      "project": "aws-encryption-sdk-3.3.0",
+      "file": "src/aws_encryption_sdk/internal/crypto/wrapping_keys.py",
+      "line": 70,
+      "code": "iv = os.urandom(self.wrapping_algorithm.algorithm.iv_len)",
+      "detected": false,
+      "findings": [],
+      "category": "in_scope",
+      "note": "mode chọn lúc chạy qua algorithm suite"
+    },
+    {
+      "project": "aws-encryption-sdk-3.3.0",
+      "file": "src/aws_encryption_sdk/internal/utils/__init__.py",
+      "line": 65,
+      "code": "return os.urandom(size)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "message id"
+    },
+    {
+      "project": "aws-encryption-sdk-3.3.0",
+      "file": "src/aws_encryption_sdk/key_providers/raw.py",
+      "line": 114,
+      "code": "plaintext_data_key = os.urandom(algorithm.kdf_input_len)",
+      "detected": false,
+      "findings": [],
+      "category": "in_scope",
+      "note": "data key đi qua algorithm suite chọn lúc chạy"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/fernet.py",
+      "line": 49,
+      "code": "return base64.urlsafe_b64encode(os.urandom(32))",
+      "detected": false,
+      "findings": [],
+      "category": "no_consumer_in_scanned_code",
+      "note": "Fernet.generate_key: không có code nào trong phần đã quét dùng khóa trả về"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/fernet.py",
+      "line": 55,
+      "code": "iv = os.urandom(16)",
+      "detected": true,
+      "findings": [
+        "KN003@src/cryptography/fernet.py:56 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/fernet.py",
+      "line": 196,
+      "code": "iv = os.urandom(16)",
+      "detected": true,
+      "findings": [
+        "KN003@src/cryptography/fernet.py:197 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/hazmat/primitives/asymmetric/ed25519.py",
+      "line": 71,
+      "code": "return rust_openssl.ed25519.generate_key()",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "generate_key trả về object khóa bất đối xứng"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/hazmat/primitives/asymmetric/ed448.py",
+      "line": 72,
+      "code": "return rust_openssl.ed448.generate_key()",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "generate_key trả về object khóa bất đối xứng"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/hazmat/primitives/asymmetric/x25519.py",
+      "line": 64,
+      "code": "return rust_openssl.x25519.generate_key()",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "generate_key trả về object khóa bất đối xứng"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/hazmat/primitives/asymmetric/x448.py",
+      "line": 66,
+      "code": "return rust_openssl.x448.generate_key()",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "generate_key trả về object khóa bất đối xứng"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/hazmat/primitives/serialization/ssh.py",
+      "line": 798,
+      "code": "salt = os.urandom(16)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "salt bcrypt-pbkdf (CR-04; chưa có luật salt hằng)"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/hazmat/primitives/serialization/ssh.py",
+      "line": 807,
+      "code": "checkval = os.urandom(4)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "check value"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/hazmat/primitives/serialization/ssh.py",
+      "line": 1484,
+      "code": "nonce = os.urandom(32)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "trường nonce của SSH certificate (định danh, không phải nonce mã hóa)"
+    },
+    {
+      "project": "cryptography-43.0.3",
+      "file": "src/cryptography/x509/base.py",
+      "line": 1226,
+      "code": "return int.from_bytes(os.urandom(20), \"big\") >> 1",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "serial number"
+    },
+    {
+      "project": "jwcrypto-1.5.6",
+      "file": "jwcrypto/jwa.py",
+      "line": 81,
+      "code": "return os.urandom(_inbytes(x))",
+      "detected": true,
+      "findings": [
+        "KN003@jwcrypto/jwa.py:1022 NONCE_CONSTANT",
+        "KN003@jwcrypto/jwa.py:526 NONCE_CONSTANT",
+        "KN003@jwcrypto/jwa.py:924 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "jwcrypto-1.5.6",
+      "file": "jwcrypto/jwk.py",
+      "line": 344,
+      "code": "self.generate_key(**kwargs)",
+      "detected": false,
+      "findings": [],
+      "category": "invalid_mutant_key_object",
+      "note": "self.generate_key(**kwargs) là method dựng khóa, không trả bytes"
+    },
+    {
+      "project": "jwcrypto-1.5.6",
+      "file": "jwcrypto/jwk.py",
+      "line": 385,
+      "code": "key = os.urandom(size // 8)",
+      "detected": false,
+      "findings": [],
+      "category": "in_scope",
+      "note": "khóa qua base64 → dict params → import_key(**params) → self._key"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/channel.py",
+      "line": 475,
+      "code": "auth_cookie = binascii.hexlify(os.urandom(16))",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "X11 auth cookie"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/hostkeys.py",
+      "line": 296,
+      "code": "salt = os.urandom(sha1().digest_size)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "salt HMAC tên host"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/kex_gex.py",
+      "line": 119,
+      "code": "x_bytes = os.urandom(byte_count)",
+      "detected": false,
+      "findings": [],
+      "category": "dh_private_value_no_sink",
+      "note": "số mũ riêng DH, dùng trong pow()"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/kex_group1.py",
+      "line": 88,
+      "code": "x_bytes = os.urandom(128)",
+      "detected": false,
+      "findings": [],
+      "category": "dh_private_value_no_sink",
+      "note": "số mũ riêng DH, dùng trong pow()"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/kex_gss.py",
+      "line": 154,
+      "code": "x_bytes = os.urandom(128)",
+      "detected": false,
+      "findings": [],
+      "category": "dh_private_value_no_sink",
+      "note": "số mũ riêng DH, dùng trong pow()"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/kex_gss.py",
+      "line": 415,
+      "code": "x_bytes = os.urandom(byte_count)",
+      "detected": false,
+      "findings": [],
+      "category": "dh_private_value_no_sink",
+      "note": "số mũ riêng DH, dùng trong pow()"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/packet.py",
+      "line": 691,
+      "code": "packet += os.urandom(padding)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "padding gói tin"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/primes.py",
+      "line": 43,
+      "code": "x = os.urandom(byte_count)",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "ứng viên số nguyên tố"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/transport.py",
+      "line": 1232,
+      "code": "byte_count = (byte_ord(os.urandom(1)) % 32) + 10",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "độ dài gói ignore"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/transport.py",
+      "line": 1233,
+      "code": "m.add_bytes(os.urandom(byte_count))",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "nội dung gói ignore"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "file": "paramiko/transport.py",
+      "line": 2457,
+      "code": "m.add_bytes(os.urandom(16))",
+      "detected": false,
+      "findings": [],
+      "category": "out_of_scope_not_key_or_nonce",
+      "note": "cookie KEXINIT"
+    },
+    {
+      "project": "python-jose-3.3.0",
+      "file": "jose/backends/cryptography_backend.py",
+      "line": 471,
+      "code": "iv = get_random_bytes(algorithms.AES.block_size // 8)",
+      "detected": true,
+      "findings": [
+        "KN003@jose/backends/cryptography_backend.py:475 NONCE_CONSTANT"
+      ],
+      "category": "in_scope",
+      "note": "phát hiện"
+    },
+    {
+      "project": "python-jose-3.3.0",
+      "file": "jose/backends/native.py",
+      "line": 12,
+      "code": "return bytes(os.urandom(num_bytes))",
+      "detected": false,
+      "findings": [],
+      "category": "in_scope",
+      "note": "wrapper sinh CEK; cùng luồng tuple/factory như jwe.py:553"
+    },
+    {
+      "project": "python-jose-3.3.0",
+      "file": "jose/jwe.py",
+      "line": 553,
+      "code": "cek_bytes = get_random_bytes(num_bits // 8)",
+      "detected": false,
+      "findings": [],
+      "category": "in_scope",
+      "note": "CEK trả về trong tuple rồi qua jwk.construct (factory)"
+    }
+  ]
+}

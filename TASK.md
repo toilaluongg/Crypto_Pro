@@ -217,9 +217,14 @@ lưu khóa.
   cryptography 43.0.3, josepy 1.14.0), tổng 543 file, 0 finding. Analyzer thêm kế thừa qua module,
   thuộc tính `self.x`, kiểu receiver, class-hierarchy dispatch có điều kiện, provenance qua
   `int()/to_bytes/struct.pack`, và API AESCCM/AESGCMSIV/AESOCB3, PyNaCl, pycryptodome ChaCha/Salsa.
-  Lỗi chèn: 5/7 (miss: khóa trong dict của đối tượng JWK; mode chọn lúc chạy trong aws algorithm suite).
+  Lỗi chèn: 6/7 (miss: mode chọn lúc chạy trong aws algorithm suite).
+  Mutation trên mã thật (`scripts/mutation_benchmark.py`, `docs/evidence/mutation-benchmark.json`): thay 44
+  lời gọi sinh ngẫu nhiên bằng hằng; 15 mutant trong phạm vi khóa/nonce đối xứng, phát hiện 8/15 (trước
+  6/15); còn lại là salt/padding/ID/cookie, số mũ DH, object khóa bất đối xứng. Nhãn phạm vi không blind.
+  Thêm theo dõi dict, base64/hex/slice, Fernet, nacl.bindings, IV xét tại `Cipher(...)`, heuristic
+  khóa literal (medium, bỏ qua file test). Vẫn 0 FP trên 543 file.
 - [x] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
-  Evidence: `tests/test_source_matrix.py` (63 case một file + 4 test cross-file + 2 giới hạn xfail
+  Evidence: `tests/test_source_matrix.py` (83 case một file + 5 test + 2 giới hạn xfail
   strict). Matrix phát hiện và đã sửa: method trong class trước đây không được phân tích; false
   positive KN006 KEY_MULTI_PURPOSE khi hai tham số khóa khác nhau (identity cũ là `argument`); nonce
   hằng ở default argument, helper trả hằng, wrapper nhận nonce hằng, cùng khóa module mã hóa ở hàm

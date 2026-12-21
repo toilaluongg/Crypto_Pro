@@ -266,6 +266,98 @@ SINGLE_FILE = {
         ("import os\nfrom Crypto.Cipher import Salsa20\n"
         "def f(k, d):\n    return Salsa20.new(key=k, nonce=os.urandom(12)).encrypt(d)\n"),
         {("KN008", "NONCE_LENGTH")}),
+    # ---- containers and key-sized literals
+    "key_stored_in_dict_on_object": (
+        AEAD + "class JWK:\n    def __init__(self):\n        self._key = {}\n"
+               "    def generate(self):\n        self._key['k'] = b'0123456789abcdef0123456789abcdef'\n"
+               "    def seal(self, d):\n"
+               "        return AESGCM(self._key['k']).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "dict_attribute_replaced_from_parameter_is_unknown": (
+        AEAD + "class JWK:\n    def __init__(self, jwk):\n        self._key = jwk\n"
+               "    def generate(self):\n        self._key['k'] = b'0123456789abcdef0123456789abcdef'\n"
+               "    def seal(self, d):\n"
+               "        return AESGCM(self._key['k']).encrypt(os.urandom(12), d, None)\n", set()),
+    "dict_attribute_updated_is_unknown": (
+        AEAD + "class JWK:\n    def __init__(self):\n        self._key = {'k': b'0' * 32}\n"
+               "    def load(self, data):\n        self._key.update(data)\n"
+               "    def seal(self, d):\n"
+               "        return AESGCM(self._key['k']).encrypt(os.urandom(12), d, None)\n", set()),
+    "local_dict_item_constant_nonce": (
+        AEAD + f"def f(k, d):\n    cfg = {{'iv': {ZERO}, 'mode': 'gcm'}}\n"
+               "    return AESGCM(k).encrypt(cfg['iv'], d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "local_dict_item_overwritten_by_random": (
+        AEAD + f"def f(k, d):\n    cfg = {{'iv': {ZERO}}}\n    cfg['iv'] = os.urandom(12)\n"
+               "    return AESGCM(k).encrypt(cfg['iv'], d, None)\n", set()),
+    "local_dict_updated_is_unknown": (
+        AEAD + f"def f(k, d, extra):\n    cfg = {{'iv': {ZERO}}}\n    cfg.update(extra)\n"
+               "    return AESGCM(k).encrypt(cfg['iv'], d, None)\n", set()),
+    "receiver_from_registry_lookup_with_other_impls": (
+        AEAD + "class A:\n    def iv(self):\n        return b'\\x00' * 12\n"
+               "class B:\n    def iv(self):\n        return os.urandom(12)\n"
+               "REG = {'a': A(), 'b': B()}\n"
+               "def use(k, d):\n    return AESGCM(k).encrypt(REG['a'].iv(), d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "registry_entry_with_random_iv_is_fine": (
+        AEAD + "class A:\n    def iv(self):\n        return b'\\x00' * 12\n"
+               "class B:\n    def iv(self):\n        return os.urandom(12)\n"
+               "REG = {'a': A(), 'b': B()}\n"
+               "def use(k, d):\n    return AESGCM(k).encrypt(REG['b'].iv(), d, None)\n", set()),
+    "key_sized_literal_named_key_not_reaching_a_sink": (
+        ("def generate(params):\n    key = b'0123456789abcdef0123456789abcdef'\n"
+        "    params['k'] = key.hex()\n    return params\n"),
+        {("KN001", "KEY_LITERAL_ASSIGNED")}),
+    "key_literal_reaching_sink_is_reported_once": (
+        AEAD + "def f(d):\n    key = b'0123456789abcdef'\n"
+               "    return AESGCM(key).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "public_key_bytes_and_odd_sizes_are_not_keys": (
+        ("def f():\n    public_key = b'0123456789abcdef0123456789abcdef'\n"
+        "    key = b'not-a-key-size'\n    label = b'0123456789abcdef'\n"
+        "    return public_key, key, label\n"), set()),
+    # ---- encodings, slices, Fernet, libsodium bindings, hazmat mode at the Cipher call
+    "key_through_encoding_round_trip": (
+        AEAD + "import base64\ndef make():\n"
+               "    return base64.b64encode(b'0123456789abcdef0123456789abcdef')\n"
+               "def seal(d):\n    k = base64.b64decode(make())\n"
+               "    return AESGCM(k).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "sliced_constant_key": (
+        AEAD + "MATERIAL = b'0123456789abcdef0123456789abcdef0123456789abcdef'\n"
+               "def seal(d):\n    return AESGCM(MATERIAL[:32]).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "fernet_hardcoded_key": (
+        ("from cryptography.fernet import Fernet\n"
+        "def f(d):\n    return Fernet(b'ZmRmZmRmZmRmZmRmZmRmZmRmZmRmZmRmZmRmZmRmZmQ=').encrypt(d)\n"),
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "fernet_generated_key_is_fine": (
+        ("from cryptography.fernet import Fernet\n"
+        "def f(d):\n    return Fernet(Fernet.generate_key()).encrypt(d)\n"), set()),
+    "nacl_binding_secretbox_fixed_nonce": (
+        ("import nacl.bindings\n"
+        "def f(m, k):\n    return nacl.bindings.crypto_secretbox(m, b'\\x00' * 24, k)\n"),
+        {("KN003", "NONCE_CONSTANT")}),
+    "nacl_binding_chacha_wrong_length_random": (
+        ("import os\nfrom nacl.bindings import crypto_aead_chacha20poly1305_ietf_encrypt as enc\n"
+        "def f(m, k):\n    return enc(m, None, os.urandom(24), k)\n"),
+        {("KN008", "NONCE_LENGTH")}),
+    "hazmat_mode_object_only_probed_is_fine": (
+        ("from cryptography.hazmat.primitives.ciphers.modes import CBC\n"
+        "def supported(backend, algorithm):\n"
+        "    return backend.cipher_supported(algorithm, CBC(b'\\x00' * algorithm.block_size))\n"),
+        set()),
+    "hazmat_mode_variable_reaching_cipher": (
+        ("from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"
+        "def f(k, d):\n    mode = modes.CBC(b'\\x00' * 16)\n"
+        "    return Cipher(algorithms.AES(k), mode).encryptor().update(d)\n"),
+        {("KN003", "NONCE_CONSTANT")}),
+    "dispatch_through_member_receiver": (
+        AEAD + "class Fer:\n    def _parts(self, d, iv):\n"
+               "        return AESGCM(b'k' * 0 + bytes(os.urandom(32))).encrypt(iv, d, None)\n"
+               "class Multi:\n    def __init__(self, items):\n        self._items = items\n"
+               f"    def rotate(self, d):\n        return self._items[0]._parts(d, {ZERO})\n",
+        {("KN003", "NONCE_CONSTANT")}),
     # ---- provenance through numeric conversions
     "time_derived_nonce_through_int_and_to_bytes": (
         AEAD + "import time\ndef f(k, d):\n"
@@ -287,18 +379,17 @@ SINGLE_FILE = {
 }
 
 KNOWN_LIMITS = {
-    "key_stored_in_dict_on_object": (
-        AEAD + "class JWK:\n    def __init__(self):\n        self._key = {}\n"
-               "    def generate(self):\n        self._key['k'] = b'0123456789abcdef0123456789abcdef'\n"
-               "    def seal(self, d):\n"
-               "        return AESGCM(self._key['k']).encrypt(os.urandom(12), d, None)\n",
-        {("KN001", "KEY_STATIC_VALUE")}, "values stored in containers (dict/list items) are not tracked"),
-    "receiver_from_registry_lookup_with_other_impls": (
-        AEAD + "class A:\n    def iv(self):\n        return b'\\x00' * 12\n"
-               "class B:\n    def iv(self):\n        return os.urandom(12)\n"
-               "REG = {'a': A(), 'b': B()}\n"
-               "def use(k, d):\n    return AESGCM(k).encrypt(REG['a'].iv(), d, None)\n",
-        {("KN003", "NONCE_CONSTANT")}, "the receiver of a container lookup is not typed"),
+    "mode_chosen_at_runtime": (
+        ("from cryptography.hazmat.primitives.ciphers import Cipher\n"
+        "def f(algorithm, k, d):\n"
+        "    c = Cipher(algorithm.encryption_algorithm(k), algorithm.encryption_mode(b'\\x00' * 12))\n"
+        "    return c.encryptor().update(d)\n"),
+        {("KN003", "NONCE_CONSTANT")}, "algorithm/mode objects chosen at runtime have no static sink"),
+    "key_returned_in_tuple_from_factory": (
+        AEAD + "def get_cek():\n    return b'\\x00' * 32, b'wrapped'\n"
+               "def seal(d):\n    cek, wrapped = get_cek()\n"
+               "    return AESGCM(cek).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}, "tuple unpacking of returned values is not tracked"),
 }
 
 
@@ -394,3 +485,12 @@ def test_cross_file_inheritance_and_class_hierarchy_dispatch(tmp_path: Path) -> 
     assert dispatched["dispatch"] == "class_hierarchy"
     assert dispatched["via_function"] == "encrypt" and dispatched["returned_by"] == "generate_iv"
     assert {k[2] for k in by_place} == {"KN003"}
+
+
+def test_literal_key_heuristic_is_medium_confidence_and_skips_test_files() -> None:
+    source = "def make():\n    key = b'0123456789abcdef0123456789abcdef'\n    return key.hex()\n"
+    [finding] = CryptoAnalyzer().analyze(source, "pkg/keys.py", "S-h")
+    assert finding.confidence.value == "medium"
+    assert finding.evidence["heuristic"] and finding.evidence["byte_length"] == 32
+    for path in ("tests/test_keys.py", "pkg/tests/vectors.py", "conftest.py", "keys_test.py"):
+        assert CryptoAnalyzer().analyze(source, path, "S-h") == []

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -60,3 +61,17 @@ def test_topic_matrix_covers_every_topic_sr_and_cr() -> None:
             assert _test_exists(node), f"{row['sr']}: missing test {node}"
         for path in row["evidence"]:
             assert (ROOT / path).is_file(), f"{row['sr']}: missing evidence {path}"
+
+
+def test_mutation_benchmark_evidence_is_internally_consistent() -> None:
+    data = json.loads((ROOT / "docs/evidence/mutation-benchmark.json").read_text("utf-8"))
+    mutants = data["mutants"]
+    assert data["totals"]["mutants"] == len(mutants)
+    assert data["totals"]["detected"] == sum(m["detected"] for m in mutants)
+    in_scope = [m for m in mutants if m["category"] == "in_scope"]
+    assert data["in_scope"]["total"] == len(in_scope)
+    assert data["in_scope"]["detected"] == sum(m["detected"] for m in in_scope)
+    # a detected mutant is in scope by construction, and every miss carries a reason
+    assert all(m["category"] == "in_scope" for m in mutants if m["detected"])
+    assert all(m["note"] for m in mutants)
+    assert (ROOT / data["script"]).is_file()
