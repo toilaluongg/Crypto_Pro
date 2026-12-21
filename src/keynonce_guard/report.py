@@ -47,7 +47,8 @@ def _canonical(data: Any) -> bytes:
     return json.dumps(data, sort_keys=True, ensure_ascii=False, default=str).encode()
 
 
-def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[str]) -> dict:
+def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[str],
+                 coverage: dict | None = None) -> dict:
     """Advisory PASS / CONDITIONAL / FAIL; a human must still sign off."""
     reasons: list[str] = []
     blocking = [f for f in findings if f["status"] == FindingStatus.DYNAMIC_CONFIRMED
@@ -66,6 +67,13 @@ def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[
     if decision == "PASS" and open_items:
         decision = "CONDITIONAL"
         reasons.append(f"{len(open_items)} finding còn mở (medium/low hoặc cần review).")
+    if coverage and coverage.get("status") != "complete":
+        if decision == "PASS":
+            decision = "CONDITIONAL"
+        reasons.append(f"Độ phủ inventory {coverage.get('checked', 0)}/"
+                       f"{coverage.get('declared', 0)} mục "
+                       f"({coverage.get('checked_ratio', 0) * 100:.2f}%): phần chưa đối chiếu "
+                       "chưa được xác minh.")
     if decision == "PASS" and limitations:
         decision = "CONDITIONAL"
         reasons.append("Có giới hạn phạm vi phân tích cần người duyệt chấp nhận.")
@@ -103,6 +111,15 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
             items.append("File không nhận diện được loại cấu hình: " + ", ".join(unknown[:20]))
     if kind == "sbom":
         deps = metadata.get("dependencies", {})
+        cov = deps.get("coverage") or {}
+        if cov and cov.get("status") != "complete":
+            items.append(f"Độ phủ: {cov.get('checked', 0)}/{cov.get('declared', 0)} mục được đối "
+                         f"chiếu ({cov.get('checked_ratio', 0) * 100:.2f}%); "
+                         f"{cov.get('unchecked', 0)} chưa tra được, {cov.get('unpinned', 0)} "
+                         f"không ghim version, {cov.get('without_purl', 0)} không có PURL hỗ trợ.")
+        if deps.get("components_without_purl"):
+            items.append("Mục SBOM không có PURL được hỗ trợ, không kiểm tra: "
+                         + ", ".join(deps["components_without_purl"][:20]))
         items.append("Chỉ đối chiếu component khai báo trong SBOM/lockfile với advisory OSV; chưa "
                      "chứng minh đoạn code lỗi được gọi tới (reachability) trong ứng dụng.")
         if deps.get("unpinned_components"):
@@ -240,14 +257,17 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
         "integrity": {"verdict": "verified" if integrity_valid else "not_verified",
                       **integrity},
         "summary": {"finding_count": len(rows), **counts},
-        "release_gate": release_gate(rows, integrity_valid, limitations),
+        "release_gate": release_gate(rows, integrity_valid, limitations,
+                                     metadata.get("dependencies", {}).get("coverage")
+                                     if kind == "sbom" else None),
         "findings": rows,
         "threat_hunting": sorted(techniques.values(), key=lambda t: t["id"]),
         "probe": ({"scope": metadata.get("scope"), "targets": metadata.get("probe_targets", [])}
                   if kind == "probe" else None),
         "dependencies": ({k: metadata.get("dependencies", {}).get(k) for k in (
             "formats", "component_count", "ecosystems", "assessment_counts", "kev_provenance",
-            "offline")} if kind == "sbom" else None),
+            "offline", "coverage", "unchecked_components", "components_without_purl")}
+            if kind == "sbom" else None),
         "hunt": ({k: metadata.get("hunt", {}).get(k) for k in (
             "formats", "event_count", "operations", "sources", "time_range", "baseline")}
             if kind == "hunt" else None),
@@ -341,6 +361,19 @@ def render_html(report: dict[str, Any]) -> str:
         f")</h2><table><thead><tr><th>Lần chạy</th><th>Tệp</th><th>Gói</th><th>Finding</th></tr>"
         f"</thead><tbody>{run_rows or '<tr><td colspan=4>Chưa xác định được lần chạy.</td></tr>'}"
         f"</tbody></table><p><small>{_e(runs.get('note'))}</small></p></section>" if runs else "")
+    cov = (report.get("dependencies") or {}).get("coverage") or {}
+    unchecked_list = ", ".join((report.get("dependencies") or {}).get("unchecked_components")
+                               or [])[:2000]
+    coverage_html = (
+        f"<section><h2>Độ phủ inventory: {_e(cov.get('checked'))}/{_e(cov.get('declared'))} "
+        f"({cov.get('checked_ratio', 0) * 100:.2f}%) · {_e(cov.get('status'))}</h2>"
+        f"<p>{_e(cov.get('unchecked'))} chưa tra được · {_e(cov.get('unpinned'))} không ghim "
+        f"version · {_e(cov.get('without_purl'))} không có PURL hỗ trợ · "
+        f"{_e(cov.get('unreadable_files'))} tệp không đọc được.</p>"
+        f"<p><small>{_e(cov.get('note'))}</small></p>"
+        + (f"<details><summary>Mục chưa đối chiếu</summary><p><small>{_e(unchecked_list)}"
+           f"</small></p></details>" if unchecked_list else "")
+        + "</section>" if cov else "")
     digests = "".join(f"<li><code>{_e(k)}</code> {_e(v)}</li>"
                       for k, v in sorted(scan.get("target_digests", {}).items())[:200])
     limitations = "".join(f"<li>{_e(item)}</li>" for item in report["limitations"])
@@ -385,6 +418,7 @@ dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:
 </tbody></table></section>
 {probe_html}
 {runs_html}
+{coverage_html}
 <section><h2>Threat hunting (ATT&amp;CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th>
 <th>Cách loại trừ lành tính</th><th>Số finding</th></tr></thead><tbody>
 {hunts or '<tr><td colspan=4>Không có kỹ thuật liên quan.</td></tr>'}</tbody></table></section>

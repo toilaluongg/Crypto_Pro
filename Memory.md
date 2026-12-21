@@ -93,6 +93,12 @@ Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML
 
 ## 4. Last completed work
 
+### P0-SBOM-COV-01 độ phủ SBOM — 2026-12-21
+
+- Xem TASK.md P0-SBOM-COV-01. Gate SBOM không PASS khi độ phủ chưa đủ, kể cả 0 finding.
+  Phần này có thể trùng phần "phụ thuộc" trong bản R4–R5 cục bộ của user: khi tích hợp, giữ một
+  bản, so test hai bên.
+
 ### P0-RUN-01 tách lần chạy trong bộ capture — 2026-12-21
 
 - `main` đã gộp P0-REAL-01..03. Branch `claude/brave-bell-h6je63` đã nằm trọn trong `main`
@@ -222,7 +228,7 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 157 passed trên `main` cloud (2026-12-21); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 159 passed trên `main` cloud (2026-12-21); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |

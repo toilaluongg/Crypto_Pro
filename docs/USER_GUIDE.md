@@ -234,6 +234,12 @@ keynonce-guard sbom-scan --offline requirements.txt       # chỉ dùng cache + 
 
 Máy chủ web chạy trong mạng kín thì đặt `KNG_OFFLINE=1` để không gọi ra ngoài.
 
+**Độ phủ.** Thẻ "Độ phủ" trong trang kết quả cho biết bao nhiêu mục khai báo đã thực sự được
+đối chiếu advisory, ví dụ `4/258 (1,55%)`. Thẻ cũng đếm riêng mục chưa tra được (offline và
+không có trong snapshot), mục không ghim version và mục SBOM không có PURL hỗ trợ. Khi độ phủ chưa
+đủ, gate không bao giờ là PASS, kể cả khi có 0 finding. Lý do gate ghi rõ tỷ lệ. Muốn kiểm tra
+phần còn lại, chạy online hoặc bổ sung snapshot.
+
 Cách tool quyết định:
 
 - Mỗi component được chuẩn hóa thành PURL. Tool lấy danh sách advisory từ OSV (`api.osv.dev`, gồm

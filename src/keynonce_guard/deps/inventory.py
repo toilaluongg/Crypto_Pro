@@ -80,7 +80,7 @@ def _from_purl(purl: str, source: str, line: int = 1) -> Component | None:
     return Component(parsed[0], parsed[1], parsed[2], source, line)
 
 
-def _cyclonedx(doc: dict, source: str) -> list[Component]:
+def _cyclonedx(doc: dict, source: str, skipped: list[str] | None = None) -> list[Component]:
     found: list[Component] = []
 
     def walk(items: list) -> None:
@@ -90,21 +90,28 @@ def _cyclonedx(doc: dict, source: str) -> list[Component]:
             component = _from_purl(str(item.get("purl", "")), source) if item.get("purl") else None
             if component:
                 found.append(component)
+            elif skipped is not None:
+                skipped.append(str(item.get("name") or item.get("bom-ref") or "?")[:120])
             walk(item.get("components", []))
 
     walk(doc.get("components", []))
     return found
 
 
-def _spdx(doc: dict, source: str) -> list[Component]:
+def _spdx(doc: dict, source: str, skipped: list[str] | None = None) -> list[Component]:
     found: list[Component] = []
     for package in doc.get("packages", []) or []:
+        if not isinstance(package, dict):
+            continue
         for ref in package.get("externalRefs", []) or []:
             if str(ref.get("referenceType", "")).lower() == "purl":
                 component = _from_purl(str(ref.get("referenceLocator", "")), source)
                 if component:
                     found.append(component)
                     break
+        else:
+            if skipped is not None:
+                skipped.append(str(package.get("name") or package.get("SPDXID") or "?")[:120])
     return found
 
 
@@ -213,8 +220,13 @@ def _pom(text: str, source: str) -> list[Component]:
     return found
 
 
-def parse_inventory(name: str, data: bytes) -> tuple[list[Component], str]:
-    """Return components and the detected format for one file."""
+def parse_inventory(name: str, data: bytes,
+                    skipped: list[str] | None = None) -> tuple[list[Component], str]:
+    """Return components and the detected format for one file.
+
+    SBOM entries without a supported PURL are appended to ``skipped`` (when given) so the
+    caller can report them as not checked instead of silently dropping them.
+    """
     if b"\x00" in data:
         raise InventoryError(f"{name}: file nhị phân")
     text = data.decode("utf-8-sig", "replace")
@@ -227,9 +239,9 @@ def parse_inventory(name: str, data: bytes) -> tuple[list[Component], str]:
         if not isinstance(doc, dict):
             raise InventoryError(f"{name}: JSON phải là object")
         if doc.get("bomFormat") == "CycloneDX":
-            return _cyclonedx(doc, name), "cyclonedx"
+            return _cyclonedx(doc, name, skipped), "cyclonedx"
         if "spdxVersion" in doc:
-            return _spdx(doc, name), "spdx"
+            return _spdx(doc, name, skipped), "spdx"
         if "lockfileVersion" in doc:
             return _package_lock(doc, name), "package-lock"
         if base == "pipfile.lock" or "_meta" in doc and "default" in doc:

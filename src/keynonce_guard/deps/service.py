@@ -27,6 +27,36 @@ MAX_BYTES = 20 * 1024 * 1024
 MAX_COMPONENTS = 20_000
 
 
+
+def coverage_summary(total: int, checked: int, unchecked: list[str], unpinned: list[str],
+                     no_purl: list[str], parse_errors: list[str]) -> dict:
+    """How much of the declared inventory was actually compared against advisories.
+
+    Zero findings only means "no known vulnerable version" for the checked part; the rest is
+    reported as not verified so a user cannot read safety from a bare zero.
+    """
+    declared = total + len(no_purl)
+    ratio = round(checked / declared, 4) if declared else 0.0
+    if declared and checked == declared and not parse_errors:
+        status = "complete"
+    elif checked:
+        status = "partial"
+    else:
+        status = "none"
+    return {
+        "declared": declared,
+        "checked": checked,
+        "unchecked": len(unchecked),
+        "unpinned": len(unpinned),
+        "without_purl": len(no_purl),
+        "unreadable_files": len(parse_errors),
+        "checked_ratio": ratio,
+        "status": status,
+        "note": ("Đã đối chiếu toàn bộ component khai báo." if status == "complete" else
+                 f"Chỉ {checked}/{declared} mục được đối chiếu advisory; kết quả không nói gì "
+                 "về phần còn lại, kể cả khi có 0 finding."),
+    }
+
 class DependencyRejected(UploadRejected):
     pass
 
@@ -90,10 +120,11 @@ class DependencyScanService:
         formats: dict[str, str] = {}
         errors: list[str] = []
         components: list[Component] = []
+        no_purl: list[str] = []
         for path, data in files:
             digests[path] = "sha256:" + hashlib.sha256(data).hexdigest()
             try:
-                found, fmt = parse_inventory(path, data)
+                found, fmt = parse_inventory(path, data, no_purl)
             except (InventoryError, ValueError) as exc:
                 errors.append(str(exc)[:200])
                 formats[path] = "unsupported"
@@ -130,6 +161,8 @@ class DependencyScanService:
         findings = self._findings(scan_id, assessments)
         unchecked = [c.purl for c in components if c.version and c.purl not in ids]
         unpinned = [f"{c.ecosystem}:{c.name}" for c in components if not c.version]
+        coverage = coverage_summary(len(components), len(components) - len(unchecked)
+                                    - len(unpinned), unchecked, unpinned, no_purl, errors)
         info = {
             "formats": formats,
             "parse_errors": errors,
@@ -137,6 +170,8 @@ class DependencyScanService:
             "ecosystems": sorted({c.ecosystem for c in components}),
             "unpinned_components": unpinned[:200],
             "unchecked_components": unchecked[:200],
+            "components_without_purl": no_purl[:200],
+            "coverage": coverage,
             "assessment_counts": {m: sum(1 for a in assessments if a.match == m)
                                   for m in ("applicable", "not_affected", "candidate")},
             "kev_provenance": kev_doc.get("provenance"),
@@ -147,7 +182,9 @@ class DependencyScanService:
         }
         summary = ScanSummary(
             scan_id=scan_id,
-            status="completed_with_warnings" if errors or online_error else "completed",
+            status=("completed_with_warnings"
+                    if errors or online_error or coverage["status"] != "complete"
+                    else "completed"),
             file_count=len(files),
             finding_count=len(findings),
             elapsed_ms=int((time.perf_counter() - started) * 1000),

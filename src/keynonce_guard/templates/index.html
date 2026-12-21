@@ -419,6 +419,10 @@ function renderReport(r) {
         <td>${x.accepted ? (['tls-default', 'tls1.2'].includes(x.variant) ? 'kết nối thành công' : '<span class="pill sev-high">server chấp nhận</span>') : esc(x.banner || x.error || (x.alert != null ? 'từ chối (alert ' + x.alert + ')' : t.reason))}</td>
         <td>${esc(x.version || '')} ${esc(x.cipher_suite || '')}</td></tr>`)).join('')}</tbody></table>
       <p class="muted">"Server chấp nhận" ở phép thử legacy/weak nghĩa là cấu hình vẫn còn cho phép đề nghị yếu đó.</p></div>` : ''}
+    ${r.dependencies?.coverage ? (() => { const c = r.dependencies.coverage; const full = c.status === 'complete';
+      return `<div class="card" style="border-left:4px solid ${full ? 'var(--green, #1a7f37)' : 'var(--amber, #b26b00)'}"><h2>Độ phủ: ${esc(c.checked)}/${esc(c.declared)} mục đã đối chiếu (${(c.checked_ratio * 100).toFixed(2)}%)</h2>
+      <p>${full ? 'Đã đối chiếu toàn bộ component khai báo.' : `<b>${esc(r.summary.finding_count)} finding chỉ áp dụng cho phần đã đối chiếu.</b> ${esc(c.unchecked)} chưa tra được, ${esc(c.unpinned)} không ghim version, ${esc(c.without_purl)} không có PURL hỗ trợ, ${esc(c.unreadable_files)} tệp không đọc được. Bật tra OSV online hoặc bổ sung snapshot để kiểm tra phần còn lại.`}</p>
+      ${(r.dependencies.unchecked_components || []).length ? `<details><summary>Mục chưa đối chiếu (${esc(r.dependencies.unchecked_components.length)})</summary><p class="muted">${esc(r.dependencies.unchecked_components.join(', '))}</p></details>` : ''}</div>`; })() : ''}
     ${r.dependencies ? `<div class="card"><h2>Phụ thuộc đã kiểm tra</h2><div class="grid">
       <div class="stat"><div class="n">${esc(r.dependencies.component_count)}</div><div class="l">component (${esc((r.dependencies.ecosystems||[]).join(', '))})</div></div>
       <div class="stat"><div class="n" style="color:var(--red)">${esc(r.dependencies.assessment_counts?.applicable ?? 0)}</div><div class="l">advisory áp dụng cho đúng version</div></div>

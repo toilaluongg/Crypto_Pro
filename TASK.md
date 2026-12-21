@@ -67,6 +67,15 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Evidence: `tests/test_capture_runs.py` (8 test). Capture eval không đổi.
   - Chưa làm: ghép PCAP + log cùng mã lần chạy (cần hợp nhất scan capture/hunt), phân biệt chạy
     lặp với kiểm tra lại sau sửa (thuộc compare của R4).
+- [x] **P0-SBOM-COV-01 — Độ phủ SBOM hiển thị cạnh kết quả** (2026-12-21).
+  - `deps/service.py::coverage_summary`: declared/checked/unchecked/unpinned/without_purl/
+    unreadable_files, tỷ lệ và trạng thái complete/partial/none. Mục CycloneDX/SPDX không có PURL
+    được đếm thay vì bị bỏ im lặng.
+  - Gate: coverage chưa complete thì không PASS và lý do ghi `Độ phủ inventory x/y (z%)`. Report
+    JSON/HTML có `dependencies.coverage` + danh sách mục chưa đối chiếu; UI có thẻ "Độ phủ".
+  - Evidence: `tests/test_deps.py` thêm 2 test (21 test). Playwright: SBOM 3 mục → "1/3 (33.33%)",
+    CONDITIONAL, 0 lỗi JS. Ví dụ `examples/sbom/vulnerable` 13/14, `hardened` 8/9 (offline).
+  - Chưa làm: thử trên SBOM Cosign thật (cần tải SBOM; chưa verified trên cloud).
 - [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI:
   task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
 - [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".

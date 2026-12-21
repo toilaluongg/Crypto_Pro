@@ -248,3 +248,40 @@ def test_cached_advisories_never_store_private_key_blocks(tmp_path: Path) -> Non
     assert stored["provenance"]["redacted"]
     assert not any("PRIVATE KEY-----" in p.read_text(encoding="utf-8")
                    for p in SNAPSHOT.rglob("*.json"))
+
+
+def test_partial_coverage_is_reported_and_blocks_pass(tmp_path: Path) -> None:
+    """Zero findings over a partly checked SBOM must read CONDITIONAL, never PASS."""
+    bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "components": [
+        {"name": "rsa", "purl": "pkg:pypi/rsa@4.9"},
+        {"name": "not-in-snapshot", "purl": "pkg:pypi/kng-not-in-snapshot@1.0.0"},
+        {"name": "vendored-blob", "version": "7"},
+    ]}
+    store = EvidenceStore(tmp_path / "db.sqlite")
+    result = _service(tmp_path, store).scan_uploads(
+        [("bom.json", json.dumps(bom).encode())])
+    assert result.findings == []
+    cov = result.info["coverage"]
+    assert (cov["declared"], cov["checked"], cov["unchecked"], cov["without_purl"]) == (3, 1, 1, 1)
+    assert cov["status"] == "partial" and cov["checked_ratio"] == round(1 / 3, 4)
+    assert result.info["components_without_purl"] == ["vendored-blob"]
+    assert result.summary.status == "completed_with_warnings"
+    report = build_report(store, result.summary.scan_id, _settings(tmp_path))
+    gate = report["release_gate"]
+    assert gate["decision"] == "CONDITIONAL"
+    assert any("Độ phủ inventory 1/3" in reason for reason in gate["reasons"])
+    assert report["dependencies"]["coverage"]["status"] == "partial"
+    assert any("vendored-blob" in item for item in report["limitations"])
+    html = render_html(report)
+    assert "Độ phủ inventory: 1/3" in html and "kng-not-in-snapshot" in html
+
+
+def test_spdx_package_without_purl_is_counted_not_dropped() -> None:
+    doc = {"spdxVersion": "SPDX-2.3", "packages": [
+        {"SPDXID": "SPDXRef-root", "name": "app"},
+        {"SPDXID": "SPDXRef-rsa", "name": "rsa", "externalRefs": [
+            {"referenceType": "purl", "referenceLocator": "pkg:pypi/rsa@4.9"}]},
+    ]}
+    skipped: list[str] = []
+    found, fmt = parse_inventory("sbom.spdx.json", json.dumps(doc).encode(), skipped)
+    assert fmt == "spdx" and [c.name for c in found] == ["rsa"] and skipped == ["app"]
