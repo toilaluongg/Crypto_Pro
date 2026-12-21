@@ -223,7 +223,13 @@ lưu khóa.
 
 ## P1 — tăng chất lượng kỹ thuật
 
-- [ ] Dùng property-based testing cho nonce generation, restart và concurrency.
+- [x] Dùng property-based testing cho nonce generation, restart và concurrency.
+  Evidence: `tests/test_nonce_properties.py` (Hypothesis, dev dependency): detector capture báo reuse
+  đúng tập khóa có nonce mang ≥2 ciphertext khác nhau, không phụ thuộc thứ tự, flow (worker song song)
+  hay file/lần chạy (restart); gửi lại y hệt và cùng nonce khác khóa không bị báo; reuse sau restart
+  liệt kê mọi run; telemetry KN004 báo đúng số lần lặp bất kể thứ tự/worker. 220 ví dụ pass; kiểm
+  chứng đột biến (`len(group) < 3`) làm test fail. Tool không tự sinh nonce nên property áp dụng cho
+  detector, không cho bộ sinh nonce của ứng dụng được kiểm.
 - [ ] Thêm interprocedural summaries cho wrapper tự viết quanh AEAD/RNG.
 - [x] Thêm SARIF export để tích hợp CI pre-production. Evidence: `report.to_sarif`, `keynonce-guard ci
   --sarif`, `examples/ci/keynonce-guard.yml`; test `tests/test_review.py::test_ci_exit_codes_and_sarif`,

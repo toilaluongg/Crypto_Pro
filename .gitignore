@@ -9,3 +9,4 @@ data/*.db
 data/tmp/
 .env
 
+.hypothesis/
