@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS scan_metadata (
     scan_id TEXT PRIMARY KEY REFERENCES scans(scan_id),
     payload_json TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS bundles (
+    bundle_id TEXT PRIMARY KEY,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS action_audit (
     audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -200,6 +205,32 @@ class EvidenceStore:
                 (max(1, min(limit, 2000)),),
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def save_bundle(self, bundle_id: str, payload: dict) -> None:
+        """Join view of a mixed upload: part scan ids, routing and the per-run table only."""
+        with self.connect() as conn:
+            conn.execute("INSERT INTO bundles(bundle_id,payload_json) VALUES (?,?)",
+                         (bundle_id, json.dumps(payload, sort_keys=True, default=str)))
+
+    def get_bundle(self, bundle_id: str) -> dict | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT payload_json,created_at FROM bundles WHERE bundle_id=?",
+                               (bundle_id,)).fetchone()
+        return {**json.loads(row[0]), "created_at": row[1]} if row else None
+
+    def list_bundles(self, limit: int = 50) -> list[dict]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT bundle_id,payload_json,created_at FROM bundles "
+                                "ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                                (max(1, min(limit, 500)),)).fetchall()
+        out = []
+        for bundle_id, payload, created in rows:
+            data = json.loads(payload)
+            out.append({"bundle_id": bundle_id, "created_at": created,
+                        "decision": data.get("gate", {}).get("decision"),
+                        "run_count": data.get("runs", {}).get("run_count"),
+                        "parts": {k: v.get("scan_id") for k, v in data.get("parts", {}).items()}})
+        return out
 
     def get_scan_metadata(self, scan_id: str) -> dict:
         with self.connect() as conn:

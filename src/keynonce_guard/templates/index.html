@@ -226,6 +226,11 @@
     <table style="margin-top:12px"><thead><tr><th>Scan ID</th><th>Loại</th><th>Thời điểm (UTC)</th><th>Số file</th><th>Finding</th><th>Trạng thái</th></tr></thead>
       <tbody id="hist-body"><tr><td colspan="6" class="muted">Đang tải…</td></tr></tbody></table>
   </div>
+  <div class="card">
+    <h2>Bộ dữ liệu đã tải cả bộ</h2>
+    <table><thead><tr><th>Bundle ID</th><th>Thời điểm (UTC)</th><th>Gate gộp</th><th>Lần chạy</th><th>Phần</th></tr></thead>
+      <tbody id="bundle-hist"><tr><td colspan="5" class="muted">Đang tải…</td></tr></tbody></table>
+  </div>
 </section>
 
 <section id="tab-rules" class="hidden">
@@ -522,6 +527,16 @@ async function loadHistory() {
     <td>${esc(r.created_at)}</td><td>${esc(r.file_count)}</td><td>${esc(r.finding_count)}</td><td>${esc(r.status)}</td></tr>`).join('')
     : '<tr><td colspan="6" class="muted">Chưa có scan nào. Thử nút demo ở tab Bắt đầu.</td></tr>';
   document.querySelectorAll('#hist-body tr.click').forEach(tr => tr.onclick = () => openScan(tr.dataset.id));
+  const bundles = await (await fetch('/api/v1/bundles?limit=50')).json();
+  $('#bundle-hist').innerHTML = bundles.length ? bundles.map(b => `<tr class="click" data-id="${esc(b.bundle_id)}"><td><code>${esc(b.bundle_id)}</code></td>
+    <td>${esc(b.created_at)}</td><td><span class="pill gate-${esc(b.decision)}" style="color:#fff">${esc(b.decision)}</span></td><td>${esc(b.run_count)}</td>
+    <td><small>${Object.entries(b.parts).map(([k, v]) => `${esc(PART_LABEL[k] || k)}${v ? '' : ' (lỗi)'}`).join(' · ')}</small></td></tr>`).join('')
+    : '<tr><td colspan="5" class="muted">Chưa có. Dùng thẻ "Tải cả bộ" ở tab Bắt đầu.</td></tr>';
+  document.querySelectorAll('#bundle-hist tr.click').forEach(tr => tr.onclick = async () => {
+    const res = await fetch(`/api/v1/bundles/${encodeURIComponent(tr.dataset.id)}`); const b = await res.json();
+    if (!res.ok) return alert(b.detail);
+    show('home'); renderBundle(b); $('#bundle-out').scrollIntoView();
+  });
 }
 $('#hist-refresh').onclick = loadHistory;
 $('#integrity').onclick = async () => {

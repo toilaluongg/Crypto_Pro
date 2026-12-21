@@ -281,6 +281,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def list_scans(limit: int = 50) -> list[dict]:
         return store.list_scans(limit)
 
+    @app.get("/api/v1/bundles")
+    def list_bundles(limit: int = 50) -> list[dict]:
+        return store.list_bundles(limit)
+
+    @app.get("/api/v1/bundles/{bundle_id}")
+    def get_bundle(bundle_id: str) -> dict:
+        bundle = store.get_bundle(bundle_id)
+        if bundle is None:
+            raise HTTPException(status_code=404, detail="Không tìm thấy bundle")
+        return bundle
+
     @app.get("/api/v1/demo")
     def list_demo() -> dict:
         available = sorted(n for n in demo_bundles

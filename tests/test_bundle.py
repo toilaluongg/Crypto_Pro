@@ -133,3 +133,8 @@ def test_api_bundle_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         report = client.get(f"/api/v1/scans/{part['scan_id']}/report")
         assert report.status_code == 200
     assert client.post("/api/v1/bundles", files=[("files", ("x.zip", b"nope"))]).status_code == 400
+    listed = client.get("/api/v1/bundles").json()
+    assert listed[0]["bundle_id"] == body["bundle_id"] and listed[0]["run_count"] == 3
+    again = client.get(f"/api/v1/bundles/{body['bundle_id']}").json()
+    assert again["runs"] == body["runs"] and again["gate"] == body["gate"]
+    assert client.get("/api/v1/bundles/BD-missing").status_code == 404

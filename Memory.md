@@ -95,8 +95,10 @@ Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML
 
 ### P0-BUNDLE-01 tải cả bộ PCAP + log + SBOM — 2026-12-21
 
-- Xem TASK.md P0-BUNDLE-01. Bundle không lưu bản ghi riêng; nếu R4 cục bộ có compare theo scan,
-  compare từng phần (CS/HT/SB) là đủ cho tới khi có bản ghi bundle.
+- Xem TASK.md P0-BUNDLE-01. Bundle lưu ở bảng `bundles` (chỉ id, routing, bảng lần chạy, gate).
+  Khi ghép R4 compare: so từng phần CS/HT/SB của hai bundle.
+- Cosign v3.1.7 `go.mod`: offline 3/294 → CONDITIONAL; online 294/294, 0 advisory áp dụng
+  (`docs/evidence/cosign-sbom-coverage.json`). Release SBOM trên GitHub không tải được từ cloud.
 
 ### P0-RUN-02 log dùng chung mã lần chạy — 2026-12-21
 

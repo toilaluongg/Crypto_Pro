@@ -189,6 +189,7 @@ class BundleService:
         result.runs = merge_runs(run_tables["capture"], run_tables["log"])
         result.runs["methods"] = result.runs_assignment.get("methods", [])
         result.gate = self._gate(result)
+        self.store.save_bundle(result.bundle_id, result.as_dict())
         return result
 
     @staticmethod

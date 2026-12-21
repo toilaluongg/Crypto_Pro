@@ -184,6 +184,7 @@ keynonce-guard bundle-scan evidence/        # thư mục hoặc .zip; giữ run1
   một lần chạy.
 - Bảng "Theo lần chạy" hiện từng lần với số gói, số sự kiện và số finding của mỗi nguồn. Lần chạy
   chỉ có một nguồn bị đánh dấu, gate gộp không thể là PASS, và tool không suy ra nguồn còn thiếu.
+- Bundle được lưu lại. Mở lại ở tab **Lịch sử scan → Bộ dữ liệu đã tải cả bộ**.
 - Gate gộp là gate xấu nhất của các phần. Phần không phân tích được (ví dụ log không nhận dạng)
   được ghi rõ, các phần khác vẫn chạy.
 
