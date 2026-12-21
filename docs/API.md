@@ -36,6 +36,8 @@ packets, finding_ids}}`, `unassigned_files`, `duplicate_files`, `findings_in_eve
 | `GET` | `/api/v1/scans/{scan_id}` | Summary, findings, metadata (loại input, digest, stats) |
 | `GET` | `/api/v1/scans/{scan_id}/report?format=json\|html\|sarif` | Báo cáo xác định (xem dưới) |
 | `GET` | `/api/v1/findings/{finding_id}` | Finding, evidence chain, enrichment CVE/ATT&CK, giải thích AI đã lưu |
+| `POST` | `/api/v1/findings/{finding_id}/review` | JSON `{decision: confirmed\|false_positive\|accepted_risk\|fixed, reviewer, reason, expires_at?}` → `{evidence_id, record_digest, review}`; 400 nếu thiếu hạn cho accepted_risk, 404 nếu không có finding. Report có `findings[].review` và `release_gate.reviewers/reviewed/unreviewed_high` |
+| `GET` | `/api/v1/compare?baseline=&rescan=` | `{summary{fixed,new,persisting,not_rechecked}, fixed, new, persisting, not_rechecked, files, warnings}`; 400 nếu khác loại hoặc trùng scan |
 | `POST` | `/api/v1/findings/{finding_id}/explain` | Giải thích (LLM nếu bật, fallback xác định nếu không) |
 | `POST` | `/api/v1/findings/{finding_id}/verify` | `{"fixture_id": "...", "repeats": 3}` — chạy fixture allowlist để xác nhận |
 | `POST` | `/api/v1/findings/{finding_id}/retest` | multipart `file` — re-scan sau khi sửa, gắn `fixed/not_fixed` |

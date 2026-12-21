@@ -120,6 +120,9 @@ keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4
 keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
 keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
 keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + log + SBOM, ghép theo lần chạy (§4.2)
+keynonce-guard review --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason … [--expires YYYY-MM-DD]
+keynonce-guard compare --baseline SB-… --rescan SB-…            # đã sửa / mới / vẫn còn / chưa kiểm tra lại
+keynonce-guard ci evidence/ --fail-on FAIL|CONDITIONAL [--sarif out.sarif]  # mã thoát 0/1/2 cho CI
 ```
 
 (Nếu chưa cài script `keynonce-guard`, dùng `python -m keynonce_guard.cli …`.)
@@ -345,6 +348,55 @@ tên thì hai báo cáo dùng chung mã lần chạy, ví dụ `run2`, và đố
 nội dung bị bỏ qua để không đếm sự kiện hai lần. Baseline và analytic vẫn chạy trên toàn bộ log.
 
 ---
+
+## 5.6. Người duyệt ký, kiểm tra lại sau khi sửa và chạy trong CI
+
+**Ký duyệt từng finding.** Mở finding trong trang kết quả, chọn quyết định, ghi tên và lý do:
+
+| Quyết định | Ý nghĩa | Gate |
+|---|---|---|
+| `confirmed` | Lỗi thật | high/critical → FAIL |
+| `false_positive` | Báo nhầm | không chặn |
+| `accepted_risk` | Chấp nhận có thời hạn (bắt buộc ngày hết hạn, tối đa 365 ngày) | không chặn tới khi hết hạn; hết hạn thì mở lại |
+| `fixed` | Đã sửa | không chặn |
+
+Quyết định được ghi thành bản ghi mới trong evidence chain, không sửa finding gốc. Gate chỉ PASS khi
+mọi finding còn mở đã được duyệt và không còn giới hạn phạm vi. SARIF đánh dấu finding đã duyệt là
+`suppressions`. CLI tương đương:
+
+```bash
+keynonce-guard review --finding F-xxxx --decision accepted_risk --reviewer an.nguyen \
+  --reason "WAF chặn, vá trong sprint 12" --expires 2027-03-01
+```
+
+**Kiểm tra lại sau khi sửa.** Quét lại cùng loại dữ liệu, rồi ở trang kết quả chọn **So sánh với scan
+trước**, hoặc chạy:
+
+```bash
+keynonce-guard compare --baseline SB-trước --rescan SB-sau
+```
+
+Kết quả chia bốn nhóm:
+
+- **Đã sửa**: tệp đầu vào được đọc lại và finding không còn.
+- **Mới xuất hiện**.
+- **Vẫn còn**.
+- **Chưa kiểm tra lại**: finding biến mất vì tệp đầu vào không có trong lần quét sau. Bỏ tệp không
+  phải là sửa. Ví dụ `examples/sbom/vulnerable` → `hardened`: 11 đã sửa, 2 chưa kiểm tra lại
+  (Log4j và Bouncy Castle, vì bản sau không có `pom.xml`).
+
+Tool từ chối so sánh hai scan khác loại, và cảnh báo khi hai scan không có tệp nào trùng tên.
+
+**Trong CI.**
+
+```bash
+keynonce-guard ci evidence/ --fail-on FAIL --sarif keynonce-guard.sarif
+```
+
+Lệnh nhận thư mục hoặc ZIP giống `bundle-scan` (PCAP, log, SBOM). Mã thoát: 0 khi gate dưới ngưỡng,
+1 khi gate đạt hoặc vượt ngưỡng, 2 khi không đọc được tệp nào. Ví dụ GitHub Actions có upload SARIF:
+`examples/ci/keynonce-guard.yml`. File cấu hình (`sshd_config`, nginx) chưa đi qua lệnh `ci`, hãy
+dùng `config-scan`.
 
 ## 6. Dữ liệu CVE / ATT&CK
 

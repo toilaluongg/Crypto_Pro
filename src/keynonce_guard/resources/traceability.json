@@ -10,7 +10,8 @@
     "TH-07": "Input độc hại (PCAP/ZIP/source) làm crash, tràn tài nguyên hoặc thực thi code",
     "TH-08": "AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret",
     "TH-09": "Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)",
-    "TH-10": "Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép"
+    "TH-10": "Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép",
+    "TH-11": "Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa"
   },
   "requirements": {
     "SR-01": "Khóa phải sinh từ CSPRNG/KMS và không xuất hiện dạng rõ ngoài ranh giới bảo vệ",
@@ -22,7 +23,8 @@
     "SR-07": "Mọi input chỉ được parse trong budget; không import/exec nội dung upload",
     "SR-08": "AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence",
     "SR-09": "Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV",
-    "SR-10": "Audit log KMS/secret store/file khóa được hunting bằng analytic có baseline và benign control; kết quả chỉ là giả thuyết needs_review"
+    "SR-10": "Audit log KMS/secret store/file khóa được hunting bằng analytic có baseline và benign control; kết quả chỉ là giả thuyết needs_review",
+    "SR-11": "Gate chỉ PASS khi mọi finding còn mở đã được người duyệt ký (ghi vào evidence chain, có hạn với accepted_risk); remediation được chứng minh bằng re-scan cùng tệp đầu vào"
   },
   "rules": {
     "KN001": {
@@ -282,6 +284,18 @@
         "tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text"
       ],
       "evidence": "docs/evidence/ai-harness-report.json"
+    },
+    {
+      "threat": "TH-11",
+      "requirement": "SR-11",
+      "tests": [
+        "tests/test_review.py::test_review_is_appended_to_the_chain_without_editing_the_finding",
+        "tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again",
+        "tests/test_review.py::test_gate_rules_with_reviews",
+        "tests/test_review.py::test_compare_vulnerable_to_hardened",
+        "tests/test_review.py::test_ci_exit_codes_and_sarif"
+      ],
+      "evidence": "tests/test_review.py; compare vulnerable→hardened: 11 fixed, 2 not_rechecked (pom.xml)"
     }
   ]
 }

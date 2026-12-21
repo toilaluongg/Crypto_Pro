@@ -423,7 +423,7 @@ function renderReport(r) {
   const findings = r.findings.map((f, i) => `
     <tr class="click" data-i="${i}"><td><span class="pill">${esc(f.rule_id)}</span></td>
       <td><b>${esc(f.title)}</b><br><small class="muted">${esc(f.reason_codes.join(', '))}</small></td>
-      <td><span class="pill sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.reported_status)}</td>
+      <td><span class="pill sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.reported_status)}${f.review ? `<br><span class="pill ${f.review.decision === 'confirmed' || f.review.decision === 'expired' ? 'sev-high' : ''}">duyệt: ${esc(f.review.decision)}</span>` : ''}</td>
       <td>${esc(f.cwe_id || '—')}</td><td><small>${f.runs && f.runs.length ? `<span class="pill">${esc(f.runs.join(', '))}</span><br>` : ''}${f.component ? `<code>${esc(f.component.name)}@${esc(f.component.version)}</code><br>` : ''}${esc(f.location.path)}${(s.kind==='capture' || s.kind==='probe') ? ' · frame ' : ':'}${esc(f.location.line)}</small></td>
       <td>${esc(f.occurrence_count)}</td></tr>
     <tr class="hidden" id="fd-${i}"><td colspan="7">${detail(f)}</td></tr>`).join('');
@@ -440,6 +440,10 @@ function renderReport(r) {
           <a class="btn small secondary" href="/api/v1/scans/${esc(s.scan_id)}/report?format=sarif">SARIF</a></div>
       </div>
       <ul>${g.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="muted">Người duyệt: <b>${esc((g.reviewers || []).join(', ') || 'chưa có')}</b> · ${esc(g.reviewed ?? 0)} finding đã duyệt · ${esc(g.unreviewed_high ?? 0)} high/critical còn mở chưa duyệt. Mở từng finding để ghi quyết định.</p>
+      <div class="row"><b>So sánh với scan trước:</b> <select id="cmp-base"><option value="">Đang tải…</option></select>
+        <button class="btn small secondary" id="cmp-run">So sánh</button><span class="muted" id="cmp-note"></span></div>
+      <div id="cmp-out"></div>
       <div class="grid">
         <div class="stat"><div class="n">${r.findings.length}</div><div class="l">finding</div></div>
         <div class="stat"><div class="n" style="color:var(--red)">${(sev.high||0)+(sev.critical||0)}</div><div class="l">high / critical</div></div>
@@ -496,6 +500,44 @@ function renderReport(r) {
       <dt>Công cụ</dt><dd>${esc(r.tool.name)} ${esc(r.tool.version)} · ${esc(r.tool.analyzer_version)} · intel ${esc(r.tool.intel_snapshot)}</dd></dl></div>`;
   document.querySelectorAll('#result tr.click').forEach(tr => tr.onclick = () => $('#fd-' + tr.dataset.i).classList.toggle('hidden'));
   document.querySelectorAll('#result [data-explain]').forEach(b => b.onclick = ev => { ev.stopPropagation(); explain(b); });
+  document.querySelectorAll('#result [data-review]').forEach(b => b.onclick = ev => { ev.stopPropagation(); submitReview(b, s.scan_id); });
+  loadCompareChoices(s.scan_id);
+}
+
+async function submitReview(btn, scanId) {
+  const id = btn.dataset.review, box = btn.closest('.review-form'), out = box.querySelector('.review-note');
+  const body = {decision: box.querySelector('[name=decision]').value, reviewer: box.querySelector('[name=reviewer]').value,
+                reason: box.querySelector('[name=reason]').value, expires_at: box.querySelector('[name=expires]').value || null};
+  try {
+    await call(btn, `/api/v1/findings/${encodeURIComponent(id)}/review`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    openScan(scanId);
+  } catch (e) { error(out, e); }
+}
+
+async function loadCompareChoices(scanId) {
+  const prefix = scanId.split('-')[0];
+  const rows = (await (await fetch('/api/v1/scans?limit=200')).json()).filter(r => r.scan_id.split('-')[0] === prefix && r.scan_id !== scanId);
+  $('#cmp-base').innerHTML = rows.length ? rows.map(r => `<option value="${esc(r.scan_id)}">${esc(r.scan_id)} · ${esc(r.created_at)} · ${esc(r.finding_count)} finding</option>`).join('')
+    : '<option value="">Chưa có scan cùng loại để so sánh</option>';
+  $('#cmp-run').disabled = !rows.length;
+  $('#cmp-run').onclick = async ev => {
+    const base = $('#cmp-base').value; if (!base) return;
+    try {
+      const d = await call(ev.target, `/api/v1/compare?baseline=${encodeURIComponent(base)}&rescan=${encodeURIComponent(scanId)}`);
+      const list = (xs) => xs.length ? `<ul>${xs.map(x => `<li><span class="pill">${esc(x.rule_id)}</span> ${esc(x.subject || '')} <small class="muted">${esc(x.location)}</small></li>`).join('')}</ul>` : '<p class="muted">—</p>';
+      $('#cmp-out').innerHTML = `<div class="grid">
+          <div class="stat"><div class="n" style="color:var(--green)">${esc(d.summary.fixed)}</div><div class="l">đã sửa (tệp được đọc lại)</div></div>
+          <div class="stat"><div class="n" style="color:var(--red)">${esc(d.summary.new)}</div><div class="l">mới xuất hiện</div></div>
+          <div class="stat"><div class="n">${esc(d.summary.persisting)}</div><div class="l">vẫn còn</div></div>
+          <div class="stat"><div class="n" style="color:var(--amber)">${esc(d.summary.not_rechecked)}</div><div class="l">chưa kiểm tra lại (thiếu tệp)</div></div></div>
+        ${d.warnings.map(w => `<div class="msg info">${esc(w)}</div>`).join('')}
+        <details><summary>Đã sửa (${esc(d.fixed.length)})</summary>${list(d.fixed)}</details>
+        <details ${d.new.length ? 'open' : ''}><summary>Mới (${esc(d.new.length)})</summary>${list(d.new)}</details>
+        <details><summary>Vẫn còn (${esc(d.persisting.length)})</summary>${list(d.persisting)}</details>
+        <details ${d.not_rechecked.length ? 'open' : ''}><summary>Chưa kiểm tra lại (${esc(d.not_rechecked.length)})</summary>${list(d.not_rechecked)}</details>
+        <p class="muted">${esc(d.note)}</p>`;
+    } catch (e) { error($('#cmp-note'), e); }
+  };
 }
 
 function detail(f) {
@@ -509,7 +551,19 @@ function detail(f) {
     <dt>Phạm vi bằng chứng</dt><dd>${esc(f.evidence_scope || 'static analysis')}</dd></dl>
     <div class="row"><button class="btn small" data-explain="${esc(f.finding_id)}">Giải thích chi tiết</button>
       <span class="muted">AI (nếu bật) chỉ giải thích; không đổi kết luận.</span></div>
-    <div id="ex-${esc(f.finding_id)}"></div>`;
+    <div id="ex-${esc(f.finding_id)}"></div>
+    <div class="review-form" style="margin-top:12px;border-top:1px solid #e3e8ef;padding-top:10px">
+      <b>Người duyệt ký</b> ${f.review ? `<span class="muted">· hiện tại: <b>${esc(f.review.decision)}</b> bởi ${esc(f.review.reviewer)} (${esc((f.review.reviewed_at || '').slice(0, 10))})${f.review.expires_at ? ', hạn ' + esc(f.review.expires_at) : ''}: ${esc(f.review.reason)}</span>` : '<span class="muted">· chưa có</span>'}
+      <div class="row">
+        <select name="decision"><option value="confirmed">confirmed — lỗi thật</option><option value="false_positive">false_positive — báo nhầm</option>
+          <option value="accepted_risk">accepted_risk — chấp nhận có hạn</option><option value="fixed">fixed — đã sửa</option></select>
+        <input name="reviewer" placeholder="Người duyệt" maxlength="120">
+        <input name="expires" type="date" title="Bắt buộc với accepted_risk, tối đa 365 ngày">
+      </div>
+      <div class="row"><input name="reason" placeholder="Lý do / bằng chứng" maxlength="1000" style="flex:1">
+        <button class="btn small" data-review="${esc(f.finding_id)}">Ghi quyết định</button><span class="review-note"></span></div>
+      <p class="muted" style="margin:4px 0 0">Quyết định được thêm vào evidence chain; finding gốc không bị sửa. AI không ký thay.</p>
+    </div>`;
 }
 
 async function explain(btn) {

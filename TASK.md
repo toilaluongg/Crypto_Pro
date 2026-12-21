@@ -102,8 +102,22 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     advisory áp dụng → vẫn CONDITIONAL (chưa chứng minh reachability). Đối chứng cùng API:
     `x/crypto@v0.17.0` có 38 advisory. SBOM phát hành của Cosign trên GitHub không tải được từ
     cloud, nên số 258 PURL trong PLAN chưa được đo lại.
-- [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI:
-  task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
+- [x] **P0-REAL-04** Human release gate, so sánh trước/sau, chế độ CI (2026-12-21, bản cloud).
+  - `review.py`: quyết định confirmed/false_positive/accepted_risk(có hạn ≤ 365 ngày)/fixed ghi
+    thành evidence record `human-review`, không sửa finding. Gate: review không chặn
+    (false_positive/accepted_risk còn hạn/fixed) loại finding khỏi phần chặn; confirmed
+    high/critical → FAIL; accepted_risk hết hạn → mở lại. Report có người duyệt; SARIF
+    `suppressions`.
+  - `compare`: fixed / new / persisting / **not_rechecked** (tệp đầu vào không còn trong re-scan
+    thì không tính là đã sửa); từ chối khác loại, cảnh báo khi không trùng tệp nào.
+  - `ci`: dùng bundle; mã thoát 0/1/2; SARIF gộp; ví dụ `examples/ci/keynonce-guard.yml`.
+  - API `POST /findings/{id}/review`, `GET /compare`; UI form ký duyệt trong chi tiết finding và
+    nút "So sánh với scan trước". Traceability TH-11/SR-11.
+  - Evidence: `tests/test_review.py` (10 test). Playwright: thiếu hạn bị từ chối, review hiện
+    trong gate, compare vulnerable→hardened = 11 đã sửa / 2 chưa kiểm tra lại (Log4j, Bouncy
+    Castle), 0 lỗi JS.
+  - Viết trên cloud vì nhánh `feat/review-compare-ci` của user chưa có trên GitHub. Khi nhánh
+    đó lên: so hai bản theo test, giữ bản của user ở phần trùng, giữ `not_rechecked` và bundle.
 - [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".
 
 Không làm ML/P2 trước khi xong chuỗi này.

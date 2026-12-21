@@ -363,6 +363,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "enrichment": enrich(finding),
                 "ai_explanation": store.ai_explanation(finding_id)}
 
+    @app.post("/api/v1/findings/{finding_id}/review", status_code=201)
+    def review_finding(finding_id: str, payload: dict[str, object]) -> dict:
+        """Human sign-off, appended to the evidence chain; the finding itself is not edited."""
+        from .review import ReviewRejected, effective_review, record_review
+
+        try:
+            record = record_review(store, finding_id, str(payload.get("decision", "")),
+                                   str(payload.get("reviewer", "")),
+                                   str(payload.get("reason", "")),
+                                   payload.get("expires_at") or None)  # type: ignore[arg-type]
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Không tìm thấy finding") from exc
+        except ReviewRejected as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {"evidence_id": record.evidence_id, "record_digest": record.record_digest,
+                "review": effective_review(store.evidence_for_finding(finding_id))}
+
+    @app.get("/api/v1/compare")
+    def compare(baseline: str, rescan: str) -> dict:
+        from .review import compare_scans
+
+        try:
+            return compare_scans(store, baseline, rescan)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"Không tìm thấy scan {exc}") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     @app.get("/api/v1/rules")
     def get_rules() -> list[dict[str, str | None]]:
         return public_rule_catalog()

@@ -36,11 +36,11 @@ Làm đúng thứ tự sau trước khi sửa code:
 
 <!-- CURRENT_TASK_ID: P0-REAL-04 -->
 
-**Blocker (2026-12-21):** bản R4–R5 nằm ở nhánh local `feat/review-compare-ci` (`4c33470`) và
-các thay đổi chưa commit trên máy Windows gốc. Session cloud không truy cập được (không có thư
-mục máy tính nào được chia sẻ), nên **không** viết lại R4 trên `main` để tránh trùng. Bước đầu
-tiên của session có workspace gốc: commit/push nhánh đó, rebase hoặc merge lên `main` hiện tại
-(đã có P0-RUN-01), chạy toàn bộ test, rồi mới làm phần còn thiếu dưới đây.
+**Trạng thái (2026-12-21):** P0-REAL-04 đã có bản cloud trên `main` (`review.py`, `compare`,
+`ci`, xem TASK.md). User yêu cầu làm tiếp khi nhánh local `feat/review-compare-ci` (`4c33470`,
+175 test) vẫn chưa lên GitHub. Khi nhánh đó được push: merge vào `main`, chạy cả hai bộ test, ở
+phần trùng giữ bản của user nếu nó qua được test của bản cloud (đặc biệt `not_rechecked` và gate
+của bundle), rồi xoá phần thừa.
 
 Đối chiếu [kế hoạch hợp nhất bản 5](docs/PLAN.md) trước khi triển khai. Kiểm tra nhánh
 `feat/review-compare-ci` và các thay đổi cục bộ trước khi làm tiếp để tránh lặp việc.
@@ -239,7 +239,7 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 168 passed trên `main` cloud (2026-12-21); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 178 passed trên `main` cloud (2026-12-21); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |

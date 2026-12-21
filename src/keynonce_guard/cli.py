@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .ai_harness import run_ai_contract_harness
@@ -98,6 +99,25 @@ def main() -> None:
                                help="E4: version-aware vs name-only dependency linkage")
     eval_deps.add_argument("--corpus", type=Path, default=Path("corpus/deps"))
     eval_deps.add_argument("--output", type=Path)
+    review = sub.add_parser("review", help="Human sign-off on one finding (appended to the "
+                                           "evidence chain; the finding is not edited)")
+    review.add_argument("--finding", required=True)
+    review.add_argument("--decision", required=True,
+                        choices=("confirmed", "false_positive", "accepted_risk", "fixed"))
+    review.add_argument("--reviewer", required=True)
+    review.add_argument("--reason", required=True)
+    review.add_argument("--expires", help="YYYY-MM-DD, required for accepted_risk (max 365 days)")
+    compare = sub.add_parser("compare", help="Before/after scans: fixed / new / persisting / "
+                                             "not re-checked")
+    compare.add_argument("--baseline", required=True)
+    compare.add_argument("--rescan", required=True)
+    ci = sub.add_parser("ci", help="Scan PCAPs/logs/SBOMs, write SARIF, exit 1 when the gate "
+                                   "reaches --fail-on")
+    ci.add_argument("paths", type=Path, nargs="+")
+    ci.add_argument("--fail-on", choices=("FAIL", "CONDITIONAL"), default="FAIL")
+    ci.add_argument("--sarif", type=Path)
+    ci.add_argument("--offline", action="store_true")
+    ci.add_argument("--baseline", type=Path, help="baseline.yaml for audit-log hunting")
     bundle = sub.add_parser("bundle-scan", help="PCAP + audit log + SBOM from the same runs in "
                                                 "one go; joins the parts by run id")
     bundle.add_argument("paths", type=Path, nargs="+",
@@ -143,6 +163,21 @@ def main() -> None:
     if args.command == "sbom-scan":
         _sbom_scan(args)
         return
+    if args.command == "review":
+        _review(args)
+        return
+    if args.command == "compare":
+        from .review import compare_scans
+
+        settings = Settings.from_env()
+        try:
+            result = compare_scans(EvidenceStore(settings.db_path), args.baseline, args.rescan)
+        except (KeyError, ValueError) as exc:
+            raise SystemExit(f"Không so sánh được: {exc}") from exc
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return
+    if args.command == "ci":
+        raise SystemExit(_ci(args))
     if args.command == "bundle-scan":
         _bundle_scan(args)
         return
@@ -328,6 +363,57 @@ def _bundle_items(paths: list[Path]) -> list[tuple[str, bytes]]:
         else:
             items.append((path.name, path.read_bytes()))
     return items
+
+
+def _review(args: argparse.Namespace) -> None:
+    from .review import ReviewRejected, effective_review, record_review
+
+    settings = Settings.from_env()
+    store = EvidenceStore(settings.db_path)
+    try:
+        record = record_review(store, args.finding, args.decision, args.reviewer, args.reason,
+                               args.expires)
+    except KeyError as exc:
+        raise SystemExit(f"Không tìm thấy finding {args.finding}") from exc
+    except ReviewRejected as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps({"evidence_id": record.evidence_id,
+                      "review": effective_review(store.evidence_for_finding(args.finding))},
+                     indent=2, ensure_ascii=False, default=str))
+
+
+def _ci(args: argparse.Namespace) -> int:
+    """Exit code contract: 0 below the threshold, 1 at or above it, 2 when nothing ran."""
+    from dataclasses import replace
+
+    from .bundle import BundleService
+    from .ingest import UploadRejected
+    from .report import build_report, to_sarif
+    from .review import gate_exit_code
+
+    settings = Settings.from_env()
+    if args.offline:
+        settings = replace(settings, offline=True)
+    store = EvidenceStore(settings.db_path)
+    try:
+        result = BundleService(settings, store).scan_uploads(
+            _bundle_items(args.paths), args.baseline.read_bytes() if args.baseline else None)
+    except UploadRejected as exc:
+        print(f"keynonce-guard ci: {exc}", file=sys.stderr)
+        return 2
+    runs = []
+    for part in result.parts.values():
+        if part.get("scan_id"):
+            runs.extend(to_sarif(build_report(store, part["scan_id"], settings))["runs"])
+    if args.sarif:
+        args.sarif.write_text(json.dumps({
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
+            "runs": runs}, indent=2, ensure_ascii=False), encoding="utf-8")
+    code = gate_exit_code(result.gate["decision"], args.fail_on)
+    print(json.dumps({"bundle_id": result.bundle_id, "gate": result.gate,
+                      "parts": result.parts, "fail_on": args.fail_on, "exit_code": code},
+                     indent=2, ensure_ascii=False))
+    return code
 
 
 def _bundle_scan(args: argparse.Namespace) -> None:

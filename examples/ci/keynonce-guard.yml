@@ -1,0 +1,35 @@
+# Example GitHub Actions job: copy to .github/workflows/ in the project you want to check.
+# It runs KeyNonce Guard on the evidence you commit or produce in CI (PCAPs, audit-log exports,
+# SBOMs/lockfiles), uploads SARIF to code scanning and fails the job when the gate reaches FAIL.
+name: keynonce-guard
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  keynonce-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install KeyNonce Guard
+        # Pin to a commit you have reviewed.
+        run: pip install "git+https://github.com/toilaluongg/Crypto_Pro@main"
+      - name: Generate an SBOM (optional)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
+          syft dir:. -o cyclonedx-json > evidence/sbom.cdx.json
+      - name: Scan
+        # evidence/ holds run1/, run2/ … with PCAPs and audit logs, plus the SBOM at the top.
+        # Exit code: 0 below --fail-on, 1 at or above it, 2 when no input could be read.
+        run: keynonce-guard ci evidence/ --fail-on FAIL --sarif keynonce-guard.sarif
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: keynonce-guard.sarif

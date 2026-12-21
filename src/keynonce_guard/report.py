@@ -19,6 +19,7 @@ from . import __version__
 from .config import Settings
 from .intel import enrich, load_intel
 from .models import FindingStatus, Severity
+from .review import NON_BLOCKING, effective_review
 from .rules import RULES
 from .storage import EvidenceStore
 
@@ -51,18 +52,32 @@ def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[
                  coverage: dict | None = None) -> dict:
     """Advisory PASS / CONDITIONAL / FAIL; a human must still sign off."""
     reasons: list[str] = []
-    blocking = [f for f in findings if f["status"] == FindingStatus.DYNAMIC_CONFIRMED
-                and f["severity"] in (Severity.CRITICAL, Severity.HIGH)]
+
+    def decision_of(f: dict) -> str | None:
+        return (f.get("review") or {}).get("decision")
+
+    def resolved(f: dict) -> bool:
+        # A human review never edits the finding; it only decides whether it still blocks.
+        return f["status"] == FindingStatus.FIXED or decision_of(f) in NON_BLOCKING
+
+    high = (Severity.CRITICAL, Severity.HIGH)
+    blocking = [f for f in findings if not resolved(f) and f["severity"] in high
+                and (f["status"] == FindingStatus.DYNAMIC_CONFIRMED
+                     or decision_of(f) == "confirmed")]
     if not integrity_valid:
         reasons.append("Evidence chain không hợp lệ: không thể dựa vào kết quả.")
     if blocking:
-        reasons.append(f"{len(blocking)} finding high/critical đã được xác nhận động.")
+        reasons.append(f"{len(blocking)} finding high/critical đã được xác nhận (động hoặc bởi "
+                       "người duyệt).")
     exploited = [f for f in findings if "CISA_KEV_KNOWN_EXPLOITED" in f.get("reason_codes", [])
-                 and f["status"] != FindingStatus.FIXED]
+                 and not resolved(f)]
     if exploited:
         reasons.append(f"{len(exploited)} component có version nằm trong range của CVE thuộc "
                        "CISA KEV (đang bị khai thác thực tế).")
-    open_items = [f for f in findings if f["status"] not in (FindingStatus.FIXED,)]
+    expired = [f for f in findings if decision_of(f) == "expired"]
+    if expired:
+        reasons.append(f"{len(expired)} chấp nhận rủi ro đã hết hạn, finding mở lại.")
+    open_items = [f for f in findings if not resolved(f)]
     decision = "FAIL" if reasons else "PASS"
     if decision == "PASS" and open_items:
         decision = "CONDITIONAL"
@@ -79,9 +94,15 @@ def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[
         reasons.append("Có giới hạn phạm vi phân tích cần người duyệt chấp nhận.")
     if decision == "PASS":
         reasons.append("Không có finding trong phạm vi input đã cung cấp.")
+    reviewers = sorted({(f.get("review") or {}).get("reviewer") for f in findings
+                        if f.get("review")} - {None})
     return {
         "decision": decision,
         "reasons": reasons,
+        "reviewed": sum(1 for f in findings if f.get("review")),
+        "unreviewed_high": sum(1 for f in findings if not f.get("review")
+                               and f["severity"] in high and not resolved(f)),
+        "reviewers": reviewers,
         "requires_human_signoff": True,
         "note": "Quyết định là khuyến nghị dựa trên rule xác định; không chứng minh hệ thống an "
                 "toàn ngoài phạm vi input. AI không tham gia quyết định.",
@@ -217,6 +238,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "runs": finding.evidence.get("runs"),
             "occurrence_count": finding.evidence.get("occurrence_count", 1),
             "evidence_scope": finding.evidence.get("evidence_scope"),
+            "review": effective_review(evidence),
             "evidence_ids": [e.evidence_id for e in evidence],
             "evidence_digests": [e.record_digest for e in evidence],
             "recommendation": finding.recommendation,
@@ -308,7 +330,13 @@ def render_html(report: dict[str, Any]) -> str:
             f"<tr><td><b>{_e(f['rule_id'])}</b><br><small>{_e(f['finding_id'])}</small></td>"
             f"<td>{_e(f['title'])}<br><small>{_e(', '.join(f['reason_codes']))}</small></td>"
             f"<td><span class='sev sev-{_e(f['severity'])}'>{_e(f['severity'])}</span></td>"
-            f"<td>{_e(f['reported_status'])}</td><td>{_e(f['cwe_id'] or '—')}</td>"
+            f"<td>{_e(f['reported_status'])}"
+            + (f"<br><b>Duyệt: {_e(f['review']['decision'])}</b><br><small>"
+               f"{_e(f['review']['reviewer'])} · {_e(f['review']['reviewed_at'][:10])}"
+               + (f" · hạn {_e(f['review']['expires_at'])}" if f['review'].get('expires_at')
+                  else "")
+               + f"<br>{_e(f['review']['reason'])}</small>" if f.get("review") else "")
+            + f"</td><td>{_e(f['cwe_id'] or '—')}</td>"
             f"<td>{_e(f['location']['path'])}:{_e(f['location']['line'])}</td>"
             f"<td>{_e(cves or '—')}<br><small>{_e(attack)}</small></td>"
             f"<td>{_e(f['recommendation'])}"
@@ -402,7 +430,8 @@ dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:
 </style></head><body><main>
 <h1>Báo cáo bảo mật key/nonce — {_e(scan['scan_id'])}</h1>
 <section><h2>Release gate</h2><span class="gate">{_e(gate['decision'])}</span>
-<ul>{reasons}</ul><p><small>{_e(gate['note'])} Cần người duyệt ký xác nhận.</small></p></section>
+<ul>{reasons}</ul><p>Người duyệt: {_e(', '.join(gate.get('reviewers') or []) or 'chưa có')} · {_e(gate.get('reviewed', 0))} finding đã duyệt · {_e(gate.get('unreviewed_high', 0))} finding high/critical còn mở chưa duyệt.</p>
+<p><small>{_e(gate['note'])} Cần người duyệt ký xác nhận.</small></p></section>
 <section><h2>Thông tin chạy</h2><dl>
 <dt>Report ID</dt><dd>{_e(report['report_id'])}</dd>
 <dt>Thời điểm (UTC)</dt><dd>{_e(report['generated_at'])}</dd>
@@ -465,6 +494,11 @@ def to_sarif(report: dict[str, Any]) -> dict[str, Any]:
                 }}],
                 "properties": {"status": f["reported_status"], "finding_id": f["finding_id"],
                                "evidence_ids": f["evidence_ids"]},
+                **({"suppressions": [{
+                    "kind": "external", "status": "accepted",
+                    "justification": f"{f['review']['decision']} by {f['review']['reviewer']}: "
+                                     f"{f['review']['reason']}"}]}
+                   if (f.get("review") or {}).get("decision") in NON_BLOCKING else {}),
             } for f in report["findings"]],
             "properties": {"release_gate": report["release_gate"]["decision"],
                            "content_digest": report["content_digest"]},

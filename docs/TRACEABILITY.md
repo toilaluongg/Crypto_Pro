@@ -14,6 +14,7 @@
 - **TH-08** — AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret
 - **TH-09** — Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)
 - **TH-10** — Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép
+- **TH-11** — Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa
 
 ## Security requirement
 
@@ -27,6 +28,7 @@
 - **SR-08** — AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence
 - **SR-09** — Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV
 - **SR-10** — Audit log KMS/secret store/file khóa được hunting bằng analytic có baseline và benign control; kết quả chỉ là giả thuyết needs_review
+- **SR-11** — Gate chỉ PASS khi mọi finding còn mở đã được người duyệt ký (ghi vào evidence chain, có hạn với accepted_risk); remediation được chứng minh bằng re-scan cùng tệp đầu vào
 
 ## Rule
 
@@ -64,5 +66,6 @@
 |---|---|---|---|
 | TH-07 | SR-07 | `tests/test_ingest.py::test_unsafe_paths_are_rejected`<br>`tests/test_capture.py::test_rejects_nested_zip_and_traversal`<br>`tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors`<br>`tests/test_capture.py::test_scanner_package_never_imports_lab_code`<br>`tests/test_probe.py::test_scope_is_deny_by_default`<br>`tests/test_probe.py::test_expired_scope_is_refused_and_audited`<br>`tests/test_probe.py::test_out_of_scope_target_gets_no_connection`<br>`tests/test_probe.py::test_connection_budget_stops_probing`<br>`tests/test_probe.py::test_api_probe_requires_server_side_scope`<br>`tests/test_deps.py::test_pom_properties_resolve_and_doctype_is_rejected`<br>`tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected`<br>`tests/test_hunt.py::test_hostile_inputs_are_rejected_safely` | Fuzz + intake guard tests + scope guard/audit cho probe endpoint |
 | TH-08 | SR-08 | `tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs`<br>`tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text` | docs/evidence/ai-harness-report.json |
+| TH-11 | SR-11 | `tests/test_review.py::test_review_is_appended_to_the_chain_without_editing_the_finding`<br>`tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again`<br>`tests/test_review.py::test_gate_rules_with_reviews`<br>`tests/test_review.py::test_compare_vulnerable_to_hardened`<br>`tests/test_review.py::test_ci_exit_codes_and_sarif` | tests/test_review.py; compare vulnerable→hardened: 11 fixed, 2 not_rechecked (pom.xml) |
 
 Residual risk: kết quả chỉ áp dụng trên input đã cung cấp; nhãn held-out/public chưa có blind review độc lập (xem `Memory.md`).
