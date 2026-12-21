@@ -132,6 +132,18 @@ def main() -> None:
     eval_hunt = sub.add_parser("evaluate-hunt", help="E5: hunting analytics on corpus/hunt")
     eval_hunt.add_argument("--corpus", type=Path, default=Path("corpus/hunt"))
     eval_hunt.add_argument("--output", type=Path)
+    keygen = sub.add_parser("evidence-keygen", help="Create an ML-DSA-87 key pair for "
+                                                    "signing evidence checkpoints")
+    keygen.add_argument("--out", type=Path, required=True,
+                        help="folder outside the database and the repository")
+    checkpoint = sub.add_parser("evidence-checkpoint", help="Sign the current evidence chain "
+                                                            "heads; keep the file append-only")
+    checkpoint.add_argument("--key", type=Path, required=True)
+    checkpoint.add_argument("--out", type=Path, required=True)
+    verify_cp = sub.add_parser("evidence-verify", help="Compare the database with a signed "
+                                                       "checkpoint (exit 1 if not valid)")
+    verify_cp.add_argument("--checkpoint", type=Path, required=True)
+    verify_cp.add_argument("--public-key", type=Path, required=True)
     audit = sub.add_parser("audit", help="Show the active-action audit log")
     audit.add_argument("--limit", type=int, default=50)
     docs = sub.add_parser("docs", help="Regenerate docs/RULES.md, docs/TRACEABILITY.md and the corpus digest")
@@ -220,6 +232,34 @@ def main() -> None:
         print(json.dumps({k: result[k] for k in ("case_count", "cases_passed", "overall")},
                          indent=2))
         return
+    if args.command in {"evidence-keygen", "evidence-checkpoint", "evidence-verify"}:
+        from .checkpoint import (
+            CheckpointError,
+            create_checkpoint,
+            generate_keypair,
+            read_json,
+            verify_checkpoint,
+        )
+
+        try:
+            if args.command == "evidence-keygen":
+                private_path, public_path = generate_keypair(args.out)
+                print(f"private key: {private_path} (0600, giữ ngoài DB/repo)")
+                print(f"public key:  {public_path}")
+                return
+            store = EvidenceStore(Settings.from_env().db_path)
+            if args.command == "evidence-checkpoint":
+                signed = create_checkpoint(store, args.key.read_bytes())
+                args.out.write_text(json.dumps(signed, indent=2) + "\n", encoding="utf-8")
+                print(f"{args.out}: {signed['record_count']} records, {signed['run_count']} runs, "
+                      f"root {signed['root']}")
+                return
+            result = verify_checkpoint(store, read_json(args.checkpoint),
+                                       args.public_key.read_bytes())
+        except (CheckpointError, OSError, ValueError) as exc:
+            raise SystemExit(f"evidence: {exc}") from exc
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        raise SystemExit(0 if result["valid"] else 1)
     if args.command == "audit":
         settings = Settings.from_env()
         for row in EvidenceStore(settings.db_path).list_audit(args.limit):

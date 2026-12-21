@@ -134,6 +134,9 @@ keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + l
 keynonce-guard review --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason … [--expires YYYY-MM-DD]
 keynonce-guard compare --baseline SB-… --rescan SB-…            # đã sửa / mới / vẫn còn / chưa kiểm tra lại
 keynonce-guard ci evidence/ --fail-on FAIL|CONDITIONAL [--sarif out.sarif]  # mã thoát 0/1/2 cho CI
+keynonce-guard evidence-keygen --out ~/kng-keys                 # khóa ML-DSA-87 ký checkpoint (§5.8)
+keynonce-guard evidence-checkpoint --key …/evidence-signing.key --out cp.json
+keynonce-guard evidence-verify --checkpoint cp.json --public-key …/evidence-signing.pub  # 0 hợp lệ / 1 bị sửa
 ```
 
 (Nếu chưa cài script `keynonce-guard`, dùng `python -m keynonce_guard.cli …`.)
@@ -443,8 +446,37 @@ Chỉ làm trên hệ thống bạn sở hữu hoặc có văn bản cho phép k
 10. **Nộp báo cáo** HTML/JSON/SARIF. Báo cáo có digest đầu vào, config fingerprint, evidence ID và
     tên người duyệt.
 
+11. **Khóa evidence** (mục 5.8) trước khi nộp, để người nhận kiểm tra DB không bị sửa sau đó.
+
 Tool không chứng minh hệ thống an toàn ngoài dữ liệu đã đưa vào, và không thay thế đánh giá của
 người có thẩm quyền.
+
+## 5.8. Ký checkpoint evidence (chống sửa DB)
+
+Mỗi run có hash chain trong SQLite, nhưng ai sửa được DB thì có thể tính lại cả chain hoặc xóa bản ghi
+cuối. Checkpoint ghi đầu chuỗi và số bản ghi của từng run, ký bằng khóa ML-DSA-87 (FIPS 204) không
+nằm trong DB.
+
+```bash
+keynonce-guard evidence-keygen --out ~/kng-keys
+```
+
+```bash
+keynonce-guard evidence-checkpoint --key ~/kng-keys/evidence-signing.key --out checkpoint-2026-12-21.json
+```
+
+```bash
+keynonce-guard evidence-verify --checkpoint checkpoint-2026-12-21.json --public-key ~/kng-keys/evidence-signing.pub
+```
+
+- Giữ `evidence-signing.key` (quyền 0600) ngoài máy chủ chứa DB và ngoài repo; `keygen` không ghi đè
+  khóa có sẵn. Gửi `evidence-signing.pub` cho người kiểm tra.
+- Lưu file checkpoint nơi không sửa được: bucket WORM/object lock, đính kèm ticket, hoặc commit có ký.
+- `evidence-verify` thoát 0 khi hợp lệ, 1 khi có vấn đề: `rewritten` (chain bị dựng lại), `truncated`
+  (mất bản ghi cuối), `run_missing`, `bad_signature`, `signed_by_other_key`, `root_mismatch`.
+  Bản ghi thêm sau checkpoint được chấp nhận và đếm trong `records_appended_since`.
+- Tool từ chối ký khi chain đang hỏng. Bản ghi sau checkpoint mới nhất chưa được bảo vệ; tạo
+  checkpoint mới sau mỗi đợt quét quan trọng.
 
 ## 6. Dữ liệu CVE / ATT&CK
 

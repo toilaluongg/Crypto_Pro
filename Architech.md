@@ -75,6 +75,7 @@ scanner không import lab. Capture public lấy từ Wireshark test suite, có U
 | `capture/runs.py` | `runs.json`, thư mục, `run-N` | gán lần chạy, loại trùng SHA-256, `time_range` | (CS/HT) |
 | `bundle.py` | ZIP trộn PCAP + log + SBOM | định tuyến, gán lần chạy chung, gate gộp xấu nhất, bảng `bundles` | `BD-` |
 | `review.py` | quyết định người duyệt, hai scan cùng loại | evidence `human-review`; fixed/new/persisting/not_rechecked; mã thoát CI | — |
+| `checkpoint.py` | khóa ML-DSA-87 ngoài DB | checkpoint ký đầu chuỗi + số bản ghi mỗi run; phát hiện chain bị dựng lại, cắt đuôi, xóa run | — |
 | `auth.py` | `KNG_API_TOKEN` | middleware `/api/`, cookie HttpOnly SameSite=Strict; `serve` từ chối bind công khai khi thiếu token | — |
 
 Gate: KEV hoặc high/critical đã xác nhận (động hoặc bởi người duyệt) → FAIL; còn finding mở, độ
@@ -148,7 +149,9 @@ static_suspicion ──positive deterministic oracle──> dynamic_confirmed
 ## Giới hạn kiến trúc
 
 - AST nội hàm chưa giải quyết reflection và interprocedural flow sâu.
-- SQLite chain không chống attacker có toàn quyền sửa DB và tính lại toàn bộ chain.
+- SQLite chain một mình không chống attacker có toàn quyền sửa DB và tính lại toàn bộ chain. Checkpoint
+  ký ML-DSA-87 (`evidence-checkpoint`) phát hiện việc đó cho dữ liệu đã ghi trước checkpoint, nếu khóa
+  ký nằm ngoài máy chủ DB và file checkpoint lưu nơi append-only; bản ghi sau checkpoint chưa được bảo vệ.
 - KN004 xác nhận duplicate trên dữ liệu đã cung cấp, không chứng minh production exploit.
 - Không có ML trong 0.1.0; đây là chủ đích cho MVP crypto-first.
 - Token API là khóa dùng chung; chưa có tài khoản từng người, nên tên người duyệt không được xác

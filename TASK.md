@@ -229,7 +229,11 @@ lưu khóa.
   --sarif`, `examples/ci/keynonce-guard.yml`; test `tests/test_review.py::test_ci_exit_codes_and_sarif`,
   `test_sarif_suppresses_reviewed_findings`.
 - [ ] Thêm key-lifecycle metadata schema: owner, purpose, activation, expiry, rotation, revocation.
-- [ ] Ký evidence root hoặc export append-only để tăng khả năng phát hiện DB tampering.
+- [x] Ký evidence root hoặc export append-only để tăng khả năng phát hiện DB tampering.
+  Evidence: `src/keynonce_guard/checkpoint.py` (checkpoint ký ML-DSA-87, khóa ngoài DB), CLI
+  `evidence-keygen`/`evidence-checkpoint`/`evidence-verify` (exit 0/1), `tests/test_checkpoint.py`
+  (7 test; chain dựng lại vẫn qua integrity nhưng checkpoint báo `rewritten`; cắt đuôi, xóa run, sửa
+  checkpoint, khóa khác). Giới hạn: bản ghi sau checkpoint chưa được bảo vệ; chưa có ký tự động.
 - [x] Thêm CVE enrichment offline snapshot; chỉ xác nhận khi component/version khớp affected range.
   Evidence: `deps/vulndb.py` (OSV cache sha256 + ngày, KEV), `deps/versions.py` (introduced ≤ v < fixed /
   last_affected), `tests/test_deps.py`, `docs/evidence/deps-evaluation.json`.
