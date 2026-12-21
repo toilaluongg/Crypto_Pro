@@ -330,11 +330,36 @@ class CryptoAnalyzer:
                 key_ref=state.identity(call.args[0]),
             )
 
+    HAZMAT_MODES: ClassVar[tuple[str, ...]] = ("modes.GCM", "modes.CBC", "modes.CTR",
+                                               "modes.OFB", "modes.CFB", "modes.CFB8")
+    HAZMAT_KEYED: ClassVar[tuple[str, ...]] = ("algorithms.AES", "algorithms.AES128",
+                                               "algorithms.AES256", "algorithms.ChaCha20",
+                                               "algorithms.Camellia", "algorithms.SM4")
+
+    def _hazmat(self, node: ast.Call, api: str, state: _AnalysisState, *, in_loop: bool) -> None:
+        """cryptography's low-level API: Cipher(algorithms.AES(key), modes.GCM(iv))."""
+        if "cryptography.hazmat" not in api and not api.startswith(("modes.", "algorithms.")):
+            return
+        short = ".".join(api.split(".")[-2:])
+        if short in self.HAZMAT_MODES:
+            iv = self._positional(node, 0) or self._keyword(node, "initialization_vector") \
+                or self._keyword(node, "nonce")
+            if iv is not None:
+                self._check_nonce(iv, node, short, state, in_loop=in_loop)
+        elif short in self.HAZMAT_KEYED:
+            key = self._positional(node, 0) or self._keyword(node, "key")
+            if key is not None:
+                self._check_key(key, node, short, state)
+            nonce = self._positional(node, 1) or self._keyword(node, "nonce")
+            if short == "algorithms.ChaCha20" and nonce is not None:
+                self._check_nonce(nonce, node, short, state, in_loop=in_loop)
+
     def _inspect_expr(self, expr: ast.expr, state: _AnalysisState, *, in_loop: bool) -> None:
         for node in ast.walk(expr):
             if not isinstance(node, ast.Call):
                 continue
             api = state.qualname(node.func)
+            self._hazmat(node, api, state, in_loop=in_loop)
             if self._is_key_constructor(api) and node.args:
                 self._check_key(node.args[0], node, api, state)
             elif api.endswith("AES.new") and node.args:
@@ -498,19 +523,45 @@ class CryptoAnalyzer:
                 },
             )
 
+    AUTH_CALLS: ClassVar[set[str]] = {"decrypt", "decrypt_and_verify", "verify", "finalize",
+                                      "open"}
+
+    @classmethod
+    def _calls_auth(cls, nodes: Iterable[ast.AST]) -> bool:
+        for root in nodes:
+            for item in ast.walk(root):
+                if isinstance(item, ast.Call):
+                    func = item.func
+                    name = func.attr if isinstance(func, ast.Attribute) else (
+                        func.id if isinstance(func, ast.Name) else "")
+                    if name in cls.AUTH_CALLS:
+                        return True
+        return False
+
     def _check_invalid_tag_handler(self, node: ast.Try, state: _AnalysisState) -> None:
+        """A failed tag/MAC check must stop processing. InvalidTag/InvalidSignature are crypto by
+        definition; ValueError counts only when the try block decrypts or verifies (pycryptodome
+        raises ValueError on MAC failure). Re-trying the decryption in the handler (key rotation)
+        is fail-closed, since the retry raises on failure, and so is `ok = False` (a verifier that
+        reports failure to its caller)."""
         for handler in node.handlers:
             if handler.type is None:
                 continue
             name = state.qualname(handler.type)
-            if name.endswith(("InvalidTag", "ValueError")):
-                fail_closed = any(isinstance(x, (ast.Raise, ast.Return)) for x in ast.walk(handler))
-                if not fail_closed:
-                    state.report(
-                        "KN005",
-                        handler,
-                        {"exception": name, "reason_codes": ["AUTH_FAILURE_CONTINUES"]},
-                    )
+            crypto_exc = name.endswith(("InvalidTag", "InvalidSignature"))
+            if not crypto_exc and not (name.endswith("ValueError")
+                                       and self._calls_auth(node.body)):
+                continue
+            signals_failure = all(isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant)
+                                  and s.value.value is False for s in handler.body)
+            fail_closed = (any(isinstance(x, (ast.Raise, ast.Return)) for x in ast.walk(handler))
+                           or self._calls_auth(handler.body) or signals_failure)
+            if not fail_closed:
+                state.report(
+                    "KN005",
+                    handler,
+                    {"exception": name, "reason_codes": ["AUTH_FAILURE_CONTINUES"]},
+                )
 
     def _eval(self, node: ast.expr | None, state: _AnalysisState) -> AbstractValue:
         if node is None:
@@ -533,7 +584,11 @@ class CryptoAnalyzer:
                 return AbstractValue(Provenance.TIME_DERIVED, None, api)
             if api in {"bytes", "bytearray"} and node.args:
                 size = self._constant_int(node.args[0])
-                return AbstractValue(Provenance.LITERAL, size, api)
+                if size is not None or isinstance(node.args[0], ast.Constant):
+                    return AbstractValue(Provenance.LITERAL, size, api)
+                inner = self._eval(node.args[0], state)  # bytes(x) copies x
+                return inner if inner.provenance in STATIC_KINDS else AbstractValue(
+                    Provenance.DERIVED, None, api)
             summary = state.summary_for(node.func, api)
             if summary is not None and summary.returns.provenance in STATIC_KINDS:
                 return summary.returns

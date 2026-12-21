@@ -207,7 +207,12 @@ lưu khóa.
   Evidence: `docs/evidence/docker.json` (compose từ chối khi thiếu token; có token thì healthy,
   read_only, cap_drop ALL, 512m; bundle upload 201). Chưa kiểm chứng trên máy Windows của user.
 - [ ] Bổ sung blind review cho nhãn held-out; reviewer không xem output rule trước khi gán nhãn.
-- [ ] Thêm repository-level benchmark trên 3–5 dự án Python được phép dùng.
+- [x] Thêm repository-level benchmark trên 3–5 dự án Python được phép dùng. Evidence:
+  `docs/evidence/repo-benchmark.json`, `scripts/repo_benchmark_scan.py`: paramiko 3.5.0, python-jose 3.3.0,
+  authlib 1.3.2, SecretStorage 3.3.3, jwcrypto 1.5.6 (sdist PyPI, sha256 ghim, 340 file). Lần đầu 7
+  finding đều là FP (KN005 bắt mọi `except ValueError`) → đã sửa rule; thêm sink cryptography hazmat;
+  sau sửa 0 FP. Lỗi chèn vào file thật: phát hiện 3/5 (2 miss do kế thừa và khóa qua thuộc tính đối
+  tượng). Không có nhãn độc lập nên không suy ra recall tổng.
 - [x] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
   Evidence: `tests/test_source_matrix.py` (28 case một file + 3 test cross-file + 2 giới hạn xfail
   strict). Matrix phát hiện và đã sửa: method trong class trước đây không được phân tích; false

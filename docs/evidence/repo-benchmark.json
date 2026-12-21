@@ -1,0 +1,165 @@
+{
+  "experiment": "Repository-level benchmark (TASK P0): quét mã nguồn 5 thư viện Python thật có dùng mật mã",
+  "measured_on": "2026-12-21",
+  "source": "PyPI sdist, tải bằng `pip download --no-deps --no-binary :all:`; source không commit vào repo",
+  "projects": [
+    {
+      "name": "SecretStorage-3.3.3",
+      "sdist_sha256": "2403533ef369eca6d2ba81718576c5e0f564d5cca1b58f73a8b23e7d4eeebd77",
+      "license": "BSD-3-Clause",
+      "python_files": 18,
+      "parse_errors": 0,
+      "findings_after_fix": 0
+    },
+    {
+      "name": "authlib-1.3.2",
+      "sdist_sha256": "4b16130117f9eb82aa6eec97f6dd4673c3f960ac0283ccdae2897ee4bc030ba2",
+      "license": "BSD-3-Clause",
+      "python_files": 191,
+      "parse_errors": 0,
+      "findings_after_fix": 0
+    },
+    {
+      "name": "jwcrypto-1.5.6",
+      "sdist_sha256": "771a87762a0c081ae6166958a954f80848820b2ab066937dc8b8379d65b1b039",
+      "license": "LGPL-3.0-or-later",
+      "python_files": 10,
+      "parse_errors": 0,
+      "findings_after_fix": 0
+    },
+    {
+      "name": "paramiko-3.5.0",
+      "sdist_sha256": "ad11e540da4f55cedda52931f1a3f812a8238a7af7f62a60de538cd80bb28124",
+      "license": "LGPL-2.1",
+      "python_files": 83,
+      "parse_errors": 0,
+      "findings_after_fix": 0
+    },
+    {
+      "name": "python-jose-3.3.0",
+      "sdist_sha256": "55779b5e6ad599c6336191246e95eb2293a9ddebd555f796a65f838f07e5d78a",
+      "license": "MIT",
+      "python_files": 38,
+      "parse_errors": 0,
+      "findings_after_fix": 0
+    }
+  ],
+  "total_python_files": 340,
+  "false_positives_found_and_fixed": [
+    {
+      "project": "authlib-1.3.2",
+      "location": "authlib/integrations/base_client/async_openid.py:65",
+      "rule": "KN005",
+      "why_false": "except ValueError quanh jwt.decode; handler tải lại JWK rồi decode lại (fail-closed)"
+    },
+    {
+      "project": "authlib-1.3.2",
+      "location": "authlib/oauth1/rfc5849/wrapper.py:104",
+      "rule": "KN005",
+      "why_false": "parse header OAuth, không có mật mã"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "location": "paramiko/pkey.py:171",
+      "rule": "KN005",
+      "why_false": "fallback nạp khóa OpenSSH → PEM"
+    },
+    {
+      "project": "paramiko-3.5.0",
+      "location": "tests/test_transport.py:152",
+      "rule": "KN005",
+      "why_false": "test kiểm tra cipher không hợp lệ bị từ chối"
+    },
+    {
+      "project": "python-jose-3.3.0",
+      "location": "jose/backends/cryptography_backend.py:88",
+      "rule": "KN005",
+      "why_false": "fallback nạp public → private PEM"
+    },
+    {
+      "project": "python-jose-3.3.0",
+      "location": "jose/backends/cryptography_backend.py:266",
+      "rule": "KN005",
+      "why_false": "fallback nạp public → private PEM"
+    },
+    {
+      "project": "python-jose-3.3.0",
+      "location": "jose/jws.py:150",
+      "rule": "KN005",
+      "why_false": "json.dumps payload"
+    },
+    {
+      "project": "python-jose-3.3.0",
+      "location": "jose/backends/cryptography_backend.py:603",
+      "rule": "KN005",
+      "why_false": "HMAC verify trả verified=False cho caller (lần chạy thứ 2)"
+    },
+    {
+      "project": "SecretStorage-3.3.3",
+      "location": "secretstorage/item.py:106",
+      "rule": "KN003",
+      "why_false": "IV lấy từ message bytes(secret[1]); FP do bản hazmat đầu coi bytes(x) là hằng"
+    }
+  ],
+  "precision_before_fix": {
+    "findings": 7,
+    "true_positive": 0,
+    "note": "KN005 bắn mọi except ValueError không raise/return"
+  },
+  "fixes": [
+    "KN005: ValueError chỉ tính khi try có decrypt/decrypt_and_verify/verify/finalize/open; handler gọi lại decrypt hoặc gán False là fail-closed",
+    "bytes(x) với x không phải hằng không còn bị coi là hằng",
+    "Thêm sink cryptography hazmat: modes.GCM/CBC/CTR/OFB/CFB, algorithms.AES/ChaCha20/…"
+  ],
+  "after_fix": {
+    "findings": 0,
+    "note": "0 finding trên 340 file; không có ground truth nên không suy ra recall"
+  },
+  "seeded_flaws": {
+    "description": "Chèn lỗi vào bản sao file thật rồi quét lại cả dự án",
+    "cases": [
+      {
+        "project": "authlib-1.3.2",
+        "file": "authlib/jose/rfc7518/jwe_algs.py",
+        "flaw": "iv = b'\\x00'*12 cho GCM key wrap",
+        "detected": true,
+        "rule": "KN003"
+      },
+      {
+        "project": "SecretStorage-3.3.3",
+        "file": "secretstorage/util.py",
+        "flaw": "aes_iv = bytes(16) cho CBC",
+        "detected": true,
+        "rule": "KN003"
+      },
+      {
+        "project": "python-jose-3.3.0",
+        "file": "jose/backends/cryptography_backend.py",
+        "flaw": "iv hằng 16 byte cho AESGCM",
+        "detected": true,
+        "rule": "KN003+KN008"
+      },
+      {
+        "project": "authlib-1.3.2",
+        "file": "authlib/jose/rfc7516/models.py",
+        "flaw": "generate_iv() trả hằng; gọi qua method lớp cha ở module khác",
+        "detected": false,
+        "why": "chưa resolve kế thừa/receiver"
+      },
+      {
+        "project": "jwcrypto-1.5.6",
+        "file": "jwcrypto/jwk.py",
+        "flaw": "khóa sinh ra là hằng, lưu vào đối tượng JWK",
+        "detected": false,
+        "why": "khóa đi qua thuộc tính đối tượng, không vào sink trực tiếp"
+      }
+    ],
+    "detected": 3,
+    "total": 5
+  },
+  "limits": [
+    "Không có nhãn độc lập cho toàn bộ dự án nên chỉ đo được false positive và recall trên lỗi chèn",
+    "Không phải tuyên bố độ chính xác production"
+  ],
+  "reproduce": "pip download --no-deps --no-binary :all: paramiko==3.5.0 python-jose==3.3.0 authlib==1.3.2 secretstorage==3.3.3 jwcrypto==1.5.6; kiểm sha256; giải nén mỗi gói vào thư mục riêng dưới SRC; python -I scripts/repo_benchmark_scan.py SRC"
+}

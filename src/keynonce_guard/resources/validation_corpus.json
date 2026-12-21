@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:840995db1f72d873f6e4640da06e90e323aff217f86b55a42c05b5478ba1e404",
+  "corpus_digest": "sha256:dcd7f2d291a2a4af0c57e464461d2fa4fe58c0a78a061e6f0efa4975ad897aaf",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "capture-evaluation.json": "sha256:3e4d0469a1e04538336c3c8ecb7ddb47950b443df27a15ee3e9f8538121ccf5e",
@@ -33,7 +33,8 @@
     "cosign-sbom-coverage.json": "sha256:3987e10038ee6dbd23f9cd088b2e03afc01519f5d44082676e26e9ba16f1031a",
     "deps-evaluation.json": "sha256:1a797e177b0553849dead2e83883aba245a42ce27be6a20424a0191d08dd3696",
     "docker.json": "sha256:3ffb4d5da3f64adfb057fe0e93765e11c873f49b2d97a590d66efc44f83a6f0e",
-    "hunt-evaluation.json": "sha256:2e8c19aeca6c03d73a102b7b34e47c60e592f30e4cc0f5f97d0beb89fa7510e7"
+    "hunt-evaluation.json": "sha256:2e8c19aeca6c03d73a102b7b34e47c60e592f30e4cc0f5f97d0beb89fa7510e7",
+    "repo-benchmark.json": "sha256:6fc16ace593af75073215db507943b1a03463a95d972395f3b1b024274efca34"
   },
   "note": "Digest của corpus kiểm thử và kết quả đánh giá đã công bố; không phải độ chính xác trên input đang quét."
 }

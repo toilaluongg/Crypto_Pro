@@ -114,6 +114,54 @@ SINGLE_FILE = {
     "counter_nonce_needs_runtime_evidence": (
         AEAD + "COUNTER = 0\ndef f(k, d):\n    global COUNTER\n    COUNTER += 1\n"
                "    return AESGCM(k).encrypt(COUNTER.to_bytes(12, 'big'), d, None)\n", set()),
+    # ---- KN005 handler: only crypto failures (found on real libraries, see repo benchmark)
+    "valueerror_around_non_crypto_code_is_not_kn005": (
+        ("import json\ndef enc(p):\n    try:\n        p = json.dumps(p).encode()\n"
+         "    except ValueError:\n        pass\n    return p\n"), set()),
+    "valueerror_key_loading_fallback_is_not_kn005": (
+        ("from cryptography.hazmat.primitives.serialization import load_pem_public_key\n"
+         "def load(k):\n    try:\n        k = load_pem_public_key(k)\n    except ValueError:\n"
+         "        k = None\n    return k\n"), set()),
+    "pycryptodome_mac_failure_swallowed": (
+        ("from Crypto.Cipher import AES\ndef dec(key, n, c, t):\n    pt = None\n"
+         "    cipher = AES.new(key, AES.MODE_GCM, nonce=n)\n    try:\n"
+         "        pt = cipher.decrypt_and_verify(c, t)\n    except ValueError:\n"
+         "        print('bad tag')\n    return pt\n"),
+        {("KN005", "AUTH_FAILURE_CONTINUES")}),
+    "verifier_returning_false_is_fail_closed": (
+        ("from cryptography.exceptions import InvalidSignature\ndef ok(h, sig):\n    try:\n"
+         "        h.verify(sig)\n        verified = True\n    except InvalidSignature:\n"
+         "        verified = False\n    return verified\n"), set()),
+    "invalidtag_retry_with_previous_key_is_fail_closed": (
+        AEAD + "from cryptography.exceptions import InvalidTag\n"
+               "def dec(cur, old, n, c):\n    try:\n        return AESGCM(cur).decrypt(n, c, None)\n"
+               "    except InvalidTag:\n        pt = AESGCM(old).decrypt(n, c, None)\n    return pt\n",
+        set()),
+    "invalidtag_swallowed": (
+        AEAD + "from cryptography.exceptions import InvalidTag\n"
+               "def dec(k, n, c):\n    pt = b''\n    try:\n        pt = AESGCM(k).decrypt(n, c, None)\n"
+               "    except InvalidTag:\n        pass\n    return pt\n",
+        {("KN005", "AUTH_FAILURE_CONTINUES")}),
+    # ---- cryptography hazmat API (Cipher/algorithms/modes), as used by real libraries
+    "hazmat_cbc_constant_iv": (
+        ("from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"
+         "def f(k, d):\n    iv = bytes(16)\n"
+         "    return Cipher(algorithms.AES(k), modes.CBC(iv)).encryptor()\n"),
+        {("KN003", "NONCE_CONSTANT")}),
+    "hazmat_gcm_random_iv": (
+        ("import os\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"
+         "def f(k):\n    return Cipher(algorithms.AES(k), modes.GCM(os.urandom(12))).encryptor()\n"),
+        set()),
+    "hazmat_iv_copied_from_message_is_not_constant": (
+        ("from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\n"
+         "def f(k, msg):\n    iv = bytes(msg[1])\n"
+         "    return Cipher(algorithms.AES(k), modes.CBC(iv)).decryptor()\n"), set()),
+    "hazmat_constant_key": (
+        ("import os\nfrom cryptography.hazmat.primitives.ciphers import Cipher\n"
+         "from cryptography.hazmat.primitives.ciphers.algorithms import AES\n"
+         "from cryptography.hazmat.primitives.ciphers.modes import GCM\n"
+         "def f():\n    return Cipher(AES(b'0123456789abcdef'), GCM(os.urandom(12))).encryptor()\n"),
+        {("KN001", "KEY_STATIC_VALUE")}),
     # ---- classes (methods were not analysed before)
     "method_with_constant_nonce": (
         AEAD + f"class Vault:\n    def seal(self, k, d):\n"
@@ -127,6 +175,11 @@ SINGLE_FILE = {
 }
 
 KNOWN_LIMITS = {
+    "iv_from_inherited_method": (
+        AEAD + "class Base:\n    def generate_iv(self):\n        return b'\\x00' * 12\n"
+               "class Enc(Base):\n    def seal(self, k, d):\n"
+               "        return AESGCM(k).encrypt(self.generate_iv(), d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}, "methods inherited from a base class are not resolved"),
     "wrapper_method_called_through_instance": (
         AEAD + "class Vault:\n    def wrap(self, k, nonce, d):\n"
                "        return AESGCM(k).encrypt(nonce, d, None)\n"
