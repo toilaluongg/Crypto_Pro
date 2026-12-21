@@ -93,7 +93,12 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     JSON/HTML có `dependencies.coverage` + danh sách mục chưa đối chiếu; UI có thẻ "Độ phủ".
   - Evidence: `tests/test_deps.py` thêm 2 test (21 test). Playwright: SBOM 3 mục → "1/3 (33.33%)",
     CONDITIONAL, 0 lỗi JS. Ví dụ `examples/sbom/vulnerable` 13/14, `hardened` 8/9 (offline).
-  - Chưa làm: thử trên SBOM Cosign thật (cần tải SBOM; chưa verified trên cloud).
+  - Cosign v3.1.7 (`go.mod` từ proxy.golang.org, sha256 ghi trong
+    [`docs/evidence/cosign-sbom-coverage.json`](docs/evidence/cosign-sbom-coverage.json)):
+    offline 3/294 (1,02%), 0 finding → CONDITIONAL với lý do độ phủ. Online OSV 294/294, 0
+    advisory áp dụng → vẫn CONDITIONAL (chưa chứng minh reachability). Đối chứng cùng API:
+    `x/crypto@v0.17.0` có 38 advisory. SBOM phát hành của Cosign trên GitHub không tải được từ
+    cloud, nên số 258 PURL trong PLAN chưa được đo lại.
 - [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI:
   task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
 - [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".

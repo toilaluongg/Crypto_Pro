@@ -1,0 +1,49 @@
+{
+  "case": "Cosign v3.1.7 dependency inventory (go.mod) — offline snapshot vs online OSV",
+  "measured_on": "2026-12-21",
+  "input": {
+    "source": "https://proxy.golang.org/github.com/sigstore/cosign/v3/@v/v3.1.7.mod",
+    "sha256": "8c585737af16454a5d18bef1b19a3b6c215c5d12523cd3c1fc91ebc416023c60",
+    "format": "go-mod",
+    "note": "Go module proxy; GitHub release SBOM asset was not reachable from the cloud session, so go.mod (the build's declared requirements) stands in for it."
+  },
+  "offline_pinned_snapshot": {
+    "command": "keynonce-guard sbom-scan --offline go.mod",
+    "finding_count": 0,
+    "coverage": {
+      "declared": 294,
+      "checked": 3,
+      "unchecked": 291,
+      "checked_ratio": 0.0102,
+      "status": "partial"
+    },
+    "release_gate": "CONDITIONAL",
+    "reading": "0 finding covers 3/294 modules only; the gate stays CONDITIONAL and lists the 291 unchecked modules.",
+    "gate_reason": "Độ phủ inventory 3/294 mục (1.02%): phần chưa đối chiếu chưa được xác minh."
+  },
+  "online_osv": {
+    "command": "keynonce-guard sbom-scan go.mod",
+    "finding_count": 0,
+    "coverage": {
+      "declared": 294,
+      "checked": 294,
+      "unchecked": 0,
+      "checked_ratio": 1.0,
+      "status": "complete"
+    },
+    "assessment_counts": {
+      "applicable": 0,
+      "not_affected": 0,
+      "candidate": 0
+    },
+    "osv_api": "https://api.osv.dev/v1",
+    "control": "Same API, pkg:golang/golang.org/x/crypto@v0.17.0 returned 38 advisories, so the empty result is not a dead connection.",
+    "reading": "No published OSV advisory affects these exact versions on the measurement date. This is not a claim that cosign is free of vulnerabilities.",
+    "release_gate": "CONDITIONAL",
+    "gate_reason": "Có giới hạn phạm vi phân tích cần người duyệt chấp nhận. (reachability not proven)"
+  },
+  "limits": [
+    "go.mod is not a full SBOM: it lacks the Go toolchain/stdlib version and binary-level stripping.",
+    "OSV querybatch returns only advisories affecting the queried version, so not_affected is 0 by construction online."
+  ]
+}
