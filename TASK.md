@@ -271,8 +271,10 @@ lưu khóa.
   ID bịa, finding ID sai, CVE bịa, retry rồi fallback, payload không chứa source; upload source/capture
   bị từ chối theo path, NUL, UTF-8, symlink, ZIP lồng, zip-bomb, giới hạn số tệp/dung lượng, topology).
   `pytest --cov=keynonce_guard --cov-branch` 2026-12-21: line 88.6% (6034/6808), line+branch 87%;
-  `ai.py` 100%, `ingest.py` 100%, `capture/ingest.py` 98%. `cli.py` (47%) và `harness_worker.py`
-  (0%, chạy trong subprocess nên coverage không đo được) còn thấp.
+  `ai.py` 100%, `ingest.py` 100%, `capture/ingest.py` 98%. `cli.py` tăng từ 45% lên 76% nhờ
+  `tests/test_cli.py` (10 test end-to-end, offline: scan→report json/html/sarif, demo, capture/config/
+  key/hunt-scan, review/compare lỗi, keygen→checkpoint→verify, probe ngoài scope, serve từ chối bind
+  công khai khi thiếu token). `harness_worker.py` (0%, chạy trong subprocess nên không đo được).
 
 ## P2 — nghiên cứu tùy chọn, chỉ làm khi P0 đã đạt
 
