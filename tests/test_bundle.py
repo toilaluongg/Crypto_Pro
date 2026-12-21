@@ -67,6 +67,8 @@ def test_routing_by_name_and_content() -> None:
     assert route("bom.json", json.dumps({"bomFormat": "CycloneDX"}).encode()) == "inventory"
     assert route("trail.json", json.dumps({"Records": []}).encode()) == "log"
     assert route("audit.log", b"type=SYSCALL") == "log"
+    assert route("etc/sshd_config", b"Ciphers aes128-cbc\nProtocol 2\n") == "config"
+    assert route("nginx.conf", b"server {\n  ssl_protocols TLSv1 TLSv1.2;\n}\n") == "config"
 
 
 def test_mixed_bundle_joins_parts_by_run_id(tmp_path: Path) -> None:
@@ -153,3 +155,17 @@ def test_api_bundle_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     again = client.get(f"/api/v1/bundles/{body['bundle_id']}").json()
     assert again["runs"] == body["runs"] and again["gate"] == body["gate"]
     assert client.get("/api/v1/bundles/BD-missing").status_code == 404
+
+
+def test_config_files_join_the_bundle_as_context(tmp_path: Path) -> None:
+    """Config files are scanned like config-scan, never counted as a run."""
+    service, _ = _service(tmp_path)
+    weak = ROOT / "examples" / "configs" / "weak"
+    rsa = (PCAP / "tls12-static-rsa" / "01-key-exchange.pcapng").read_bytes()
+    items = [("run1/a.pcapng", rsa)] + [(f"config/{p.name}", p.read_bytes())
+                                        for p in sorted(weak.iterdir())]
+    result = service.scan_uploads([("b.zip", _zip(dict(items)))])
+    assert result.parts["config"]["scan_id"].startswith("CF-")
+    assert result.parts["config"]["finding_count"] > 0
+    assert result.runs["run_count"] == 1 and "config/sshd_config" not in json.dumps(result.runs)
+    assert any(r.startswith("Cấu hình:") for r in result.gate["reasons"])

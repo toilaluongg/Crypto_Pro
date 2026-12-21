@@ -363,7 +363,7 @@ $('#hunt-run').onclick = async ev => {
   try { const b = await call(ev.target, '/api/v1/hunt/scans', {method:'POST', body:fd}); $('#hunt-note').textContent=''; openScan(b.summary.scan_id); }
   catch (e) { error($('#hunt-note'), e); }
 };
-const PART_LABEL = {capture: 'PCAP', log: 'Log / telemetry', inventory: 'SBOM / lockfile'};
+const PART_LABEL = {capture: 'PCAP', log: 'Log / telemetry', inventory: 'SBOM / lockfile', config: 'Cấu hình'};
 function renderBundle(b) {
   const g = b.gate, runs = b.runs || {};
   const parts = Object.entries(b.parts).map(([k, p]) => `<tr><td><b>${esc(PART_LABEL[k] || k)}</b></td>

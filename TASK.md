@@ -132,6 +132,8 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;
     `docker compose up` healthy (xem `docs/evidence/docker.json`).
+  - Bundle/`ci` nhận cả file cấu hình (phần `config`, scan `CF-`), và giữ được mã lần chạy khi
+    mọi PCAP/log nằm trong một thư mục `run1/` cạnh SBOM/cấu hình.
   - Còn lại: merge nhánh local khi user push; kiểm tra trên máy Windows.
 
 Không làm ML/P2 trước khi xong chuỗi này.

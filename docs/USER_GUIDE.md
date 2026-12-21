@@ -192,7 +192,9 @@ keynonce-guard bundle-scan evidence/        # thư mục hoặc .zip; giữ run1
 ```
 
 - Tool tách tệp theo loại. PCAP/keylog đi vào phân tích capture. CloudTrail, Key Vault, GCP,
-  auditd và Sysmon đi vào hunting. SBOM/lockfile đi vào tra CVE.
+  auditd và Sysmon đi vào hunting. SBOM/lockfile đi vào tra CVE. File cấu hình (nhận ra qua
+  directive như `Ciphers`, `ssl_protocols`, `SSLProtocol`) đi vào quét cấu hình. Giống SBOM, cấu
+  hình là ngữ cảnh, không tính là một lần chạy.
 - Mỗi phần thành một scan riêng, có báo cáo và evidence chain riêng.
 - Lần chạy được gán **một lần cho cả PCAP và log**, nên `run2` của PCAP và `run2` của log là cùng
   một lần chạy.
@@ -406,8 +408,8 @@ keynonce-guard ci evidence/ --fail-on FAIL --sarif keynonce-guard.sarif
 
 Lệnh nhận thư mục hoặc ZIP giống `bundle-scan` (PCAP, log, SBOM). Mã thoát: 0 khi gate dưới ngưỡng,
 1 khi gate đạt hoặc vượt ngưỡng, 2 khi không đọc được tệp nào. Ví dụ GitHub Actions có upload SARIF:
-`examples/ci/keynonce-guard.yml`. File cấu hình (`sshd_config`, nginx) chưa đi qua lệnh `ci`, hãy
-dùng `config-scan`.
+`examples/ci/keynonce-guard.yml`. File cấu hình (`sshd_config`, nginx, Apache, `openssl.cnf`) đặt
+chung trong thư mục cũng được quét, như `config-scan`.
 
 ## 5.7. Quy trình dùng trên hệ thống thật, từ đầu đến cuối
 
@@ -426,7 +428,7 @@ Chỉ làm trên hệ thống bạn sở hữu hoặc có văn bản cho phép k
    - Chạy lại chương trình, kể cả khởi động lại dịch vụ, và lưu vào `run2/`, `run3/`… Lỗi nonce
      lặp sau restart chỉ thấy được khi có nhiều lần chạy.
 2. **Kiểm kê phiên bản**: `syft dir:. -o cyclonedx-json > evidence/sbom.cdx.json` (hoặc lockfile).
-3. **Cấu hình**: copy `sshd_config`, `nginx.conf`, `ssl.conf` và quét riêng bằng `config-scan`.
+3. **Cấu hình**: copy `sshd_config`, `nginx.conf`, `ssl.conf` vào `evidence/config/`; bundle tự quét.
 4. **Endpoint đang chạy** (tùy chọn): viết `scope.yaml` có người cấp quyền và hạn, rồi chạy `probe`
    (mục 5.1–5.2). Ngoài scope thì tool từ chối và ghi audit.
 5. **Phân tích**: thẻ **Tải cả bộ** hoặc `keynonce-guard bundle-scan evidence/`. Kiểm tra bảng

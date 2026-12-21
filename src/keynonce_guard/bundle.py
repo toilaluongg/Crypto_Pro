@@ -20,6 +20,7 @@ from .capture.ingest import classify as classify_capture
 from .capture.runs import RUNS_MANIFEST, RunManifestError, assign_runs, parse_runs_manifest
 from .capture.service import CaptureScanService
 from .config import Settings
+from .config_scan import ConfigScanService, scan_text
 from .deps.inventory import InventoryError, parse_inventory
 from .deps.service import DependencyScanService
 from .hunt.service import HuntScanService
@@ -30,7 +31,8 @@ from .storage import EvidenceStore
 MAX_FILES = 300
 GATE_ORDER = {"PASS": 0, "CONDITIONAL": 1, "FAIL": 2}
 TIME_TOLERANCE_S = 600  # clocks of the capture host and the log source may drift a little
-PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile"}
+PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile",
+               "config": "Cấu hình"}
 LOCKFILE_NAMES = ("poetry.lock", "pipfile.lock", "package-lock.json", "go.mod", "pom.xml")
 
 
@@ -87,7 +89,7 @@ def _expand(items: list[tuple[str, bytes]], max_bytes: int) -> list[tuple[str, b
 
 
 def route(path: str, data: bytes) -> str:
-    """Return capture | inventory | log | manifest for one file (by name, then by content)."""
+    """Return capture | inventory | config | log | manifest (by name, then by content)."""
     base = path.rsplit("/", 1)[-1].lower()
     if base == RUNS_MANIFEST:
         return "manifest"
@@ -101,6 +103,8 @@ def route(path: str, data: bytes) -> str:
         except (InventoryError, ValueError):
             return "log"  # CloudTrail / Key Vault / GCP audit / Sysmon JSON
         return "inventory"
+    if b"\x00" not in data[:4096] and scan_text(path, data.decode("utf-8", "replace"))[1]:
+        return "config"  # sshd_config / nginx / apache / openssl.cnf directives recognised
     return "log"
 
 
@@ -157,7 +161,8 @@ class BundleService:
             raise BundleRejected("Cần ít nhất một tệp")
         files = _expand(items, self.settings.max_capture_bytes + 70 * 1024 * 1024)
         result = BundleResult(bundle_id=f"BD-{uuid4().hex[:12]}")
-        groups: dict[str, list[tuple[str, bytes]]] = {"capture": [], "inventory": [], "log": []}
+        groups: dict[str, list[tuple[str, bytes]]] = {"capture": [], "inventory": [], "log": [],
+                                                     "config": []}
         manifest: tuple[str, bytes] | None = None
         for path, data in files:
             kind = route(path, data)
@@ -167,7 +172,7 @@ class BundleService:
             else:
                 groups[kind].append((path, data))
         if not any(groups.values()):
-            raise BundleRejected("Bundle không có PCAP, log hay SBOM/lockfile nào")
+            raise BundleRejected("Bundle không có PCAP, log, SBOM/lockfile hay cấu hình nào")
         self._shared_runs(result, groups, manifest)
 
         runners = {
@@ -175,6 +180,7 @@ class BundleService:
             "log": lambda g: HuntScanService(self.store).scan_uploads(g, baseline_data),
             "inventory": lambda g: (self.deps or DependencyScanService(
                 self.settings, self.store)).scan_uploads(g),
+            "config": lambda g: ConfigScanService(self.settings, self.store).scan_uploads(g),
         }
         run_tables: dict[str, dict[str, Any] | None] = {"capture": None, "log": None}
         for kind, group in groups.items():
@@ -199,7 +205,7 @@ class BundleService:
                 run_tables["capture"] = scan.stats.runs
             elif kind == "log":
                 run_tables["log"] = scan.info.get("runs")
-            else:
+            elif kind == "inventory":
                 result.parts[kind]["coverage"] = scan.info.get("coverage")
         result.runs = merge_runs(run_tables["capture"], run_tables["log"])
         result.runs["methods"] = result.runs_assignment.get("methods", [])
@@ -220,7 +226,12 @@ class BundleService:
         except RunManifestError as exc:
             raise BundleRejected(str(exc)) from exc
         paths = [p for kind in ("capture", "log") for p, _ in groups[kind]]
-        runs, methods = assign_runs(paths, user)
+        # The shared root comes from every file of the bundle (SBOM/config at the top included), so
+        # a bundle whose PCAPs and logs all sit in run1/ still keeps run1 as the run id.
+        everything = [p for group in groups.values() for p, _ in group]
+        runs, methods = assign_runs(everything, user)
+        runs = {p: runs[p] for p in paths}
+        methods = {p: methods[p] for p in paths}
         result.runs_assignment = {"methods": sorted({m for m in methods.values()
                                                      if m != "unassigned"})}
         by_run: dict[str, list[str]] = {}
