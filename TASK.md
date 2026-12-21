@@ -228,8 +228,11 @@ lưu khóa.
 - [ ] Blind review nhãn capture public (`label_source: protocol_facts_pending_independent_review`).
 - [ ] Chạy AI harness với provider thật trên golden set; đo groundedness, latency, token/cost và
   fallback rate. Không gửi secret/source thô.
-- [ ] Hoàn thiện traceability matrix Threat → SR → CR → Tool/Test → Evidence → Result → Residual
+- [x] Hoàn thiện traceability matrix Threat → SR → CR → Tool/Test → Evidence → Result → Residual
   Risk trong báo cáo cuối.
+  Evidence: `docs/TRACEABILITY.md` mục "Ma trận theo đề" (SR-01–08 × CR-01–07 của đề, sinh từ
+  `resources/traceability.json` `topic_matrix`); `tests/test_traceability.py::test_topic_matrix_covers_every_topic_sr_and_cr`
+  kiểm tra phủ đủ mã, test và evidence được tham chiếu đều tồn tại.
 
 ## P1 — tăng chất lượng kỹ thuật
 

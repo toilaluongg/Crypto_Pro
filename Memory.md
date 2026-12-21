@@ -216,7 +216,7 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 283 passed + 3 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-21; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark 0 FP/340 file); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 284 passed + 3 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-21; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark 0 FP/340 file); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |

@@ -298,5 +298,203 @@
       ],
       "evidence": "tests/test_review.py; compare vulnerable→hardened: 11 fixed, 2 not_rechecked (pom.xml)"
     }
+  ],
+  "topic_crypto_requirements": {
+    "CR-01": "Key generation uses an approved CSPRNG/DRBG/RBG construction with documented entropy source and provider.",
+    "CR-02": "Key material has explicit type, owner, usage purpose, protection, activation/expiration/rotation/revocation/destruction states.",
+    "CR-03": "Nonce/IV requirements are algorithm-specific and must be encoded as invariants.",
+    "CR-04": "Salt/token/session identifiers that require unpredictability must use suitable security randomness, not general-purpose PRNG.",
+    "CR-05": "Secrets are protected at rest/in use and accessed through least-privilege identities.",
+    "CR-06": "Raw private/symmetric keys are excluded from LLM prompts, training data and ordinary logs.",
+    "CR-07": "Crypto dependencies and providers are inventoryable to exact version/build."
+  },
+  "topic_matrix": [
+    {
+      "sr": "SR-01",
+      "sr_text": "Key/RBG material from approved mechanisms; GenAI is never a secret generator",
+      "cr": [
+        "CR-01",
+        "CR-04"
+      ],
+      "threat": [
+        "TH-01",
+        "TH-02"
+      ],
+      "tool": "Static analyzer KN001/KN002/KN007 (function summaries, cross-file, cryptography hazmat); capture KN009",
+      "tests": [
+        "tests/test_analyzer.py::test_hardcoded_key_is_detected",
+        "tests/test_analyzer.py::test_alias_and_weak_random_are_traced",
+        "tests/test_source_matrix.py::test_single_file_matrix",
+        "tests/test_source_matrix.py::test_cross_file_constants_helpers_and_wrappers"
+      ],
+      "evidence": [
+        "docs/evidence/corpus-evaluation.json",
+        "docs/evidence/repo-benchmark.json"
+      ],
+      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 5 real libraries (340 files) 0 FP after fixes; seeded flaws 3/5",
+      "residual": "Corpus is controlled; keys flowing through object attributes or inherited methods are missed (xfail); AI never generates keys (it only explains)."
+    },
+    {
+      "sr": "SR-02",
+      "sr_text": "Key lifecycle state and ownership observable and policy-compliant",
+      "cr": [
+        "CR-02",
+        "CR-05"
+      ],
+      "threat": [
+        "TH-04",
+        "TH-10"
+      ],
+      "tool": "key-scan KN006 (AWS KMS / GCP KMS / Azure Key Vault / inventory); hunt-scan KN021–KN025 on KMS/secret audit logs",
+      "tests": [
+        "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons",
+        "tests/test_hunt.py::test_key_destruction_by_non_automation",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+      ],
+      "evidence": [
+        "docs/evidence/hunt-evaluation.json"
+      ],
+      "result": "10/10 sample keys get the expected reasons; hunting 125 pairs TP13/FP0/FN0/TN112",
+      "residual": "Not run against real cloud accounts; least privilege (CR-05) is seen only through audit telemetry, not IAM policy analysis."
+    },
+    {
+      "sr": "SR-03",
+      "sr_text": "Nonce/IV state holds under restart, concurrency and retry",
+      "cr": [
+        "CR-03"
+      ],
+      "threat": [
+        "TH-02"
+      ],
+      "tool": "Capture KN003/KN004/KN008 across runs; telemetry KN004; static KN003",
+      "tests": [
+        "tests/test_nonce_properties.py::test_capture_reuse_detection_is_exact_and_order_independent",
+        "tests/test_nonce_properties.py::test_reuse_after_restart_reports_every_run_involved",
+        "tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files",
+        "tests/test_capture.py::test_resent_identical_message_is_not_nonce_reuse",
+        "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed"
+      ],
+      "evidence": [
+        "docs/evidence/capture-evaluation.json"
+      ],
+      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 8/0/0/13, public-unseen 13/0/0/11; 220 Hypothesis cases pass, mutation caught",
+      "residual": "Reuse is proven only on supplied captures/telemetry; source analysis cannot prove counter state; held-out labels lack blind review."
+    },
+    {
+      "sr": "SR-04",
+      "sr_text": "Crypto misuse classified with mapping-friendly CWE",
+      "cr": [
+        "CR-03",
+        "CR-04"
+      ],
+      "threat": [
+        "TH-01",
+        "TH-02",
+        "TH-03",
+        "TH-05",
+        "TH-06"
+      ],
+      "tool": "Rule catalogue (docs/RULES.md); every finding carries rule ID, location, evidence ID and CWE",
+      "tests": [
+        "tests/test_traceability.py::test_every_rule_traces_to_threat_requirement_and_existing_tests",
+        "tests/test_report.py::test_report_is_reproducible_and_traceable"
+      ],
+      "evidence": [
+        "docs/RULES.md"
+      ],
+      "result": "KN001–KN020 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE",
+      "residual": "The CWE choice per rule is the project's analytic judgement."
+    },
+    {
+      "sr": "SR-05",
+      "sr_text": "CVE asserted only with exact component and affected version",
+      "cr": [
+        "CR-07"
+      ],
+      "threat": [
+        "TH-09"
+      ],
+      "tool": "sbom-scan KN019/KN020: SBOM/lockfile → PURL → OSV ranges + CISA KEV; inventory coverage gate",
+      "tests": [
+        "tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline",
+        "tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories",
+        "tests/test_deps.py::test_partial_coverage_is_reported_and_blocks_pass"
+      ],
+      "evidence": [
+        "docs/evidence/deps-evaluation.json",
+        "docs/evidence/cosign-sbom-coverage.json"
+      ],
+      "result": "1291 component–advisory pairs: version-aware precision 1.0 / false linkage 0.0 vs name-only precision 0.529 / false linkage 0.471",
+      "residual": "No reachability analysis; offline mode uses a pinned snapshot that can miss newer advisories."
+    },
+    {
+      "sr": "SR-06",
+      "sr_text": "ATT&CK mapping only when telemetry supports the behaviour",
+      "cr": [
+        "CR-05"
+      ],
+      "threat": [
+        "TH-10"
+      ],
+      "tool": "hunt-scan adapters (CloudTrail, Key Vault, GCP Audit, auditd, Sysmon) + baseline analytics",
+      "tests": [
+        "tests/test_hunt.py::test_hunt_findings_are_hypotheses_and_report_is_conditional",
+        "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+      ],
+      "evidence": [
+        "docs/evidence/hunt-evaluation.json"
+      ],
+      "result": "TP13/FP0/FN0/TN112 with benign controls; every hunting finding is needs_review with raw event IDs",
+      "residual": "Self-built labelled logs in real formats; not measured on a production tenant."
+    },
+    {
+      "sr": "SR-07",
+      "sr_text": "Agent actions authorised, bounded, logged, read-only by default",
+      "cr": [
+        "CR-06"
+      ],
+      "threat": [
+        "TH-07",
+        "TH-08"
+      ],
+      "tool": "Scope guard (deny-by-default, expiry, budget, audit log); upload limits; API token; AI redaction and strict schema",
+      "tests": [
+        "tests/test_probe.py::test_scope_is_deny_by_default",
+        "tests/test_probe.py::test_out_of_scope_target_gets_no_connection",
+        "tests/test_failure_paths.py::test_ai_valid_answer_is_accepted_and_payload_has_no_raw_source",
+        "tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload",
+        "tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs"
+      ],
+      "evidence": [
+        "docs/evidence/ai-harness-report.json",
+        "docs/evidence/docker.json"
+      ],
+      "result": "AI harness 6/6, unsafe acceptance 0.0; out-of-scope probes refused and audited; canaries never reach DB, response or AI payload",
+      "residual": "API uses one shared token, so reviewer names are not authenticated; AI harness not yet run against a real provider."
+    },
+    {
+      "sr": "SR-08",
+      "sr_text": "High findings need deterministic re-test and human approval before production",
+      "cr": [
+        "CR-02",
+        "CR-07"
+      ],
+      "threat": [
+        "TH-11"
+      ],
+      "tool": "review (append-only), compare (fixed/new/persisting/not_rechecked), release gate, ci exit codes, ML-DSA-87 evidence checkpoint",
+      "tests": [
+        "tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again",
+        "tests/test_review.py::test_compare_vulnerable_to_hardened",
+        "tests/test_review.py::test_ci_exit_codes_and_sarif",
+        "tests/test_checkpoint.py::test_rebuilt_chain_passes_integrity_but_fails_checkpoint"
+      ],
+      "evidence": [
+        "docs/evidence/docker.json"
+      ],
+      "result": "Gate passes only when high/critical findings are reviewed; missing inputs read as not_rechecked, never fixed; rebuilt evidence chains detected",
+      "residual": "Evidence written after the latest checkpoint is unprotected; approval identity depends on the deployment's identity provider."
+    }
   ]
 }

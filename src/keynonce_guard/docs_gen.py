@@ -95,6 +95,20 @@ def render_traceability() -> str:
                      f"{_cell(row['evidence'])} |")
     lines += ["", ("Residual risk: kết quả chỉ áp dụng trên input đã cung cấp; nhãn held-out/public "
               "chưa có blind review độc lập (xem `Memory.md`)."), ""]
+    if trace.get("topic_matrix"):
+        lines += ["## Ma trận theo đề: Threat → SR → CR → Tool/Test → Evidence → Result → Residual risk",
+                  "", ("SR-01–08 và CR-01–07 ở đây là mã của đề bài (Topic 03), khác với mã SR nội bộ "
+                       "ở trên."), "", "### Cryptographic requirement (đề)", "",
+                  *[f"- **{k}** — {v}" for k, v in trace["topic_crypto_requirements"].items()],
+                  "", "| SR (đề) | Threat | CR | Tool | Test | Evidence | Result | Residual risk |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for row in trace["topic_matrix"]:
+            tests = "<br>".join(f"`{t}`" for t in row["tests"])
+            evidence = "<br>".join(f"`{e}`" for e in row["evidence"])
+            lines.append(f"| **{row['sr']}** {_cell(row['sr_text'])} | {', '.join(row['threat'])} | "
+                         f"{', '.join(row['cr'])} | {_cell(row['tool'])} | {tests} | {evidence} | "
+                         f"{_cell(row['result'])} | {_cell(row['residual'])} |")
+        lines.append("")
     return "\n".join(lines)
 
 

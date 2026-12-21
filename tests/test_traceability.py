@@ -45,3 +45,18 @@ def test_validation_corpus_digest_is_up_to_date() -> None:
 
     assert RESOURCE.read_text(encoding="utf-8") == render(ROOT), (
         "corpus/ or docs/evidence changed: run `keynonce-guard docs`")
+
+
+def test_topic_matrix_covers_every_topic_sr_and_cr() -> None:
+    trace = load_traceability()
+    rows = trace["topic_matrix"]
+    assert [r["sr"] for r in rows] == [f"SR-0{i}" for i in range(1, 9)]
+    used = {cr for r in rows for cr in r["cr"]}
+    assert used == set(trace["topic_crypto_requirements"]) == {f"CR-0{i}" for i in range(1, 8)}
+    for row in rows:
+        assert set(row["threat"]) <= set(trace["threats"]), row["sr"]
+        assert row["tool"] and row["result"] and row["residual"], row["sr"]
+        for node in row["tests"]:
+            assert _test_exists(node), f"{row['sr']}: missing test {node}"
+        for path in row["evidence"]:
+            assert (ROOT / path).is_file(), f"{row['sr']}: missing evidence {path}"
