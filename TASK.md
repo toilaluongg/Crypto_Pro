@@ -208,7 +208,12 @@ lưu khóa.
   read_only, cap_drop ALL, 512m; bundle upload 201). Chưa kiểm chứng trên máy Windows của user.
 - [ ] Bổ sung blind review cho nhãn held-out; reviewer không xem output rule trước khi gán nhãn.
 - [ ] Thêm repository-level benchmark trên 3–5 dự án Python được phép dùng.
-- [ ] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
+- [x] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
+  Evidence: `tests/test_source_matrix.py` (28 case một file + 3 test cross-file + 2 giới hạn xfail
+  strict). Matrix phát hiện và đã sửa: method trong class trước đây không được phân tích; false
+  positive KN006 KEY_MULTI_PURPOSE khi hai tham số khóa khác nhau (identity cũ là `argument`); nonce
+  hằng ở default argument, helper trả hằng, wrapper nhận nonce hằng, cùng khóa module mã hóa ở hàm
+  này và ký ở hàm khác, hằng/hàm import từ file khác. Corpus nguồn sau sửa vẫn 46/0/0/19, macro-F1 1.0.
 - [x] Xuất report JSON + HTML/PDF gồm config hash, corpus hash, tool version và run ID
   (`P0-RPT-01`), bao gồm cả capture scan (`CS-...`). Evidence: `validation_corpus.corpus_digest`
   (`src/keynonce_guard/validation.py`, resource sinh bởi `keynonce-guard docs`, test chống stale
@@ -230,7 +235,11 @@ lưu khóa.
   liệt kê mọi run; telemetry KN004 báo đúng số lần lặp bất kể thứ tự/worker. 220 ví dụ pass; kiểm
   chứng đột biến (`len(group) < 3`) làm test fail. Tool không tự sinh nonce nên property áp dụng cho
   detector, không cho bộ sinh nonce của ứng dụng được kiểm.
-- [ ] Thêm interprocedural summaries cho wrapper tự viết quanh AEAD/RNG.
+- [x] Thêm interprocedural summaries cho wrapper tự viết quanh AEAD/RNG. Evidence:
+  `FunctionSummary` trong `src/keynonce_guard/analyzer.py` (returns, nonce_params, key_params, lặp
+  điểm cố định ≤3 vòng; chỉ áp cho lời gọi theo tên để `AESGCM(k).encrypt` không bị hàm người dùng
+  tên `encrypt` chiếm), `ScanService` chạy 2 vòng summary rồi phân tích với import index chung;
+  finding có `via_function`, `returned_by`, `defined_in`.
 - [x] Thêm SARIF export để tích hợp CI pre-production. Evidence: `report.to_sarif`, `keynonce-guard ci
   --sarif`, `examples/ci/keynonce-guard.yml`; test `tests/test_review.py::test_ci_exit_codes_and_sarif`,
   `test_sarif_suppresses_reviewed_findings`.

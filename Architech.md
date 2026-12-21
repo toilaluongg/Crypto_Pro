@@ -149,7 +149,12 @@ static_suspicion ──positive deterministic oracle──> dynamic_confirmed
 
 ## Giới hạn kiến trúc
 
-- AST nội hàm chưa giải quyết reflection và interprocedural flow sâu.
+- Phân tích mã: có summary hàm (giá trị trả về, tham số đi vào nonce/key sink, lặp tới điểm cố định),
+  method trong class và `self.method`, giá trị mặc định của tham số, và hằng/hàm import giữa các file
+  trong cùng lần upload (`summarize` → `import_index` → `analyze`). Chưa suy luận kiểu receiver
+  (`v.wrap(...)`), chưa lan provenance qua `int()`/`.to_bytes()`, chưa xử lý reflection/`getattr`;
+  hai trường hợp đầu là xfail trong `tests/test_source_matrix.py`. KN004 không bao giờ kết luận từ mã
+  nguồn, chỉ từ telemetry/capture.
 - SQLite chain một mình không chống attacker có toàn quyền sửa DB và tính lại toàn bộ chain. Checkpoint
   ký ML-DSA-87 (`evidence-checkpoint`) phát hiện việc đó cho dữ liệu đã ghi trước checkpoint, nếu khóa
   ký nằm ngoài máy chủ DB và file checkpoint lưu nơi append-only; bản ghi sau checkpoint chưa được bảo vệ.

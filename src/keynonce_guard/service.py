@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass
 from uuid import uuid4
 
-from .analyzer import CryptoAnalyzer, digest_source
+from .analyzer import CryptoAnalyzer, ModuleExports, digest_source, import_index
 from .config import Settings
 from .ingest import SourceFile, load_upload
 from .models import EvidenceRecord, Finding, ScanSummary
@@ -36,6 +36,19 @@ class ScanService:
         parse_errors: list[dict[str, str | int]] = []
         total_nodes = 0
         source_digests: dict[str, str] = {}
+        # pass 1: what each file exports (module constants, helper/wrapper summaries), so a key or
+        # nonce defined in config.py and used in app.py is still traced. Two rounds let a wrapper
+        # built on an imported helper be summarised too.
+        imports: dict[str, tuple[str, object]] = {}
+        for _ in range(2):
+            exports: list[ModuleExports] = []
+            for source in sources:
+                try:
+                    exports.append(self.analyzer.summarize(source.text, source.path, imports))
+                except (SyntaxError, ValueError, RecursionError):
+                    continue
+            imports = import_index(exports)
+        purposes: dict[str, set[str]] = {}
         for source in sources:
             source_digests[source.path] = digest_source(source.text)
             try:
@@ -43,7 +56,8 @@ class ScanService:
                 total_nodes += sum(1 for _ in ast.walk(tree))
                 if total_nodes > self.settings.max_ast_nodes:
                     raise ValueError("AST node budget exceeded")
-                findings.extend(self.analyzer.analyze(source.text, source.path, scan_id))
+                findings.extend(self.analyzer.analyze(source.text, source.path, scan_id,
+                                                      imports, purposes))
             except SyntaxError as exc:
                 parse_errors.append(
                     {
