@@ -25,6 +25,8 @@ from .deps.inventory import InventoryError, parse_inventory
 from .deps.service import DependencyScanService
 from .hunt.service import HuntScanService
 from .ingest import UploadRejected, _safe_path
+from .keylifecycle import KeyInventoryRejected, KeyLifecycleService
+from .keylifecycle import parse_inventory as parse_key_inventory
 from .report import build_report
 from .storage import EvidenceStore
 
@@ -32,7 +34,7 @@ MAX_FILES = 300
 GATE_ORDER = {"PASS": 0, "CONDITIONAL": 1, "FAIL": 2}
 TIME_TOLERANCE_S = 600  # clocks of the capture host and the log source may drift a little
 PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile",
-               "config": "Cấu hình"}
+               "config": "Cấu hình", "keys": "Inventory khóa"}
 LOCKFILE_NAMES = ("poetry.lock", "pipfile.lock", "package-lock.json", "go.mod", "pom.xml")
 
 
@@ -89,7 +91,7 @@ def _expand(items: list[tuple[str, bytes]], max_bytes: int) -> list[tuple[str, b
 
 
 def route(path: str, data: bytes) -> str:
-    """Return capture | inventory | config | log | manifest (by name, then by content)."""
+    """Return capture | inventory | keys | config | log | manifest (by name, then by content)."""
     base = path.rsplit("/", 1)[-1].lower()
     if base == RUNS_MANIFEST:
         return "manifest"
@@ -97,6 +99,12 @@ def route(path: str, data: bytes) -> str:
         return "capture"
     if base in LOCKFILE_NAMES or (base.startswith("requirements") and base.endswith(".txt")):
         return "inventory"
+    if base.endswith((".json", ".yaml", ".yml")):
+        try:
+            if parse_key_inventory(path, data):
+                return "keys"
+        except KeyInventoryRejected:
+            return "keys"  # let the key analyser reject it with its own message
     if base.endswith(".json"):
         try:
             parse_inventory(path, data)
@@ -162,7 +170,7 @@ class BundleService:
         files = _expand(items, self.settings.max_capture_bytes + 70 * 1024 * 1024)
         result = BundleResult(bundle_id=f"BD-{uuid4().hex[:12]}")
         groups: dict[str, list[tuple[str, bytes]]] = {"capture": [], "inventory": [], "log": [],
-                                                     "config": []}
+                                                     "config": [], "keys": []}
         manifest: tuple[str, bytes] | None = None
         for path, data in files:
             kind = route(path, data)
@@ -172,7 +180,7 @@ class BundleService:
             else:
                 groups[kind].append((path, data))
         if not any(groups.values()):
-            raise BundleRejected("Bundle không có PCAP, log, SBOM/lockfile hay cấu hình nào")
+            raise BundleRejected("Bundle không có PCAP, log, SBOM/lockfile, cấu hình hay inventory khóa nào")
         self._shared_runs(result, groups, manifest)
 
         runners = {
@@ -181,6 +189,7 @@ class BundleService:
             "inventory": lambda g: (self.deps or DependencyScanService(
                 self.settings, self.store)).scan_uploads(g),
             "config": lambda g: ConfigScanService(self.settings, self.store).scan_uploads(g),
+            "keys": lambda g: KeyLifecycleService(self.settings, self.store).scan_uploads(g),
         }
         run_tables: dict[str, dict[str, Any] | None] = {"capture": None, "log": None}
         for kind, group in groups.items():

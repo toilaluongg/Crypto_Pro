@@ -77,7 +77,8 @@
       "threat": "TH-04",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]"
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]",
+        "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },

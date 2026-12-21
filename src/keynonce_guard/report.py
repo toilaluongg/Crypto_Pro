@@ -131,6 +131,18 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
                    if kinds == ["not recognized"]]
         if unknown:
             items.append("File không nhận diện được loại cấu hình: " + ", ".join(unknown[:20]))
+    if kind == "keys":
+        keys = metadata.get("keys", {})
+        items.append("Chỉ dựa trên metadata khóa đã export; không chứng minh khóa còn được dùng hay "
+                     "đã lộ. Ngày được so với thời điểm quét "
+                     f"{keys.get('evaluated_at', '')}.")
+        unknown = [p for p, kind_ in keys.get("recognized", {}).items()
+                   if kind_ == "not recognized"]
+        if unknown:
+            items.append("File không nhận dạng là inventory khóa: " + ", ".join(unknown[:20]))
+        if keys.get("provider_managed"):
+            items.append(f"{keys['provider_managed']} khóa do nhà cung cấp quản lý: chỉ kiểm trạng "
+                         "thái thu hồi, không kiểm owner/rotation.")
     if kind == "sbom":
         deps = metadata.get("dependencies", {})
         cov = deps.get("coverage") or {}
@@ -214,7 +226,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
     metadata = store.get_scan_metadata(scan_id)
     kind = metadata.get("kind") or {"S": "source", "TS": "telemetry", "CS": "capture",
                                          "PS": "probe", "CF": "config",
-                                         "SB": "sbom", "HT": "hunt"}.get(
+                                         "SB": "sbom", "HT": "hunt", "KL": "keys"}.get(
         scan_id.split("-", 1)[0], "unknown")
     integrity = store.verify_evidence_integrity()
     integrity_valid = bool(integrity.get("valid"))
@@ -244,6 +256,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "evidence_digests": [e.record_digest for e in evidence],
             "recommendation": finding.recommendation,
             "component": finding.evidence.get("component"),
+            "key": finding.evidence.get("key"),
             "hunt": ({k: finding.evidence.get(k) for k in (
                 "subject", "operations", "event_ids", "first_seen", "last_seen", "regions",
                 "processes", "distinct_resources")} if "subject" in finding.evidence else None),
@@ -296,6 +309,9 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "formats", "component_count", "ecosystems", "assessment_counts", "kev_provenance",
             "offline", "coverage", "unchecked_components", "components_without_purl")}
             if kind == "sbom" else None),
+        "keys": ({k: metadata.get("keys", {}).get(k) for k in (
+            "key_count", "states", "sources", "reason_counts", "policy", "evaluated_at",
+            "provider_managed")} if kind == "keys" else None),
         "hunt": ({k: metadata.get("hunt", {}).get(k) for k in (
             "formats", "event_count", "operations", "sources", "time_range", "baseline")}
             if kind == "hunt" else None),
@@ -409,6 +425,23 @@ def render_html(report: dict[str, Any]) -> str:
         + (f"<details><summary>Mục chưa đối chiếu</summary><p><small>{_e(unchecked_list)}"
            f"</small></p></details>" if unchecked_list else "")
         + "</section>" if cov else "")
+    keys = report.get("keys") or {}
+    key_rows = "".join(
+        f"<tr><td><code>{_e((f.get('key') or {}).get('key_id'))}</code></td>"
+        f"<td>{_e((f.get('key') or {}).get('source'))}</td>"
+        f"<td>{_e((f.get('key') or {}).get('owner') or '—')}</td>"
+        f"<td>{_e(', '.join(f['reason_codes']))}</td><td>{_e(f['severity'])}</td></tr>"
+        for f in report["findings"] if f.get("key"))
+    keys_html = (
+        f"<section><h2>Vòng đời khóa: {_e(keys.get('key_count'))} khóa · "
+        f"{_e(len(report['findings']))} có vấn đề</h2>"
+        f"<p>Nguồn: {_e(', '.join(keys.get('sources') or []))} · trạng thái "
+        f"{_e(json.dumps(keys.get('states') or {}, ensure_ascii=False))} · chính sách rotation tối đa "
+        f"{_e((keys.get('policy') or {}).get('max_rotation_days'))} ngày.</p>"
+        f"<table><thead><tr><th>Khóa</th><th>Nguồn</th><th>Owner</th><th>Lý do</th>"
+        f"<th>Severity</th></tr></thead><tbody>"
+        f"{key_rows or '<tr><td colspan=5>Không có khóa vi phạm chính sách.</td></tr>'}"
+        f"</tbody></table></section>" if keys else "")
     digests = "".join(f"<li><code>{_e(k)}</code> {_e(v)}</li>"
                       for k, v in sorted(scan.get("target_digests", {}).items())[:200])
     limitations = "".join(f"<li>{_e(item)}</li>" for item in report["limitations"])
@@ -456,6 +489,7 @@ dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:
 {probe_html}
 {runs_html}
 {coverage_html}
+{keys_html}
 <section><h2>Threat hunting (ATT&amp;CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th>
 <th>Cách loại trừ lành tính</th><th>Số finding</th></tr></thead><tbody>
 {hunts or '<tr><td colspan=4>Không có kỹ thuật liên quan.</td></tr>'}</tbody></table></section>

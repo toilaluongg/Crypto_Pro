@@ -90,6 +90,10 @@ def main() -> None:
     config_scan = sub.add_parser("config-scan",
                                  help="Scan sshd/nginx/Apache/OpenSSL config files (or a ZIP)")
     config_scan.add_argument("paths", type=Path, nargs="+")
+    key_scan = sub.add_parser("key-scan", help="Key lifecycle from AWS KMS / GCP KMS / Azure Key "
+                                               "Vault exports or a key inventory (metadata only)")
+    key_scan.add_argument("paths", type=Path, nargs="+")
+    key_scan.add_argument("--max-rotation-days", type=int, default=365)
     sbom_scan = sub.add_parser("sbom-scan",
                                help="SBOM/lockfile -> OSV advisories -> version applicability + KEV")
     sbom_scan.add_argument("paths", type=Path, nargs="+")
@@ -174,6 +178,22 @@ def main() -> None:
         return
     if args.command == "sbom-scan":
         _sbom_scan(args)
+        return
+    if args.command == "key-scan":
+        from .keylifecycle import KeyInventoryRejected, KeyLifecycleService, Policy
+
+        settings = Settings.from_env()
+        try:
+            result = KeyLifecycleService(
+                settings, EvidenceStore(settings.db_path),
+                Policy(max_rotation_days=args.max_rotation_days)).scan_uploads(
+                [(path.name, path.read_bytes()) for path in args.paths])
+        except KeyInventoryRejected as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                          "keys": result.inventory,
+                          "findings": [f.model_dump(mode="json") for f in result.findings]},
+                         indent=2, ensure_ascii=False))
         return
     if args.command == "review":
         _review(args)

@@ -134,6 +134,7 @@ keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + l
 keynonce-guard review --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason … [--expires YYYY-MM-DD]
 keynonce-guard compare --baseline SB-… --rescan SB-…            # đã sửa / mới / vẫn còn / chưa kiểm tra lại
 keynonce-guard ci evidence/ --fail-on FAIL|CONDITIONAL [--sarif out.sarif]  # mã thoát 0/1/2 cho CI
+keynonce-guard key-scan keys-aws.json gcp-keys.json inventory.yaml [--max-rotation-days 365]  # vòng đời khóa (§5.9)
 keynonce-guard evidence-keygen --out ~/kng-keys                 # khóa ML-DSA-87 ký checkpoint (§5.8)
 keynonce-guard evidence-checkpoint --key …/evidence-signing.key --out cp.json
 keynonce-guard evidence-verify --checkpoint cp.json --public-key …/evidence-signing.pub  # 0 hợp lệ / 1 bị sửa
@@ -477,6 +478,44 @@ keynonce-guard evidence-verify --checkpoint checkpoint-2026-12-21.json --public-
   Bản ghi thêm sau checkpoint được chấp nhận và đếm trong `records_appended_since`.
 - Tool từ chối ký khi chain đang hỏng. Bản ghi sau checkpoint mới nhất chưa được bảo vệ; tạo
   checkpoint mới sau mỗi đợt quét quan trọng.
+
+## 5.9. Vòng đời khóa từ KMS / Key Vault
+
+Kiểm owner, mục đích, hạn dùng, rotation và thu hồi của khóa (rule KN006) từ **metadata** đã export.
+Không gửi key material: file có trường như `key_material`, `privateKey` hoặc JWK `d` bị từ chối.
+
+| Nguồn | Lệnh export |
+|---|---|
+| AWS KMS | `aws kms describe-key --key-id <id>`; gộp thêm `KeyRotationEnabled`, `RotationPeriodInDays`, `NextRotationDate` từ `aws kms get-key-rotation-status` và `Tags` từ `aws kms list-resource-tags` vào cùng object (xem `examples/keys/aws-kms.json`) |
+| GCP Cloud KMS | `gcloud kms keys list --location <loc> --keyring <ring> --format=json` |
+| Azure Key Vault | `az keyvault key list --vault-name <vault>` (hoặc `key show`); thêm `rotationPolicy` từ `az keyvault key rotation-policy show` nếu có |
+| Khóa ngoài KMS (HSM, file, cấu hình app) | inventory YAML/JSON có `keys:` gồm `key_id, owner, purpose, algorithm, state, created, activation, expires, rotation{enabled, period_days, last_rotated, next_rotation}, revocation{revoked_at, reason}` (xem `examples/keys/inventory.yaml`) |
+
+Ví dụ gộp AWS cho mọi khóa của tài khoản:
+
+```bash
+for k in $(aws kms list-keys --query 'Keys[].KeyId' --output text); do jq -s '.[0] + .[1] + {Tags: .[2].Tags}' <(aws kms describe-key --key-id "$k") <(aws kms get-key-rotation-status --key-id "$k" 2>/dev/null || echo '{}') <(aws kms list-resource-tags --key-id "$k" 2>/dev/null || echo '{"Tags":[]}'); done | jq -s . > aws-kms.json
+```
+
+```bash
+keynonce-guard key-scan aws-kms.json gcp-kms.json azure-keyvault.json inventory.yaml
+```
+
+Hoặc thẻ **Quét hệ thống → 4. Vòng đời khóa**, hoặc đặt file vào thư mục bundle (§4.2).
+
+| Lý do | Ý nghĩa | Severity |
+|---|---|---|
+| `revoked_but_enabled` | đã thu hồi/bị lộ nhưng vẫn enabled | high |
+| `expired_but_enabled` | quá `expires`/`ValidTo` nhưng vẫn enabled | high |
+| `no_rotation_or_expiry` | đang hoạt động, không bật rotation, không có hạn dùng | medium |
+| `rotation_period_exceeds_policy` | chu kỳ rotation dài hơn chính sách (mặc định 365 ngày, `--max-rotation-days`) | medium |
+| `rotation_overdue` | quá thời điểm rotation dự kiến hơn 7 ngày | medium |
+| `missing_owner` | không có tag/label `owner` (hoặc `team`, `contact`) | medium |
+| `missing_purpose` / `multi_purpose` | inventory không có mục đích, hoặc một khóa vừa mã hóa vừa ký | medium |
+
+Khóa do nhà cung cấp quản lý (AWS-managed, Azure `managed`) chỉ được kiểm trạng thái thu hồi. Finding luôn
+là `needs_review`: export cho thấy khoảng trống vòng đời, không chứng minh khóa còn được dùng hay đã lộ.
+Sửa xong thì export lại và **So sánh** với scan trước (§5.6).
 
 ## 6. Dữ liệu CVE / ATT&CK
 

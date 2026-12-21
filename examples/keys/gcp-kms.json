@@ -1,0 +1,31 @@
+[
+  {
+    "createTime": "2025-03-01T10:00:00.000000Z",
+    "labels": {"owner": "data-platform"},
+    "name": "projects/demo-project/locations/global/keyRings/app/cryptoKeys/orders",
+    "nextRotationTime": "2026-12-26T10:00:00Z",
+    "primary": {
+      "algorithm": "GOOGLE_SYMMETRIC_ENCRYPTION",
+      "createTime": "2026-09-27T10:00:00.000000Z",
+      "name": "projects/demo-project/locations/global/keyRings/app/cryptoKeys/orders/cryptoKeyVersions/4",
+      "protectionLevel": "SOFTWARE",
+      "state": "ENABLED"
+    },
+    "purpose": "ENCRYPT_DECRYPT",
+    "rotationPeriod": "7776000s",
+    "versionTemplate": {"algorithm": "GOOGLE_SYMMETRIC_ENCRYPTION", "protectionLevel": "SOFTWARE"}
+  },
+  {
+    "createTime": "2023-02-01T10:00:00.000000Z",
+    "name": "projects/demo-project/locations/global/keyRings/app/cryptoKeys/archive",
+    "nextRotationTime": "2025-02-01T10:00:00Z",
+    "primary": {
+      "algorithm": "GOOGLE_SYMMETRIC_ENCRYPTION",
+      "createTime": "2023-02-01T10:00:00.000000Z",
+      "name": "projects/demo-project/locations/global/keyRings/app/cryptoKeys/archive/cryptoKeyVersions/1",
+      "state": "ENABLED"
+    },
+    "purpose": "ENCRYPT_DECRYPT",
+    "rotationPeriod": "63072000s"
+  }
+]

@@ -228,7 +228,13 @@ lưu khóa.
 - [x] Thêm SARIF export để tích hợp CI pre-production. Evidence: `report.to_sarif`, `keynonce-guard ci
   --sarif`, `examples/ci/keynonce-guard.yml`; test `tests/test_review.py::test_ci_exit_codes_and_sarif`,
   `test_sarif_suppresses_reviewed_findings`.
-- [ ] Thêm key-lifecycle metadata schema: owner, purpose, activation, expiry, rotation, revocation.
+- [x] Thêm key-lifecycle metadata schema: owner, purpose, activation, expiry, rotation, revocation.
+  Evidence: `src/keynonce_guard/keylifecycle.py` (adapter AWS KMS `describe-key`+rotation+tags, GCP
+  `gcloud kms keys list`, Azure `az keyvault key list/show`+rotationPolicy, inventory YAML `keys:`; từ
+  chối key material), CLI `key-scan`, API `POST /api/v1/keys/scans`, bundle route `keys`, thẻ UI "Vòng
+  đời khóa", report `keys`; `tests/test_keylifecycle.py` (6 test, 10 khóa mẫu `examples/keys` có kỳ
+  vọng từng lý do). Playwright 2026-12-21: upload 4 file → KL scan, 6 finding, gate CONDITIONAL, không
+  lỗi JS. Chưa kiểm chứng trên tài khoản AWS/GCP/Azure thật; mẫu theo định dạng output tài liệu CLI.
 - [x] Ký evidence root hoặc export append-only để tăng khả năng phát hiện DB tampering.
   Evidence: `src/keynonce_guard/checkpoint.py` (checkpoint ký ML-DSA-87, khóa ngoài DB), CLI
   `evidence-keygen`/`evidence-checkpoint`/`evidence-verify` (exit 0/1), `tests/test_checkpoint.py`

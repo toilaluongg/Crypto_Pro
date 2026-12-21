@@ -18,6 +18,7 @@ from .harness import FixtureHarness, FixtureRejected
 from .hunt.service import HuntRejected, HuntScanService
 from .ingest import UploadRejected
 from .intel import enrich
+from .keylifecycle import KeyInventoryRejected, KeyLifecycleService
 from .report import ReportError, build_report, render_html, to_sarif
 from .retest import RetestRejected, RetestService
 from .rules import public_rule_catalog
@@ -168,6 +169,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {
             "summary": result.summary.model_dump(mode="json"),
             "recognized": result.recognized,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.post("/api/v1/keys/scans", status_code=201)
+    async def create_key_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+    ) -> dict:
+        if len(files) > 50:
+            raise HTTPException(status_code=400, detail="Tối đa 50 file inventory khóa")
+        items: list[tuple[str, bytes]] = []
+        remaining = 20 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 20 MiB")
+            items.append((upload.filename or "keys.json", content))
+        try:
+            result = KeyLifecycleService(settings, store).scan_uploads(items)
+        except (KeyInventoryRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "keys": result.inventory,
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 

@@ -164,7 +164,18 @@
     <div class="row"><button class="btn" id="sbom-run">Quét phụ thuộc</button><span class="muted" id="sbom-note"></span></div>
   </div>
   <div class="card">
-    <h2>4. Nhật ký hành động (audit)</h2>
+    <h2>4. Vòng đời khóa (KMS / Key Vault / inventory)</h2>
+    <p class="muted" style="margin-top:0">Kiểm owner, mục đích, hạn dùng, rotation và thu hồi từ metadata khóa đã export. Chỉ gửi metadata, không gửi key material: file có trường như <code>key_material</code> hoặc JWK <code>d</code> sẽ bị từ chối.</p>
+    <label class="drop" id="keys-drop">
+      <input id="keys-files" type="file" multiple>
+      <b>Kéo thả JSON từ <code>aws kms describe-key</code>, <code>gcloud kms keys list --format=json</code>, <code>az keyvault key list</code></b> hoặc inventory YAML/JSON có <code>keys:</code><br>
+      <span class="muted">Ví dụ có sẵn trong <code>examples/keys</code>. Chính sách mặc định: rotation tối đa 365 ngày, bắt buộc owner.</span>
+      <div class="files" id="keys-list"></div>
+    </label>
+    <div class="row"><button class="btn" id="keys-run">Kiểm vòng đời khóa</button><span class="muted" id="keys-note"></span></div>
+  </div>
+  <div class="card">
+    <h2>5. Nhật ký hành động (audit)</h2>
     <div class="row" style="margin-top:0"><button class="btn small secondary" id="audit-refresh">Làm mới</button></div>
     <table style="margin-top:12px"><thead><tr><th>Thời điểm</th><th>Quyết định</th><th>Target</th><th>Lý do</th><th>Scan</th></tr></thead>
       <tbody id="audit-body"><tr><td colspan="5" class="muted">—</td></tr></tbody></table>
@@ -264,7 +275,7 @@
 <script>
 const $ = (s, r=document) => r.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KINDS = {CS: 'Capture', TS: 'Telemetry', PS: 'Probe endpoint', CF: 'Cấu hình', SB: 'Phụ thuộc (SBOM)', HT: 'Hunting log', S: 'Mã nguồn'};
+const KINDS = {CS: 'Capture', TS: 'Telemetry', PS: 'Probe endpoint', CF: 'Cấu hình', SB: 'Phụ thuộc (SBOM)', HT: 'Hunting log', KL: 'Vòng đời khóa', S: 'Mã nguồn'};
 const kindOf = id => KINDS[id.split('-')[0]] || 'Mã nguồn';
 
 function show(tab) {
@@ -289,6 +300,7 @@ bindDrop('#src-drop', '#src-file', '#src-list');
 bindDrop('#tel-drop', '#tel-file', '#tel-list');
 bindDrop('#cfg-drop', '#cfg-files', '#cfg-list');
 bindDrop('#sbom-drop', '#sbom-files', '#sbom-list');
+bindDrop('#keys-drop', '#keys-files', '#keys-list');
 bindDrop('#hunt-drop', '#hunt-files', '#hunt-list');
 bindDrop('#bundle-drop', '#bundle-files', '#bundle-list');
 bindDrop('#hunt-base-drop', '#hunt-baseline', '#hunt-base-list');
@@ -354,6 +366,13 @@ $('#sbom-run').onclick = async ev => {
   $('#sbom-note').textContent = 'Đang tra OSV/KEV…';
   try { const b = await call(ev.target, '/api/v1/sbom/scans', {method:'POST', body:fd}); $('#sbom-note').textContent=''; openScan(b.summary.scan_id); }
   catch (e) { error($('#sbom-note'), e); }
+};
+$('#keys-run').onclick = async ev => {
+  const files = $('#keys-files').files;
+  if (!files.length) return error($('#keys-note'), 'Hãy chọn ít nhất một file export khóa.');
+  const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
+  try { const b = await call(ev.target, '/api/v1/keys/scans', {method:'POST', body:fd}); $('#keys-note').textContent=''; openScan(b.summary.scan_id); }
+  catch (e) { error($('#keys-note'), e); }
 };
 $('#hunt-run').onclick = async ev => {
   const files = $('#hunt-files').files;
@@ -500,6 +519,16 @@ function renderReport(r) {
       <table><thead><tr><th>Component</th><th>Số advisory</th><th>KEV</th><th>Nâng lên</th></tr></thead><tbody>
       ${r.findings.filter(f => f.component).map(f => `<tr><td><code>${esc(f.component.purl)}</code></td><td>${f.enrichment.candidate_cves.length}</td>
         <td>${f.enrichment.candidate_cves.some(c => c.kev) ? '<span class="pill sev-critical">đang bị khai thác</span>' : '—'}</td><td><b>${esc(f.recommended_version || 'bản đã vá')}</b></td></tr>`).join('') || '<tr><td colspan="4">Không component nào có version bị ảnh hưởng.</td></tr>'}</tbody></table></div>` : ''}
+    ${r.keys ? `<div class="card"><h2>Vòng đời khóa</h2><div class="grid">
+      <div class="stat"><div class="n">${esc(r.keys.key_count)}</div><div class="l">khóa (${esc((r.keys.sources||[]).join(', '))})</div></div>
+      <div class="stat"><div class="n" style="color:var(--red)">${esc(r.findings.length)}</div><div class="l">khóa có vấn đề vòng đời</div></div>
+      <div class="stat"><div class="n">${esc(r.keys.provider_managed ?? 0)}</div><div class="l">khóa do nhà cung cấp quản lý</div></div>
+      <div class="stat"><div class="n">${esc(r.keys.policy?.max_rotation_days)}</div><div class="l">ngày rotation tối đa (chính sách)</div></div></div>
+      <table><thead><tr><th>Khóa</th><th>Owner</th><th>Trạng thái</th><th>Hết hạn</th><th>Rotation</th><th>Lý do</th></tr></thead><tbody>
+      ${r.findings.filter(f => f.key).map(f => `<tr><td><code>${esc(f.key.key_id)}</code><br><small class="muted">${esc(f.key.source)}</small></td><td>${esc(f.key.owner || '—')}</td>
+        <td>${esc(f.key.state)}</td><td>${esc((f.key.expires || '—').slice(0, 10))}</td>
+        <td>${f.key.rotation_enabled ? `${esc(Math.round(f.key.rotation_period_days || 0))} ngày` : 'tắt/không rõ'}</td>
+        <td>${f.reason_codes.map(c => `<span class="pill">${esc(c)}</span>`).join(' ')}</td></tr>`).join('') || '<tr><td colspan="6">Không khóa nào vi phạm chính sách.</td></tr>'}</tbody></table></div>` : ''}
     ${r.hunt ? `<div class="card"><h2>Log đã phân tích</h2><div class="grid">
       <div class="stat"><div class="n">${esc(r.hunt.event_count)}</div><div class="l">sự kiện liên quan khóa/secret (${esc((r.hunt.sources||[]).join(', '))})</div></div>
       <div class="stat"><div class="n" style="font-size:1.05rem">${esc(r.hunt.baseline?.source === 'file' ? 'baseline.yaml' : 'học từ log')}</div><div class="l">nguồn baseline</div></div>

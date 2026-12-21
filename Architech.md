@@ -75,6 +75,7 @@ scanner không import lab. Capture public lấy từ Wireshark test suite, có U
 | `capture/runs.py` | `runs.json`, thư mục, `run-N` | gán lần chạy, loại trùng SHA-256, `time_range` | (CS/HT) |
 | `bundle.py` | ZIP trộn PCAP + log + SBOM | định tuyến, gán lần chạy chung, gate gộp xấu nhất, bảng `bundles` | `BD-` |
 | `review.py` | quyết định người duyệt, hai scan cùng loại | evidence `human-review`; fixed/new/persisting/not_rechecked; mã thoát CI | — |
+| `keylifecycle.py` | export AWS KMS / GCP KMS / Azure Key Vault, inventory YAML | KN006 theo chính sách: owner, purpose, hạn, rotation, thu hồi; từ chối key material | `KL-` |
 | `checkpoint.py` | khóa ML-DSA-87 ngoài DB | checkpoint ký đầu chuỗi + số bản ghi mỗi run; phát hiện chain bị dựng lại, cắt đuôi, xóa run | — |
 | `auth.py` | `KNG_API_TOKEN` | middleware `/api/`, cookie HttpOnly SameSite=Strict; `serve` từ chối bind công khai khi thiếu token | — |
 

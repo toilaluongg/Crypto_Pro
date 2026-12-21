@@ -1,0 +1,24 @@
+# Native key inventory for keys kept outside a cloud KMS (HSM, files, app config).
+# Metadata only: never put key material here.
+keys:
+  - key_id: hsm://vault-01/slot3/backup-wrap
+    owner: backup-team
+    purpose: [wrap]
+    algorithm: AES-256
+    state: active
+    created: 2025-01-01
+    expires: 2027-01-01
+    rotation: {enabled: true, period_days: 180, last_rotated: 2026-10-01}
+  - key_id: file:///etc/app/jwt-signing.pem
+    purpose: [sign, encrypt]
+    algorithm: RSA-2048
+    state: active
+    created: 2022-03-01
+  - key_id: file:///etc/app/old-tls.key
+    owner: web-team
+    purpose: [sign]
+    algorithm: ECDSA-P256
+    state: active
+    created: 2023-01-01
+    expires: 2027-01-01
+    revocation: {revoked_at: 2026-11-30, reason: key compromise reported}
