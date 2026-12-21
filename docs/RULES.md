@@ -32,11 +32,11 @@
 
 ## CVE ứng viên (import từ CVE List chính thức)
 
-Snapshot `intel-2026-12-19-attack-20.1`, lấy lúc 2026-12-19T04:07:02+00:00 (NVD chưa dùng).
+Snapshot `intel-2026-12-21-attack-20.1`, lấy lúc 2026-12-21T02:35:02+00:00 (có NVD).
 
 | CVE | CWE (từ bản ghi) | CVSS | Phiên bản bị ảnh hưởng | Reason code liên quan | Nguồn |
 |---|---|---|---|---|---|
-| CVE-2023-48795 | CWE-354 | 5.9 MEDIUM | OpenSSH < 9.6 (cve_record.description) | SSH_PREFIX_TRUNCATION_EXPOSURE_NO_STRICT_KEX | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2023/48xxx/CVE-2023-48795.json) |
+| CVE-2023-48795 | CWE-354 | 5.9 MEDIUM | OpenSSH < 9.6 (nvd.cpeMatch) | SSH_PREFIX_TRUNCATION_EXPOSURE_NO_STRICT_KEX | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2023/48xxx/CVE-2023-48795.json) |
 | CVE-2008-5161 | CWE-329 | 3.7 LOW | không có dải phiên bản máy đọc | SSH_NEGOTIATED_CIPHER_CBC_MODE, SSH_NEGOTIATED_CIPHER_3DES, SSH_NEGOTIATED_CIPHER_BLOWFISH, SSH_NEGOTIATED_CIPHER_CAST128 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2008/5xxx/CVE-2008-5161.json) |
 | CVE-2016-2183 | CWE-200 | 7.5 HIGH | không có dải phiên bản máy đọc | WEAK_CIPHER_3DES, SSH_NEGOTIATED_CIPHER_3DES, SSH_NEGOTIATED_CIPHER_BLOWFISH | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2016/2xxx/CVE-2016-2183.json) |
 | CVE-2013-2566 | CWE-327 | 5.9 MEDIUM | không có dải phiên bản máy đọc | WEAK_CIPHER_RC4, SSH_NEGOTIATED_CIPHER_ARCFOUR | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2013/2xxx/CVE-2013-2566.json) |
@@ -44,7 +44,7 @@ Snapshot `intel-2026-12-19-attack-20.1`, lấy lúc 2026-12-19T04:07:02+00:00 (N
 | CVE-2009-3555 | CWE-300 | 9.8 CRITICAL | không có dải phiên bản máy đọc | SERVER_LACKS_SECURE_RENEGOTIATION_RFC5746 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2009/3xxx/CVE-2009-3555.json) |
 | CVE-2015-4000 | CWE-295 | 3.7 LOW | không có dải phiên bản máy đọc | TLS_DHE_PRIME_BELOW_2048, SSH_NEGOTIATED_KEX_DH_GROUP1_1024_SHA1, DH_PRIME_BELOW_2048 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/4xxx/CVE-2015-4000.json) |
 | CVE-2014-3566 | CWE-329 | 3.4 LOW | không có dải phiên bản máy đọc | TLS_VERSION_BELOW_1_2 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2014/3xxx/CVE-2014-3566.json) |
-| CVE-2011-3389 | — | — — | không có dải phiên bản máy đọc | TLS_VERSION_BELOW_1_2 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2011/3xxx/CVE-2011-3389.json) |
+| CVE-2011-3389 | — | 4.3 MEDIUM | không có dải phiên bản máy đọc | TLS_VERSION_BELOW_1_2 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2011/3xxx/CVE-2011-3389.json) |
 
 ## MITRE ATT&CK (Enterprise 20.1)
 

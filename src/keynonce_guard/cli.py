@@ -229,6 +229,12 @@ def main() -> None:
     if args.command == "serve":
         import uvicorn
 
+        from .auth import TokenError, require_token_for_host
+
+        try:
+            require_token_for_host(args.host, Settings.from_env().api_token)
+        except TokenError as exc:
+            raise SystemExit(str(exc)) from exc
         uvicorn.run("keynonce_guard.app:app", host=args.host, port=args.port)
         return
     if args.command == "demo":

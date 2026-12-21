@@ -17,5 +17,6 @@ USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
-CMD ["uvicorn", "keynonce_guard.app:app", "--host", "0.0.0.0", "--port", "8000"]
+# Binding beyond loopback needs KNG_API_TOKEN (>= 16 chars): docker run -e KNG_API_TOKEN=...
+CMD ["keynonce-guard", "serve", "--host", "0.0.0.0", "--port", "8000"]
 

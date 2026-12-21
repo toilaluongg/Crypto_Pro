@@ -293,6 +293,23 @@ bindDrop('#hunt-drop', '#hunt-files', '#hunt-list');
 bindDrop('#bundle-drop', '#bundle-files', '#bundle-list');
 bindDrop('#hunt-base-drop', '#hunt-baseline', '#hunt-base-list');
 
+// API token (only when the operator set KNG_API_TOKEN): ask once, trade it for an HttpOnly cookie.
+const rawFetch = window.fetch.bind(window);
+let loginPromise = null;
+async function login() {
+  const token = window.prompt('Máy chủ yêu cầu API token (KNG_API_TOKEN):');
+  if (!token) throw new Error('Cần API token để dùng máy chủ này');
+  const res = await rawFetch('/api/v1/session', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token})});
+  if (!res.ok) throw new Error('Token không đúng');
+}
+window.fetch = async (url, options) => {
+  const res = await rawFetch(url, options);
+  if (res.status !== 401 || !String(url).startsWith('/api/') || String(url) === '/api/v1/session') return res;
+  loginPromise = loginPromise || login().finally(() => { loginPromise = null; });
+  await loginPromise;
+  return rawFetch(url, options);
+};
+
 async function call(btn, url, options) {
   const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Đang phân tích…';
   try {

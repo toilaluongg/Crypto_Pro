@@ -6,6 +6,10 @@ services:
     environment:
       KEYNONCE_DB_PATH: /app/data/keynonce_guard.db
       AI_ENABLED: "false"
+      # The container binds 0.0.0.0, so the API refuses to start without a token (>= 16 chars).
+      # Put KNG_API_TOKEN in a local .env file next to this one (never commit it).
+      KNG_API_TOKEN: ${KNG_API_TOKEN:?set KNG_API_TOKEN (at least 16 characters) in .env}
+      KNG_OFFLINE: ${KNG_OFFLINE:-false}
     volumes:
       - keynonce-data:/app/data
     read_only: true

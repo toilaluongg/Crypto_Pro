@@ -1,9 +1,9 @@
 {
   "schema_version": "2.0",
-  "snapshot_id": "intel-2026-12-19-attack-20.1",
+  "snapshot_id": "intel-2026-12-21-attack-20.1",
   "generated_by": "keynonce-guard intel-sync",
-  "retrieved_at": "2026-12-19T04:07:02+00:00",
-  "nvd_used": false,
+  "retrieved_at": "2026-12-21T02:35:02+00:00",
+  "nvd_used": true,
   "notes": [
     "CVE/ATT&CK facts are copied from primary-source records listed in provenance.",
     "Mappings reason->CVE and rule->technique are project analyst judgement (intel_watchlist.json): a CVE is a candidate unless an observed product version falls in an imported affected range.",
@@ -24,14 +24,14 @@
         "base_score": 5.9,
         "severity": "MEDIUM",
         "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [
         {
           "product": "OpenSSH",
           "fixed_in": "9.6",
           "last_affected": null,
-          "range_source": "cve_record.description"
+          "range_source": "nvd.cpeMatch"
         }
       ],
       "reasons": [
@@ -43,8 +43,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2023/48xxx/CVE-2023-48795.json",
           "sha256": "sha256:c065697d43f2ddb94fabc26f9de1d1a41016fd86dbd733fa6ca74b6d9ec8684b",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-10-15T00:08:53.704Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2023-48795",
+          "sha256": "sha256:e514fb7cac58aba39b31178c71e7dc35c63f271365443461c71d43369d8a9986",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -62,7 +68,7 @@
         "base_score": 3.7,
         "severity": "LOW",
         "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [],
       "reasons": [
@@ -77,8 +83,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2008/5xxx/CVE-2008-5161.json",
           "sha256": "sha256:7a7c6ac377e2e9065a21148d38a79fa1477b1408f1731dd04d96317607e6f256",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-05-28T18:11:36.859Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2008-5161",
+          "sha256": "sha256:d2f63a39305378f4116b939931b396cc8b83148b756be4db045f838f2e70cca1",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -96,7 +108,7 @@
         "base_score": 7.5,
         "severity": "HIGH",
         "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [],
       "reasons": [
@@ -110,8 +122,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2016/2xxx/CVE-2016-2183.json",
           "sha256": "sha256:627b7616cbabecc1df0d8b343ae15b8294e15e5f548cbc38f63734ae616a9cb8",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-12-15T18:16:05.499Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2016-2183",
+          "sha256": "sha256:24274ec34ad9ba3fdc5278377ef5315d0abb6c66dce21ed277ce8492414cc4b0",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -129,7 +147,7 @@
         "base_score": 5.9,
         "severity": "MEDIUM",
         "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [],
       "reasons": [
@@ -142,8 +160,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2013/2xxx/CVE-2013-2566.json",
           "sha256": "sha256:edf8cd7d5a3d15f1d130187ab96b7694bba97d4fafb55cf49ad1430b950b9f3c",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-05-22T10:41:19.291Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2013-2566",
+          "sha256": "sha256:69f7d23f08ae26de68ae4dd06f9d984e5fff35658b2159ccf59f413d1a483d52",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -161,7 +185,7 @@
         "base_score": 3.7,
         "severity": "LOW",
         "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [],
       "reasons": [
@@ -174,8 +198,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/2xxx/CVE-2015-2808.json",
           "sha256": "sha256:d01a9659b21bd6c88e54ea8e49712bebc6b90b612e41f1631eeabfe7ca72e837",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-05-28T12:53:51.914Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2015-2808",
+          "sha256": "sha256:6c78586397768c84865ff8876c57c5288d5303ba90e97febbfb38266f3f94492",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -193,7 +223,7 @@
         "base_score": 9.8,
         "severity": "CRITICAL",
         "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [],
       "reasons": [
@@ -205,8 +235,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2009/3xxx/CVE-2009-3555.json",
           "sha256": "sha256:2b0f8e57f5de0db89ce5216c8cb0d6a9abde28d4c6848f9fb0b5dfddefd6ecb8",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-05-27T15:38:56.729Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2009-3555",
+          "sha256": "sha256:1fdc90b722eaf24b1fa740c442bb0eae1c66768a07c050e44fbb7aba778890d6",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -224,7 +260,7 @@
         "base_score": 3.7,
         "severity": "LOW",
         "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [],
       "reasons": [
@@ -238,8 +274,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/4xxx/CVE-2015-4000.json",
           "sha256": "sha256:a97eb6a57d734e2234c7645aba59d40f9785c9d4abe051c4099a29ac6c5e5462",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-05-27T16:22:20.395Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2015-4000",
+          "sha256": "sha256:fa158b63685e70d943795b241ed61bce6b41604fedde66f9f49c8943e2807a7f",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -257,7 +299,7 @@
         "base_score": 3.4,
         "severity": "LOW",
         "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:N/A:N",
-        "provider": "CISA-ADP"
+        "provider": "NVD"
       },
       "affected_ranges": [],
       "reasons": [
@@ -271,8 +313,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2014/3xxx/CVE-2014-3566.json",
           "sha256": "sha256:1d5959397ee519c48c29d91fe3cf844bcbe68e230c407d3791b6377d3abe3674",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-05-28T17:35:01.304Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2014-3566",
+          "sha256": "sha256:f9c3d2ad1193c1031157e8f8cfe0228a6fae37a8dbbc8302cec62724b87ab22b",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     },
@@ -283,7 +331,13 @@
       "published": "2011-09-06T19:00:00.000Z",
       "updated": "2026-10-09T19:05:55.192Z",
       "cwe": [],
-      "cvss": null,
+      "cvss": {
+        "version": "2.0",
+        "base_score": 4.3,
+        "severity": "MEDIUM",
+        "vector": "AV:N/AC:M/Au:N/C:P/I:N/A:N",
+        "provider": "NVD"
+      },
       "affected_ranges": [],
       "reasons": [
         "TLS_VERSION_BELOW_1_2"
@@ -297,8 +351,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2011/3xxx/CVE-2011-3389.json",
           "sha256": "sha256:6d6fd111497d2bfa4a30a3e57cc05b4ade5e9c0bf9c6136282bb1e8dc8da3ed5",
-          "retrieved_at": "2026-12-19T04:07:02+00:00",
+          "retrieved_at": "2026-12-21T02:35:02+00:00",
           "record_updated": "2026-10-09T19:05:55.192Z"
+        },
+        {
+          "source": "NVD CVE API 2.0",
+          "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2011-3389",
+          "sha256": "sha256:b37cefdd3bf8a1541e2e560ffe3235d1238f7ef2db3ff05d9b783967f15d755c",
+          "retrieved_at": "2026-12-21T02:35:02+00:00"
         }
       ]
     }
@@ -388,7 +448,7 @@
     "version": "20.1",
     "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack-20.1.json",
     "sha256": "sha256:539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
-    "retrieved_at": "2026-12-19T04:07:02+00:00",
+    "retrieved_at": "2026-12-21T02:35:02+00:00",
     "revoked_remapped": {}
   },
   "rule_attack": {

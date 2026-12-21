@@ -64,6 +64,23 @@ nhiều .pcap/.pcapng hoặc .zip [+ sslkeylog.txt] [+ topology.json]
 Lab `lab/securevault/` (client/app/KMS, OpenSSL thật qua MemoryBIO) chỉ dùng để sinh corpus có nhãn;
 scanner không import lab. Capture public lấy từ Wireshark test suite, có URL/commit/license/sha256.
 
+## Hệ thống thật (P0-REAL, P0-RUN, P0-BUNDLE)
+
+| Module | Đầu vào | Đầu ra | Prefix |
+|---|---|---|---|
+| `probe/` + `scope` | `scope.yaml` có người cấp quyền, hạn, rate limit | ClientHello/KEXINIT chỉ đọc → observation → KN010–016 | `PS-` |
+| `config_scan` | sshd/nginx/apache/openssl config (dữ liệu, không thực thi) | protocol/cipher/KEX yếu | `CF-` |
+| `deps/` | SBOM/lockfile → PURL → OSV + CISA KEV (cache, snapshot ghim) | KN019/KN020, độ phủ x/y | `SB-` |
+| `hunt/` | CloudTrail, Key Vault, GCP Audit, auditd, Sysmon | KN021–025 `needs_review` theo baseline | `HT-` |
+| `capture/runs.py` | `runs.json`, thư mục, `run-N` | gán lần chạy, loại trùng SHA-256, `time_range` | (CS/HT) |
+| `bundle.py` | ZIP trộn PCAP + log + SBOM | định tuyến, gán lần chạy chung, gate gộp xấu nhất, bảng `bundles` | `BD-` |
+| `review.py` | quyết định người duyệt, hai scan cùng loại | evidence `human-review`; fixed/new/persisting/not_rechecked; mã thoát CI | — |
+| `auth.py` | `KNG_API_TOKEN` | middleware `/api/`, cookie HttpOnly SameSite=Strict; `serve` từ chối bind công khai khi thiếu token | — |
+
+Gate: KEV hoặc high/critical đã xác nhận (động hoặc bởi người duyệt) → FAIL; còn finding mở, độ
+phủ chưa đủ, giới hạn phạm vi, lần chạy thiếu nguồn hoặc lệch thời gian → CONDITIONAL. Review
+không bao giờ sửa finding gốc.
+
 ## Trust boundaries
 
 | Boundary | Untrusted input | Control |
@@ -76,6 +93,11 @@ scanner không import lab. Capture public lấy từ Wireshark test suite, có U
 | Capture | pcap/pcapng/ZIP bytes | magic + size/count/path checks; parse-only; packet/flow budgets; malformed → warning/reject, không traceback |
 | Key log | NSS SSLKEYLOGFILE | chỉ trong RAM (bytearray, wipe sau scan); không lưu DB/log; không gửi AI; evidence chỉ ghi `keylog_provided` |
 | Decrypted plaintext | TLS app data | chỉ đi qua dissector; chỉ fingerprint/độ dài/tên field được lưu |
+| Mạng chủ động | Target probe | deny-by-default theo scope; ngoài scope/hết hạn → từ chối + audit |
+| Advisory | OSV/KEV/NVD response | chỉ dùng để truy xuất; áp dụng do so version cục bộ; PEM private key bị redact |
+| Audit log | JSON/XML log thật | XML từ chối DOCTYPE/ENTITY; resource lưu dạng HMAC theo scan |
+| API | Client ngoài loopback | `KNG_API_TOKEN` (so sánh hằng thời gian); token dùng chung, không phải danh tính người duyệt |
+| Review | Tên/lý do người duyệt | làm sạch ký tự điều khiển, giới hạn độ dài; append-only trong chain |
 
 ## Technical workflow
 
@@ -129,6 +151,8 @@ static_suspicion ──positive deterministic oracle──> dynamic_confirmed
 - SQLite chain không chống attacker có toàn quyền sửa DB và tính lại toàn bộ chain.
 - KN004 xác nhận duplicate trên dữ liệu đã cung cấp, không chứng minh production exploit.
 - Không có ML trong 0.1.0; đây là chủ đích cho MVP crypto-first.
+- Token API là khóa dùng chung; chưa có tài khoản từng người, nên tên người duyệt không được xác
+  thực. Cần SSO/reverse proxy có danh tính nếu dùng cho phê duyệt chính thức.
 - Capture: chỉ TCP/TLS/HTTP-1.x/JSON; không QUIC, HTTP/2, SSH, IPsec; TLS CBC và static-RSA chỉ phân
   tích metadata (không giải mã bằng private key server). Không có keylog thì không kiểm app layer TLS.
 

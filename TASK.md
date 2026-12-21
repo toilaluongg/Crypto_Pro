@@ -118,7 +118,17 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     Castle), 0 lỗi JS.
   - Viết trên cloud vì nhánh `feat/review-compare-ci` của user chưa có trên GitHub. Khi nhánh
     đó lên: so hai bản theo test, giữ bản của user ở phần trùng, giữ `not_rechecked` và bundle.
-- [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".
+- [x] **P0-REAL-05** Token API, Docker, hướng dẫn dùng trên hệ thống thật (2026-12-21, bản cloud).
+  - `auth.py`: `KNG_API_TOKEN` ≥ 16 ký tự; middleware cho `/api/` (Bearer, `X-KNG-Token` hoặc cookie
+    HttpOnly SameSite=Strict từ `POST /api/v1/session`); `serve` từ chối bind ngoài loopback khi thiếu
+    token. Dockerfile chạy `keynonce-guard serve` để áp dụng kiểm tra; compose bắt buộc token.
+  - Docker: [`docs/evidence/docker.json`](docs/evidence/docker.json) — thiếu token thì dừng; health
+    200; 401/401/200; quét SBOM 201; healthy; user không phải root. Compose chưa chạy.
+  - USER_GUIDE §1 (token, Docker, biến môi trường), §5.7 quy trình end-to-end; Architech.md bảng
+    module + trust boundary mới; `intel-sync --nvd` chạy được (9 CVE có NVD, 11 kỹ thuật ATT&CK).
+  - Evidence: `tests/test_auth.py` (5 test). Token là khóa dùng chung, chưa phải danh tính người duyệt.
+- [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
+  cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
 
 Không làm ML/P2 trước khi xong chuỗi này.
 

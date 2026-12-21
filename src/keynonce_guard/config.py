@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from .auth import validate_token
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -23,6 +25,7 @@ class Settings:
     max_flow_bytes: int = 8 * 1024 * 1024
     scope_file: Path | None = None
     offline: bool = False
+    api_token: str | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -35,4 +38,5 @@ class Settings:
             ai_timeout_seconds=float(os.getenv("AI_TIMEOUT_SECONDS", "20")),
             scope_file=Path(os.environ["KNG_SCOPE_FILE"]) if os.getenv("KNG_SCOPE_FILE") else None,
             offline=os.getenv("KNG_OFFLINE", "false").lower() in ("1", "true", "yes"),
+            api_token=validate_token(os.getenv("KNG_API_TOKEN")),
         )

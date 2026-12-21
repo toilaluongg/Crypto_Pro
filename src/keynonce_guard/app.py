@@ -7,6 +7,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
+from . import auth
 from .ai import AIAdapter
 from .capture.ingest import CaptureRejected
 from .capture.service import CaptureScanService
@@ -58,6 +59,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.telemetry = telemetry
     app.state.retest = retest
     app.state.captures = captures
+
+    @app.middleware("http")
+    async def require_token(request: Request, call_next):
+        if settings.api_token and auth.needs_token(request.url.path):
+            presented = auth.presented_token(
+                {k.lower(): v for k, v in request.headers.items()}, dict(request.cookies))
+            if not auth.token_matches(settings.api_token, presented):
+                return JSONResponse({"detail": "Cần API token (header Authorization: Bearer …)"},
+                                    status_code=401)
+        return await call_next(request)
+
+    @app.post("/api/v1/session")
+    def open_session(payload: dict[str, object], request: Request) -> Response:
+        """Browser login: exchange the token for an HttpOnly, SameSite=Strict cookie."""
+        token = str(payload.get("token", ""))
+        if not settings.api_token:
+            return JSONResponse({"auth": "disabled"})
+        if not auth.token_matches(settings.api_token, token):
+            raise HTTPException(status_code=401, detail="Token không đúng")
+        response = JSONResponse({"auth": "ok"})
+        response.set_cookie(auth.COOKIE, token, httponly=True, samesite="strict",
+                            secure=request.url.scheme == "https", max_age=8 * 3600)
+        return response
 
     @app.get("/health")
     def health() -> dict[str, str]:

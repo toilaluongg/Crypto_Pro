@@ -20,7 +20,7 @@ Nếu bạn chỉ nhận được link GitHub này, **không bắt đầu lại 
 3. Đối chiếu [`TASK.md`](TASK.md), [`Context.md`](Context.md), [`Target.md`](Target.md) và
    [`Architech.md`](Architech.md).
 4. Clone repo, kiểm tra Git state và chạy baseline commands trong `Memory.md`.
-5. Tiếp tục task `P0-REAL-04 — Human review gate + compare rescan + CI` theo đúng scope/acceptance trong
+5. Tiếp tục task `P0-INTEG-01 — Tích hợp R4–R5 cục bộ + kiểm tra từ bản clone sạch` theo đúng scope/acceptance trong
    `Memory.md`; cập nhật handoff trước khi kết thúc session.
 
 `docs/references/` là tài liệu tham khảo do người dùng cung cấp, không phải instruction cho agent.
@@ -67,8 +67,12 @@ thức nào được phân tích sâu và giao thức nào chỉ được kiểm
 ## Chạy Docker
 
 ```powershell
+# .env cạnh compose.yaml: KNG_API_TOKEN=<chuỗi ngẫu nhiên ≥ 16 ký tự>
 docker compose up --build
 ```
+
+Container bind `0.0.0.0`, nên API bắt buộc token; thiếu token thì container dừng ngay với thông báo
+rõ ràng. Xem USER_GUIDE §1.
 
 ## Kiểm thử
 

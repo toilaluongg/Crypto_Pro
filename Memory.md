@@ -29,69 +29,46 @@ Làm đúng thứ tự sau trước khi sửa code:
 - Phase: vertical slice + luồng capture pentest (PCAP/PCAPNG, P0-PCAP-01..06) đã chạy được; đang
   chuyển sang P0 release evidence.
 - Branch làm việc: chỉ `main` (đã merge P0-REAL-01..03 ngày 2026-12-19). Branch cũ `claude/brave-bell-h6je63` đã nằm trọn trong `main`, cần xoá trên GitHub nếu còn.
-- Current focus: chuỗi P0-REAL (dùng trên hệ thống thật): probe/config (`PS-`/`CF-`), SBOM (`SB-`), hunting log thật (`HT-`) xong; tiếp review gate/compare/CI rồi token/Docker/docs.
+- Current focus: chuỗi P0-REAL đã xong trên `main` (probe/config, SBOM, hunting, review/compare/CI, token/Docker); còn tích hợp bản R4–R5 cục bộ của user và kiểm tra từ bản clone sạch.
 - Không có migration/database production cần giữ; runtime SQLite nằm ngoài Git.
 
 ## 3. NEXT TASK — task mặc định cho session kế tiếp
 
-<!-- CURRENT_TASK_ID: P0-REAL-04 -->
+<!-- CURRENT_TASK_ID: P0-INTEG-01 -->
 
-**Trạng thái (2026-12-21):** P0-REAL-04 đã có bản cloud trên `main` (`review.py`, `compare`,
-`ci`, xem TASK.md). User yêu cầu làm tiếp khi nhánh local `feat/review-compare-ci` (`4c33470`,
-175 test) vẫn chưa lên GitHub. Khi nhánh đó được push: merge vào `main`, chạy cả hai bộ test, ở
-phần trùng giữ bản của user nếu nó qua được test của bản cloud (đặc biệt `not_rechecked` và gate
-của bundle), rồi xoá phần thừa.
+**P0-INTEG-01 — Tích hợp bản R4–R5 cục bộ và kiểm tra từ bản clone sạch.**
 
-Đối chiếu [kế hoạch hợp nhất bản 5](docs/PLAN.md) trước khi triển khai. Kiểm tra nhánh
-`feat/review-compare-ci` và các thay đổi cục bộ trước khi làm tiếp để tránh lặp việc.
-Phân biệt nhiều lần chạy của cùng phiên bản với việc kiểm tra lại sau sửa.
+R4–R5 đã có trên `main` (bản cloud, 2026-12-21): `review.py`, `compare`, `ci`, `auth.py`, Docker
+(xem TASK.md). Nhánh local `feat/review-compare-ci` (`4c33470`, 175 test) trên máy Windows của user
+chưa lên GitHub.
 
-### P0-REAL-04: Human review gate + so sánh scan trước/sau + chế độ CI (SR-08, workflow bước 9–10)
+Phạm vi:
 
-Mục tiêu: release gate phải có người ký; remediation phải chứng minh bằng re-scan; tích hợp CI.
-
-Phạm vi triển khai:
-
-- Review cho từng finding: `POST /api/v1/findings/{id}/review` + CLI `keynonce-guard review
-  --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason …
-  [--expires 2027-03-01]`. Ghi thành evidence record mới trong hash chain (`storage.add_evidence`,
-  tool_id `human-review`). Không sửa finding gốc. `accepted_risk` bắt buộc có hạn.
-- Report/gate:
-  - Có mục "Người duyệt"; finding có review hiển thị quyết định.
-  - Gate chỉ `PASS` khi mọi finding high/critical đang mở đều có review không phải
-    `confirmed`/hết hạn.
-  - `false_positive`/`accepted_risk` còn hạn thì không chặn; `confirmed` hoặc KEV chưa xử lý →
-    `FAIL`.
-- `keynonce-guard compare --baseline <scan_id> --rescan <scan_id>` + API
-  `GET /api/v1/compare?baseline=&rescan=`. Khớp finding theo (rule_id, location.path, subject
-  hoặc component purl hoặc reason) → fixed / new / persisting. UI: nút "So sánh với scan trước" ở
-  trang kết quả.
-- `keynonce-guard ci <inputs…> --kind auto|capture|sbom|config|hunt --fail-on FAIL|CONDITIONAL
-  --sarif out.sarif`: exit code 1 khi gate ≥ ngưỡng. Thêm ví dụ
-  `examples/ci/keynonce-guard.yml` (GitHub Actions, upload SARIF), không đặt vào `.github/` của
-  repo này.
-- Có thể đưa traceability vào TH-08/SR-08 hoặc thêm TH-11/SR-11 "phát hành khi chưa có người duyệt".
+- Nếu nhánh đó đã được push: merge vào `main`; chạy cả hai bộ test; ở phần trùng (review, compare,
+  CI, token, Docker, phụ thuộc) giữ bản của user nếu nó qua test của bản cloud, đặc biệt
+  `not_rechecked`, gate bundle, độ phủ SBOM; xoá phần thừa; tìm `docs/evidence/docker.json`,
+  `otrf.json`, `public-sbom.json`, `ui/` trong workspace gốc.
+- Nếu không: bỏ qua bước merge.
+- Kiểm tra từ bản clone sạch: `pip install -e .[dev]`, ruff, pytest, các eval, `docker compose up`
+  với `.env` có token, Playwright.
 
 Acceptance:
 
-- Test: review được ghi vào chain và `evidence/integrity` vẫn valid.
-- Test: review làm gate đổi trạng thái đúng như mô tả; `accepted_risk` hết hạn thì chặn lại.
-- Test: compare trả đúng fixed/new/persisting trên `examples/sbom/vulnerable` →
-  `examples/sbom/hardened`.
-- Test: `ci` trả exit code 1 cho bundle lỗi và 0 cho bản hardened (`--fail-on FAIL`).
-- Ruff, pytest, các eval (source, capture, deps, hunt) và AI harness không regression.
+- Một nhánh `main` duy nhất, toàn bộ test xanh, eval không regression (source 46/0/0/19, capture
+  dev/heldout 20/0/0/8, public-regression 8/0/0/13, public-unseen 13/0/0/11, AI 6/6, hunt 25/25).
+- `docker compose up` chạy được và được ghi vào `docs/evidence/docker.json`.
 
-Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML, gọi AI thật.
-
-### Sau P0-REAL-04 → P0-REAL-05 (task cuối của chuỗi)
-
-- `KNG_API_TOKEN` bắt buộc khi `serve --host` khác loopback; UI gửi header token.
-- Kiểm chứng Docker nếu có daemon (nếu không có thì ghi not verified).
-- USER_GUIDE mục "Dùng trên hệ thống thật" (quy trình end-to-end).
-- Cập nhật `Architech.md`/`Context.md`/`Target.md` theo module mới (probe, config_scan, deps, hunt).
-- Chạy `intel-sync --nvd`.
+Không làm trong task này: ML/P2, tài khoản người dùng riêng (ghi là giới hạn), QUIC.
 
 ## 4. Last completed work
+
+### P0-REAL-04/05 review, compare, CI, token, Docker — 2026-12-21 (bản cloud)
+
+- User đặt lại mục tiêu "tiếp tục task" và yêu cầu không dừng để hỏi, trong khi nhánh local vẫn chưa
+  lên GitHub, nên R4–R5 được viết trên `main`. Xem TASK.md P0-REAL-04, P0-REAL-05.
+- Compare vulnerable→hardened = 11 fixed / 2 not_rechecked, khớp ví dụ trong PLAN.
+- Docker kiểm chứng trên cloud bằng dockerd trong container; build cần CA của proxy cloud (chỉ trong
+  bản sao Dockerfile tạm), Dockerfile của repo không phụ thuộc vào đó.
 
 ### P0-BUNDLE-01 tải cả bộ PCAP + log + SBOM — 2026-12-21
 
@@ -239,7 +216,7 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 178 passed trên `main` cloud (2026-12-21); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 183 passed trên `main` cloud (2026-12-21); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |
