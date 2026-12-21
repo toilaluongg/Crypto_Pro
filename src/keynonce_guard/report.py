@@ -134,6 +134,16 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
             items.append("File không nhận diện được định dạng log: " + ", ".join(unknown[:20]))
         for error in hunt.get("parse_errors", [])[:10]:
             items.append(f"Không đọc được log: {error}")
+    if kind == "capture":
+        runs = stats.get("runs") or {}
+        if runs.get("run_count_status") == "unknown":
+            items.append(f"Chưa xác định được lần chạy: {stats.get('files', 0)} tệp không có "
+                         "runs.json, thư mục theo lần chạy hay tên dạng run-N; không suy ra số lần "
+                         "chạy từ số tệp.")
+        elif runs.get("unassigned_files"):
+            items.append("Tệp chưa gán được lần chạy: " + ", ".join(runs["unassigned_files"][:20]))
+        for skipped, kept in list((runs.get("duplicate_files") or {}).items())[:20]:
+            items.append(f"{skipped} trùng nội dung với {kept}: bỏ qua, không đếm trùng.")
     if kind in ("capture", "probe"):
         if stats.get("tls_not_decrypted") and kind == "capture":
             items.append(f"{stats['tls_not_decrypted']} phiên TLS không giải mã được (thiếu "
@@ -185,6 +195,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "reported_status": finding.status if integrity_valid else "not_verified",
             "location": finding.location.model_dump(),
             "reason_codes": finding.evidence.get("reason_codes", []),
+            "runs": finding.evidence.get("runs"),
             "occurrence_count": finding.evidence.get("occurrence_count", 1),
             "evidence_scope": finding.evidence.get("evidence_scope"),
             "evidence_ids": [e.evidence_id for e in evidence],
@@ -320,6 +331,16 @@ def render_html(report: dict[str, Any]) -> str:
         "<table><thead><tr><th>Target</th><th>Phép thử</th><th>Đề nghị</th><th>Kết quả</th>"
         f"<th>Thương lượng</th></tr></thead><tbody>{probe_rows}</tbody></table></section>"
         if probe else "")
+    runs = scan.get("stats", {}).get("runs") or {}
+    run_rows = "".join(
+        f"<tr><td>{_e(run)}</td><td>{_e(', '.join(info['files']))}</td><td>{_e(info['packets'])}"
+        f"</td><td>{_e(len(info['finding_ids']))}</td></tr>"
+        for run, info in sorted(runs.get("runs", {}).items()))
+    runs_html = (
+        f"<section><h2>Lần chạy ({_e(runs.get('run_count'))}, {_e(runs.get('run_count_status'))}"
+        f")</h2><table><thead><tr><th>Lần chạy</th><th>Tệp</th><th>Gói</th><th>Finding</th></tr>"
+        f"</thead><tbody>{run_rows or '<tr><td colspan=4>Chưa xác định được lần chạy.</td></tr>'}"
+        f"</tbody></table><p><small>{_e(runs.get('note'))}</small></p></section>" if runs else "")
     digests = "".join(f"<li><code>{_e(k)}</code> {_e(v)}</li>"
                       for k, v in sorted(scan.get("target_digests", {}).items())[:200])
     limitations = "".join(f"<li>{_e(item)}</li>" for item in report["limitations"])
@@ -363,6 +384,7 @@ dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:
 <tbody>{''.join(rows) or '<tr><td colspan=8>Không có finding trong phạm vi input.</td></tr>'}
 </tbody></table></section>
 {probe_html}
+{runs_html}
 <section><h2>Threat hunting (ATT&amp;CK)</h2><table><thead><tr><th>Kỹ thuật</th><th>Giả thuyết</th>
 <th>Cách loại trừ lành tính</th><th>Số finding</th></tr></thead><tbody>
 {hunts or '<tr><td colspan=4>Không có kỹ thuật liên quan.</td></tr>'}</tbody></table></section>

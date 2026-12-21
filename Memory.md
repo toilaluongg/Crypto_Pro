@@ -28,13 +28,19 @@ Làm đúng thứ tự sau trước khi sửa code:
 - Prototype version: `0.1.0`; Python `>=3.12`.
 - Phase: vertical slice + luồng capture pentest (PCAP/PCAPNG, P0-PCAP-01..06) đã chạy được; đang
   chuyển sang P0 release evidence.
-- Working branch session 2026-12-19: `claude/brave-bell-h6je63` (chưa merge vào `main`).
+- Branch làm việc: chỉ `main` (đã merge P0-REAL-01..03 ngày 2026-12-19). Branch cũ `claude/brave-bell-h6je63` đã nằm trọn trong `main`, cần xoá trên GitHub nếu còn.
 - Current focus: chuỗi P0-REAL (dùng trên hệ thống thật): probe/config (`PS-`/`CF-`), SBOM (`SB-`), hunting log thật (`HT-`) xong; tiếp review gate/compare/CI rồi token/Docker/docs.
 - Không có migration/database production cần giữ; runtime SQLite nằm ngoài Git.
 
 ## 3. NEXT TASK — task mặc định cho session kế tiếp
 
 <!-- CURRENT_TASK_ID: P0-REAL-04 -->
+
+**Blocker (2026-12-21):** bản R4–R5 nằm ở nhánh local `feat/review-compare-ci` (`4c33470`) và
+các thay đổi chưa commit trên máy Windows gốc. Session cloud không truy cập được (không có thư
+mục máy tính nào được chia sẻ), nên **không** viết lại R4 trên `main` để tránh trùng. Bước đầu
+tiên của session có workspace gốc: commit/push nhánh đó, rebase hoặc merge lên `main` hiện tại
+(đã có P0-RUN-01), chạy toàn bộ test, rồi mới làm phần còn thiếu dưới đây.
 
 Đối chiếu [kế hoạch hợp nhất bản 5](docs/PLAN.md) trước khi triển khai. Kiểm tra nhánh
 `feat/review-compare-ci` và các thay đổi cục bộ trước khi làm tiếp để tránh lặp việc.
@@ -86,6 +92,14 @@ Không làm trong task này: xác thực người dùng (thuộc P0-REAL-05), ML
 - Chạy `intel-sync --nvd`.
 
 ## 4. Last completed work
+
+### P0-RUN-01 tách lần chạy trong bộ capture — 2026-12-21
+
+- `main` đã gộp P0-REAL-01..03. Branch `claude/brave-bell-h6je63` đã nằm trọn trong `main`
+  nhưng proxy không cho xoá trên remote, user cần xoá trên GitHub. Có thêm 2 branch dependabot do
+  GitHub tạo cho `examples/sbom/*`: đó là ví dụ cố ý dùng version lỗi, nên đóng các PR đó.
+- `capture/runs.py` + ingest loại trùng: xem TASK.md P0-RUN-01. Phát hiện khi kiểm chứng: tệp trùng
+  nội dung không làm giả lỗi lặp nonce như dự đoán, nhưng làm đếm đôi finding (2 × KN012).
 
 ### Kế hoạch hợp nhất · 19/12/2026
 
@@ -204,11 +218,11 @@ báo cáo tự động và thí nghiệm cao học. Bản cập nhật tài li�
 **PLAN-04.** Đã đối chiếu tài liệu với đề Topic 03. Các kết quả cục bộ trong kế hoạch chưa được
 xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao trước.
 
-Đo lại ngày 2026-12-19 trên branch `claude/brave-bell-h6je63`.
+Đo lại ngày 2026-12-19 trên `main` (sau merge P0-REAL-03).
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 149 passed | verified |
+| Unit/integration + handoff contract tests | 157 passed trên `main` cloud (2026-12-21); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |

@@ -141,6 +141,24 @@ Nên bắt nhiều file theo từng giai đoạn (trao đổi khóa, mã hóa/gi
 dịch vụ…) rồi tải **cùng lúc**: rule KN004 đối chiếu nonce lặp **xuyên file** (ví dụ bộ đếm nonce
 reset sau restart).
 
+### 4.1. Chạy chương trình nhiều lần: cho tool biết tệp nào thuộc lần chạy nào
+
+Nhiều tệp **không** đồng nghĩa nhiều lần chạy. Tool chỉ gán lần chạy khi bundle nói rõ, theo thứ tự ưu
+tiên sau:
+
+1. **`runs.json`** đặt cùng các tệp: `{"runs": {"build-7-a": ["client.pcapng", "server.pcapng"]}}`.
+2. **Mỗi lần chạy một thư mục** trong ZIP, ví dụ `run1/…`, `run2/…`, `run3/…`. Tệp trùng tên giữa các
+   lần chạy vẫn được phân biệt.
+3. **Tên tệp có `run-N` / `run_N` / `lanN`**, ví dụ `capture_run-2_client.pcapng`.
+
+Kết quả có mục **Lần chạy**: số lần chạy, các tệp và số gói của từng lần, finding nằm ở lần nào, finding
+lặp ở mọi lần hay chỉ ở một số lần.
+
+- Nếu không có căn cứ nào ở trên, báo cáo ghi "chưa xác định được lần chạy" và vẫn phân tích từng tệp.
+- Phân tích chéo (ví dụ nonce lặp sau restart) vẫn chạy trên toàn bộ tệp.
+- Tệp trùng nội dung (cùng SHA-256) chỉ được phân tích một lần để không đếm trùng finding. Tệp bị
+  bỏ qua được liệt kê trong phần giới hạn.
+
 ---
 
 ## 5. Quét hệ thống thật: probe endpoint và file cấu hình

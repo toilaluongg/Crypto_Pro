@@ -21,7 +21,10 @@ Lỗi input trả `400` với `{"detail": "..."}`; không tìm thấy trả `404
 
 `stats` của capture scan: `files, packets, tcp_connections, tls_sessions, tls_decrypted,
 tls_not_decrypted, ssh_sessions, dtls_sessions, udp_datagrams, protocols, analysis_coverage,
-keylog_provided, stream_gaps, warnings, topology_roles`.
+keylog_provided, stream_gaps, warnings, topology_roles, file_packets, runs`. `runs` gồm
+`run_count`, `run_count_status` (`identified`/`partial`/`unknown`), `methods`, `runs{id: {files,
+packets, finding_ids}}`, `unassigned_files`, `duplicate_files`, `findings_in_every_run`,
+`findings_in_some_runs`. Mỗi finding capture có `evidence.runs`. Bundle có thể kèm `runs.json`.
 
 ## Kết quả và báo cáo
 

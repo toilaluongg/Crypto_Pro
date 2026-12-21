@@ -57,6 +57,16 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     (13 positive, 12 benign control, 5 nguồn), 125 cặp, FP0/FN0. Corpus tổng hợp theo schema thật,
     do cùng người viết analytic tạo → chỉ là controlled evidence.
   - OTRF đã được thử cục bộ trên CloudTrail và Sysmon. Chưa có nhãn dương độc lập.
+- [x] **P0-RUN-01 — Tách lần chạy trong bộ capture + loại tệp trùng nội dung** (2026-12-21).
+  - `capture/runs.py` gán lần chạy theo `runs.json` → thư mục → tên `run-N`; nếu không có căn cứ
+    thì `unknown`, không suy ra từ số tệp. Thống kê theo lần chạy (tệp, gói, finding); finding
+    có `evidence.runs`; đếm finding lặp ở mọi lần hay chỉ một số lần.
+  - Ingest bỏ qua tệp trùng SHA-256. Trước đây cùng một tệp nộp hai lần cho ra 2 × KN012.
+  - Report có mục "Lần chạy" và giới hạn; card UI trong trang kết quả (Playwright: 3 lần chạy,
+    0 lỗi JS).
+  - Evidence: `tests/test_capture_runs.py` (8 test). Capture eval không đổi.
+  - Chưa làm: ghép PCAP + log cùng mã lần chạy (cần hợp nhất scan capture/hunt), phân biệt chạy
+    lặp với kiểm tra lại sau sửa (thuộc compare của R4).
 - [ ] **P0-REAL-04** Human release gate (review/accept-risk trong hash chain), so sánh scan trước/sau, chế độ CI:
   task mặc định cho session tiếp theo (chi tiết trong `Memory.md` mục `NEXT TASK`).
 - [ ] **P0-REAL-05** Token cho API, kiểm chứng Docker, hướng dẫn "dùng trên hệ thống thật".

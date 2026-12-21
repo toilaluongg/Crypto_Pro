@@ -20,6 +20,7 @@ from .ingest import CaptureBundle, load_capture_uploads
 from .observations import Context, Extractor
 from .reader import ReadStats, UdpDatagram, read_packets
 from .reassembly import Connection, HalfStream, reassemble
+from .runs import assign_runs, summarize_runs
 from .ssh import SshSession, analyze_ssh, is_ssh_connection
 from .tls_session import KeyLog, TlsSession, analyze_tls, is_tls_connection
 
@@ -64,6 +65,8 @@ class CaptureStats:
     stream_gaps: int = 0
     topology_roles: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    file_packets: dict[str, int] = field(default_factory=dict)
+    runs: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)
@@ -105,9 +108,11 @@ class CaptureScanService:
         read_stats = ReadStats()
         try:
             for capture in bundle.files:
+                before = read_stats.packets
                 segments, udp = read_packets(
                     capture, self.settings.max_capture_packets, read_stats
                 )
+                stats.file_packets[capture.path] = read_stats.packets - before
                 datagrams.extend(udp)
                 for conn in reassemble(segments, self.settings.max_flow_bytes):
                     stats.tcp_connections += 1
@@ -138,6 +143,12 @@ class CaptureScanService:
         detect_ssh(ssh_sessions, builder)
         detect_application(extractor.result, builder)
         findings = builder.findings(scan_id)
+        runs, methods = assign_runs([c.path for c in bundle.files], bundle.run_manifest)
+        stats.runs = summarize_runs(runs, methods, stats.file_packets, findings,
+                                    bundle.duplicates)
+        if bundle.duplicates:
+            stats.warnings.append(f"{len(bundle.duplicates)} tệp trùng nội dung bị bỏ qua để "
+                                  "không đếm trùng bằng chứng")
         summary = ScanSummary(
             scan_id=scan_id,
             status="completed_with_warnings" if stats.warnings else "completed",

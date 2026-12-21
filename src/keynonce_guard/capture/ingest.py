@@ -6,6 +6,7 @@ written to disk. A TLS key log is accepted only to decrypt the supplied captures
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import stat
@@ -14,6 +15,7 @@ from dataclasses import dataclass, field
 
 from ..config import Settings
 from ..ingest import UploadRejected, _safe_path
+from .runs import RUNS_MANIFEST, RunManifestError, parse_runs_manifest
 
 PCAP_MAGICS = (
     b"\xa1\xb2\xc3\xd4",
@@ -44,6 +46,8 @@ class CaptureBundle:
     files: list[CaptureFile]
     keylog: bytearray | None = field(default=None, repr=False)
     topology: dict[str, str] = field(default_factory=dict)
+    run_manifest: dict[str, str] | None = None
+    duplicates: dict[str, str] = field(default_factory=dict)  # skipped path -> kept path
 
     def wipe_keylog(self) -> None:
         if self.keylog is not None:
@@ -60,6 +64,8 @@ def classify(name: str) -> str | None:
         return "keylog"
     if lowered == TOPOLOGY_NAME:
         return "topology"
+    if lowered == RUNS_MANIFEST:
+        return "runs"
     return None
 
 
@@ -80,6 +86,7 @@ def load_capture_uploads(items: list[tuple[str, bytes]], settings: Settings) -> 
     bundle = CaptureBundle(files=[])
     keylog_parts: list[bytes] = []
     seen_paths: set[str] = set()
+    seen_content: dict[str, str] = {}
     for path, content in expanded:
         kind = classify(path)
         if kind is None:
@@ -90,7 +97,18 @@ def load_capture_uploads(items: list[tuple[str, bytes]], settings: Settings) -> 
         if kind == "capture":
             if not (content[:4] in PCAP_MAGICS or content[:4] == PCAPNG_MAGIC):
                 raise CaptureRejected(f"{path}: không phải pcap/pcapng hợp lệ")
+            digest = hashlib.sha256(content).hexdigest()
+            if digest in seen_content:
+                # identical bytes would be analysed twice and double-count findings
+                bundle.duplicates[path] = seen_content[digest]
+                continue
+            seen_content[digest] = path
             bundle.files.append(CaptureFile(path, content))
+        elif kind == "runs":
+            try:
+                bundle.run_manifest = parse_runs_manifest(content)
+            except RunManifestError as exc:
+                raise CaptureRejected(str(exc)) from exc
         elif kind == "keylog":
             keylog_parts.append(content)
         else:

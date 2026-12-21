@@ -17,7 +17,7 @@
 
 ## Bằng chứng hiện có
 
-Bản cục bộ trên nhánh `feat/review-compare-ci` đã qua 175 test, Docker và thử trình duyệt. Mốc [`main` tại 2b4b1e4](https://github.com/toilaluongg/Crypto_Pro/tree/2b4b1e4) chưa chứa các thay đổi này. Kết quả trên 1.291 cặp đánh giá và 25 tình huống log có nhãn chỉ áp dụng cho bộ đã đo. Hiện `capture/service.py` gộp nhiều tệp vào một lần quét. Số tệp chưa cho biết số lần chạy.
+Bản cục bộ trên nhánh `feat/review-compare-ci` đã qua 175 test, Docker và thử trình duyệt. Mốc [`main` tại 2b4b1e4](https://github.com/toilaluongg/Crypto_Pro/tree/2b4b1e4) chưa chứa các thay đổi này. Kết quả trên 1.291 cặp đánh giá và 25 tình huống log có nhãn chỉ áp dụng cho bộ đã đo. Từ 21/12/2026, `capture/runs.py` trên `main` gán lần chạy theo `runs.json`, thư mục hoặc tên `run-N`, và báo chưa xác định nếu thiếu căn cứ. Tệp trùng nội dung bị loại để không đếm đôi finding. Chưa ghép PCAP với log cùng mã lần chạy.
 
 **Ví dụ cần xử lý đúng.** SBOM Cosign có 258 PURL, bộ dữ liệu offline thiếu 254 mục. Hai bộ log OTRF đọc được nhưng thiếu nhãn dương độc lập. Người dùng cần thấy ngay phần chưa xác minh để tránh kết luận an toàn từ số 0.
 
