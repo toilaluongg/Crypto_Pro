@@ -172,23 +172,133 @@ SINGLE_FILE = {
                "        return AESGCM(k).encrypt(nonce, d, None)\n"
                f"    def seal(self, k, d):\n        return self._seal(k, {ZERO}, d)\n",
         {("KN003", "NONCE_CONSTANT")}),
-}
-
-KNOWN_LIMITS = {
+    # ---- classes: inheritance, attributes, receiver types, class-hierarchy dispatch
     "iv_from_inherited_method": (
         AEAD + "class Base:\n    def generate_iv(self):\n        return b'\\x00' * 12\n"
                "class Enc(Base):\n    def seal(self, k, d):\n"
                "        return AESGCM(k).encrypt(self.generate_iv(), d, None)\n",
-        {("KN003", "NONCE_CONSTANT")}, "methods inherited from a base class are not resolved"),
+        {("KN003", "NONCE_CONSTANT")}),
     "wrapper_method_called_through_instance": (
         AEAD + "class Vault:\n    def wrap(self, k, nonce, d):\n"
                "        return AESGCM(k).encrypt(nonce, d, None)\n"
                f"def use(v, k, d):\n    return v.wrap(k, {ZERO}, d)\n",
-        {("KN003", "NONCE_CONSTANT")}, "receiver type of `v` is not inferred"),
+        {("KN003", "NONCE_CONSTANT")}),
+    "wrapper_through_constructed_instance": (
+        AEAD + "class Vault:\n    def wrap(self, k, nonce, d):\n"
+               "        return AESGCM(k).encrypt(nonce, d, None)\n"
+               f"def use(k, d):\n    v = Vault()\n    return v.wrap(k, {ZERO}, d)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "key_in_self_attribute": (
+        AEAD + "class Box:\n    def __init__(self):\n"
+               "        self.key = b'0123456789abcdef0123456789abcdef'\n"
+               "    def seal(self, d):\n"
+               "        return AESGCM(self.key).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "key_attribute_from_parameter_is_fine": (
+        AEAD + "class Box:\n    def __init__(self, key):\n        self.key = key\n"
+               "    def seal(self, d):\n"
+               "        return AESGCM(self.key).encrypt(os.urandom(12), d, None)\n", set()),
+    "attribute_reassigned_to_random_is_unknown": (
+        AEAD + "class Box:\n    key = b'0123456789abcdef0123456789abcdef'\n"
+               "    def rotate(self):\n        self.key = AESGCM.generate_key(256)\n"
+               "    def seal(self, d):\n"
+               "        return AESGCM(self.key).encrypt(os.urandom(12), d, None)\n", set()),
+    "aead_object_in_attribute_fixed_nonce": (
+        AEAD + "class Box:\n    def __init__(self, key):\n        self._aead = AESGCM(key)\n"
+               f"    def seal(self, d):\n        return self._aead.encrypt({ZERO}, d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "inherited_class_attribute_iv": (
+        AEAD + f"class Base:\n    IV = {ZERO}\n"
+               "class Enc(Base):\n    def seal(self, k, d):\n"
+               "        return AESGCM(k).encrypt(self.IV, d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "abstract_method_is_not_a_constant_source": (
+        AEAD + "class Base:\n    def generate_iv(self):\n        raise NotImplementedError\n"
+               "class Enc(Base):\n    def generate_iv(self):\n        return os.urandom(12)\n"
+               "    def seal(self, k, d):\n"
+               "        return AESGCM(k).encrypt(self.generate_iv(), d, None)\n", set()),
+    "dispatch_needs_matching_arity": (
+        AEAD + "class Vault:\n    def wrap(self, k, nonce, d):\n"
+               "        return AESGCM(k).encrypt(nonce, d, None)\n"
+               f"def use(v, k, d):\n    return v.wrap(k, {ZERO})\n", set()),
+    "dispatch_needs_agreeing_returns": (
+        AEAD + f"class A:\n    def iv(self):\n        return {ZERO}\n"
+               "class B:\n    def iv(self):\n        return os.urandom(12)\n"
+               "def use(x, k, d):\n    return AESGCM(k).encrypt(x.iv(), d, None)\n", set()),
+    # ---- AEAD/stream APIs beyond AESGCM (lengths from each library's documentation)
+    "aesccm_fixed_nonce": (
+        ("from cryptography.hazmat.primitives.ciphers.aead import AESCCM\n"
+        "def f(k, d):\n    return AESCCM(k).encrypt(b'\\x00' * 13, d, None)\n"),
+        {("KN003", "NONCE_CONSTANT")}),
+    "aesgcmsiv_short_constant_nonce": (
+        ("from cryptography.hazmat.primitives.ciphers.aead import AESGCMSIV\n"
+        "def f(k, d):\n    return AESGCMSIV(k).encrypt(b'\\x00' * 8, d, None)\n"),
+        {("KN003", "NONCE_CONSTANT"), ("KN008", "NONCE_LENGTH")}),
+    "aessiv_is_deterministic_by_design": (
+        ("from cryptography.hazmat.primitives.ciphers.aead import AESSIV\n"
+        "def f(k, d):\n    return AESSIV(k).encrypt(d, [b'\\x00' * 16])\n"), set()),
+    "nacl_secretbox_fixed_nonce": (
+        ("from nacl.secret import SecretBox\n"
+        "def f(k, d):\n    return SecretBox(k).encrypt(d, b'\\x00' * 24)\n"),
+        {("KN003", "NONCE_CONSTANT")}),
+    "nacl_secretbox_default_random_nonce": (
+        ("from nacl.secret import SecretBox\n"
+        "def f(k, d):\n    box = SecretBox(k)\n    return box.encrypt(d)\n"), set()),
+    "nacl_secretbox_static_key_short_nonce": (
+        ("import nacl.secret\n"
+        "def f(d):\n    box = nacl.secret.SecretBox(b'k' * 32)\n"
+        "    return box.encrypt(d, nonce=b'\\x01' * 12)\n"),
+        {("KN001", "KEY_STATIC_VALUE"), ("KN003", "NONCE_CONSTANT"), ("KN008", "NONCE_LENGTH")}),
+    "nacl_box_fixed_nonce": (
+        ("from nacl.public import Box\n"
+        "def f(sk, pk, d):\n    return Box(sk, pk).encrypt(d, b'\\x00' * 24)\n"),
+        {("KN003", "NONCE_CONSTANT")}),
+    "user_class_named_box_is_not_nacl": (
+        ("class Box:\n    def __init__(self, a, b):\n        pass\n"
+        "    def encrypt(self, d, tag):\n        return d\n"
+        "def f(d):\n    return Box(1, 2).encrypt(d, b'\\x00' * 24)\n"), set()),
+    "pycryptodome_chacha_keyword_key_and_nonce": (
+        ("from Crypto.Cipher import ChaCha20_Poly1305\n"
+        "def f(d):\n    c = ChaCha20_Poly1305.new(key=b'k' * 32, nonce=b'\\x00' * 12)\n"
+        "    return c.encrypt_and_digest(d)\n"),
+        {("KN001", "KEY_STATIC_VALUE"), ("KN003", "NONCE_CONSTANT")}),
+    "pycryptodome_salsa20_wrong_nonce_length": (
+        ("import os\nfrom Crypto.Cipher import Salsa20\n"
+        "def f(k, d):\n    return Salsa20.new(key=k, nonce=os.urandom(12)).encrypt(d)\n"),
+        {("KN008", "NONCE_LENGTH")}),
+    # ---- provenance through numeric conversions
     "time_derived_nonce_through_int_and_to_bytes": (
         AEAD + "import time\ndef f(k, d):\n"
                "    return AESGCM(k).encrypt(int(time.time()).to_bytes(12, 'big'), d, None)\n",
-        {("KN002", "NONCE_WEAK_SOURCE")}, "provenance is not propagated through int()/to_bytes"),
+        {("KN002", "NONCE_WEAK_SOURCE")}),
+    "time_nonce_through_struct_pack": (
+        AEAD + "import struct, time\ndef f(k, d):\n"
+               "    n = struct.pack('>QI', int(time.time()), 0)\n"
+               "    return AESGCM(k).encrypt(n, d, None)\n",
+        {("KN002", "NONCE_WEAK_SOURCE")}),
+    "constant_int_to_bytes_nonce": (
+        AEAD + "def f(k, d):\n    return AESGCM(k).encrypt((0).to_bytes(12, 'big'), d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "incremented_counter_to_bytes_is_fine": (
+        AEAD + "def f(k, items):\n    counter = 0\n    out = []\n    for d in items:\n"
+               "        counter += 1\n"
+               "        out.append(AESGCM(k).encrypt(counter.to_bytes(12, 'big'), d, None))\n"
+               "    return out\n", set()),
+}
+
+KNOWN_LIMITS = {
+    "key_stored_in_dict_on_object": (
+        AEAD + "class JWK:\n    def __init__(self):\n        self._key = {}\n"
+               "    def generate(self):\n        self._key['k'] = b'0123456789abcdef0123456789abcdef'\n"
+               "    def seal(self, d):\n"
+               "        return AESGCM(self._key['k']).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}, "values stored in containers (dict/list items) are not tracked"),
+    "receiver_from_registry_lookup_with_other_impls": (
+        AEAD + "class A:\n    def iv(self):\n        return b'\\x00' * 12\n"
+               "class B:\n    def iv(self):\n        return os.urandom(12)\n"
+               "REG = {'a': A(), 'b': B()}\n"
+               "def use(k, d):\n    return AESGCM(k).encrypt(REG['a'].iv(), d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}, "the receiver of a container lookup is not typed"),
 }
 
 
@@ -260,3 +370,27 @@ def test_cross_file_unrelated_names_do_not_link(tmp_path: Path) -> None:
     lone = AEAD + "from missing_module import NONCE\n" \
                   "def a(k, d):\n    return AESGCM(k).encrypt(NONCE, d, None)\n"
     assert _scan(tmp_path, {"app.py": lone}) == []
+
+
+def test_cross_file_inheritance_and_class_hierarchy_dispatch(tmp_path: Path) -> None:
+    """Mirrors authlib's JWE layout: base class in one module re-exported by the package, the
+    implementations in another, and the caller reaching them through an untyped registry value."""
+    models = ("class EncAlgorithm:\n    def generate_iv(self):\n        return b'\\x00' * 12\n"
+              "    def encrypt(self, msg, aad, iv, key):\n        raise NotImplementedError\n")
+    init = "from .models import EncAlgorithm\n"
+    encs = (AEAD + "from ..base import EncAlgorithm\n"
+            "class GCMEnc(EncAlgorithm):\n    def encrypt(self, msg, aad, iv, key):\n"
+            "        return AESGCM(key).encrypt(iv, msg, aad)\n"
+            "    def seal(self, key, msg):\n"
+            "        return AESGCM(key).encrypt(self.generate_iv(), msg, None)\n")
+    jwe = ("def serialize(registry, name, msg, aad, key):\n    enc = registry[name]\n"
+           "    iv = enc.generate_iv()\n    return enc.encrypt(msg, aad, iv, key)\n")
+    findings = _scan(tmp_path, {"pkg/base/models.py": models, "pkg/base/__init__.py": init,
+                                "pkg/algs/encs.py": encs, "pkg/jwe.py": jwe})
+    by_place = {(f.location.path, f.location.line, f.rule_id): f.evidence for f in findings}
+    inherited = by_place[("pkg/algs/encs.py", 8, "KN003")]
+    assert inherited["returned_by"] == "EncAlgorithm.generate_iv"  # resolved via the package
+    dispatched = by_place[("pkg/jwe.py", 4, "KN003")]
+    assert dispatched["dispatch"] == "class_hierarchy"
+    assert dispatched["via_function"] == "encrypt" and dispatched["returned_by"] == "generate_iv"
+    assert {k[2] for k in by_place} == {"KN003"}

@@ -213,8 +213,13 @@ lưu khóa.
   finding đều là FP (KN005 bắt mọi `except ValueError`) → đã sửa rule; thêm sink cryptography hazmat;
   sau sửa 0 FP. Lỗi chèn vào file thật: phát hiện 3/5 (2 miss do kế thừa và khóa qua thuộc tính đối
   tượng). Không có nhãn độc lập nên không suy ra recall tổng.
+  Cập nhật 2026-12-21: mở rộng lên 9 thư viện (thêm PyNaCl 1.5.0, aws-encryption-sdk 3.3.0,
+  cryptography 43.0.3, josepy 1.14.0), tổng 543 file, 0 finding. Analyzer thêm kế thừa qua module,
+  thuộc tính `self.x`, kiểu receiver, class-hierarchy dispatch có điều kiện, provenance qua
+  `int()/to_bytes/struct.pack`, và API AESCCM/AESGCMSIV/AESOCB3, PyNaCl, pycryptodome ChaCha/Salsa.
+  Lỗi chèn: 5/7 (miss: khóa trong dict của đối tượng JWK; mode chọn lúc chạy trong aws algorithm suite).
 - [x] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
-  Evidence: `tests/test_source_matrix.py` (28 case một file + 3 test cross-file + 2 giới hạn xfail
+  Evidence: `tests/test_source_matrix.py` (63 case một file + 4 test cross-file + 2 giới hạn xfail
   strict). Matrix phát hiện và đã sửa: method trong class trước đây không được phân tích; false
   positive KN006 KEY_MULTI_PURPOSE khi hai tham số khóa khác nhau (identity cũ là `argument`); nonce
   hằng ở default argument, helper trả hằng, wrapper nhận nonce hằng, cùng khóa module mã hóa ở hàm

@@ -1,7 +1,7 @@
 {
-  "experiment": "Repository-level benchmark (TASK P0): quét mã nguồn 5 thư viện Python thật có dùng mật mã",
+  "experiment": "Repository-level benchmark (TASK P0): quét mã nguồn 9 thư viện Python thật có dùng mật mã",
   "measured_on": "2026-12-21",
-  "source": "PyPI sdist, tải bằng `pip download --no-deps --no-binary :all:`; source không commit vào repo",
+  "source": "PyPI sdist (pypi.org JSON API → files.pythonhosted.org), kiểm sha256; source không commit vào repo",
   "projects": [
     {
       "name": "SecretStorage-3.3.3",
@@ -42,9 +42,45 @@
       "python_files": 38,
       "parse_errors": 0,
       "findings_after_fix": 0
+    },
+    {
+      "name": "PyNaCl-1.5.0",
+      "sdist_sha256": "8ac7448f09ab85811607bdd21ec2464495ac8b7c66d146bf545b0f08fb9220ba",
+      "license": "Apache-2.0",
+      "python_files": 32,
+      "parse_errors": 0,
+      "findings_after_fix": 0,
+      "scanned": "src/ (mã thư viện) + examples/ với aws-encryption-sdk; bỏ tests/"
+    },
+    {
+      "name": "aws-encryption-sdk-3.3.0",
+      "sdist_sha256": "eb2adba14f481cd83d7169ab8e642994896d39a4a64e1796904a6b49256613b0",
+      "license": "Apache-2.0",
+      "python_files": 65,
+      "parse_errors": 0,
+      "findings_after_fix": 0,
+      "scanned": "src/ (mã thư viện) + examples/ với aws-encryption-sdk; bỏ tests/"
+    },
+    {
+      "name": "cryptography-43.0.3",
+      "sdist_sha256": "315b9001266a492a6ff443b61238f956b214dbec9910a081ba5b6646a055a805",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "python_files": 96,
+      "parse_errors": 0,
+      "findings_after_fix": 0,
+      "scanned": "src/ (mã thư viện) + examples/ với aws-encryption-sdk; bỏ tests/"
+    },
+    {
+      "name": "josepy-1.14.0",
+      "sdist_sha256": "308b3bf9ce825ad4d4bba76372cf19b5dc1c2ce96a9d298f9642975e64bd13dd",
+      "license": "Apache-2.0",
+      "python_files": 10,
+      "parse_errors": 0,
+      "findings_after_fix": 0,
+      "scanned": "src/ (mã thư viện) + examples/ với aws-encryption-sdk; bỏ tests/"
     }
   ],
-  "total_python_files": 340,
+  "total_python_files": 543,
   "false_positives_found_and_fixed": [
     {
       "project": "authlib-1.3.2",
@@ -113,7 +149,7 @@
   ],
   "after_fix": {
     "findings": 0,
-    "note": "0 finding trên 340 file; không có ground truth nên không suy ra recall"
+    "note": "0 finding trên 543 file của 9 thư viện; không có ground truth nên không suy ra recall từ phần này"
   },
   "seeded_flaws": {
     "description": "Chèn lỗi vào bản sao file thật rồi quét lại cả dự án",
@@ -143,8 +179,9 @@
         "project": "authlib-1.3.2",
         "file": "authlib/jose/rfc7516/models.py",
         "flaw": "generate_iv() trả hằng; gọi qua method lớp cha ở module khác",
-        "detected": false,
-        "why": "chưa resolve kế thừa/receiver"
+        "detected": true,
+        "rule": "KN003",
+        "where_reported": "authlib/jose/rfc7516/jwe.py:130 và :355 (enc.encrypt(..., iv, ...), dispatch=class_hierarchy, returned_by=generate_iv)"
       },
       {
         "project": "jwcrypto-1.5.6",
@@ -152,14 +189,40 @@
         "flaw": "khóa sinh ra là hằng, lưu vào đối tượng JWK",
         "detected": false,
         "why": "khóa đi qua thuộc tính đối tượng, không vào sink trực tiếp"
+      },
+      {
+        "project": "cryptography-43.0.3",
+        "file": "src/cryptography/fernet.py",
+        "flaw": "iv = b'\\x00'*16 trong Fernet.encrypt_at_time (CBC)",
+        "detected": true,
+        "rule": "KN003",
+        "where_reported": "fernet.py:56, qua self._encrypt_from_parts(...) → modes.CBC(iv)"
+      },
+      {
+        "project": "aws-encryption-sdk-3.3.0",
+        "file": "src/aws_encryption_sdk/internal/crypto/encryption.py",
+        "flaw": "Encryptor(..., b'\\x00'*12) thay cho IV theo frame",
+        "detected": false,
+        "why": "mode chọn lúc chạy qua algorithm.encryption_mode(iv) (đối tượng algorithm suite), không có sink tĩnh"
       }
     ],
-    "detected": 3,
-    "total": 5
+    "detected": 5,
+    "total": 7,
+    "false_positives_in_seeded_copies": 0
   },
   "limits": [
     "Không có nhãn độc lập cho toàn bộ dự án nên chỉ đo được false positive và recall trên lỗi chèn",
-    "Không phải tuyên bố độ chính xác production"
+    "Lỗi chèn do người viết tool chọn; recall 5/7 không đại diện cho mọi codebase",
+    "Chưa theo dõi giá trị trong container (dict/list) và receiver lấy từ registry khi có nhiều bản cài đặt khác nhau (2 strict xfail trong tests/test_source_matrix.py)",
+    "API chọn thuật toán/mode lúc chạy (aws-encryption-sdk algorithm suite) không có sink tĩnh"
   ],
-  "reproduce": "pip download --no-deps --no-binary :all: paramiko==3.5.0 python-jose==3.3.0 authlib==1.3.2 secretstorage==3.3.3 jwcrypto==1.5.6; kiểm sha256; giải nén mỗi gói vào thư mục riêng dưới SRC; python -I scripts/repo_benchmark_scan.py SRC"
+  "reproduce": "Tải sdist từ PyPI cho paramiko==3.5.0 python-jose==3.3.0 authlib==1.3.2 secretstorage==3.3.3 jwcrypto==1.5.6 pynacl==1.5.0 aws-encryption-sdk==3.3.0 cryptography==43.0.3 josepy==1.14.0; kiểm sha256 ở trên; giải nén mỗi gói vào thư mục riêng dưới SRC (4 gói sau chỉ lấy src/, aws thêm examples/); python -I scripts/repo_benchmark_scan.py SRC",
+  "analyzer_coverage_added_2026_12_21": [
+    "method kế thừa (cùng file và qua module khác, kể cả lớp cha re-export qua __init__)",
+    "thuộc tính self.x/cls.x: chỉ coi là hằng khi mọi phép gán đều tĩnh cùng loại",
+    "kiểu receiver khi được khởi tạo (v = C()) hoặc chú thích kiểu (v: C)",
+    "class-hierarchy dispatch cho receiver không rõ kiểu: chỉ khi mọi bản cài đặt không trừu tượng có cùng tham số và số đối số khớp; giá trị trả về phải đồng nhất",
+    "provenance qua int()/round(), x.to_bytes(n), struct.pack; biến tăng bằng += là counter",
+    "API: AESCCM, AESGCMSIV, AESOCB3 (cryptography); SecretBox/Box/Aead (PyNaCl); ChaCha20_Poly1305/ChaCha20/Salsa20.new (pycryptodome); key= theo keyword; AESSIV cố ý không xét"
+  ]
 }

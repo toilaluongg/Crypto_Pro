@@ -320,19 +320,20 @@
         "TH-01",
         "TH-02"
       ],
-      "tool": "Static analyzer KN001/KN002/KN007 (function summaries, cross-file, cryptography hazmat); capture KN009",
+      "tool": "Static analyzer KN001/KN002/KN007 (function summaries, cross-file, inheritance, class-hierarchy dispatch; cryptography hazmat/AEAD, PyNaCl, pycryptodome); capture KN009",
       "tests": [
         "tests/test_analyzer.py::test_hardcoded_key_is_detected",
         "tests/test_analyzer.py::test_alias_and_weak_random_are_traced",
         "tests/test_source_matrix.py::test_single_file_matrix",
-        "tests/test_source_matrix.py::test_cross_file_constants_helpers_and_wrappers"
+        "tests/test_source_matrix.py::test_cross_file_constants_helpers_and_wrappers",
+        "tests/test_source_matrix.py::test_cross_file_inheritance_and_class_hierarchy_dispatch"
       ],
       "evidence": [
         "docs/evidence/corpus-evaluation.json",
         "docs/evidence/repo-benchmark.json"
       ],
-      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 5 real libraries (340 files) 0 FP after fixes; seeded flaws 3/5",
-      "residual": "Corpus is controlled; keys flowing through object attributes or inherited methods are missed (xfail); AI never generates keys (it only explains)."
+      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws in real files 5/7",
+      "residual": "Corpus is controlled; values kept in containers (dict/list) and modes chosen at runtime (algorithm-suite objects) are missed (strict xfail / seeded miss); AI never generates keys (it only explains)."
     },
     {
       "sr": "SR-02",
