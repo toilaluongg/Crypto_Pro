@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 662 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 698 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -316,6 +316,17 @@ Luật KN037 được viết sau ca bỏ sót trên: nó báo khi khóa trong UR
 Ca bỏ sót này nghiêm trọng vì công cụ kết luận "đạt" cho một kênh hở. Nguyên nhân: công cụ chỉ coi header `Authorization` là thông tin xác thực. Bản sửa nhận theo loại header, và không đổi kết quả trên 215 PCAP có sẵn. Số lần báo khớp với phép đếm byte thô trên gói tin. Cổng chuyển từ CONDITIONAL sang FAIL: 2 kiểm tra vi phạm, 2 chờ duyệt, 11 đạt.
 
 Barbican và Vault không sai ở đây: Vault khuyến nghị TLS, còn `http` là giá trị mặc định của `vault_url` mà người triển khai phải đổi. Lab bỏ Keystone và chạy trên một máy.
+
+**Secret đi vào và đi ra kho bí mật.** Bản sửa đầu mới thấy token, chưa thấy giá trị secret ghi vào Vault hay trả về. Tên trường do người dùng đặt nên không dùng để nhận dạng được. Nhóm nhận theo định dạng API của Vault và Barbican, ghi số kỳ vọng trước rồi chạy lại lab:
+
+| Chặng | Secret | Trong đó là khóa | Token, `secret_id` |
+|---|---|---|---|
+| nginx tới Barbican | 384/384 | 64/64 | không có |
+| Barbican tới Vault | 192/192 | 32/32 (lượt đầu 0) | 200/200 |
+
+Lượt đầu sót 32 khóa vì Barbican ghi khóa vào Vault dưới dạng `opaque`, không kèm độ dài. Nay công cụ chỉ gọi giá trị đó là khóa khi nó trùng với khóa đã khai ở chặng khác, nên không phải đoán. Trên 34 thao tác Vault khác, công cụ báo đúng 13 giá trị và im lặng với danh sách, phiên bản, cấu hình và bản mã.
+
+**Sửa rồi kiểm tra lại.** Nhóm bật TLS trên hai chặng nội bộ và chấm lại cùng hệ thống. Cổng chuyển từ FAIL sang CONDITIONAL: 5 phát hiện đã sửa, 0 mới, 1 còn lại là khóa chính chưa có hạn. Khi chưa nộp key log của dịch vụ, công cụ báo "chưa đủ bằng chứng" thay vì "đạt". Bước này cũng lộ một lỗi đếm của nhóm: 5 lỗi đã sửa ban đầu được báo là 3, vì hai chặng cùng loại lỗi bị gộp làm một; đã sửa và có test.
 
 ## 11.3. E3: gán CWE từ mô tả lỗ hổng
 

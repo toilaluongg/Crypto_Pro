@@ -244,3 +244,18 @@ def test_api_review_and_compare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert diff.status_code == 200 and diff.json()["summary"]["fixed"] > 0
     assert client.get("/api/v1/compare", params={"baseline": "SB-x", "rescan": "SB-y"}
                       ).status_code == 404
+
+
+def test_two_findings_of_one_rule_in_one_file_are_counted_apart(tmp_path: Path) -> None:
+    from keynonce_guard.service import ScanService
+
+    _, store, settings = _setup(tmp_path)
+    head = b"from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nimport os\n"
+    first = b"a = AESGCM(b'0123456789abcdef').encrypt(os.urandom(12), b'x', None)\n"
+    second = b"b = AESGCM(b'fedcba9876543210').encrypt(os.urandom(12), b'x', None)\n"
+
+    def scan(source: bytes) -> str:
+        return ScanService(settings, store).scan_upload("app.py", source).summary.scan_id
+
+    diff = compare_scans(store, scan(head + first + second), scan(head + second))
+    assert diff["summary"] == {"fixed": 1, "new": 0, "persisting": 1, "not_rechecked": 0}

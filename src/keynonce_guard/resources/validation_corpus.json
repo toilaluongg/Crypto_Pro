@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:c1d75b33470eb2a0bd11f2627daa35c3db78c15ff83baa31e3c371e1f8b3a5d5",
+  "corpus_digest": "sha256:1938b571826a90bab1d074a6d36fc99981ce9786d8e864b3c5783645beaf01ed",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
@@ -43,7 +43,7 @@
     "mutation-benchmark.json": "sha256:ea8bfb3963c21d4e54cb74427848d48a80ee9c85371f6ebcf219a5195d65f5f2",
     "prompt-injection-evaluation.json": "sha256:f21432d04b871a46cea195b9a40dcb0710ce6db4bcd0dc10715208f355453d0c",
     "python-benchmark.json": "sha256:f5773dffebbaa953f5f062e59bfae021d46247cc222d39762f1bb5268c821c7c",
-    "realapp-barbican.json": "sha256:e2c2556fd82663fd561c9b98dd9e60a4dab008f46b46b47b9623c44da52c6e08",
+    "realapp-barbican.json": "sha256:c3777850ee908592e8f57476d01bba292f3b958a0d6801a75bdfa5b6e4b922bd",
     "realapp-snappass.json": "sha256:e30087a12aa988f8d7edcef9bfe5ced08fa140e055a4943762ef118d265594bf",
     "repo-benchmark.json": "sha256:17800aba75d1c2cfa89b7fcb1403fbb24c3d4d71636b77c837217cf1355fcfe8",
     "rng-evaluation.json": "sha256:968df12e265c375ae28785235bd109c42193aad798ab26cf11ab28c276997059",

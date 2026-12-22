@@ -1,6 +1,6 @@
 """Run OpenStack Barbican, unmodified, with HashiCorp Vault and collect one evidence package.
 
-    python lab/realapp/barbican_run.py VENV VAULT_BINARY OUTDIR
+    python lab/realapp/barbican_run.py VENV VAULT_BINARY OUTDIR [--tls]
 
 VENV is a separate virtualenv holding the released wheels (`pip install --only-binary :all:
 barbican==23.0.0 gunicorn hvac pymysql pytest testtools oslotest webtest pykmip`); VAULT_BINARY comes from releases.hashicorp.com, checked
@@ -12,6 +12,9 @@ is MariaDB, as OpenStack is usually deployed; nginx terminates TLS in front of i
 `vault_url`. All services are started, used, stopped and started again. The package holds the
 traffic of the four hops, the TLS key log, the nonce telemetry, Vault's own audit log, Barbican's
 own list of keys and the results of `barbican_checks.py`.
+
+With --tls the two inner links (nginx to Barbican, Barbican to Vault) use TLS as well: the same
+system after the fix, for the retest.
 
 After the package is closed an administrator token, which the baseline does not know, reads every
 secret in Vault; that part of the audit log goes to OUTDIR-intrusion.
@@ -30,6 +33,7 @@ import os
 import re
 import secrets
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -87,16 +91,16 @@ kek = {kek}
 approle_role_id = {role_id}
 approle_secret_id = {secret_id}
 kv_mountpoint = secret
-vault_url = http://127.0.0.1:{vault}
+vault_url = {vault_url}
 '''
 
 VAULT_CONFIG = '''storage "file" {{ path = "{tmp}/vault-data" }}
 listener "tcp" {{
   address = "127.0.0.1:{vault}"
-  tls_disable = 1
+  {listener}
 }}
 disable_mlock = true
-api_addr = "http://127.0.0.1:{vault}"
+api_addr = "{vault_url}"
 '''
 
 CLIENT = '''
@@ -126,14 +130,14 @@ for number in range(count):
         assert got == text
         if project == "project-a":
             saved.append([ref, text])
-    if number % 5 == 0:  # Barbican makes the key itself
+    for project in ("project-a", "project-b") if number % 5 == 0 else ():
         key = os.urandom(32)
-        ref = call("project-a", "POST", "/v1/secrets", 201, json={
+        ref = call(project, "POST", "/v1/secrets", 201, json={
             "name": f"{run}-data-key-{number}", "algorithm": "aes", "bit_length": 256,
             "mode": "gcm", "secret_type": "symmetric", "expiration": "2027-06-30T00:00:00",
             "payload": base64.b64encode(key).decode(), "payload_content_type":
             "application/octet-stream", "payload_content_encoding": "base64"}).json()["secret_ref"]
-        got = call("project-a", "GET", ref + "/payload", 200,
+        got = call(project, "GET", ref + "/payload", 200,
                    headers={"Accept": "application/octet-stream"}).content
         assert got == key
 json.dump(saved, open(state, "w"))
@@ -141,12 +145,19 @@ print("ok")
 '''
 
 
+TRUST: list[str] = []  # certificate of Vault when --tls is given
+
+
 def vault_api(method: str, path: str, token: str = "", body: dict | None = None) -> dict:
     request = urllib.request.Request(
-        f"http://127.0.0.1:{VAULT}/v1/{path}", method=method,
+        f"{'https' if TRUST else 'http'}://127.0.0.1:{VAULT}/v1/{path}", method=method,
         data=None if body is None else json.dumps(body).encode(),
         headers={"X-Vault-Token": token} if token else {})
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    handlers: list = [urllib.request.ProxyHandler({})]
+    if TRUST:
+        handlers.append(urllib.request.HTTPSHandler(
+            context=ssl.create_default_context(cafile=TRUST[0])))
+    opener = urllib.request.build_opener(*handlers)
     with opener.open(request, timeout=30) as reply:
         text = reply.read()
     return json.loads(text) if text else {}
@@ -220,7 +231,9 @@ class Lab:
             {"type": "file", "options": {"file_path": str(self.tmp / "audit.log")}})
         return role_id, secret_id
 
-    def start_services(self) -> None:
+    def start_services(self, name: str) -> None:
+        # Python writes the secrets of every TLS session of the service here, in both roles
+        self.env["SSLKEYLOGFILE"] = str(self.tmp / f"{name}-keylog.txt")
         self.spawn(self.venv / "bin/gunicorn", "-c", self.tmp / "gunicorn.conf.py",
                    "lab_wsgi:application", log="gunicorn.log")
         self.spawn("nginx", "-c", self.tmp / "nginx.conf", "-p", self.tmp, log="nginx.log")
@@ -243,6 +256,9 @@ class Lab:
                         self.tmp / f"{name}.json"], check=True,
                        env={**self.env, "SSLKEYLOGFILE": str(folder / "sslkeylog.txt")})
         sniffer.stop()
+        service = self.tmp / f"{name}-keylog.txt"
+        if service.exists():
+            shutil.copy(service, folder / "service-sslkeylog.txt")
         print(name, sniffer.frames, "frames")
 
     def python(self, *args: object, **extra: str) -> None:
@@ -251,7 +267,6 @@ class Lab:
 
     def export_keys(self) -> None:
         """What `GET /v1/secrets` returns: metadata only, as an operator would export it."""
-        import ssl
         context = ssl.create_default_context(cafile=str(self.tmp / "cert.pem"))
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
                                              urllib.request.HTTPSHandler(context=context))
@@ -269,6 +284,7 @@ def main() -> None:
     parser.add_argument("vault", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--rounds", type=int, default=20, help="rounds per run")
+    parser.add_argument("--tls", action="store_true", help="TLS on the inner links too")
     args = parser.parse_args()
     lab = Lab(args.venv.resolve(), args.vault.resolve(), args.out.resolve())
     out, tmp = lab.out, lab.tmp
@@ -280,6 +296,9 @@ def main() -> None:
     (out / "telemetry").mkdir()
     (out / "reports").mkdir()
     names = {"app": APP, "tls": TLS, "vault": VAULT, "tmp": tmp,
+             "vault_url": f"{'https' if args.tls else 'http'}://127.0.0.1:{VAULT}",
+             "listener": f'tls_cert_file = "{tmp}/cert.pem"\n  tls_key_file = "{tmp}/key.pem"'
+             if args.tls else "tls_disable = 1",
              "sql": SQL, "sql_password": lab.sql_password,
              "telemetry": str(out / "telemetry/barbican.jsonl"),
              "recorder": str(ROOT / "src/keynonce_guard/recorder.py")}
@@ -293,10 +312,18 @@ def main() -> None:
         f"application = deploy.loadapp('config:{tmp}/.barbican/barbican-api-paste.ini')\n")
     shutil.copy(Path(__file__).with_name("barbican_checks.py"), tmp / "barbican_checks.py")
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:3072", "-nodes", "-days", "30",
-                    "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
+                    "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1",
                     "-keyout", tmp / "key.pem", "-out", tmp / "cert.pem"],
                    check=True, stderr=subprocess.DEVNULL)
     kek = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+    if args.tls:
+        TRUST.append(str(tmp / "cert.pem"))
+        with (tmp / "gunicorn.conf.py").open("a") as handle:
+            handle.write(f'\ncertfile = "{tmp}/cert.pem"\nkeyfile = "{tmp}/key.pem"\n')
+        inner = (tmp / "nginx.conf").read_text().replace(
+            "proxy_pass http://", f"proxy_ssl_trusted_certificate {tmp}/cert.pem; "
+            "proxy_ssl_verify on; proxy_ssl_name localhost; proxy_pass https://")
+        (tmp / "nginx.conf").write_text(inner)
     home = tmp / ".barbican"
     home.mkdir()
     paste = (lab.venv / "etc/barbican/barbican-api-paste.ini").read_text()
@@ -307,16 +334,17 @@ def main() -> None:
         lab.start_sql()
         role_id, secret_id = lab.setup_vault()
         (home / "barbican.conf").write_text(BARBICAN.format(
-            kek=kek, role_id=role_id, secret_id=secret_id, **names))
+            kek=kek, role_id=role_id, secret_id=secret_id, **names)
+            + (f"use_ssl = True\nssl_ca_crt_file = {tmp}/cert.pem\n" if args.tls else ""))
         subprocess.run([lab.venv / "bin/barbican-manage", "db", "upgrade"], env=lab.env, cwd=tmp,
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        lab.start_services()
+        lab.start_services("run1")
         lab.run("run1", args.rounds)
         lab.stop()
         shutil.move(tmp / "audit.log", out / "run1/vault-audit.log")
         lab.start_vault()
         lab.start_sql()
-        lab.start_services()
+        lab.start_services("run2")
         lab.run("run2", args.rounds)
         lab.export_keys()
         lab.python("-m", "pytest", "-q", "-p", "no:cacheprovider", "barbican_checks.py",

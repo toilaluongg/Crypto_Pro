@@ -213,6 +213,10 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Cả 15 kiểm tra có dữ liệu thật: 2 vi phạm, 2 chờ duyệt, 11 đạt. Kỳ vọng ghi trước khi chạy.
   - Lần đầu bỏ sót token Vault dạng rõ và báo C08 đạt. Đã sửa: nhận thông tin xác thực theo loại header.
   - Thêm bộ đọc log audit Vault và danh sách khóa Barbican, viết theo dữ liệu xuất thật.
+- [x] **G13 — Secret đi vào, đi ra kho bí mật và kiểm tra lại sau khi sửa** (2026-12-22). `realapp-barbican.json`.
+  - `capture/secret_stores.py`: Vault, Barbican, AWS, Kubernetes theo định dạng API. Khớp số ghi trước: 576 secret,
+    96 khóa, 200 token (32 khóa dạng `opaque` phải sửa luật mới thấy).
+  - Lab `--tls`: FAIL → CONDITIONAL, 5 đã sửa, 0 mới. Sửa lỗi gộp hai phát hiện cùng luật khi so sánh.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

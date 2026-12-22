@@ -134,6 +134,11 @@ def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
         builder.add_ctx("KN018", f"{item.ctx.server}:field", item.ctx,
                         "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE", field=item.field_name,
                         credential_fingerprint=item.value_fp)
+    for item in obs.stored_secrets:
+        builder.add_ctx("KN018", f"{item.ctx.server}:stored:{item.store}", item.ctx,
+                        "STORED_SECRET_SENT_IN_CLEARTEXT" if item.side == "request"
+                        else "STORED_SECRET_RETURNED_IN_CLEARTEXT", store=item.store,
+                        field=item.name, value_fingerprint=item.value_fp)
 
 
 URL_REASONS = {

@@ -141,6 +141,7 @@ class CaptureScanService:
         stats.warnings = (read_stats.warnings + stats.warnings)[:50]
         stats.topology_roles = dict(sorted(bundle.topology.items()))
 
+        extractor.finish()
         urls.resolve(extractor.result)
         builder = FindingBuilder()
         detect_tls(sessions, fingerprinter, builder)

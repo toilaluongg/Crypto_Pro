@@ -107,6 +107,45 @@ def _basename(path: str) -> str:
     return path.replace("\\", "/").rsplit("/", 1)[-1]
 
 
+def _ports(finding: Finding) -> set[str]:
+    """Service ports of a capture finding; addresses change between deployments, ports seldom."""
+    return {str(e).split("/", 1)[0].rsplit(":", 1)[-1]
+            for e in finding.evidence.get("endpoints") or []}
+
+
+def _match(before: list[Finding], after: list[Finding]
+           ) -> tuple[list[Finding], list[Finding], list[tuple[Finding, Finding]]]:
+    """Pair findings one to one: gone, introduced, kept.
+
+    Two findings can share a key (two keys in one file, the same leak on two links), so each one
+    is paired on its own: the same service first, then the nearest line.
+    """
+    groups: dict[str, tuple[list[Finding], list[Finding]]] = {}
+    for side, findings in enumerate((before, after)):
+        for f in findings:
+            groups.setdefault(finding_key(f), ([], []))[side].append(f)
+    gone: list[Finding] = []
+    introduced: list[Finding] = []
+    kept: list[tuple[Finding, Finding]] = []
+    for _, (old, new) in sorted(groups.items()):
+        options = sorted(
+            (not (_ports(a) & _ports(b)), abs(a.location.line - b.location.line), i, j)
+            for i, a in enumerate(old) for j, b in enumerate(new))
+        used_old: set[int] = set()
+        used_new: set[int] = set()
+        for elsewhere, _, i, j in options:
+            if i in used_old or j in used_new:
+                continue
+            if elsewhere and _ports(old[i]) and _ports(new[j]) and max(len(old), len(new)) > 1:
+                continue  # another link of the same system, not this one moved
+            used_old.add(i)
+            used_new.add(j)
+            kept.append((old[i], new[j]))
+        gone += [f for i, f in enumerate(old) if i not in used_old]
+        introduced += [f for j, f in enumerate(new) if j not in used_new]
+    return gone, introduced, kept
+
+
 def compare_scans(store: EvidenceStore, baseline_id: str, rescan_id: str) -> dict[str, Any]:
     """Remediation -> re-test evidence: fixed / new / persisting / not re-checked.
 
@@ -125,8 +164,7 @@ def compare_scans(store: EvidenceStore, baseline_id: str, rescan_id: str) -> dic
                   .get("target_digests", {})}
     new_files = {_basename(k) for k in store.get_scan_metadata(rescan_id)
                  .get("target_digests", {})}
-    old = {finding_key(f): f for f in before[1]}
-    new = {finding_key(f): f for f in after[1]}
+    gone, added, kept = _match(before[1], after[1])
 
     def brief(f: Finding) -> dict[str, Any]:
         component = f.evidence.get("component") or {}
@@ -139,12 +177,10 @@ def compare_scans(store: EvidenceStore, baseline_id: str, rescan_id: str) -> dic
         files = f.evidence.get("files") or [f.location.path]
         return any(_basename(x) in new_files for x in files)
 
-    gone = [old[k] for k in sorted(old.keys() - new.keys())]
     fixed = [brief(f) for f in gone if rechecked(f)]
     not_rechecked = [brief(f) for f in gone if not rechecked(f)]
-    introduced = [brief(new[k]) for k in sorted(new.keys() - old.keys())]
-    persisting = [{**brief(new[k]), "baseline_finding_id": old[k].finding_id}
-                  for k in sorted(old.keys() & new.keys())]
+    introduced = [brief(f) for f in added]
+    persisting = [{**brief(b), "baseline_finding_id": a.finding_id} for a, b in kept]
     shared = base_files & new_files
     warnings = []
     if base_files and new_files and not shared:

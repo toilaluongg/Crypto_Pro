@@ -103,7 +103,8 @@
       "tests": [
         "tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload",
         "tests/test_capture.py::test_capture_api_accepts_many_files",
-        "tests/test_capture_urls.py::test_key_handed_to_a_key_manager_in_cleartext"
+        "tests/test_capture_urls.py::test_key_handed_to_a_key_manager_in_cleartext",
+        "tests/test_secret_stores.py::test_opaque_value_is_a_key_when_it_equals_a_declared_key"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -189,7 +190,10 @@
         "tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking",
         "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]",
         "tests/test_capture_urls.py::test_credentials_outside_the_authorization_header",
-        "tests/test_capture_urls.py::test_harmless_tokens_and_names_are_silent"
+        "tests/test_capture_urls.py::test_harmless_tokens_and_names_are_silent",
+        "tests/test_secret_stores.py::test_stored_values_are_reported_in_both_directions",
+        "tests/test_secret_stores.py::test_names_versions_and_ciphertext_are_silent",
+        "tests/test_secret_stores.py::test_no_stored_value_reaches_a_result"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -652,6 +656,8 @@
       "tests": [
         "tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again",
         "tests/test_review.py::test_compare_vulnerable_to_hardened",
+        "tests/test_review.py::test_two_findings_of_one_rule_in_one_file_are_counted_apart",
+        "tests/test_secret_stores.py::test_retest_counts_each_link",
         "tests/test_review.py::test_ci_exit_codes_and_sarif",
         "tests/test_checkpoint.py::test_rebuilt_chain_passes_integrity_but_fails_checkpoint",
         "tests/test_assessment.py::test_leaving_out_the_failing_input_does_not_pass",
@@ -660,9 +666,10 @@
       ],
       "evidence": [
         "docs/evidence/docker.json",
-        "docs/evidence/assessment-ablation.json"
+        "docs/evidence/assessment-ablation.json",
+        "docs/evidence/realapp-barbican.json"
       ],
-      "result": "Gate passes only when high/critical findings are reviewed; missing inputs read as not_rechecked, never fixed; rebuilt evidence chains detected; dropping any one input type gives 0/18 PASS on the two example builds",
+      "result": "Barbican with Vault, inner links moved to TLS: FAIL to CONDITIONAL, 5 findings fixed, 0 new, 1 left; gate passes only when high/critical findings are reviewed; missing inputs read as not_rechecked, never fixed; rebuilt evidence chains detected; dropping any one input type gives 0/18 PASS on the two example builds",
       "residual": "Evidence written after the latest checkpoint is unprotected; approval identity depends on the deployment's identity provider."
     }
   ]

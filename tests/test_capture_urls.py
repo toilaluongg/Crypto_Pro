@@ -116,7 +116,8 @@ def test_harmless_tokens_and_names_are_silent(tmp_path, data) -> None:
 
 def test_key_handed_to_a_key_manager_in_cleartext(tmp_path) -> None:
     key = base64.b64encode(bytes(range(32))).decode()
-    body = {"payload": key, "payload_content_type": "application/octet-stream", "bit_length": 256}
+    body = {"payload": key, "payload_content_type": "application/octet-stream",
+            "payload_content_encoding": "base64", "bit_length": 256}
     found = scan(tmp_path, (9311, request(body=json.dumps(body))))
     assert {f.rule_id for f in found} == {"KN009", "KN018"}
     body["bit_length"] = 128  # not the length of this value

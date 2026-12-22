@@ -258,6 +258,9 @@ export SSLKEYLOGFILE=$PWD/sslkeylog.txt
 curl https://app.lab.local/api/encrypt ...
 ```
 
+Khi các chặng nội bộ cũng dùng TLS, hãy đặt `SSLKEYLOGFILE` cho cả dịch vụ Python trên staging và nộp tệp đó với tên
+kết thúc bằng `sslkeylog.txt`. Thiếu nó, kiểm tra C06 và C08 báo "chưa đủ bằng chứng". Không bật trên production.
+
 Nên bắt nhiều file theo từng giai đoạn (trao đổi khóa, mã hóa/giải mã, lưu khóa vào KMS, khởi động lại
 dịch vụ…) rồi tải **cùng lúc**: rule KN004 đối chiếu nonce lặp **xuyên file** (ví dụ bộ đếm nonce
 reset sau restart).
@@ -266,7 +269,10 @@ Khóa và thông tin xác thực trên đường truyền:
 
 - **KN018**: thông tin xác thực đi dạng rõ. Ngoài `Authorization`, công cụ nhận các header như `X-Vault-Token`,
   `X-Auth-Token`, `Private-Token`, `Api-Key`; bỏ qua token CSRF, phân trang và theo dõi.
-- **KN009**: khóa đi dạng rõ, kể cả khóa gửi tới Barbican trong trường `payload`.
+- **KN018** cũng báo giá trị secret gửi tới (`STORED_SECRET_SENT_IN_CLEARTEXT`) hoặc trả về từ
+  (`STORED_SECRET_RETURNED_IN_CLEARTEXT`) kho bí mật: Vault (KV, cubbyhole, transit), Barbican, AWS Secrets Manager,
+  Kubernetes Secret. Danh sách, phiên bản, cấu hình và bản mã không bị báo.
+- **KN009**: khóa đi dạng rõ, gồm khóa mà API khai là khóa và mọi giá trị trùng với khóa đó trong cùng lần nộp.
 - **KN037**: khóa hoặc mật khẩu nằm trong URL, kể cả khi có TLS, vì URL bị ghi vào log và lịch sử trình duyệt.
 
 ### 4.1. Chạy chương trình nhiều lần: cho tool biết tệp nào thuộc lần chạy nào
@@ -512,6 +518,7 @@ Kết quả chia bốn nhóm:
   phải là sửa. Ví dụ `examples/sbom/vulnerable` → `hardened`: 11 đã sửa, 2 chưa kiểm tra lại
   (Log4j và Bouncy Castle, vì bản sau không có `pom.xml`).
 
+Hai phát hiện cùng luật trong một tệp được ghép riêng: cùng dịch vụ (cổng) trước, rồi tới dòng gần nhất.
 Tool từ chối so sánh hai scan khác loại, và cảnh báo khi hai scan không có tệp nào trùng tên.
 
 **Trong CI.**

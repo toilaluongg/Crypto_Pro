@@ -16,6 +16,7 @@ from typing import Any
 
 from ..evidence import Fingerprinter
 from .http import HttpMessage
+from .secret_stores import SecretStores, StoredValue
 
 # Field names are compared after normalize(): lowercase with "_", "-" and spaces removed, so
 # keyId / key_id / key-id / X-Key-Id all match.
@@ -120,6 +121,15 @@ class FieldCredential:
     value_fp: str
 
 
+@dataclass(frozen=True)
+class StoredSecret:
+    ctx: Context
+    store: str
+    name: str
+    side: str  # request | response
+    value_fp: str
+
+
 @dataclass
 class ObservationSet:
     aead: list[AeadMessage] = field(default_factory=list)
@@ -129,6 +139,7 @@ class ObservationSet:
     expiries: list[KeyExpiry] = field(default_factory=list)
     decrypt_failures: list[DecryptFailure] = field(default_factory=list)
     field_credentials: list[FieldCredential] = field(default_factory=list)
+    stored_secrets: list[StoredSecret] = field(default_factory=list)
     credentials: list[Any] = field(default_factory=list)  # cleartext.Credential
     url_secrets: list[Any] = field(default_factory=list)  # urls.UrlSecret
     tokens: list[Any] = field(default_factory=list)  # cleartext.TokenObservation
@@ -200,6 +211,7 @@ class Extractor:
     def __init__(self, fingerprinter: Fingerprinter) -> None:
         self.fp = fingerprinter
         self.result = ObservationSet()
+        self.stores = SecretStores()
 
     def add_exchange(
         self,
@@ -209,9 +221,14 @@ class Extractor:
     ) -> None:
         req_ctx = Context(**{**base.__dict__, "frame": request.frame, "ts": request.ts})
         self._message(request, req_ctx, "request")
+        resp_ctx = req_ctx if response is None else Context(
+            **{**base.__dict__, "frame": response.frame, "ts": response.ts})
+        if base.transport == "cleartext":
+            contexts = {"request": req_ctx, "response": resp_ctx}
+            for value in self.stores.exchange(request, response, base.server, contexts):
+                self._stored(value, contexts)
         if response is None:
             return
-        resp_ctx = Context(**{**base.__dict__, "frame": response.frame, "ts": response.ts})
         self._message(response, resp_ctx, "response")
         if (
             "decrypt" in (request.path or "").lower()
@@ -225,6 +242,23 @@ class Extractor:
                 if isinstance(raw, str):
                     label = re.sub(r"[^a-z0-9_]+", "_", raw.lower())[:48]
             self.result.decrypt_failures.append(DecryptFailure(resp_ctx, response.status, label))
+
+    def finish(self) -> None:
+        """Settle what could only be judged once every connection had been read."""
+        for contexts, value in self.stores.pending():
+            self._stored(value, contexts)
+
+    def _stored(self, value: StoredValue, contexts: dict[str, Context]) -> None:
+        ctx, fingerprint = contexts[value.side], self.fp.fingerprint
+        if value.token:
+            self.result.field_credentials.append(FieldCredential(
+                ctx, value.name, fingerprint("source", value.value)))
+            return
+        self.result.stored_secrets.append(StoredSecret(
+            ctx, value.store, value.name, value.side, fingerprint("source", value.value)))
+        if value.key_length:
+            self.result.key_material.append(KeyMaterial(
+                ctx, value.name, "symmetric", value.key_length, fingerprint("key", value.value)))
 
     def _message(self, message: HttpMessage, ctx: Context, direction: str) -> None:
         # PEM blocks, JWTs and Authorization headers are handled by cleartext.scan_stream.
@@ -295,8 +329,6 @@ class Extractor:
             names = CREDENTIAL_FIELDS & lowered.keys()
             if "roleid" in lowered:  # Vault AppRole login; alone, AWS SecretId is only a name
                 names |= {"secretid"} & lowered.keys()
-            if "payloadcontenttype" in lowered:  # Barbican: the secret that is being stored
-                names |= {"payload"} & lowered.keys()
             for name in names:
                 value = lowered[name]
                 if isinstance(value, str) and len(value) >= 4:
@@ -326,13 +358,7 @@ class Extractor:
                     KeyMaterial(ctx, "jwk.k", "symmetric", len(raw),
                                 self.fp.fingerprint("key", raw))
                 )
-        names = KEY_FIELDS & node.keys()
-        if ctx.transport == "cleartext" and "payloadcontenttype" in node:
-            # Barbican says how long the stored key is, so other payloads are not taken for keys.
-            raw, bits = decode_bytes(node.get("payload")), node.get("bitlength")
-            if raw and isinstance(bits, int) and len(raw) * 8 == bits:
-                names |= {"payload"}
-        for name in names:
+        for name in KEY_FIELDS & node.keys():
             raw = decode_bytes(node[name])
             if raw and len(raw) >= 16:
                 self.result.key_material.append(

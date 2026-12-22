@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from .reassembly import HalfStream
 
-METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"PATCH ", b"HEAD ", b"OPTIONS ")
+METHODS = (b"GET ", b"POST ", b"PUT ", b"DELETE ", b"PATCH ", b"HEAD ", b"OPTIONS ", b"LIST ")
 MAX_BODY = 2 * 1024 * 1024
 MAX_MESSAGES = 10_000
 
