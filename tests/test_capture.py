@@ -237,7 +237,7 @@ def test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking(
     cfg = settings(tmp_path)
     store = EvidenceStore(cfg.db_path)
     result = CaptureScanService(cfg, store).scan_uploads(items)
-    assert rules(result) == {"KN017", "KN018"}
+    assert rules(result) == {"KN017", "KN018", "KN037"}  # the API key is also in the query
     reasons = {r for f in result.findings for r in f.evidence["reason_codes"]}
     assert {"FTP_OR_POP3_PASS_COMMAND", "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE",
             "JWT_ALG_NONE_UNSIGNED", "JWT_BEARER_TOKEN_IN_CLEARTEXT"} <= reasons

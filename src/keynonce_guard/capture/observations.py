@@ -53,6 +53,7 @@ class Context:
     frame: int
     ts: float
     path: str
+    path_id: str = ""  # fingerprint of the real path when a key was cut out of ``path``
 
 
 @dataclass(frozen=True)
@@ -125,6 +126,7 @@ class ObservationSet:
     decrypt_failures: list[DecryptFailure] = field(default_factory=list)
     field_credentials: list[FieldCredential] = field(default_factory=list)
     credentials: list[Any] = field(default_factory=list)  # cleartext.Credential
+    url_secrets: list[Any] = field(default_factory=list)  # urls.UrlSecret
     tokens: list[Any] = field(default_factory=list)  # cleartext.TokenObservation
 
 
@@ -249,7 +251,7 @@ class Extractor:
         key_ref = (
             self.fp.fingerprint("key_id", key_ref_raw.encode())
             if key_ref_raw
-            else f"endpoint:{ctx.server}{ctx.path}"
+            else f"endpoint:{ctx.server}{ctx.path}{ctx.path_id}"
         )
         algorithm = next(
             (str(lowered[k])[:40] for k in ALG_FIELDS if isinstance(lowered.get(k), str)), ""

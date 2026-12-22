@@ -358,6 +358,15 @@
         "tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent"
       ],
       "evidence": "docs/evidence/unseen-packages.json"
+    },
+    "KN037": {
+      "threat": "TH-01",
+      "requirement": "SR-02",
+      "tests": [
+        "tests/test_capture_urls.py::test_key_in_the_url_is_proven_with_the_captured_token",
+        "tests/test_capture_urls.py::test_ordinary_urls_are_silent"
+      ],
+      "evidence": "docs/evidence/realapp-snappass.json"
     }
   },
   "controls": [

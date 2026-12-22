@@ -122,6 +122,7 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
     _decrypt_oracle(obs, builder)
     _expired_keys(obs, builder)
     _credentials(obs, builder)
+    _urls(obs, builder)
     _tokens(obs, builder)
 
 
@@ -133,6 +134,21 @@ def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
         builder.add_ctx("KN018", f"{item.ctx.server}:field", item.ctx,
                         "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE", field=item.field_name,
                         credential_fingerprint=item.value_fp)
+
+
+URL_REASONS = {
+    "key_proven": ("KEY_IN_URL_OPENS_CAPTURED_DATA", FindingStatus.DYNAMIC_CONFIRMED),
+    "named_field": ("SECRET_FIELD_IN_URL_QUERY", FindingStatus.DYNAMIC_CONFIRMED),
+    "key_shaped": ("KEY_SIZED_VALUE_IN_URL", FindingStatus.NEEDS_REVIEW),
+}
+
+
+def _urls(obs: ObservationSet, builder: FindingBuilder) -> None:
+    for item in obs.url_secrets:
+        reason, status = URL_REASONS[item.kind]
+        builder.add_ctx("KN037", f"{item.ctx.server}:{item.kind}", item.ctx, reason, status,
+                        field=item.field_name, value_fingerprint=item.value_fp,
+                        transport=item.ctx.transport)
 
 
 WEAK_JWT_ALGS = {"none": "JWT_ALG_NONE_UNSIGNED"}

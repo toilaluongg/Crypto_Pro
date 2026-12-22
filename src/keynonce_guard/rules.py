@@ -391,6 +391,17 @@ RULES: dict[str, RuleDefinition] = {
         "Lưu bộ đếm xuống đĩa trước khi dùng, hoặc sinh khóa mới mỗi lần khởi động, hoặc dùng "
         "AES-GCM-SIV. Kiểm tra lại bằng PCAP hay telemetry của hai lần chạy.",
     ),
+    "KN037": RuleDefinition(
+        "KN037",
+        "secret_in_url",
+        "Khóa hoặc mật khẩu nằm trong URL",
+        "CWE-598",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.NEEDS_REVIEW,
+        "Đưa khóa vào phần fragment (#) để trình duyệt không gửi đi, hoặc vào thân request POST; "
+        "tắt ghi đường dẫn này trong access log và đặt Referrer-Policy: no-referrer.",
+    ),
 }
 
 

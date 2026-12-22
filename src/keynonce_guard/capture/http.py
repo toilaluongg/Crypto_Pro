@@ -90,7 +90,7 @@ def _start_line(start: str, headers: dict[str, str], body: bytes) -> HttpMessage
     if start.startswith("HTTP/") and len(parts) >= 2 and parts[1].isdigit():
         return HttpMessage(False, None, None, int(parts[1]), headers, body)
     if len(parts) == 3 and parts[2].startswith("HTTP/"):
-        return HttpMessage(True, parts[0], parts[1][:512], None, headers, body)
+        return HttpMessage(True, parts[0], parts[1][:4096], None, headers, body)
     return None
 
 

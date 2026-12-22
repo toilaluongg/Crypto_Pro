@@ -67,6 +67,7 @@
 | KN034 | TH-01 | SR-04 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
 | KN035 | TH-03 | SR-04 | `tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/python-benchmark.json |
 | KN036 | TH-02 | SR-03 | `tests/test_py_counter.py::test_counter_that_a_restart_resets`<br>`tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent` | docs/evidence/unseen-packages.json |
+| KN037 | TH-01 | SR-02 | `tests/test_capture_urls.py::test_key_in_the_url_is_proven_with_the_captured_token`<br>`tests/test_capture_urls.py::test_ordinary_urls_are_silent` | docs/evidence/realapp-snappass.json |
 
 ## Kiểm soát nền tảng
 

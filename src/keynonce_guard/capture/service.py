@@ -12,7 +12,7 @@ from ..config import Settings
 from ..evidence import Fingerprinter
 from ..models import EvidenceRecord, Finding, ScanSummary
 from ..storage import EvidenceStore
-from .cleartext import scan_stream
+from .cleartext import MAX_SCAN, scan_stream
 from .detectors import FindingBuilder, detect_application, detect_ssh, detect_tls
 from .dtls import analyze_dtls
 from .http import looks_like_http, pair_exchanges, parse_http_stream
@@ -23,6 +23,7 @@ from .reassembly import Connection, HalfStream, reassemble
 from .runs import assign_runs, summarize_runs
 from .ssh import SshSession, analyze_ssh, is_ssh_connection
 from .tls_session import KeyLog, TlsSession, analyze_tls, is_tls_connection
+from .urls import UrlSecrets, stored_context
 
 # Port hints only label cleartext streams for coverage reporting; detection is content-based.
 TCP_PORT_HINTS = {
@@ -100,6 +101,7 @@ class CaptureScanService:
         bundle.wipe_keylog()
         fingerprinter = Fingerprinter()  # per-scan HMAC key, never persisted
         extractor = Extractor(fingerprinter)
+        urls = UrlSecrets(fingerprinter)
         sessions: list[TlsSession] = []
         ssh_sessions: list[SshSession] = []
         datagrams: list[UdpDatagram] = []
@@ -118,7 +120,7 @@ class CaptureScanService:
                 for conn in reassemble(segments, self.settings.max_flow_bytes):
                     stats.tcp_connections += 1
                     stats.stream_gaps += conn.to_server.gaps + conn.to_client.gaps
-                    self._dissect(conn, keylog, extractor, sessions, ssh_sessions, stats)
+                    self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
             dtls = analyze_dtls(datagrams)
             sessions.extend(dtls)
             stats.dtls_sessions = len(dtls)
@@ -139,6 +141,7 @@ class CaptureScanService:
         stats.warnings = (read_stats.warnings + stats.warnings)[:50]
         stats.topology_roles = dict(sorted(bundle.topology.items()))
 
+        urls.resolve(extractor.result)
         builder = FindingBuilder()
         detect_tls(sessions, fingerprinter, builder)
         detect_ssh(ssh_sessions, builder)
@@ -168,6 +171,7 @@ class CaptureScanService:
         conn: Connection,
         keylog: KeyLog,
         extractor: Extractor,
+        urls: UrlSecrets,
         sessions: list[TlsSession],
         ssh_sessions: list[SshSession],
         stats: CaptureStats,
@@ -181,8 +185,10 @@ class CaptureScanService:
                 stats.tls_decrypted += 1
                 assert session.plaintext_to_server is not None
                 assert session.plaintext_to_client is not None
+                urls.add_stream(bytes(session.plaintext_to_server.data[:MAX_SCAN]))
+                urls.add_stream(bytes(session.plaintext_to_client.data[:MAX_SCAN]))
                 self._http(conn, session.plaintext_to_server, session.plaintext_to_client,
-                           "tls-decrypted", extractor, stats)
+                           "tls-decrypted", extractor, urls, stats)
                 scan_stream(conn, session.plaintext_to_server, session.plaintext_to_client,
                             "tls-app-data", "tls-decrypted", extractor.fp, extractor.result)
             else:
@@ -193,9 +199,11 @@ class CaptureScanService:
             ssh_sessions.append(analyze_ssh(conn))
             stats.ssh_sessions += 1
             return
+        for half in (conn.to_server, conn.to_client):
+            urls.add_stream(bytes(half.data[:MAX_SCAN]))
         if looks_like_http(conn.to_server.data):
             protocol = "http"
-            self._http(conn, conn.to_server, conn.to_client, "cleartext", extractor, stats)
+            self._http(conn, conn.to_server, conn.to_client, "cleartext", extractor, urls, stats)
         else:
             protocol = TCP_PORT_HINTS.get(conn.server[1]) or TCP_PORT_HINTS.get(
                 conn.client[1], "other")
@@ -233,6 +241,7 @@ class CaptureScanService:
         to_client: HalfStream,
         transport: str,
         extractor: Extractor,
+        urls: UrlSecrets,
         stats: CaptureStats,
     ) -> None:
         requests = [m for m in parse_http_stream(to_server) if m.is_request]
@@ -250,6 +259,8 @@ class CaptureScanService:
                 ts=request.ts,
                 path=(request.path or "").split("?", 1)[0],
             )
+            base = stored_context(base, extractor.fp)
+            urls.add_request(request.path or "", base)
             extractor.add_exchange(request, response, base)
 
     def _persist(
