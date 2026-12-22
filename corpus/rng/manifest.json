@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "dataset": "D1 key/nonce/RNG lab corpus (Topic 03 §13)",
+  "scale": 8,
+  "generator": "keynonce_guard.rng.generator",
+  "note": "lab-only; values are HMAC fingerprints under a published lab monitoring key; no real key material. Regenerate with `keynonce-guard rng-corpus`.",
+  "scenarios": [
+    {
+      "scenario_id": "D1-good-random_nonce-00",
+      "family": "good",
+      "variant": "random_nonce",
+      "split": "development",
+      "control": true,
+      "expected_rules": [],
+      "events": 3600,
+      "sha256": "d4e2a4512312d540f7580ab442f1cb7eafdaa66e8c4460ed92525fb24c4a57d4"
+    },
+    {
+      "scenario_id": "D1-good-counter_persisted-01",
+      "family": "good",
+      "variant": "counter_persisted",
+      "split": "development",
+      "control": true,
+      "expected_rules": [],
+      "events": 3200,
+      "sha256": "b604a927819437ca6a445096a3a57a6e2311c004de7b9e2739e607c9d7dbf054"
+    },
+    {
+      "scenario_id": "D1-good-fork_reseeded-02",
+      "family": "good",
+      "variant": "fork_reseeded",
+      "split": "development",
+      "control": true,
+      "expected_rules": [],
+      "events": 2400,
+      "sha256": "dd8f8c73ac95b3c663664c0c92c1b98793eabf7976181163eced62257338a0c0"
+    },
+    {
+      "scenario_id": "D1-good-token_128-03",
+      "family": "good",
+      "variant": "token_128",
+      "split": "development",
+      "control": true,
+      "expected_rules": [],
+      "events": 1800,
+      "sha256": "14608915476fe85f1ded39a9a66cc16eb2547157cc60e6de779788dd483c0022"
+    },
+    {
+      "scenario_id": "D1-good-service_key_shared-04",
+      "family": "good",
+      "variant": "service_key_shared",
+      "split": "heldout",
+      "control": true,
+      "expected_rules": [],
+      "events": 1604,
+      "sha256": "979a13834dc5a7a5bc205925563dd6d7cf777938a0d3eeef66d0a8f9e8bc207a"
+    },
+    {
+      "scenario_id": "D1-good-counter_key_rotated-05",
+      "family": "good",
+      "variant": "counter_key_rotated",
+      "split": "heldout",
+      "control": true,
+      "expected_rules": [],
+      "events": 3200,
+      "sha256": "a45b8b5f52a168aefdb68943d58f9464173ce80afcbd7eb03f0ef39f1c2f70c2"
+    },
+    {
+      "scenario_id": "D1-good-worker_keys-06",
+      "family": "good",
+      "variant": "worker_keys",
+      "split": "heldout",
+      "control": true,
+      "expected_rules": [],
+      "events": 2400,
+      "sha256": "1e43d2bace287a3b6698baf6f25862e18dad2d57053c6fb22a514ec0922168e0"
+    },
+    {
+      "scenario_id": "D1-good-expired_decrypt_only-07",
+      "family": "good",
+      "variant": "expired_decrypt_only",
+      "split": "heldout",
+      "control": true,
+      "expected_rules": [],
+      "events": 800,
+      "sha256": "f54070ea077cfa42afc3c7872910d8a6a74e2f99e0eb1bf11d60c5eb6936b626"
+    },
+    {
+      "scenario_id": "D1-weak_prng-mt-08",
+      "family": "weak_prng",
+      "variant": "mt",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN030"
+      ],
+      "events": 1800,
+      "sha256": "3bb6b368d66b9ab328e66c3d7a497be2d0272213dd7e9f449fefbbeac23b35ef"
+    },
+    {
+      "scenario_id": "D1-weak_prng-lcg-09",
+      "family": "weak_prng",
+      "variant": "lcg",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN030"
+      ],
+      "events": 1800,
+      "sha256": "146f6c4de189ae1a20dc9e90c75f432d05c7316708bf099e8a6fc7c93fa8c683"
+    },
+    {
+      "scenario_id": "D1-timestamp_seed-same_second-10",
+      "family": "timestamp_seed",
+      "variant": "same_second",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN027",
+        "KN030"
+      ],
+      "events": 1600,
+      "sha256": "bb448c36be9abc0577e84562b81912a036e6e6d3688c492a3dbb665dd2a2ebef"
+    },
+    {
+      "scenario_id": "D1-timestamp_seed-racks-11",
+      "family": "timestamp_seed",
+      "variant": "racks",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN027",
+        "KN030"
+      ],
+      "events": 1600,
+      "sha256": "ac5de3af8fe06e637588371d965c9859b58119efd339c51eb11b2f1de500eeaa"
+    },
+    {
+      "scenario_id": "D1-low_entropy_boot-pool4-12",
+      "family": "low_entropy_boot",
+      "variant": "pool4",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN027"
+      ],
+      "events": 1010,
+      "sha256": "73932854875b55b9e488b9e9d35b5ba6fccdc10d30a58e01dda0118baa2c6850"
+    },
+    {
+      "scenario_id": "D1-low_entropy_boot-pool2-13",
+      "family": "low_entropy_boot",
+      "variant": "pool2",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN027"
+      ],
+      "events": 1010,
+      "sha256": "01e15c924ba9e43a588dc0c820bd980fc32cb9972e983921f0fbc027606bbf2f"
+    },
+    {
+      "scenario_id": "D1-nonce_reuse-every7-14",
+      "family": "nonce_reuse",
+      "variant": "every7",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN004"
+      ],
+      "events": 1600,
+      "sha256": "7ff6efd4c3aa24281cf1a948164b949582fe514aa706663729d7baa0b8fb62a0"
+    },
+    {
+      "scenario_id": "D1-nonce_reuse-every13-15",
+      "family": "nonce_reuse",
+      "variant": "every13",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN004"
+      ],
+      "events": 1600,
+      "sha256": "47034c26678f53210d87f637e9e60360de6c56fca708673a3a57ee251e14e335"
+    },
+    {
+      "scenario_id": "D1-counter_reset-default-16",
+      "family": "counter_reset",
+      "variant": "default",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN026"
+      ],
+      "events": 3200,
+      "sha256": "78eacb12bfef2b2b64935ca0bc2ff685da586cc6318b908eb1362783ff5f96bb"
+    },
+    {
+      "scenario_id": "D1-counter_reset-default-17",
+      "family": "counter_reset",
+      "variant": "default",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN026"
+      ],
+      "events": 3200,
+      "sha256": "fb2b81ff88de7517f9e67eec06bbf2c9a973a981fb08a0b742583c4ef009df24"
+    },
+    {
+      "scenario_id": "D1-fork_clone-two_workers-18",
+      "family": "fork_clone",
+      "variant": "two_workers",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN026"
+      ],
+      "events": 800,
+      "sha256": "ad8571a544cd3a4c488fcad6016042fa9b810fba7bf35b3f5c4a6ec890d65743"
+    },
+    {
+      "scenario_id": "D1-fork_clone-three_workers-19",
+      "family": "fork_clone",
+      "variant": "three_workers",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN026"
+      ],
+      "events": 2400,
+      "sha256": "70bf22a6bca3e1772c1713686083ac1dda148f35d79f9dfe7d0fee386af8722b"
+    },
+    {
+      "scenario_id": "D1-truncated_output-bits32-20",
+      "family": "truncated_output",
+      "variant": "bits32",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN028"
+      ],
+      "events": 1800,
+      "sha256": "29fd67a97ce023b51a931020269af275fa916eef0e15cd8b4e16813aeb913726"
+    },
+    {
+      "scenario_id": "D1-truncated_output-bits64-21",
+      "family": "truncated_output",
+      "variant": "bits64",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN028"
+      ],
+      "events": 1800,
+      "sha256": "e6b49a7029453a54559f862bc1c6daa7245091c910b6ec98446b8e9c33ecd0dc"
+    },
+    {
+      "scenario_id": "D1-hardcoded_key-firmware-22",
+      "family": "hardcoded_key",
+      "variant": "firmware",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN001"
+      ],
+      "events": 804,
+      "sha256": "1f72b75d82af024ca7a707a3348904760bc37385484a2f4f709479c12ffde269"
+    },
+    {
+      "scenario_id": "D1-hardcoded_key-image-23",
+      "family": "hardcoded_key",
+      "variant": "image",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN001"
+      ],
+      "events": 1206,
+      "sha256": "cbcc1e9de16d880e569e9222d6a8c0627b1e1acbbc8ae7bfaf3681b25319e726"
+    },
+    {
+      "scenario_id": "D1-expired_key_use-after_expiry-24",
+      "family": "expired_key_use",
+      "variant": "after_expiry",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN029"
+      ],
+      "events": 800,
+      "sha256": "c346be8d2a1bf311b5928cedc8d53cfd701b2017bf05edb2cc3cabd6a784167c"
+    },
+    {
+      "scenario_id": "D1-expired_key_use-revoked-25",
+      "family": "expired_key_use",
+      "variant": "revoked",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN029"
+      ],
+      "events": 800,
+      "sha256": "bbcdeea7acd46f77fa916143735a8b419e1ab0e1df2f716012c1e2cad386ce0b"
+    }
+  ]
+}

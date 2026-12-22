@@ -273,6 +273,62 @@ RULES: dict[str, RuleDefinition] = {
         "Xác minh process và người chạy; nếu không hợp lệ thì coi khóa đã lộ: thu hồi chứng chỉ, "
         "tạo khóa mới, chuyển khóa vào HSM/KMS và giới hạn quyền đọc file.",
     ),
+    "KN026": RuleDefinition(
+        "KN026",
+        "nonce_state_reset_or_cloned",
+        "Nonce lặp lại dưới cùng khóa sau khởi động lại, giữa các worker/fork hoặc thiết bị",
+        "CWE-323",
+        Severity.CRITICAL,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Lưu bền trạng thái counter (ghi trước khi dùng) hoặc dùng nonce ngẫu nhiên 96 bit từ CSPRNG; "
+        "reseed DRBG sau fork, cấp khóa hoặc không gian nonce riêng cho từng worker/thiết bị. "
+        "Xoay vòng khóa đã dùng với nonce trùng.",
+    ),
+    "KN027": RuleDefinition(
+        "KN027",
+        "generated_material_repeated",
+        "Khóa/token/salt sinh ra bị lặp giữa các lần boot hoặc thiết bị (entropy khi khởi động thấp)",
+        "CWE-331",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Chờ entropy pool sẵn sàng (getrandom/SP 800-90B health test) trước khi sinh khóa; không seed "
+        "bằng thời gian hay pool cố định; thu hồi các khóa/token đã trùng.",
+    ),
+    "KN028": RuleDefinition(
+        "KN028",
+        "random_output_too_short",
+        "Giá trị ngẫu nhiên ngắn hơn mức tối thiểu của profile (nonce/token/salt/khóa bị cắt)",
+        "CWE-331",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Dùng đủ độ dài theo profile (token/salt ≥128 bit, GCM nonce 96 bit, khóa đúng độ dài thuật "
+        "toán); không cắt đầu ra CSPRNG.",
+    ),
+    "KN029": RuleDefinition(
+        "KN029",
+        "key_used_outside_cryptoperiod",
+        "Khóa vẫn được dùng để mã hóa/ký sau khi hết hạn hoặc bị thu hồi",
+        "CWE-324",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Chặn mã hóa/ký với khóa hết hạn hoặc bị thu hồi (SP 800-57 Phần 1 §5.3); chỉ cho phép giải mã "
+        "dữ liệu cũ trong thời gian recipient-usage, rồi hủy khóa.",
+    ),
+    "KN030": RuleDefinition(
+        "KN030",
+        "weak_generator_provenance",
+        "Khóa/nonce/token được sinh bởi bộ sinh không mật mã hoặc seed bằng thời gian",
+        "CWE-338",
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Dùng CSPRNG của hệ điều hành hoặc DRBG được phê duyệt (SP 800-90A/C); không dùng "
+        "random/Math.random/rand() cho giá trị bảo mật.",
+    ),
 }
 
 

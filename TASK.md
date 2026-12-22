@@ -137,6 +137,16 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     KeyNonce Guard 1,0. 543 file bên thứ ba: Bandit 107 cảnh báo, KeyNonce Guard 0 (cảnh báo chưa
     duyệt từng cái). Corpus do dự án viết nên thiên vị tool. Chưa có nhánh LLM-only (cần API key).
   - Evidence: `tests/test_metrics_ci.py` (3 test), `tests/test_traceability.py` (test nhất quán).
+- [x] **G1 — D1/E1 trạng thái khóa/nonce/RNG** (2026-12-22, user duyệt kèm nhánh ML).
+  - `src/keynonce_guard/rng/`: generator 9 họ lỗi + 8 control trông giống lỗi, detector KN026–KN030 (và
+    KN001/KN004), health test SP 800-90B (cutoff khớp bảng chuẩn), E1. CLI `telemetry-scan`,
+    `rng-corpus`, `evaluate-rng`; API/UI telemetry nhận schema D1, từ chối giá trị thô.
+  - `corpus/rng/manifest.json` ghim sha256; dữ liệu sinh lại được, không commit.
+  - Held-out 13 scenario (9 lỗi, 4 control): rule 9/9, 0 FP, CI recall [0,70; 1,0]; health test 1/9, 2 FP;
+    RandomForest feature bất biến 9/9, 0 FP; feature thống kê 7/9, 4 FP; họ lỗi chưa thấy khi train
+    2/9. Bỏ provider/seed/key_scope: rule 14/18 trên cả corpus (mất weak_prng, hardcoded_key).
+  - Giới hạn: generator và detector cùng tác giả; mỗi họ chỉ một scenario held-out.
+  - Evidence: `tests/test_rng.py`, `docs/evidence/rng-evaluation.json`.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

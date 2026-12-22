@@ -1,0 +1,1019 @@
+{
+  "experiment": "E1 — weak RNG/nonce/key-state assurance: rules vs statistics vs ML",
+  "dataset": {
+    "scale": 8,
+    "scenarios": 26,
+    "events": 47834,
+    "development": 13,
+    "heldout": 13,
+    "families": [
+      "good",
+      "weak_prng",
+      "timestamp_seed",
+      "low_entropy_boot",
+      "nonce_reuse",
+      "counter_reset",
+      "fork_clone",
+      "truncated_output",
+      "hardcoded_key",
+      "expired_key_use"
+    ],
+    "digests_match_manifest": true
+  },
+  "rules": {
+    "all": {
+      "metrics": {
+        "cases": 26,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "tn": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "macro_f1": 1.0,
+        "ci95": {
+          "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+          "precision": [
+            0.8389,
+            1.0
+          ],
+          "recall": [
+            0.8389,
+            1.0
+          ],
+          "f1": [
+            1.0,
+            1.0
+          ],
+          "case_mcc": [
+            1.0,
+            1.0
+          ],
+          "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+        },
+        "case_mcc": 1.0,
+        "per_rule": {
+          "KN001": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN004": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN026": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN027": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN028": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN029": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN030": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "false_alarms_per_10k_control_events": 0.0,
+      "control_events": 19004,
+      "per_family": {
+        "good": [
+          {
+            "scenario_id": "D1-good-random_nonce-00",
+            "split": "development",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-counter_persisted-01",
+            "split": "development",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-fork_reseeded-02",
+            "split": "development",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-token_128-03",
+            "split": "development",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-service_key_shared-04",
+            "split": "heldout",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-counter_key_rotated-05",
+            "split": "heldout",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-worker_keys-06",
+            "split": "heldout",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-expired_decrypt_only-07",
+            "split": "heldout",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          }
+        ],
+        "weak_prng": [
+          {
+            "scenario_id": "D1-weak_prng-mt-08",
+            "split": "development",
+            "expected": [
+              "KN030"
+            ],
+            "observed": [
+              "KN030"
+            ],
+            "reasons": [
+              "NON_CSPRNG_PROVIDER"
+            ]
+          },
+          {
+            "scenario_id": "D1-weak_prng-lcg-09",
+            "split": "heldout",
+            "expected": [
+              "KN030"
+            ],
+            "observed": [
+              "KN030"
+            ],
+            "reasons": [
+              "NON_CSPRNG_PROVIDER"
+            ]
+          }
+        ],
+        "timestamp_seed": [
+          {
+            "scenario_id": "D1-timestamp_seed-same_second-10",
+            "split": "development",
+            "expected": [
+              "KN027",
+              "KN030"
+            ],
+            "observed": [
+              "KN027",
+              "KN030"
+            ],
+            "reasons": [
+              "NON_CSPRNG_PROVIDER",
+              "TIME_SEEDED_GENERATOR",
+              "VALUE_REPEATED_ACROSS_DEVICES"
+            ]
+          },
+          {
+            "scenario_id": "D1-timestamp_seed-racks-11",
+            "split": "heldout",
+            "expected": [
+              "KN027",
+              "KN030"
+            ],
+            "observed": [
+              "KN027",
+              "KN030"
+            ],
+            "reasons": [
+              "NON_CSPRNG_PROVIDER",
+              "TIME_SEEDED_GENERATOR",
+              "VALUE_REPEATED_ACROSS_DEVICES"
+            ]
+          }
+        ],
+        "low_entropy_boot": [
+          {
+            "scenario_id": "D1-low_entropy_boot-pool4-12",
+            "split": "development",
+            "expected": [
+              "KN027"
+            ],
+            "observed": [
+              "KN027"
+            ],
+            "reasons": [
+              "BOOT_SEQUENCE_REPEATED",
+              "VALUE_REPEATED_ACROSS_DEVICES"
+            ]
+          },
+          {
+            "scenario_id": "D1-low_entropy_boot-pool2-13",
+            "split": "heldout",
+            "expected": [
+              "KN027"
+            ],
+            "observed": [
+              "KN027"
+            ],
+            "reasons": [
+              "BOOT_SEQUENCE_REPEATED",
+              "VALUE_REPEATED_ACROSS_DEVICES"
+            ]
+          }
+        ],
+        "nonce_reuse": [
+          {
+            "scenario_id": "D1-nonce_reuse-every7-14",
+            "split": "development",
+            "expected": [
+              "KN004"
+            ],
+            "observed": [
+              "KN004"
+            ],
+            "reasons": [
+              "KEY_NONCE_PAIR_REPEATED"
+            ]
+          },
+          {
+            "scenario_id": "D1-nonce_reuse-every13-15",
+            "split": "heldout",
+            "expected": [
+              "KN004"
+            ],
+            "observed": [
+              "KN004"
+            ],
+            "reasons": [
+              "KEY_NONCE_PAIR_REPEATED"
+            ]
+          }
+        ],
+        "counter_reset": [
+          {
+            "scenario_id": "D1-counter_reset-default-16",
+            "split": "development",
+            "expected": [
+              "KN026"
+            ],
+            "observed": [
+              "KN026"
+            ],
+            "reasons": [
+              "NONCE_REUSED_AFTER_RESTART"
+            ]
+          },
+          {
+            "scenario_id": "D1-counter_reset-default-17",
+            "split": "heldout",
+            "expected": [
+              "KN026"
+            ],
+            "observed": [
+              "KN026"
+            ],
+            "reasons": [
+              "NONCE_REUSED_AFTER_RESTART"
+            ]
+          }
+        ],
+        "fork_clone": [
+          {
+            "scenario_id": "D1-fork_clone-two_workers-18",
+            "split": "development",
+            "expected": [
+              "KN026"
+            ],
+            "observed": [
+              "KN026"
+            ],
+            "reasons": [
+              "NONCE_REUSED_ACROSS_WORKERS"
+            ]
+          },
+          {
+            "scenario_id": "D1-fork_clone-three_workers-19",
+            "split": "heldout",
+            "expected": [
+              "KN026"
+            ],
+            "observed": [
+              "KN026"
+            ],
+            "reasons": [
+              "NONCE_REUSED_ACROSS_WORKERS"
+            ]
+          }
+        ],
+        "truncated_output": [
+          {
+            "scenario_id": "D1-truncated_output-bits32-20",
+            "split": "development",
+            "expected": [
+              "KN028"
+            ],
+            "observed": [
+              "KN028"
+            ],
+            "reasons": [
+              "OUTPUT_TRUNCATED"
+            ]
+          },
+          {
+            "scenario_id": "D1-truncated_output-bits64-21",
+            "split": "heldout",
+            "expected": [
+              "KN028"
+            ],
+            "observed": [
+              "KN028"
+            ],
+            "reasons": [
+              "OUTPUT_TRUNCATED"
+            ]
+          }
+        ],
+        "hardcoded_key": [
+          {
+            "scenario_id": "D1-hardcoded_key-firmware-22",
+            "split": "development",
+            "expected": [
+              "KN001"
+            ],
+            "observed": [
+              "KN001"
+            ],
+            "reasons": [
+              "KEY_IDENTICAL_ACROSS_DEVICES"
+            ]
+          },
+          {
+            "scenario_id": "D1-hardcoded_key-image-23",
+            "split": "heldout",
+            "expected": [
+              "KN001"
+            ],
+            "observed": [
+              "KN001"
+            ],
+            "reasons": [
+              "KEY_IDENTICAL_ACROSS_DEVICES"
+            ]
+          }
+        ],
+        "expired_key_use": [
+          {
+            "scenario_id": "D1-expired_key_use-after_expiry-24",
+            "split": "development",
+            "expected": [
+              "KN029"
+            ],
+            "observed": [
+              "KN029"
+            ],
+            "reasons": [
+              "KEY_USED_AFTER_EXPIRY"
+            ]
+          },
+          {
+            "scenario_id": "D1-expired_key_use-revoked-25",
+            "split": "heldout",
+            "expected": [
+              "KN029"
+            ],
+            "observed": [
+              "KN029"
+            ],
+            "reasons": [
+              "KEY_USED_AFTER_REVOCATION"
+            ]
+          }
+        ]
+      }
+    },
+    "heldout": {
+      "metrics": {
+        "cases": 13,
+        "tp": 10,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "macro_f1": 1.0,
+        "ci95": {
+          "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+          "precision": [
+            0.7225,
+            1.0
+          ],
+          "recall": [
+            0.7225,
+            1.0
+          ],
+          "f1": [
+            1.0,
+            1.0
+          ],
+          "case_mcc": [
+            1.0,
+            1.0
+          ],
+          "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+        },
+        "case_mcc": 1.0,
+        "per_rule": {
+          "KN001": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN004": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN026": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN027": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN028": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN029": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN030": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "false_alarms_per_10k_control_events": 0.0,
+      "control_events": 8004
+    }
+  },
+  "rules_without_declared_metadata": {
+    "tp": 14,
+    "fp": 0,
+    "fn": 4,
+    "tn": 8,
+    "precision": 1.0,
+    "recall": 0.7777777777777778,
+    "ci95": {
+      "recall": [
+        0.5479,
+        0.91
+      ],
+      "false_alarm_rate": [
+        0.0,
+        0.3244
+      ]
+    },
+    "missed_families": [
+      "hardcoded_key",
+      "weak_prng"
+    ],
+    "removed_fields": [
+      "generator_provider",
+      "key_scope",
+      "seed_source"
+    ]
+  },
+  "statistics_heldout": {
+    "scenario_level": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 8,
+      "tn": 2,
+      "precision": 0.3333333333333333,
+      "recall": 0.1111111111111111,
+      "ci95": {
+        "recall": [
+          0.0199,
+          0.435
+        ],
+        "false_alarm_rate": [
+          0.15,
+          0.85
+        ]
+      }
+    },
+    "families_with_an_alert": [
+      "counter_reset"
+    ],
+    "false_alarm_controls": [
+      "D1-good-counter_key_rotated-05",
+      "D1-good-worker_keys-06"
+    ],
+    "cutoffs": {
+      "claimed_min_entropy_per_byte": 7.0,
+      "alpha": "2^-20",
+      "rct": 4,
+      "apt_window_512": 18
+    },
+    "scenarios": [
+      {
+        "scenario_id": "D1-good-service_key_shared-04",
+        "family": "good",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 9,
+        "mcv_min_entropy_per_byte": 7.239
+      },
+      {
+        "scenario_id": "D1-good-counter_key_rotated-05",
+        "family": "good",
+        "alert": true,
+        "rct_longest_run": 23,
+        "apt_max_count": 471,
+        "mcv_min_entropy_per_byte": 0.2342
+      },
+      {
+        "scenario_id": "D1-good-worker_keys-06",
+        "family": "good",
+        "alert": true,
+        "rct_longest_run": 47,
+        "apt_max_count": 473,
+        "mcv_min_entropy_per_byte": 0.2081
+      },
+      {
+        "scenario_id": "D1-good-expired_decrypt_only-07",
+        "family": "good",
+        "alert": false,
+        "rct_longest_run": 3,
+        "apt_max_count": 6,
+        "mcv_min_entropy_per_byte": 7.0184
+      },
+      {
+        "scenario_id": "D1-weak_prng-lcg-09",
+        "family": "weak_prng",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 8,
+        "mcv_min_entropy_per_byte": 7.4009
+      },
+      {
+        "scenario_id": "D1-timestamp_seed-racks-11",
+        "family": "timestamp_seed",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 6,
+        "mcv_min_entropy_per_byte": 7.0719
+      },
+      {
+        "scenario_id": "D1-low_entropy_boot-pool2-13",
+        "family": "low_entropy_boot",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 6,
+        "mcv_min_entropy_per_byte": 6.8393
+      },
+      {
+        "scenario_id": "D1-nonce_reuse-every13-15",
+        "family": "nonce_reuse",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 7,
+        "mcv_min_entropy_per_byte": 7.3078
+      },
+      {
+        "scenario_id": "D1-counter_reset-default-17",
+        "family": "counter_reset",
+        "alert": true,
+        "rct_longest_run": 23,
+        "apt_max_count": 471,
+        "mcv_min_entropy_per_byte": 0.2342
+      },
+      {
+        "scenario_id": "D1-fork_clone-three_workers-19",
+        "family": "fork_clone",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 7,
+        "mcv_min_entropy_per_byte": 7.2087
+      },
+      {
+        "scenario_id": "D1-truncated_output-bits64-21",
+        "family": "truncated_output",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 6,
+        "mcv_min_entropy_per_byte": 7.2101
+      },
+      {
+        "scenario_id": "D1-hardcoded_key-image-23",
+        "family": "hardcoded_key",
+        "alert": false,
+        "rct_longest_run": 3,
+        "apt_max_count": 9,
+        "mcv_min_entropy_per_byte": 7.1151
+      },
+      {
+        "scenario_id": "D1-expired_key_use-revoked-25",
+        "family": "expired_key_use",
+        "alert": false,
+        "rct_longest_run": 3,
+        "apt_max_count": 6,
+        "mcv_min_entropy_per_byte": 7.0414
+      }
+    ]
+  },
+  "statistics_all": {
+    "scenario_level": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 16,
+      "tn": 5,
+      "precision": 0.4,
+      "recall": 0.1111111111111111,
+      "ci95": {
+        "recall": [
+          0.031,
+          0.328
+        ],
+        "false_alarm_rate": [
+          0.1368,
+          0.6943
+        ]
+      }
+    },
+    "families_with_an_alert": [
+      "counter_reset"
+    ],
+    "false_alarm_controls": [
+      "D1-good-counter_key_rotated-05",
+      "D1-good-counter_persisted-01",
+      "D1-good-worker_keys-06"
+    ],
+    "cutoffs": {
+      "claimed_min_entropy_per_byte": 7.0,
+      "alpha": "2^-20",
+      "rct": 4,
+      "apt_window_512": 18
+    }
+  },
+  "ml_heldout": {
+    "status": "run",
+    "library": "scikit-learn 1.10.0",
+    "seed": 219,
+    "window_events": 200,
+    "train_windows": 124,
+    "test_windows": 120,
+    "random_forest_invariant_features": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "ci95": {
+        "recall": [
+          0.7009,
+          1.0
+        ],
+        "false_alarm_rate": [
+          0.0,
+          0.4899
+        ]
+      },
+      "window_level": {
+        "tp": 62,
+        "fp": 0,
+        "fn": 17,
+        "tn": 41,
+        "precision": 1.0,
+        "recall": 0.7848101265822784,
+        "ci95": {
+          "recall": [
+            0.6821,
+            0.8611
+          ],
+          "false_alarm_rate": [
+            0.0,
+            0.0857
+          ]
+        }
+      },
+      "missed_families": [],
+      "false_alarm_controls": []
+    },
+    "random_forest_statistical_features": {
+      "tp": 7,
+      "fp": 4,
+      "fn": 2,
+      "tn": 0,
+      "precision": 0.6363636363636364,
+      "recall": 0.7777777777777778,
+      "ci95": {
+        "recall": [
+          0.4526,
+          0.9368
+        ],
+        "false_alarm_rate": [
+          0.5101,
+          1.0
+        ]
+      },
+      "window_level": {
+        "tp": 43,
+        "fp": 24,
+        "fn": 36,
+        "tn": 17,
+        "precision": 0.6417910447761194,
+        "recall": 0.5443037974683544,
+        "ci95": {
+          "recall": [
+            0.435,
+            0.6495
+          ],
+          "false_alarm_rate": [
+            0.4337,
+            0.7224
+          ]
+        }
+      },
+      "missed_families": [
+        "expired_key_use",
+        "fork_clone"
+      ],
+      "false_alarm_controls": [
+        "D1-good-counter_key_rotated-05",
+        "D1-good-expired_decrypt_only-07",
+        "D1-good-service_key_shared-04",
+        "D1-good-worker_keys-06"
+      ]
+    },
+    "isolation_forest_invariant_features": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 9,
+      "tn": 4,
+      "precision": null,
+      "recall": 0.0,
+      "ci95": {
+        "recall": [
+          0.0,
+          0.2991
+        ],
+        "false_alarm_rate": [
+          0.0,
+          0.4899
+        ]
+      },
+      "window_level": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 79,
+        "tn": 41,
+        "precision": null,
+        "recall": 0.0,
+        "ci95": {
+          "recall": [
+            0.0,
+            0.0464
+          ],
+          "false_alarm_rate": [
+            0.0,
+            0.0857
+          ]
+        }
+      },
+      "missed_families": [
+        "counter_reset",
+        "expired_key_use",
+        "fork_clone",
+        "hardcoded_key",
+        "low_entropy_boot",
+        "nonce_reuse",
+        "timestamp_seed",
+        "truncated_output",
+        "weak_prng"
+      ],
+      "false_alarm_controls": []
+    },
+    "isolation_forest_statistical_features": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 8,
+      "tn": 2,
+      "precision": 0.3333333333333333,
+      "recall": 0.1111111111111111,
+      "ci95": {
+        "recall": [
+          0.0199,
+          0.435
+        ],
+        "false_alarm_rate": [
+          0.15,
+          0.85
+        ]
+      },
+      "window_level": {
+        "tp": 4,
+        "fp": 5,
+        "fn": 75,
+        "tn": 36,
+        "precision": 0.4444444444444444,
+        "recall": 0.05063291139240506,
+        "ci95": {
+          "recall": [
+            0.0199,
+            0.1231
+          ],
+          "false_alarm_rate": [
+            0.0532,
+            0.2554
+          ]
+        }
+      },
+      "missed_families": [
+        "expired_key_use",
+        "fork_clone",
+        "hardcoded_key",
+        "low_entropy_boot",
+        "nonce_reuse",
+        "timestamp_seed",
+        "truncated_output",
+        "weak_prng"
+      ],
+      "false_alarm_controls": [
+        "D1-good-counter_key_rotated-05",
+        "D1-good-worker_keys-06"
+      ]
+    },
+    "leave_one_family_out_random_forest_invariant": {
+      "per_family": {
+        "weak_prng": {
+          "heldout_scenarios": 1,
+          "detected": 1
+        },
+        "timestamp_seed": {
+          "heldout_scenarios": 1,
+          "detected": 1
+        },
+        "low_entropy_boot": {
+          "heldout_scenarios": 1,
+          "detected": 0
+        },
+        "nonce_reuse": {
+          "heldout_scenarios": 1,
+          "detected": 0
+        },
+        "counter_reset": {
+          "heldout_scenarios": 1,
+          "detected": 0
+        },
+        "fork_clone": {
+          "heldout_scenarios": 1,
+          "detected": 0
+        },
+        "truncated_output": {
+          "heldout_scenarios": 1,
+          "detected": 0
+        },
+        "hardcoded_key": {
+          "heldout_scenarios": 1,
+          "detected": 0
+        },
+        "expired_key_use": {
+          "heldout_scenarios": 1,
+          "detected": 0
+        }
+      },
+      "recall": 0.2222,
+      "ci95": [
+        0.0632,
+        0.5474
+      ]
+    }
+  },
+  "rules_binary_heldout": {
+    "tp": 9,
+    "fp": 0,
+    "fn": 0,
+    "tn": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "ci95": {
+      "recall": [
+        0.7009,
+        1.0
+      ],
+      "false_alarm_rate": [
+        0.0,
+        0.4899
+      ]
+    },
+    "ci95_confusion": {
+      "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+      "precision": [
+        0.7009,
+        1.0
+      ],
+      "recall": [
+        0.7009,
+        1.0
+      ],
+      "specificity": [
+        0.5101,
+        1.0
+      ],
+      "f1": [
+        1.0,
+        1.0
+      ],
+      "mcc": [
+        1.0,
+        1.0
+      ],
+      "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+    }
+  },
+  "limitations": [
+    "Lab corpus: generator and detectors were written by the same project, so rule results show the invariants are implemented, not that they generalise to other systems.",
+    "KN030 relies on the declared generator_provider/seed_source; a system that does not report provenance is only caught when the weakness produces repeats (KN026/KN027).",
+    "Health tests run on raw lab output only; production telemetry carries fingerprints.",
+    "Isolation Forest on invariant features trains on good windows where every feature is 0; it has nothing to split on and cannot alert. This is a limit of that setup.",
+    "Scenario counts are small (one held-out scenario per family); intervals are wide."
+  ]
+}

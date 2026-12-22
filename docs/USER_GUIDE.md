@@ -129,6 +129,9 @@ keynonce-guard audit [--limit 50]                             # nhật ký mọi
 keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộc có CVE (OSV + CISA KEV)
 keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
 keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
+keynonce-guard telemetry-scan events.jsonl       # nonce/khóa/token: restart, fork, entropy boot, hết hạn
+keynonce-guard rng-corpus --out DIR [--scale 8]   # sinh lại corpus D1 (chỉ manifest nằm trong repo)
+keynonce-guard evaluate-rng [--output docs/evidence/rng-evaluation.json]  # E1; nhánh ML cần pip install -e '.[ml]'
 keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
 pip install -e '.[eval]' && python -I scripts/baseline_bandit.py docs/evidence/baseline-comparison.json [--benchmark DIR]  # E2: Bandit baseline
 keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + log + SBOM, ghép theo lần chạy (§4.2)
@@ -546,3 +549,20 @@ phiên bản lấy từ bản ghi gốc.
 | Phiên TLS "không giải mã" | Thiếu keylog khớp `client_random`; chỉ kiểm tra handshake + nonce explicit |
 | Không có finding | Xem bảng *Độ phủ giao thức* và *Giới hạn* trước khi kết luận |
 | Muốn xóa dữ liệu | Dừng server và xóa file SQLite ở `KEYNONCE_DB_PATH` |
+
+## Telemetry trạng thái khóa/nonce (KN026–KN030)
+
+Mỗi dòng JSONL là một lần sinh hoặc dùng khóa, nonce, token. Trường bắt buộc: `event_id`, `timestamp`
+(có múi giờ), `component_id`, `device_id`, `boot_id`, `operation`, `material_type`, `algorithm_profile`,
+`value_fingerprint` (`hmac-sha256:<64 hex>`), `value_bits`. Nonce cần thêm `key_id_hash`. Nên có
+`worker_id`, `generator_provider`, `seed_source`, `lifecycle_state`, `expires_at`, `key_scope`
+(`device`/`service`). Tệp có trường chứa giá trị thô hoặc trường lạ bị từ chối. Fingerprint phải dùng
+cùng một khóa HMAC giám sát, nếu không thì giá trị lặp sẽ không khớp nhau.
+
+| Rule | Bắt được | Không bắt được |
+|---|---|---|
+| KN004/KN026 | Nonce lặp dưới cùng khóa: trong phiên, sau restart, giữa worker, giữa thiết bị | Nonce lặp nằm ngoài log đã nộp |
+| KN027 | Khóa/token/salt lặp giữa các lần boot hoặc thiết bị | Bộ sinh yếu không tạo giá trị lặp |
+| KN028 | Giá trị ngắn hơn mức tối thiểu của profile | Giá trị đủ dài nhưng entropy thấp |
+| KN029 | Mã hóa/ký sau khi khóa hết hạn hoặc bị thu hồi (giải mã dữ liệu cũ thì hợp lệ) | Log không có `expires_at`/`lifecycle_state` |
+| KN030 | Provider khai báo là bộ sinh không mật mã hoặc seed bằng thời gian (`needs_review`) | Hệ thống không khai báo provider |

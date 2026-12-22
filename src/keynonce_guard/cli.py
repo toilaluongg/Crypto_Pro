@@ -136,6 +136,18 @@ def main() -> None:
     eval_hunt = sub.add_parser("evaluate-hunt", help="E5: hunting analytics on corpus/hunt")
     eval_hunt.add_argument("--corpus", type=Path, default=Path("corpus/hunt"))
     eval_hunt.add_argument("--output", type=Path)
+    telemetry = sub.add_parser("telemetry-scan", help="Scan secret-free key/nonce/token events "
+                                                      "(JSONL): restart, fork, entropy, expiry")
+    telemetry.add_argument("path", type=Path)
+    rng_corpus = sub.add_parser("rng-corpus", help="Regenerate the D1 lab corpus (JSONL + "
+                                                   "manifest with SHA-256)")
+    rng_corpus.add_argument("--out", type=Path, required=True)
+    rng_corpus.add_argument("--scale", type=int, default=1, choices=range(1, 21), metavar="1-20")
+    eval_rng = sub.add_parser("evaluate-rng", help="E1: rules vs SP 800-90B statistics vs ML "
+                                                   "(ML needs '.[ml]')")
+    eval_rng.add_argument("--manifest", type=Path, default=Path("corpus/rng/manifest.json"))
+    eval_rng.add_argument("--scale", type=int, default=8, choices=range(1, 21), metavar="1-20")
+    eval_rng.add_argument("--output", type=Path)
     keygen = sub.add_parser("evidence-keygen", help="Create an ML-DSA-87 key pair for "
                                                     "signing evidence checkpoints")
     keygen.add_argument("--out", type=Path, required=True,
@@ -239,6 +251,41 @@ def main() -> None:
                           "hunt": result.info,
                           "findings": [f.model_dump(mode="json") for f in result.findings]},
                          indent=2, ensure_ascii=False))
+        return
+    if args.command == "telemetry-scan":
+        from .telemetry import TelemetryRejected, TelemetryScanService
+
+        try:
+            scan = TelemetryScanService(EvidenceStore(Settings.from_env().db_path)).scan_jsonl(
+                args.path.read_bytes(), args.path.name)
+        except TelemetryRejected as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps({"summary": scan.summary.model_dump(mode="json"),
+                          "event_count": scan.event_count,
+                          "findings": [f.model_dump(mode="json") for f in scan.findings]},
+                         indent=2, ensure_ascii=False))
+        return
+    if args.command == "rng-corpus":
+        from .rng.generator import write_corpus
+
+        manifest = write_corpus(args.out, args.scale)
+        (args.out / "manifest.json").write_text(
+            json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"wrote {len(manifest['scenarios'])} scenarios to {args.out}")
+        return
+    if args.command == "evaluate-rng":
+        from .rng.evaluate import evaluate_rng
+
+        result = evaluate_rng(args.scale, args.manifest)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
+                                   encoding="utf-8")
+            print(f"wrote {args.output}")
+        print(json.dumps({"dataset": result["dataset"],
+                          "rules_heldout": result["rules_binary_heldout"],
+                          "statistics_heldout": result["statistics_heldout"]["scenario_level"],
+                          "ml_heldout": result["ml_heldout"]}, indent=2, ensure_ascii=False))
         return
     if args.command == "evaluate-hunt":
         from .hunt.evaluate import evaluate_hunt

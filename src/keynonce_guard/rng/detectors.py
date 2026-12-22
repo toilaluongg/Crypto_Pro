@@ -1,0 +1,167 @@
+"""Deterministic state detectors for key/nonce/token generation events (D1 schema).
+
+Input is secret-free metadata: HMAC fingerprints, key IDs, device/boot/worker IDs, declared
+provider and lifecycle. Each detector is an invariant from the standards anchors of the topic:
+- nonce/IV unique per key (SP 800-38D §8): KN004 within one session; KN026 across a restart, a
+  fork/worker or a device (state reset or cloned state);
+- generated material must not repeat across boots or devices (SP 800-90A/C seeding): KN027;
+- output length at least the profile minimum: KN028;
+- originator use only inside the cryptoperiod (SP 800-57 Pt1 §5.3): KN029 (decrypt after expiry is
+  recipient use and is allowed);
+- approved RBG provenance (SP 800-90A/C): KN030 for a declared non-cryptographic generator or a
+  time seed;
+- a device-scoped key loaded with the same value on several devices is a key built into the image
+  (CWE-321): KN001.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+# Minimum output length in bits per material/profile (topic §13.2 truncated_output).
+MIN_BITS = {
+    ("nonce", "AES-256-GCM"): 96, ("nonce", "AES-128-GCM"): 96,
+    ("nonce", "ChaCha20-Poly1305"): 96, ("nonce", "XChaCha20-Poly1305"): 192,
+    ("key", "AES-256-GCM"): 256, ("key", "AES-128-GCM"): 128,
+    ("token", None): 128, ("salt", None): 128, ("iv", None): 128,
+}
+NON_CRYPTO_PROVIDERS = {"python-random", "lcg-glibc-rand", "java.util.random", "math.random",
+                        "mt19937", "rand", "lcg"}
+NONCE_MATERIAL = {"nonce", "iv"}
+GENERATED_MATERIAL = {"key", "token", "salt"}
+
+
+@dataclass
+class Detection:
+    rule_id: str
+    reason: str
+    event_ids: list[str]
+    context: dict[str, Any] = field(default_factory=dict)
+
+
+def _min_bits(event: dict[str, Any]) -> int | None:
+    material, profile = event.get("material_type"), event.get("algorithm_profile")
+    return MIN_BITS.get((material, profile), MIN_BITS.get((material, None)))
+
+
+def _ts(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+def _several_per_device(group: list[dict[str, Any]], name: str) -> bool:
+    seen: dict[str, set[str]] = defaultdict(set)
+    for event in group:
+        seen[event["device_id"]].add(event[name])
+    return any(len(values) > 1 for values in seen.values())
+
+
+def _repeat_reasons(group: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    """Every way in which one nonce came back under one key."""
+    out = []
+    if len({e["device_id"] for e in group}) > 1:
+        out.append(("KN026", "NONCE_REUSED_ACROSS_DEVICES"))
+    if _several_per_device(group, "boot_id"):
+        out.append(("KN026", "NONCE_REUSED_AFTER_RESTART"))
+    workers: dict[tuple[str, str], set[str]] = defaultdict(set)
+    sessions = set()
+    for event in group:
+        workers[(event["device_id"], event["boot_id"])].add(event["worker_id"])
+        sessions.add((event["device_id"], event["boot_id"], event["worker_id"]))
+    if any(len(w) > 1 for w in workers.values()):
+        out.append(("KN026", "NONCE_REUSED_ACROSS_WORKERS"))
+    if len(sessions) < len(group):
+        out.append(("KN004", "KEY_NONCE_PAIR_REPEATED"))
+    return out
+
+
+def _ids(groups: list[list[dict[str, Any]]]) -> list[str]:
+    return [e["event_id"] for g in groups for e in g[:2]][:6]
+
+
+def detect(events: list[dict[str, Any]]) -> list[Detection]:
+    found: list[Detection] = []
+    nonce_seen: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    generated: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    device_keys: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    short: list[dict[str, Any]] = []
+    weak: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    expired: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+
+    for event in events:
+        material = event.get("material_type")
+        fp = event["value_fingerprint"]
+        if material in NONCE_MATERIAL and event.get("key_id_hash") and event.get(
+                "operation", "encrypt") == "encrypt":
+            nonce_seen[(event["key_id_hash"], fp)].append(event)
+        if material in GENERATED_MATERIAL and event.get("operation") in {"key_generate",
+                                                                         "token_issue"}:
+            generated[(material, fp)].append(event)
+        if material == "key" and event.get("operation") == "key_load" and event.get(
+                "key_scope") == "device":
+            device_keys[fp].append(event)
+        minimum = _min_bits(event)
+        if minimum is not None and event.get("value_bits", minimum) < minimum:
+            short.append(event)
+        provider = str(event.get("generator_provider", "")).lower()
+        if provider in NON_CRYPTO_PROVIDERS:
+            weak[f"provider:{provider}"].append(event)
+        if event.get("seed_source") == "time":
+            weak["seed:time"].append(event)
+        if event.get("operation", "encrypt") == "encrypt" and event.get("key_id_hash"):
+            if event.get("lifecycle_state") in {"revoked", "destroyed", "compromised"}:
+                expired[(event["key_id_hash"], "KEY_USED_AFTER_REVOCATION")].append(event)
+            elif event.get("expires_at") and _ts(event["timestamp"]) > _ts(event["expires_at"]):
+                expired[(event["key_id_hash"], "KEY_USED_AFTER_EXPIRY")].append(event)
+
+    # One detection per (rule, reason, key or material), counting the distinct repeated values.
+    repeats: dict[tuple[str, str, str], list[list[dict[str, Any]]]] = defaultdict(list)
+    for (key, _fp), group in nonce_seen.items():
+        if len(group) > 1:
+            for rule, reason in _repeat_reasons(group):
+                repeats[(rule, reason, key)].append(group)
+    for (rule, reason, key), groups in repeats.items():
+        found.append(Detection(rule, reason, _ids(groups), {
+            "key_id_hash": key, "repeated_values": len(groups),
+            "events": sum(len(g) for g in groups)}))
+
+    material_repeats: dict[tuple[str, str], list[list[dict[str, Any]]]] = defaultdict(list)
+    for (material, _fp), group in generated.items():
+        if len({e["device_id"] for e in group}) > 1:
+            material_repeats[(material, "VALUE_REPEATED_ACROSS_DEVICES")].append(group)
+        if _several_per_device(group, "boot_id"):
+            material_repeats[(material, "BOOT_SEQUENCE_REPEATED")].append(group)
+    for (material, reason), groups in material_repeats.items():
+        found.append(Detection("KN027", reason, _ids(groups), {
+            "material_type": material, "repeated_values": len(groups),
+            "devices": len({e["device_id"] for g in groups for e in g}),
+            "boots": len({e["boot_id"] for g in groups for e in g})}))
+
+    for group in device_keys.values():
+        devices = sorted({e["device_id"] for e in group})
+        if len(devices) > 1:
+            found.append(Detection("KN001", "KEY_IDENTICAL_ACROSS_DEVICES",
+                                   [e["event_id"] for e in group[:5]],
+                                   {"devices": len(devices), "key_scope": "device"}))
+
+    by_profile: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for event in short:
+        by_profile[(event.get("material_type", ""), event.get("algorithm_profile", ""))].append(
+            event)
+    for (material, profile), group in by_profile.items():
+        found.append(Detection("KN028", "OUTPUT_TRUNCATED", [e["event_id"] for e in group[:5]],
+                               {"material_type": material, "algorithm_profile": profile,
+                                "value_bits": min(e["value_bits"] for e in group),
+                                "minimum_bits": _min_bits(group[0]), "events": len(group)}))
+
+    for (key, reason), group in expired.items():
+        found.append(Detection("KN029", reason, [e["event_id"] for e in group[:5]],
+                               {"key_id_hash": key, "events": len(group)}))
+
+    for marker, group in weak.items():
+        reason = "TIME_SEEDED_GENERATOR" if marker == "seed:time" else "NON_CSPRNG_PROVIDER"
+        found.append(Detection("KN030", reason, [e["event_id"] for e in group[:5]],
+                               {"declared": marker.split(":", 1)[1], "events": len(group)}))
+    return found

@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class FindingStatus(StrEnum):
@@ -95,6 +95,36 @@ class AIExplanation(BaseModel):
     risk_context: str
     recommendation: str
     limitations: str
+
+
+class RngEvent(BaseModel):
+    """Secret-free key/nonce/token generation or use event (Topic 03 §13.3 schema)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: str = Field(min_length=1, max_length=100)
+    timestamp: AwareDatetime
+    component_id: str = Field(min_length=1, max_length=100)
+    device_id: str = Field(min_length=1, max_length=100)
+    boot_id: str = Field(min_length=1, max_length=100)
+    worker_id: str = Field(default="w0", min_length=1, max_length=100)
+    session_id: str | None = Field(default=None, max_length=100)
+    operation: str = Field(
+        pattern="^(encrypt|sign|decrypt|verify|key_generate|key_load|token_issue)$")
+    material_type: str = Field(pattern="^(key|nonce|iv|salt|token)$")
+    algorithm_profile: str = Field(min_length=1, max_length=80)
+    key_id_hash: str | None = Field(default=None, min_length=1, max_length=100)
+    value_fingerprint: str = Field(pattern="^hmac-sha256:[0-9a-f]{64}$")
+    value_bits: int = Field(ge=1, le=65536)
+    counter: int | None = Field(default=None, ge=0)
+    generator_provider: str = Field(default="unknown", max_length=100)
+    seed_source: str | None = Field(default=None, max_length=40)
+    lifecycle_state: str = Field(default="active",
+                                 pattern="^(pre_active|active|rotated|expired|revoked|"
+                                         "compromised|destroyed)$")
+    expires_at: AwareDatetime | None = None
+    key_scope: str | None = Field(default=None, pattern="^(device|service)$")
+    scenario_id: str | None = Field(default=None, max_length=100)
 
 
 class TelemetryEvent(BaseModel):

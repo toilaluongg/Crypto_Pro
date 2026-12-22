@@ -365,7 +365,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/evaluation")
     def evaluation() -> dict:
         names = {"source": "corpus-evaluation.json", "capture": "capture-evaluation.json",
-                 "ai_harness": "ai-harness-report.json"}
+                 "ai_harness": "ai-harness-report.json", "rng": "rng-evaluation.json"}
         out: dict[str, object] = {}
         for key, name in names.items():
             path = evidence_dir / name if evidence_dir else None

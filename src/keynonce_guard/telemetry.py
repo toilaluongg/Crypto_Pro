@@ -8,9 +8,21 @@ from uuid import uuid4
 
 from pydantic import ValidationError
 
-from .models import EvidenceRecord, Finding, Location, ScanSummary, TelemetryEvent
+from .models import (
+    EvidenceRecord,
+    Finding,
+    FindingStatus,
+    Location,
+    RngEvent,
+    ScanSummary,
+    TelemetryEvent,
+)
+from .rng.detectors import detect
 from .rules import RULES
 from .storage import EvidenceStore
+
+RAW_FIELDS = {"key", "nonce", "iv", "secret", "private_key", "value", "value_hex", "raw", "token",
+              "seed"}
 
 
 class TelemetryRejected(ValueError):
@@ -25,7 +37,7 @@ class TelemetryScanResult:
 
 
 class TelemetryScanService:
-    version = "0.1.0"
+    version = "0.2.0"
 
     def __init__(self, store: EvidenceStore, max_events: int = 100_000) -> None:
         self.store = store
@@ -44,6 +56,7 @@ class TelemetryScanService:
         seen: dict[tuple[str, str], tuple[TelemetryEvent, int]] = {}
         findings: list[Finding] = []
         events = 0
+        rng_events: dict[str, tuple[dict, int]] = {}
         for line_number, line in enumerate(text.splitlines(), 1):
             if not line.strip():
                 continue
@@ -54,9 +67,16 @@ class TelemetryScanService:
                 raw = json.loads(line)
                 if not isinstance(raw, dict):
                     raise TelemetryRejected(f"line {line_number}: object required")
-                forbidden = {"key", "nonce", "iv", "secret", "private_key"} & set(raw)
+                forbidden = RAW_FIELDS & set(raw)
                 if forbidden:
                     raise TelemetryRejected(f"line {line_number}: raw secret fields are forbidden")
+                if "value_fingerprint" in raw:  # key/nonce/token state schema (D1)
+                    state = RngEvent.model_validate(raw).model_dump(mode="json",
+                                                                    exclude_none=True)
+                    if state["event_id"] in rng_events:
+                        raise TelemetryRejected(f"line {line_number}: duplicate event_id")
+                    rng_events[state["event_id"]] = (state, line_number)
+                    continue
                 event = TelemetryEvent.model_validate(raw)
             except (json.JSONDecodeError, ValidationError) as exc:
                 raise TelemetryRejected(f"line {line_number}: invalid telemetry schema") from exc
@@ -90,6 +110,7 @@ class TelemetryScanService:
                 )
             )
 
+        findings.extend(self._state_findings(scan_id, path, rng_events))
         summary = ScanSummary(
             scan_id=scan_id,
             status="completed",
@@ -112,8 +133,26 @@ class TelemetryScanService:
                     target_digest=target_digest,
                     tool_id="metadata-correlation-detector",
                     tool_version=self.version,
-                    rule_id="KN004",
+                    rule_id=finding.rule_id,
                     observed=finding.evidence,
                 ),
             )
         return TelemetryScanResult(summary, findings, events)
+
+    @staticmethod
+    def _state_findings(scan_id: str, path: str,
+                        events: dict[str, tuple[dict, int]]) -> list[Finding]:
+        findings = []
+        for hit in detect([event for event, _ in events.values()]):
+            rule = RULES[hit.rule_id]
+            lines = [events[i][1] for i in hit.event_ids]
+            findings.append(Finding(
+                scan_id=scan_id, rule_id=rule.rule_id, category=rule.category,
+                cwe_id=rule.cwe_id, severity=rule.severity, confidence=rule.confidence,
+                status=(FindingStatus.DYNAMIC_CONFIRMED if hit.rule_id == "KN001"
+                        else rule.default_status),
+                location=Location(path=path, line=lines[-1], column=0),
+                evidence={"reason_codes": [hit.reason], "event_ids": hit.event_ids,
+                          "lines": lines, **hit.context},
+                recommendation=rule.recommendation))
+        return findings

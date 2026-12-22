@@ -220,7 +220,9 @@
   <div class="card">
     <h2>2. Telemetry JSONL của dự án (key/nonce đã fingerprint)</h2>
     <p class="muted" style="margin-top:0">Mỗi dòng một sự kiện mã hóa với <code>key_fingerprint</code>/<code>nonce_fingerprint</code> dạng
-    <code>hmac-sha256:…</code>. Không được chứa key/nonce thô. Ví dụ: <code>corpus/telemetry/</code>.</p>
+    <code>hmac-sha256:…</code>. Không được chứa key/nonce thô. Ví dụ: <code>corpus/telemetry/</code>.<br>
+    Cũng nhận sự kiện sinh/dùng khóa, nonce, token theo schema D1 (<code>value_fingerprint</code>, <code>boot_id</code>, <code>worker_id</code>…):
+    phát hiện nonce lặp sau khởi động lại hoặc fork, entropy boot thấp, giá trị bị cắt, khóa hết hạn. Tạo mẫu bằng <code>keynonce-guard rng-corpus --out thư-mục</code>.</p>
     <label class="drop" id="tel-drop">
       <input id="tel-file" type="file" accept=".jsonl,.json,.txt">
       <b>Chọn file .jsonl</b><div class="files" id="tel-list"></div>

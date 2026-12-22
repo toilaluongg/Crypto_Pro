@@ -1,0 +1,132 @@
+"""D1/E1: key/nonce/RNG state detectors, SP 800-90B health tests and the pinned lab corpus."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from keynonce_guard.rng.detectors import detect
+from keynonce_guard.rng.evaluate import evaluate_rng
+from keynonce_guard.rng.generator import Scenario, generate
+from keynonce_guard.rng.health import apt_cutoff, health_report, rct_cutoff
+from keynonce_guard.storage import EvidenceStore
+from keynonce_guard.telemetry import TelemetryRejected, TelemetryScanService
+
+ROOT = Path(__file__).parents[1]
+SCENARIOS = generate()
+REASONS = {
+    "weak_prng": {"NON_CSPRNG_PROVIDER"},
+    "timestamp_seed": {"NON_CSPRNG_PROVIDER", "TIME_SEEDED_GENERATOR",
+                       "VALUE_REPEATED_ACROSS_DEVICES"},
+    "low_entropy_boot": {"BOOT_SEQUENCE_REPEATED", "VALUE_REPEATED_ACROSS_DEVICES"},
+    "nonce_reuse": {"KEY_NONCE_PAIR_REPEATED"},
+    "counter_reset": {"NONCE_REUSED_AFTER_RESTART"},
+    "fork_clone": {"NONCE_REUSED_ACROSS_WORKERS"},
+    "truncated_output": {"OUTPUT_TRUNCATED"},
+    "hardcoded_key": {"KEY_IDENTICAL_ACROSS_DEVICES"},
+}
+
+
+def _pick(family: str, variant: str) -> Scenario:
+    return next(s for s in SCENARIOS if (s.family, s.variant) == (family, variant))
+
+
+def _scan(tmp_path: Path, events: list[dict]):
+    store = EvidenceStore(tmp_path / "db.sqlite")
+    data = "".join(json.dumps(e) + "\n" for e in events).encode()
+    return store, TelemetryScanService(store).scan_jsonl(data)
+
+
+@pytest.mark.parametrize("scenario", [s for s in SCENARIOS if not s.control],
+                         ids=lambda s: s.scenario_id)
+def test_state_failures_are_reported_with_the_right_reason(scenario: Scenario) -> None:
+    hits = detect(scenario.events)
+    assert sorted({h.rule_id for h in hits}) == scenario.expected_rules
+    if scenario.family in REASONS:
+        assert {h.reason for h in hits} == REASONS[scenario.family]
+    # the verdict is a property of the event set, not of the order in the log
+    reverse = detect(scenario.events[::-1])
+    assert {(h.rule_id, h.reason) for h in reverse} == {(h.rule_id, h.reason) for h in hits}
+
+
+@pytest.mark.parametrize("scenario", [s for s in SCENARIOS if s.control],
+                         ids=lambda s: s.scenario_id)
+def test_benign_look_alikes_stay_clean(scenario: Scenario) -> None:
+    assert detect(scenario.events) == []
+
+
+def test_decrypt_with_expired_key_is_recipient_use() -> None:
+    events = _pick("expired_key_use", "after_expiry").events
+    assert [h.reason for h in detect(events)] == ["KEY_USED_AFTER_EXPIRY"]
+    assert detect([{**e, "operation": "decrypt"} for e in events]) == []
+
+
+def test_repeats_in_session_and_after_restart_are_both_reported() -> None:
+    base = _pick("good", "random_nonce").events[0]
+    events = [{**base, "event_id": f"e{i}", "boot_id": boot}
+              for i, boot in enumerate(["b0", "b0", "b1"])]
+    assert {(h.rule_id, h.reason) for h in detect(events)} == {
+        ("KN004", "KEY_NONCE_PAIR_REPEATED"), ("KN026", "NONCE_REUSED_AFTER_RESTART")}
+
+
+def test_provenance_finding_needs_review(tmp_path: Path) -> None:
+    _, result = _scan(tmp_path, _pick("weak_prng", "lcg").events)
+    [finding] = result.findings
+    assert (finding.rule_id, finding.status, finding.cwe_id) == ("KN030", "needs_review", "CWE-338")
+
+
+def test_service_stores_traceable_evidence_without_values(tmp_path: Path) -> None:
+    scenario = _pick("counter_reset", "default")
+    store, result = _scan(tmp_path, scenario.events)
+    assert {f.rule_id for f in result.findings} == {"KN026"}
+    evidence = result.findings[0].evidence
+    assert scenario.events[evidence["lines"][0] - 1]["event_id"] == evidence["event_ids"][0]
+    assert store.verify_evidence_integrity()["valid"] is True
+
+
+@pytest.mark.parametrize("change", [
+    {"value_hex": "00" * 12}, {"seed": "1"}, {"value_fingerprint": "00" * 12},
+    {"timestamp": "2026-09-01T00:00:00"}, {"value_bits": 0}, {"unknown_field": 1}])
+def test_raw_or_malformed_events_are_rejected(tmp_path: Path, change: dict) -> None:
+    with pytest.raises(TelemetryRejected):
+        _scan(tmp_path, [{**SCENARIOS[0].events[0], **change}])
+
+
+def test_duplicate_event_id_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(TelemetryRejected, match="duplicate event_id"):
+        _scan(tmp_path, [SCENARIOS[0].events[0]] * 2)
+
+
+def test_health_test_cutoffs_match_sp800_90b() -> None:
+    # SP 800-90B §4.4.2 Table 2 (W = 512, alpha = 2^-20) and §4.4.1 C = 1 + ceil(20 / H)
+    assert [apt_cutoff(h) for h in (0.5, 1, 2, 4, 8)] == [410, 311, 177, 62, 13]
+    assert [rct_cutoff(h) for h in (1, 4, 8)] == [21, 6, 4]
+    assert health_report(b"\x00" * 1024)["passed"] is False
+
+
+def test_passing_health_tests_does_not_clear_a_state_failure() -> None:
+    scenario = _pick("fork_clone", "three_workers")
+    assert health_report(scenario.raw)["rct"]["passed"]
+    assert health_report(scenario.raw)["apt"]["passed"]
+    assert detect(scenario.events)
+
+
+def test_corpus_regenerates_to_the_pinned_digests() -> None:
+    manifest = json.loads((ROOT / "corpus/rng/manifest.json").read_text("utf-8"))
+    built = {s.scenario_id: hashlib.sha256(s.to_jsonl()).hexdigest()
+             for s in generate(manifest["scale"])}
+    assert built == {r["scenario_id"]: r["sha256"] for r in manifest["scenarios"]}
+
+
+def test_e1_evidence_matches_a_fresh_run_and_reports_the_weak_arms() -> None:
+    stored = json.loads((ROOT / "docs/evidence/rng-evaluation.json").read_text("utf-8"))
+    fresh = evaluate_rng(stored["dataset"]["scale"], ROOT / "corpus/rng/manifest.json")
+    for arm in ("rules", "rules_binary_heldout", "statistics_heldout",
+                "rules_without_declared_metadata"):
+        assert stored[arm] == json.loads(json.dumps(fresh[arm])), arm
+    assert stored["dataset"]["digests_match_manifest"] is True
+    assert "weak_prng" in stored["rules_without_declared_metadata"]["missed_families"]
+    assert stored["ml_heldout"]["status"] == "run"

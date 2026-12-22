@@ -254,6 +254,49 @@
         "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN026": {
+      "threat": "TH-02",
+      "requirement": "SR-02",
+      "tests": [
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason",
+        "tests/test_rng.py::test_benign_look_alikes_stay_clean"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN027": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason",
+        "tests/test_rng.py::test_benign_look_alikes_stay_clean"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN028": {
+      "threat": "TH-02",
+      "requirement": "SR-02",
+      "tests": [
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN029": {
+      "threat": "TH-04",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use",
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN030": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_rng.py::test_provenance_finding_needs_review"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
     }
   },
   "controls": [
@@ -320,22 +363,25 @@
         "TH-01",
         "TH-02"
       ],
-      "tool": "Static analyzer KN001/KN002/KN007 (function summaries, cross-file, inheritance, class-hierarchy dispatch, containers; cryptography hazmat/AEAD/Fernet, PyNaCl incl. bindings, pycryptodome); capture KN009",
+      "tool": "Static analyzer KN001/KN002/KN007 (function summaries, cross-file, inheritance, class-hierarchy dispatch, containers; cryptography hazmat/AEAD/Fernet, PyNaCl incl. bindings, pycryptodome); capture KN009; telemetry KN027/KN028/KN030/KN001 on generation events; SP 800-90B RCT/APT/MCV as lab diagnostics",
       "tests": [
         "tests/test_analyzer.py::test_hardcoded_key_is_detected",
         "tests/test_analyzer.py::test_alias_and_weak_random_are_traced",
         "tests/test_source_matrix.py::test_single_file_matrix",
         "tests/test_source_matrix.py::test_cross_file_constants_helpers_and_wrappers",
         "tests/test_source_matrix.py::test_cross_file_inheritance_and_class_hierarchy_dispatch",
-        "tests/test_source_matrix.py::test_literal_key_heuristic_is_medium_confidence_and_skips_test_files"
+        "tests/test_source_matrix.py::test_literal_key_heuristic_is_medium_confidence_and_skips_test_files",
+        "tests/test_rng.py::test_health_test_cutoffs_match_sp800_90b",
+        "tests/test_rng.py::test_provenance_finding_needs_review"
       ],
       "evidence": [
         "docs/evidence/corpus-evaluation.json",
         "docs/evidence/repo-benchmark.json",
-        "docs/evidence/mutation-benchmark.json"
+        "docs/evidence/mutation-benchmark.json",
+        "docs/evidence/rng-evaluation.json"
       ],
       "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 8/15",
-      "residual": "Corpus is controlled; runtime-selected algorithm suites, tuple returns from factories and high-level SDK sinks are missed (strict xfail / mutation misses); scope labels of the mutation run are not blind; AI never generates keys (it only explains)."
+      "residual": "Corpus is controlled; runtime-selected algorithm suites, high-level SDK sinks are missed (strict xfail / mutation misses); scope labels of the mutation run are not blind; AI never generates keys (it only explains). A weak generator that produces no repeats and is not declared is not detected; passing health tests is not evidence of unpredictability."
     },
     {
       "sr": "SR-02",
@@ -348,14 +394,16 @@
         "TH-04",
         "TH-10"
       ],
-      "tool": "key-scan KN006 (AWS KMS / GCP KMS / Azure Key Vault / inventory); hunt-scan KN021–KN025 on KMS/secret audit logs",
+      "tool": "key-scan KN006 (AWS KMS / GCP KMS / Azure Key Vault / inventory); hunt-scan KN021–KN025 on KMS/secret audit logs; telemetry KN029 (use after expiry/revocation)",
       "tests": [
         "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons",
         "tests/test_hunt.py::test_key_destruction_by_non_automation",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use"
       ],
       "evidence": [
-        "docs/evidence/hunt-evaluation.json"
+        "docs/evidence/hunt-evaluation.json",
+        "docs/evidence/rng-evaluation.json"
       ],
       "result": "10/10 sample keys get the expected reasons; hunting 125 pairs TP13/FP0/FN0/TN112",
       "residual": "Not run against real cloud accounts; least privilege (CR-05) is seen only through audit telemetry, not IAM policy analysis."
@@ -369,19 +417,22 @@
       "threat": [
         "TH-02"
       ],
-      "tool": "Capture KN003/KN004/KN008 across runs; telemetry KN004; static KN003",
+      "tool": "Capture KN003/KN004/KN008 across runs; telemetry KN004; static KN003; telemetry KN026 (restart, fork/worker, device)",
       "tests": [
         "tests/test_nonce_properties.py::test_capture_reuse_detection_is_exact_and_order_independent",
         "tests/test_nonce_properties.py::test_reuse_after_restart_reports_every_run_involved",
         "tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files",
         "tests/test_capture.py::test_resent_identical_message_is_not_nonce_reuse",
-        "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed"
+        "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed",
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason",
+        "tests/test_rng.py::test_benign_look_alikes_stay_clean"
       ],
       "evidence": [
-        "docs/evidence/capture-evaluation.json"
+        "docs/evidence/capture-evaluation.json",
+        "docs/evidence/rng-evaluation.json"
       ],
-      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 8/0/0/13, public-unseen 13/0/0/11; 220 Hypothesis cases pass, mutation caught",
-      "residual": "Reuse is proven only on supplied captures/telemetry; source analysis cannot prove counter state; held-out labels lack blind review."
+      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 8/0/0/13, public-unseen 13/0/0/11; 220 Hypothesis cases pass, mutation caught; D1 lab: rules find 9/9 held-out failure scenarios with 0/4 false alarms, SP 800-90B health tests 1/9 with 2/4 false alarms",
+      "residual": "Reuse is proven only on supplied captures/telemetry; source analysis cannot prove counter state; held-out labels lack blind review. D1 generator and detectors come from the same project."
     },
     {
       "sr": "SR-04",
@@ -407,7 +458,7 @@
         "docs/RULES.md",
         "docs/evidence/baseline-comparison.json"
       ],
-      "result": "KN001–KN020 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0",
+      "result": "KN001–KN020 and KN026–KN030 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0",
       "residual": "The CWE choice per rule is the project's analytic judgement. The baseline corpus is project-owned; third-party alarms were not reviewed one by one."
     },
     {
