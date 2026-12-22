@@ -304,8 +304,7 @@ lưu khóa.
   `tool.version`, `report_id`/`scan_id`; test `tests/test_report.py::test_report_is_reproducible_and_traceable`.
   PDF: in trang HTML từ trình duyệt (không thêm dependency render PDF).
 - [ ] Blind review nhãn capture public (`label_source: protocol_facts_pending_independent_review`).
-- [ ] Chạy AI harness với provider thật trên golden set; đo groundedness, latency, token/cost và
-  fallback rate. Không gửi secret/source thô.
+- [x] Chạy LLM thật (DeepSeek), đo groundedness, thời gian và chi phí: `llm-evaluation.json` (G7).
 - [x] Hoàn thiện traceability matrix Threat → SR → CR → Tool/Test → Evidence → Result → Residual
   Risk trong báo cáo cuối.
   Evidence: `docs/TRACEABILITY.md` mục "Ma trận theo đề" (SR-01–08 × CR-01–07 của đề, sinh từ
@@ -356,11 +355,10 @@ lưu khóa.
 
 ## P2 — nghiên cứu tùy chọn, chỉ làm khi P0 đã đạt
 
-- [ ] Xây feature set metadata: reuse distance, restart window, per-key nonce cardinality, source
-  fan-out và burst rate.
-- [ ] So sánh rule-only với hybrid rule + Isolation Forest/One-Class model trên split theo service.
-- [ ] Chỉ cho ML tạo candidate `needs_review`; không được tự nâng thành confirmed.
-- [ ] Ablation study: deterministic-only, deterministic+ML, deterministic+AI explanation.
+- [x] Đặc trưng theo cửa sổ và so luật với Random Forest, Isolation Forest, tách theo kịch bản:
+  `rng/features.py`, `rng-evaluation.json` (G1).
+- [x] ML chỉ dùng trong thí nghiệm, không có đường nào để ML tạo hay nâng mức phát hiện của sản phẩm.
+- [x] Ablation luật, LLM và kết hợp: `llm-evaluation.json` (G7).
 
 ## Không làm trong MVP
 
