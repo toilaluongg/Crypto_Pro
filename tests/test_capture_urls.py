@@ -81,3 +81,43 @@ def test_secret_field_in_the_query(tmp_path, target: str) -> None:
 ])
 def test_ordinary_urls_are_silent(tmp_path, target: str) -> None:
     assert scan(tmp_path, (8000, get(target))) == []
+
+
+def request(header: str = "", body: str = "") -> bytes:
+    kind = f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n" if body else ""
+    return f"POST /v1/x HTTP/1.1\r\nHost: x\r\n{header}{kind}\r\n{body}".encode()
+
+
+@pytest.mark.parametrize(("data", "field"), [
+    (request("X-Vault-Token: hvs.CanaryCanaryCanary\r\n"), "xvaulttoken"),
+    (request("X-Auth-Token: gAAAAACanaryCanary\r\n"), "xauthtoken"),
+    (request("PRIVATE-TOKEN: glpat-CanaryCanary\r\n"), "privatetoken"),
+    (request("Api-Key: CanaryCanary\r\n"), "apikey"),
+    (request(body='{"role_id": "5e1b7c", "secret_id": "CanaryCanary"}'), "secretid"),
+    (request(body='{"payload": "Canary", "payload_content_type": "text/plain"}'), "payload"),
+])
+def test_credentials_outside_the_authorization_header(tmp_path, data, field) -> None:
+    findings = scan(tmp_path, (8200, data))
+    assert [f.rule_id for f in findings] == ["KN018"]
+    assert [o["field"] for o in findings[0].evidence["occurrences"]] == [field]
+    assert "Canary" not in json.dumps(findings[0].model_dump(mode="json"))
+
+
+@pytest.mark.parametrize("data", [
+    request("X-CSRF-Token: 9d1c7f5e2b3a4c6d\r\n"),
+    request("X-Continuation-Token: 9d1c7f5e2b3a4c6d\r\n"),
+    request("X-Vault-Request: true\r\nX-Request-Id: 9d1c7f5e2b3a4c6d\r\n"),
+    request(body='{"SecretId": "prod/database", "ClientToken": "9d1c7f5e2b3a4c6d"}'),
+    request(body='{"payload": "an ordinary event"}'),
+])
+def test_harmless_tokens_and_names_are_silent(tmp_path, data) -> None:
+    assert scan(tmp_path, (8200, data)) == []
+
+
+def test_key_handed_to_a_key_manager_in_cleartext(tmp_path) -> None:
+    key = base64.b64encode(bytes(range(32))).decode()
+    body = {"payload": key, "payload_content_type": "application/octet-stream", "bit_length": 256}
+    found = scan(tmp_path, (9311, request(body=json.dumps(body))))
+    assert {f.rule_id for f in found} == {"KN009", "KN018"}
+    body["bit_length"] = 128  # not the length of this value
+    assert {f.rule_id for f in scan(tmp_path, (9311, request(body=json.dumps(body))))} == {"KN018"}

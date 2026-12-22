@@ -85,7 +85,7 @@ config/                  nginx.conf, ssl.conf, sshd_config
 keys/inventory.yaml      hoặc bản export KMS, chỉ metadata
 telemetry/*.jsonl        sự kiện khóa/nonce, chỉ có HMAC fingerprint
 run1/ run2/              PCAP và sslkeylog.txt trước và sau khi khởi động lại dịch vụ
-logs/                    CloudTrail, Key Vault, GCP, auditd, Sysmon, kèm baseline.yaml
+logs/                    CloudTrail, Key Vault, GCP, Vault, auditd, Sysmon, kèm baseline.yaml
 reports/*.xml            JUnit XML từ test mật mã của nhóm phát triển
 ```
 
@@ -225,7 +225,7 @@ keynonce-guard audit [--limit 50]                             # nhật ký mọi
 keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộc có CVE (OSV + CISA KEV)
 keynonce-guard evaluate-cve [--output docs/evidence/cve-temporal-evaluation.json]  # E4/E5: xếp hạng, độ cũ của snapshot, chia theo thời gian
 keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
-keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
+keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/Vault/auditd/Sysmon
 keynonce-guard telemetry-scan events.jsonl       # nonce/khóa/token: restart, fork, entropy boot, hết hạn
 keynonce-guard rng-corpus --out DIR [--scale 8]   # sinh lại corpus D1 (chỉ manifest nằm trong repo)
 keynonce-guard evaluate-rng [--output docs/evidence/rng-evaluation.json]  # E1; nhánh ML cần pip install -e '.[ml]'
@@ -261,6 +261,13 @@ curl https://app.lab.local/api/encrypt ...
 Nên bắt nhiều file theo từng giai đoạn (trao đổi khóa, mã hóa/giải mã, lưu khóa vào KMS, khởi động lại
 dịch vụ…) rồi tải **cùng lúc**: rule KN004 đối chiếu nonce lặp **xuyên file** (ví dụ bộ đếm nonce
 reset sau restart).
+
+Khóa và thông tin xác thực trên đường truyền:
+
+- **KN018**: thông tin xác thực đi dạng rõ. Ngoài `Authorization`, công cụ nhận các header như `X-Vault-Token`,
+  `X-Auth-Token`, `Private-Token`, `Api-Key`; bỏ qua token CSRF, phân trang và theo dõi.
+- **KN009**: khóa đi dạng rõ, kể cả khóa gửi tới Barbican trong trường `payload`.
+- **KN037**: khóa hoặc mật khẩu nằm trong URL, kể cả khi có TLS, vì URL bị ghi vào log và lịch sử trình duyệt.
 
 ### 4.1. Chạy chương trình nhiều lần: cho tool biết tệp nào thuộc lần chạy nào
 
@@ -437,6 +444,7 @@ Nguồn log hỗ trợ và cách lấy:
 | AWS CloudTrail | `aws s3 sync s3://<trail-bucket>/AWSLogs/… ./ct`, rồi giải nén `.json.gz` |
 | Azure Key Vault | Diagnostic settings → category AuditEvent → Storage/Log Analytics (JSON `records`) |
 | GCP Audit Logs | `gcloud logging read 'logName:"cloudaudit.googleapis.com%2Fdata_access"' --format=json` |
+| HashiCorp Vault | `vault audit enable file file_path=/var/log/vault-audit.log`; đọc engine KV và transit, tên principal là `approle:<role>` hoặc `display_name` |
 | Linux auditd | `auditctl -w /etc/ssl/private -p r -k tls_private_keys`, rồi lấy `/var/log/audit/audit.log` |
 | Sysmon | `wevtutil qe Microsoft-Windows-Sysmon/Operational /f:xml`, hoặc JSON từ Winlogbeat/Elastic |
 
@@ -593,6 +601,7 @@ Không gửi key material: file có trường như `key_material`, `privateKey` 
 | AWS KMS | `aws kms describe-key --key-id <id>`; gộp thêm `KeyRotationEnabled`, `RotationPeriodInDays`, `NextRotationDate` từ `aws kms get-key-rotation-status` và `Tags` từ `aws kms list-resource-tags` vào cùng object (xem `examples/keys/aws-kms.json`) |
 | GCP Cloud KMS | `gcloud kms keys list --location <loc> --keyring <ring> --format=json` |
 | Azure Key Vault | `az keyvault key list --vault-name <vault>` (hoặc `key show`); thêm `rotationPolicy` từ `az keyvault key rotation-policy show` nếu có |
+| OpenStack Barbican | `GET /v1/secrets?limit=100` (đi hết các trang `next`); chỉ xét secret loại `symmetric` và `private`. `creator_id` được dùng làm owner; Barbican không lưu mục đích khóa |
 | Khóa ngoài KMS (HSM, file, cấu hình app) | inventory YAML/JSON có `keys:` gồm `key_id, owner, purpose, algorithm, state, created, activation, expires, rotation{enabled, period_days, last_rotated, next_rotation}, revocation{revoked_at, reason}` (xem `examples/keys/inventory.yaml`) |
 
 Ví dụ gộp AWS cho mọi khóa của tài khoản:
@@ -722,7 +731,7 @@ Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB)
 | KN035 | `jwt.decode` tắt xác minh chữ ký hoặc cho phép `none` (`needs_review`) | — |
 | KN036 | Nonce AEAD lấy từ bộ đếm chỉ có trong RAM, trong khi khóa sống lâu hơn tiến trình (`needs_review`) | Giao thức phiên có khóa mới mỗi phiên |
 
-Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật) và `docs/evidence/held-out-benchmark.json` (696 gói, có recall trên lỗi cấy: 16/63, 17/31, 19/32). Nghĩa là trên mã lạ analyzer có thể bỏ sót khoảng một nửa số lỗi; hãy nộp thêm telemetry, PCAP và kết quả test. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
+Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật) và `docs/evidence/held-out-benchmark.json` (696 gói đo recall trên lỗi cấy: 16/63, 17/31, 19/32; 803 gói đo báo nhầm: 12/137). Nghĩa là trên mã lạ analyzer có thể bỏ sót khoảng một nửa số lỗi; hãy nộp thêm telemetry, PCAP và kết quả test. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
 
 ## Bật giải thích bằng LLM
 

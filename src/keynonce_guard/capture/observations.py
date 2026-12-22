@@ -30,6 +30,10 @@ KEY_FIELDS = {"key", "rawkey", "secret", "secretkey", "privatekey", "dek", "data
               "encryptionkey", "sessionkey", "signingkey", "keymaterial"}
 CREDENTIAL_FIELDS = {"password", "passwd", "pwd", "apikey", "accesstoken", "refreshtoken",
                      "clientsecret", "secretaccesskey", "xapikey"}
+# A header that carries the caller's credential is named after it: X-Vault-Token, X-Auth-Token,
+# X-Amz-Security-Token, Private-Token, Api-Key. CSRF, paging and tracing tokens grant no access.
+CREDENTIAL_HEADER = re.compile(r"(?:token|apikey|secret|password|authkey)$")
+HARMLESS_HEADER = re.compile(r"csrf|xsrf|continuation|page|paging|next|sync|request|trace|push")
 PUBLIC_KEY_FIELDS = {"clientpub", "serverpub", "publickey", "pub", "ephemeralpub",
                      "ephemeralkey", "y", "clientpublickey", "serverpublickey"}
 PRIME_FIELDS = {"p", "prime", "dhp", "modulusp"}
@@ -232,6 +236,15 @@ class Extractor:
             self._walk(_form(message.body.decode("latin-1")), ctx, direction, 0)
         if message.path and "?" in message.path:
             self._walk(_form(message.path.split("?", 1)[1]), ctx, direction, 0)
+        if message.is_request and ctx.transport == "cleartext":
+            for header, value in message.headers.items():
+                name = normalize(header)
+                if name in CREDENTIAL_FIELDS and header.lower().startswith("x-"):
+                    continue  # _walk below reports it
+                if len(value) >= 8 and CREDENTIAL_HEADER.search(name) \
+                        and not HARMLESS_HEADER.search(name):
+                    self.result.field_credentials.append(FieldCredential(
+                        ctx, name, self.fp.fingerprint("source", value.encode())))
         headers = {k: v for k, v in message.headers.items() if k.startswith("x-")}
         if headers:
             self._walk(headers, ctx, direction, 0)
@@ -279,7 +292,12 @@ class Extractor:
         self._key_material(lowered, ctx)
         self._key_exchange(lowered, ctx)
         if ctx.transport == "cleartext":
-            for name in CREDENTIAL_FIELDS & lowered.keys():
+            names = CREDENTIAL_FIELDS & lowered.keys()
+            if "roleid" in lowered:  # Vault AppRole login; alone, AWS SecretId is only a name
+                names |= {"secretid"} & lowered.keys()
+            if "payloadcontenttype" in lowered:  # Barbican: the secret that is being stored
+                names |= {"payload"} & lowered.keys()
+            for name in names:
                 value = lowered[name]
                 if isinstance(value, str) and len(value) >= 4:
                     self.result.field_credentials.append(
@@ -308,7 +326,13 @@ class Extractor:
                     KeyMaterial(ctx, "jwk.k", "symmetric", len(raw),
                                 self.fp.fingerprint("key", raw))
                 )
-        for name in KEY_FIELDS & node.keys():
+        names = KEY_FIELDS & node.keys()
+        if ctx.transport == "cleartext" and "payloadcontenttype" in node:
+            # Barbican says how long the stored key is, so other payloads are not taken for keys.
+            raw, bits = decode_bytes(node.get("payload")), node.get("bitlength")
+            if raw and isinstance(bits, int) and len(raw) * 8 == bits:
+                names |= {"payload"}
+        for name in names:
             raw = decode_bytes(node[name])
             if raw and len(raw) >= 16:
                 self.result.key_material.append(

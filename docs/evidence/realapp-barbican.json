@@ -1,0 +1,209 @@
+{
+ "experiment": "Đánh giá trọn luồng 10 bước trên một bộ quản lý khóa mã nguồn mở thật, chạy nguyên bản trong lab, đủ mọi loại đầu vào",
+ "measured_on": "2026-12-22",
+ "application": {
+  "name": "OpenStack Barbican",
+  "version": "23.0.0",
+  "backends": "simple_crypto (Fernet, dự án A) và HashiCorp Vault 2.2.3 (KV v2, AppRole, dự án B)",
+  "note": "Cài từ wheel trên PyPI và bản nhị phân của HashiCorp (đã đối chiếu SHA256SUMS), không sửa mã; mã nguồn của hai bên không nằm trong repo"
+ },
+ "deployment": "nginx (TLS) → gunicorn (2 worker) → MariaDB và Vault trên một máy lab; vault_url dùng http như giá trị mặc định của Barbican; dừng rồi khởi động lại toàn bộ giữa hai lần",
+ "lab_differences": [
+  "Không có Keystone: pipeline chính bỏ bộ lọc authtoken, client gửi sẵn các header mà bộ lọc này thêm vào",
+  "WSGI nạp tệp paste từ thư mục lab thay vì /etc/barbican",
+  "Điểm ghi telemetry bọc SimpleCryptoPlugin.encrypt; KEK chính của lab không có hạn trong inventory.yaml"
+ ],
+ "script": "lab/realapp/barbican_run.py",
+ "package": {
+  "baseline.yaml": "3688dabb6c413b7228657d2f11f11c49fecf4f3aa91fbdfe6232ea558f84de2b",
+  "config/nginx.conf": "cccdb454f407432c146562e4e12b3ae0b6ef57bb692d5c679e305917e123648c",
+  "keys/barbican-secrets.json": "5aa57b44aed0f8fc573bedf9b737253ea0476e8b5307afe3b0c3f283e6363ec6",
+  "keys/inventory.yaml": "13c7c5870dab1d00d96b3bfaf5e569b0ab4b766b3678cae08bbace80e854ddfc",
+  "reports/barbican-crypto-tests.xml": "d97186ff523b0d14c680ad21478bb6a3c1dcc7a8326d5d0666ed425caf629cf0",
+  "reports/release-checks.xml": "82ed5808e52dc9a587877d160ecc25b6f86db934b18e1cd13e4267aa38dbf570",
+  "requirements.txt": "4eb5204dce00e9c5181c44d71aee5904d90329cd82663ec7efbbd235512308d4",
+  "run1/loopback.pcap": "aa2b3b61e2449d35a8b193028c36ac7dd1f29afc670b872132ce4518da3d8f1c",
+  "run1/sslkeylog.txt": "14cb6fc382f5a6cec2f9ee95c1bf533652053414f47f278fe2a740987f2591c4",
+  "run1/vault-audit.log": "65a2cfc6e4a897e7bfcbd034761ae5b5a4e7695eff3decf45e9bf000e22c6c4b",
+  "run2/loopback.pcap": "2d1ded0d9caa00148517fd7d02c7026408a115e22746fbe2dfaeae0c6fbe6358",
+  "run2/sslkeylog.txt": "2341c94ed4d0697dbb6a826e815727b128f4e706fce492a12c34908ffd8761d7",
+  "run2/vault-audit.log": "91cd25eb1408be8c1e2e4a2755266924f6eacb373cb1f2b0dc0c0f0839970485",
+  "target.yaml": "833d83dcc77a618240019c2338bedb497e6136eb5e206fdf8c6f0d51335e464a",
+  "telemetry/barbican.jsonl": "da7b29f551045ac6e4149c6c303aeadbc8d7847be520e7af0331248fcbea1cfd"
+ },
+ "source_files": 133,
+ "traffic": {
+  "packets": 13434,
+  "tls_sessions": 2,
+  "tls_decrypted_with_key_log": 2,
+  "cleartext_http_connections": 358
+ },
+ "expected_before_the_run": {
+  "sha256": "c14ac9210d3f467a359579b080b78948098668e6e5c87860dd5515ba5a232b08",
+  "items": [
+   {
+    "id": "B1",
+    "expected": "Token Vault đi dạng rõ từ Barbican tới Vault",
+    "first_run": "missed",
+    "now": "found",
+    "detail": "KN018, 160 request mang X-Vault-Token và 4 lần gửi secret_id; khớp phép đếm byte thô"
+   },
+   {
+    "id": "B2",
+    "expected": "Giá trị secret đi dạng rõ sau nginx",
+    "first_run": "missed",
+    "now": "partly_found",
+    "detail": "nginx→gunicorn: KN018 176 lần, trong đó 16 khóa AES-256 báo KN009. Giá trị trong phản hồi GET và trong thân request tới Vault không được báo riêng"
+   },
+   {
+    "id": "B3",
+    "expected": "KN037 im lặng, URL chỉ chứa UUID",
+    "first_run": "as_expected",
+    "now": "as_expected"
+   },
+   {
+    "id": "B4",
+    "expected": "IV của simple_crypto không lặp qua khởi động lại",
+    "first_run": "as_expected",
+    "now": "as_expected",
+    "detail": "C06 đạt; 121 IV khác nhau, 2 boot, 4 worker, cùng một khóa dự án"
+   },
+   {
+    "id": "B5",
+    "expected": "KEK chính không có hạn dùng và lịch xoay",
+    "first_run": "found",
+    "now": "found",
+    "detail": "KN006 cần xem lại, từ inventory.yaml do nhóm viết"
+   },
+   {
+    "id": "B6",
+    "expected": "KAT, sửa bản mã, khởi động lại và chạy song song đạt",
+    "first_run": "as_expected",
+    "now": "as_expected",
+    "detail": "4 test của nhóm chạy với dịch vụ thật và 19 test mật mã của Barbican"
+   },
+   {
+    "id": "B7",
+    "expected": "Log Vault bình thường im lặng; quản trị viên ngoài baseline đọc hàng loạt thì báo",
+    "first_run": "as_expected",
+    "now": "as_expected",
+    "detail": "C13 đạt trên gói chính; gói xâm nhập (80 secret) cho KN021 và KN022. baseline.yaml khai tài khoản Barbican là automation; không khai thì việc đọc nhiều secret trong vài giây của chính nó cũng thành KN022"
+   }
+  ]
+ },
+ "first_run": {
+  "gate": "CONDITIONAL",
+  "checks": {
+   "failed": 0,
+   "review": 1,
+   "missing_input": 0,
+   "partial": 2,
+   "passed": 12,
+   "not_applicable": 0
+  },
+  "network": "offline, nên C12 chưa đủ",
+  "serious": "C08 báo đạt dù token Vault đi dạng rõ"
+ },
+ "after_the_fix": {
+  "gate": "FAIL",
+  "checks": {
+   "failed": 2,
+   "review": 2,
+   "missing_input": 0,
+   "partial": 0,
+   "passed": 11,
+   "not_applicable": 0
+  },
+  "network": "online, 104 phụ thuộc được tra",
+  "findings": [
+   {
+    "rule": "KN009",
+    "path": "run1/loopback.pcap",
+    "line": 343,
+    "status": "dynamic_confirmed",
+    "reasons": [
+     "RAW_SYMMETRIC_KEY_ON_WIRE_CLEARTEXT"
+    ]
+   },
+   {
+    "rule": "KN018",
+    "path": "run1/loopback.pcap",
+    "line": 273,
+    "status": "dynamic_confirmed",
+    "reasons": [
+     "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE"
+    ]
+   },
+   {
+    "rule": "KN018",
+    "path": "run1/loopback.pcap",
+    "line": 166,
+    "status": "dynamic_confirmed",
+    "reasons": [
+     "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE"
+    ]
+   },
+   {
+    "rule": "KN006",
+    "path": "keys/inventory.yaml",
+    "line": 1,
+    "status": "needs_review",
+    "reasons": [
+     "no_rotation_or_expiry"
+    ]
+   }
+  ],
+  "note": "Luật được sửa sau khi thấy ca bỏ sót, nên đây là kết quả phát triển"
+ },
+ "intrusion_package": {
+  "audit_log_sha256": "4afb16aef1dffd7b0ac42606c6d55a3fa3ec4a0deac49b14c425eca440f3383a",
+  "gate": "CONDITIONAL",
+  "findings": [
+   {
+    "rule": "KN022",
+    "path": "vault-audit.log",
+    "line": 4,
+    "status": "needs_review",
+    "reasons": [
+     "DISTINCT_SECRETS_IN_WINDOW_ABOVE_THRESHOLD"
+    ]
+   },
+   {
+    "rule": "KN021",
+    "path": "vault-audit.log",
+    "line": 4,
+    "status": "needs_review",
+    "reasons": [
+     "PRINCIPAL_NOT_IN_BASELINE"
+    ]
+   }
+  ]
+ },
+ "tool_bugs_found": [
+  {
+   "what": "Chỉ header Authorization được coi là thông tin xác thực; X-Vault-Token, X-Auth-Token, Private-Token, Api-Key bị bỏ qua",
+   "fix": "capture/observations.py: nhận theo loại tên header, trừ token CSRF, phân trang và theo dõi",
+   "test": "tests/test_capture_urls.py::test_credentials_outside_the_authorization_header"
+  },
+  {
+   "what": "Khóa gửi tới bộ quản lý khóa trong trường payload không được nhận là khóa",
+   "fix": "Nhận khi độ dài giải mã bằng đúng bit_length đi kèm",
+   "test": "tests/test_capture_urls.py::test_key_handed_to_a_key_manager_in_cleartext"
+  }
+ ],
+ "adapters_added": [
+  "Log audit của Vault (hunt/adapters.py)",
+  "Danh sách khóa của Barbican (keylifecycle.py)"
+ ],
+ "regression": "215 PCAP có sẵn trong repo: kết quả trước và sau khi sửa giống hệt nhau (83 tệp có phát hiện)",
+ "secrets_in_output": "Không tìm thấy token Vault, KEK hay giá trị secret nào trong báo cáo HTML, JSON và cơ sở dữ liệu",
+ "limits": [
+  "Một máy, lưu lượng do nhóm tạo; không phải production",
+  "Các chặng nội bộ chạy trên loopback; mức nghiêm trọng thật tùy chúng có qua mạng hay không",
+  "Kỳ vọng do người viết công cụ lập trước khi chạy",
+  "Gói xâm nhập là kịch bản do nhóm dựng",
+  "Không thử PKCS#11, KMIP, transit hay nhiều máy",
+  "Hai bộ đọc (log Vault, danh sách khóa Barbican) viết sau khi xem dữ liệu xuất của lab này, trước lần chấm đầu; chưa thử trên hệ thống khác"
+ ],
+ "compatibility_note": "Barbican 23.0.0 lưu sai bản mã khi dùng PostgreSQL qua psycopg2 trong lab (bytes thành chuỗi \\x…), nên lab dùng MariaDB; đây là lỗi chức năng, không phải phát hiện bảo mật"
+}

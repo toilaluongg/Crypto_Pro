@@ -5,6 +5,7 @@ Supported inputs (auto-detected, parsed strictly as data):
 * AWS CloudTrail: ``{"Records": [...]}`` files or JSON Lines of records (KMS, Secrets Manager).
 * Azure Key Vault diagnostic logs: ``{"records": [...]}`` with ``category: AuditEvent``.
 * GCP Cloud Audit Logs: JSON array or JSON Lines of LogEntry with ``protoPayload``.
+* HashiCorp Vault audit device (file): JSON Lines; KV and transit engines.
 * Linux auditd: raw ``type=SYSCALL``/``type=PATH`` text from ``/var/log/audit/audit.log``.
 * Sysmon: JSON (Winlogbeat/Elastic/OTRF ``EventID`` style) or ``<Events><Event>`` XML.
 """
@@ -36,7 +37,7 @@ class AdapterError(ValueError):
 
 @dataclass
 class AuditEvent:
-    source: str            # cloudtrail | azure-keyvault | gcp-audit | auditd | sysmon
+    source: str            # cloudtrail | azure-keyvault | gcp-audit | vault | auditd | sysmon
     timestamp: datetime
     operation: str         # canonical operation above
     raw_operation: str     # vendor name, e.g. kms:Decrypt
@@ -188,6 +189,57 @@ def _gcp(entry: dict, path: str, line: int) -> AuditEvent:
                       result, _s(resource), rtype, _s(entry.get("insertId") or f"line-{line}", 100),
                       path, line, region=region, source_ip=meta.get("callerIp"),
                       extra={"user_agent": _s(meta.get("callerSuppliedUserAgent"), 120)})
+
+
+# ------------------------------------------------------------------ HashiCorp Vault
+VAULT_PEOPLE = ("userpass", "ldap", "oidc", "github", "okta", "root")
+
+
+def _vault_operation(engine: str, verb: str, route: str) -> tuple[str, str]:
+    """Canonical operation and resource type; ``route`` is the path below the mount."""
+    head = route.split("/", 1)[0]
+    if engine == "kv":
+        if verb == "read" and head != "metadata":
+            return SECRET_READ, "secret"
+        if verb == "delete" or (verb == "update" and head == "destroy"):
+            return KEY_DESTROY, "secret"
+        return OTHER, "secret"
+    if engine == "transit":
+        if verb == "update" and head in ("decrypt", "rewrap", "sign", "hmac", "datakey"):
+            return KEY_USE, "kms-key"
+        if verb == "read" and head == "export":
+            return SECRET_READ, "kms-key"
+        if verb == "delete" and head == "keys":
+            return KEY_DESTROY, "kms-key"
+        return OTHER, "kms-key"
+    return OTHER, "other"
+
+
+def _vault(record: dict, path: str, line: int) -> AuditEvent | None:
+    # Vault writes a request line and a response line for each operation, denied ones included;
+    # only the response has the outcome, so only it becomes an event.
+    if record["type"] != "response":
+        return None
+    request, auth = record["request"], record.get("auth") or {}
+    where, verb = _s(request.get("path")), _s(request.get("operation"), 20)
+    engine = _s(request.get("mount_type"), 40)
+    route = where.removeprefix(request.get("mount_point") or "")
+    operation, rtype = _vault_operation(engine, verb, route)
+    name = _s(auth.get("display_name"))
+    role = (auth.get("metadata") or {}).get("role_name")
+    person = name.split("-", 1)[0] in VAULT_PEOPLE
+    principal = f"{name}:{role}" if role else name or "unknown"
+    error = record.get("error") or ""
+    result = SUCCESS if not error else DENIED if "permission denied" in error else ERROR
+    if operation == SECRET_READ and result == SUCCESS and not record.get("response"):
+        result = ERROR  # nothing stored under this path, so nothing was read
+    return AuditEvent("vault", _ts(record.get("time")), operation,
+                      f"{engine or 'vault'}:{verb}:{route.split('/', 1)[0]}"[:80], principal,
+                      "human" if person else "service" if name else "unknown", result, where,
+                      rtype, _s(request.get("id") or f"line-{line}", 100), path, line,
+                      source_ip=request.get("remote_address"),
+                      extra={"user_agent": _s(((request.get("headers") or {}).get("user-agent")
+                                               or [""])[0], 120)})
 
 
 # ------------------------------------------------------------------ key-file heuristics
@@ -363,12 +415,15 @@ def detect(obj: dict) -> str | None:
         return "azure-keyvault"
     if "protoPayload" in obj:
         return "gcp-audit"
+    if obj.get("type") in ("request", "response") and isinstance(obj.get("request"), dict) \
+            and "path" in obj["request"]:
+        return "vault"
     if "EventID" in obj or "winlog" in obj or ((obj.get("event") or {}).get("module") == "sysmon"):
         return "sysmon"
     return None
 
 
-PARSERS = {"cloudtrail": _cloudtrail, "azure-keyvault": _azure, "gcp-audit": _gcp,
+PARSERS = {"cloudtrail": _cloudtrail, "azure-keyvault": _azure, "gcp-audit": _gcp, "vault": _vault,
            "sysmon": _sysmon_json}
 
 

@@ -175,13 +175,13 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 - **PCAP.** Ghép luồng TCP, giải mã TLS khi có key log, đọc SSH, DTLS, HTTP và các giao thức mật khẩu dạng rõ.
 - **Telemetry RNG và nonce.** Phát hiện bộ đếm bị đặt lại, tiến trình fork trùng trạng thái, thiết bị khởi động thiếu entropy, giá trị bị cắt ngắn và khóa hết hạn.
 - **Phụ thuộc.** So phiên bản với dải ảnh hưởng của OSV, ưu tiên bằng CISA KEV.
-- **Săn tìm mối đe dọa.** CloudTrail, Azure Key Vault, GCP Audit, auditd và Sysmon, đối chiếu với baseline.
+- **Săn tìm mối đe dọa.** CloudTrail, Azure Key Vault, GCP Audit, HashiCorp Vault, auditd và Sysmon, đối chiếu với baseline.
 
 **Hành vi khi lỗi.** Tệp hỏng, schema sai, ID bằng chứng lạ hoặc đầu ra LLM không hợp lệ đều bị từ chối, hoặc thay bằng giải thích cố định. Công cụ vẫn chạy đủ chức năng phát hiện khi tắt LLM.
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 563 ca đạt và 2 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 662 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -293,12 +293,29 @@ Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc lu�
 | Khóa Flask có giá trị dự phòng cố định | Tìm được, `main.py:24` |
 | Mật khẩu đi dạng rõ từ nginx tới gunicorn | Tìm được, 80 lần, khớp phép đếm độc lập trên gói tin |
 | Chặng gunicorn tới Redis không mã hóa | Không báo; ở đó chỉ có bản mã |
-| Khóa giải mã nằm trong URL, đi qua chặng không mã hóa | Bỏ sót (240 request) |
+| Khóa giải mã nằm trong URL, đi qua chặng không mã hóa | Lần đầu bỏ sót (240 request); nay báo bằng luật KN037 |
 | Nonce không lặp qua khởi động lại; không báo nhầm kênh TLS | Đúng, 0 phát hiện |
 
 Cổng kết luận FAIL. Kiểm tra nonce qua khởi động lại đạt: telemetry ghi 80 lần mã hóa trong hai lần khởi động với 80 IV khác nhau. Phép đếm độc lập trên bản mã ở chặng Redis cho 40 IV mỗi lần chạy và không IV nào chung.
 
 Thử trên ứng dụng thật còn lộ ba vấn đề của nhóm. Lần chạy đầu không có telemetry, vì `cryptography` 51 viết Fernet bằng Rust nên móc ghi không được gọi; công cụ báo thiếu đầu vào, và nhóm chạy lại với điểm ghi khác. Phát hiện lặp nhiều chỉ được quy cho lần chạy đầu. Kiểm tra "khóa dùng trong hạn" báo đạt dù telemetry không nêu hạn khóa. Hai lỗi sau đã sửa và có test. Gói phát hành không kèm test và không có KMS, nên các kiểm tra đó vẫn là "thiếu đầu vào".
+
+Luật KN037 được viết sau ca bỏ sót trên: nó báo khi khóa trong URL mở được dữ liệu bắt được trong cùng gói. Vì viết sau khi biết ca này, đây là kết quả phát triển, không phải phép đo mới.
+
+**Ứng dụng thật thứ hai, đủ mọi đầu vào.** OpenStack Barbican 23.0.0 là một bộ quản lý khóa. Nhóm chạy nguyên bản sau nginx, với MariaDB và HashiCorp Vault 2.2.3. Gói gồm PCAP bốn chặng, telemetry, log audit của Vault, danh sách khóa của Barbican, 104 phụ thuộc và 23 kết quả test. Đây là lần đầu cả 15 kiểm tra đều có dữ liệu thật.
+
+| Kỳ vọng ghi trước | Lần chạy đầu | Sau khi sửa |
+|---|---|---|
+| Token Vault đi dạng rõ | **Bỏ sót, C08 báo đạt** | 160 token, 4 `secret_id` |
+| Giá trị secret đi dạng rõ sau nginx | **Bỏ sót** | 176 lần, gồm 16 khóa AES |
+| Khóa chính không có hạn và lịch xoay | Tìm được | Như cũ |
+| IV không lặp; URL chỉ có UUID | Đúng, không báo nhầm | Như cũ |
+| Test vector, sửa bản mã, khởi động lại, song song | Đạt | Như cũ |
+| Quản trị viên lạ đọc cả kho Vault | Báo KN021, KN022 | Như cũ |
+
+Ca bỏ sót này nghiêm trọng vì công cụ kết luận "đạt" cho một kênh hở. Nguyên nhân: công cụ chỉ coi header `Authorization` là thông tin xác thực. Bản sửa nhận theo loại header, và không đổi kết quả trên 215 PCAP có sẵn. Số lần báo khớp với phép đếm byte thô trên gói tin. Cổng chuyển từ CONDITIONAL sang FAIL: 2 kiểm tra vi phạm, 2 chờ duyệt, 11 đạt.
+
+Barbican và Vault không sai ở đây: Vault khuyến nghị TLS, còn `http` là giá trị mặc định của `vault_url` mà người triển khai phải đổi. Lab bỏ Keystone và chạy trên một máy.
 
 ## 11.3. E3: gán CWE từ mô tả lỗ hổng
 

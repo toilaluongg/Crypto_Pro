@@ -4,6 +4,7 @@ Input is metadata exported from the key manager, never key material:
 - AWS KMS: `describe-key` output, optionally merged with `get-key-rotation-status` and tags.
 - GCP Cloud KMS: `gcloud kms keys list --format=json`.
 - Azure Key Vault: `az keyvault key list|show` (+ optional `rotationPolicy`).
+- OpenStack Barbican: `GET /v1/secrets` (symmetric and private keys; other secrets are skipped).
 - Native inventory (YAML/JSON) with `keys: [...]`, for keys kept outside a cloud KMS.
 
 Every check is a deterministic comparison of exported dates and flags against a written policy.
@@ -238,6 +239,18 @@ def _azure(entry: dict, path: str, index: int) -> KeyRecord:
         revoked_reason=tags.get("revocation_reason"))
 
 
+def _barbican(entry: dict, path: str, index: int) -> KeyRecord:
+    """Barbican keeps no owner or purpose. The account that created the key stands for the owner; a
+    cipher mode means encryption, and without one the purpose is marked as not recorded."""
+    return KeyRecord(
+        key_id=str(entry["secret_ref"]), source="openstack-barbican", entry=index,
+        owner=str(entry["creator_id"])[:120] if entry.get("creator_id") else None,
+        purposes=["encrypt"] if entry.get("mode") else ["not_recorded_by_barbican"],
+        algorithm=entry.get("algorithm"),
+        state="active" if entry.get("status") == "ACTIVE" else "unknown",
+        created=_date(entry.get("created")), expires=_date(entry.get("expiration")))
+
+
 def _native(entry: dict, path: str, index: int) -> KeyRecord:
     rotation = entry.get("rotation") or {}
     revocation = entry.get("revocation") or {}
@@ -266,6 +279,8 @@ def _entries(data: Any) -> list[dict]:
     if isinstance(data, dict):
         if isinstance(data.get("keys"), list):
             return [e for e in data["keys"] if isinstance(e, dict)]
+        if isinstance(data.get("secrets"), list):  # Barbican
+            return [e for e in data["secrets"] if isinstance(e, dict)]
         if isinstance(data.get("value"), list):  # Azure REST list
             return [e for e in data["value"] if isinstance(e, dict)]
         return [data]
@@ -280,6 +295,9 @@ def _adapter(entry: dict):
     if ".vault.azure.net/keys/" in str(entry.get("kid") or (entry.get("key") or {}).get("kid")
                                        or ""):
         return _azure
+    if "/secrets/" in str(entry.get("secret_ref")) \
+            and entry.get("secret_type") in ("symmetric", "private"):
+        return _barbican
     if entry.get("key_id"):
         return _native
     return None

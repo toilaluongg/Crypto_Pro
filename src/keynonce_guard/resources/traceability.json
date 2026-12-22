@@ -75,7 +75,8 @@
       "requirement": "SR-02",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]",
-        "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons"
+        "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons",
+        "tests/test_vault_barbican.py::test_barbican_key_list"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -101,7 +102,8 @@
       "requirement": "SR-01",
       "tests": [
         "tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload",
-        "tests/test_capture.py::test_capture_api_accepts_many_files"
+        "tests/test_capture.py::test_capture_api_accepts_many_files",
+        "tests/test_capture_urls.py::test_key_handed_to_a_key_manager_in_cleartext"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -185,7 +187,9 @@
       "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking",
-        "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]"
+        "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]",
+        "tests/test_capture_urls.py::test_credentials_outside_the_authorization_header",
+        "tests/test_capture_urls.py::test_harmless_tokens_and_names_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -214,7 +218,8 @@
       "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_vault_barbican.py::test_administrator_reading_every_secret_stands_out"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
     },
@@ -457,6 +462,7 @@
         "docs/evidence/mutation-benchmark.json",
         "docs/evidence/held-out-benchmark.json",
         "docs/evidence/realapp-snappass.json",
+        "docs/evidence/realapp-barbican.json",
         "docs/evidence/rng-evaluation.json",
         "docs/evidence/java-benchmark.json",
         "docs/evidence/python-benchmark.json",

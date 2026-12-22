@@ -124,5 +124,22 @@
    "fix": "assessment.py: C04 chỉ đạt khi mọi sự kiện nêu vòng đời khóa",
    "test": "tests/test_assessment.py::test_telemetry_without_key_lifetime_does_not_pass_the_expiry_check"
   }
- ]
+ ],
+ "after_kn037": {
+  "note": "Luật KN037 được viết sau khi biết ca bỏ sót này, nên đây là kết quả phát triển, không phải phép đo mới. Các trường khác của tệp giữ kết quả lần chấm đầu.",
+  "gate": "FAIL",
+  "checks": {
+   "failed": 2,
+   "review": 2,
+   "missing_input": 5,
+   "partial": 0,
+   "passed": 6,
+   "not_applicable": 0
+  },
+  "found": "KN037 trên hai chặng (TLS đã giải mã và nginx→gunicorn), 240 request mỗi chặng, 80 đường dẫn khác nhau; khóa được chứng minh bằng cách mở token Fernet bắt được trên chặng Redis",
+  "tests": [
+   "tests/test_capture_urls.py::test_key_in_the_url_is_proven_with_the_captured_token",
+   "tests/test_capture_urls.py::test_ordinary_urls_are_silent"
+  ]
+ }
 }

@@ -98,10 +98,11 @@ print("ok")
 
 
 class Sniffer(threading.Thread):
-    """Record what really crosses the loopback interface on the three service ports."""
+    """Record what really crosses the loopback interface on the service ports."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, ports: frozenset[int] = frozenset({TLS, APP, REDIS})) -> None:
         super().__init__(daemon=True)
+        self.ports = ports
         self.path, self.running, self.frames = path, True, 0
         self.sock = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.ntohs(3))
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 24)
@@ -120,7 +121,7 @@ class Sniffer(threading.Thread):
                     continue
                 packet = dpkt.ethernet.Ethernet(frame)
                 tcp = getattr(packet.data, "data", None)
-                if isinstance(tcp, dpkt.tcp.TCP) and {tcp.sport, tcp.dport} & {TLS, APP, REDIS}:
+                if isinstance(tcp, dpkt.tcp.TCP) and {tcp.sport, tcp.dport} & self.ports:
                     writer.writepkt(frame, time.time())
                     self.frames += 1
 
