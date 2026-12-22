@@ -1,5 +1,5 @@
 {
- "what": "Capture rules scored on the test captures of three independent open-source tools. The answers come from the expected results of those tools, not from this project.",
+ "what": "Capture rules scored on the test captures of four independent open-source tools. The answers come from the expected results of those tools, not from this project.",
  "previous_release_commit": "62a7de9",
  "third_party_files": "not stored in this repository; the commits below fix every byte",
  "zeek": {
@@ -245,6 +245,142 @@
   "protocol": "Answers come from the pass and fail conditions of suricata-verify. First run made with code that had been improved on nDPI half a only.",
   "remaining_misses": "three captures whose only password is that of an anonymous FTP login"
  },
+ "arkime": {
+  "source": "https://github.com/arkime/arkime",
+  "license": "Apache-2.0",
+  "commit": "3557706390282606aa41c457d1bb05a56aae8d8b",
+  "captures": 37,
+  "unreadable": [],
+  "previous_release": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 3,
+     "fn": 2,
+     "fp": 1,
+     "tn": 1
+    },
+    "legacy_tls": {
+     "tp": 7,
+     "fn": 5,
+     "fp": 0,
+     "tn": 15
+    },
+    "weak_cipher": {
+     "tp": 6,
+     "fn": 7,
+     "fp": 0,
+     "tn": 14
+    },
+    "weak_ssh": {
+     "tp": 1,
+     "fn": 0,
+     "fp": 0,
+     "tn": 0
+    },
+    "weak_ike": {
+     "tp": 0,
+     "fn": 3,
+     "fp": 0,
+     "tn": 1
+    }
+   },
+   "total": {
+    "tp": 17,
+    "fn": 17,
+    "fp": 1,
+    "tn": 31
+   }
+  },
+  "first_run": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 5,
+     "fn": 0,
+     "fp": 1,
+     "tn": 1
+    },
+    "legacy_tls": {
+     "tp": 11,
+     "fn": 1,
+     "fp": 0,
+     "tn": 15
+    },
+    "weak_cipher": {
+     "tp": 11,
+     "fn": 2,
+     "fp": 0,
+     "tn": 14
+    },
+    "weak_ssh": {
+     "tp": 1,
+     "fn": 0,
+     "fp": 0,
+     "tn": 0
+    },
+    "weak_ike": {
+     "tp": 2,
+     "fn": 1,
+     "fp": 0,
+     "tn": 1
+    }
+   },
+   "total": {
+    "tp": 30,
+    "fn": 4,
+    "fp": 1,
+    "tn": 31
+   }
+  },
+  "after_reading_the_misses": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 5,
+     "fn": 0,
+     "fp": 1,
+     "tn": 1
+    },
+    "legacy_tls": {
+     "tp": 12,
+     "fn": 0,
+     "fp": 0,
+     "tn": 15
+    },
+    "weak_cipher": {
+     "tp": 13,
+     "fn": 0,
+     "fp": 0,
+     "tn": 14
+    },
+    "weak_ssh": {
+     "tp": 1,
+     "fn": 0,
+     "fp": 0,
+     "tn": 0
+    },
+    "weak_ike": {
+     "tp": 3,
+     "fn": 0,
+     "fp": 0,
+     "tn": 1
+    }
+   },
+   "total": {
+    "tp": 34,
+    "fn": 0,
+    "fp": 1,
+    "tn": 31
+   }
+  },
+  "protocol": "Meaning of the expected fields fixed before the first run; code frozen (git stash object 251da549) and run once.",
+  "misses_of_first_run": {
+   "pppoe.pcap": "TLS 1.0 inside PPPoE, two answers; now read",
+   "openvpn_synthetic.pcap": "RSA key transport in the TLS handshake inside OpenVPN; now read",
+   "ike-cert_synthetic.pcap": "IKEv1 captured after the proposal; now reported for review"
+  },
+  "false_alarm": {
+   "http-digestauth.pcap": "HTTP Digest shows a hash that can be guessed offline, not the password. Now a separate reason that needs review; still counted as wrong here"
+  }
+ },
  "ndpi": {
   "source": "https://github.com/ntop/nDPI",
   "license": "LGPL-3.0",
@@ -408,7 +544,7 @@
      "legacy_tls": {
       "both": 28,
       "only_reference": 0,
-      "only_ours": 5
+      "only_ours": 8
      },
      "weak_cipher": {
       "both": 32,
@@ -438,7 +574,7 @@
      "cleartext_credentials": {
       "both": 9,
       "only_reference": 7,
-      "only_ours": 7
+      "only_ours": 5
      },
      "legacy_tls": {
       "both": 28,
@@ -468,19 +604,13 @@
     }
    }
   },
-  "known_wrong": [
-   {
-    "capture": "gnutella.pcap",
-    "finding": "KN018 on the X-Token header",
-    "why": "gtk-gnutella sends it to identify the client software; it is not a login secret. Kept, because the form equals a real session token header"
-   }
-  ],
   "reviewed_differences": [
    "anonymous FTP is not reported (RFC 1635)",
    "a user name alone is not reported",
    "an IP literal in SNI is not judged (RFC 6066)",
    "certificate dates are not judged when the capture clock is before 2000",
-   "a TLS client offer is not reported when the server chose a strong suite"
+   "a TLS client offer is not reported when the server chose a strong suite",
+   "SSH arcfour256 offered by a client is not reported when the server accepts only strong ciphers: it was never used"
   ]
  },
  "defects_found": [
@@ -492,11 +622,35 @@
   "IKE, Kerberos and SNMP were only counted",
   "SASL over several lines, NNTP, IRC, XMPP, SQL Server and proxy passwords were missed",
   "anonymous FTP was reported as a leaked password",
-  "an MQTT password flag without a password was reported"
+  "an MQTT password flag without a password was reported",
+  "a parameter list in an X-Token header was reported as a session token",
+  "IPv4 fragments, PPPoE, MPLS, ERSPAN, NVGRE, GENEVE, L2TP and Wi-Fi frames were not opened",
+  "TLS inside OpenVPN and SOCKS5 passwords were not read",
+  "HTTP Digest was reported as a leaked password"
  ],
  "limits": [
   "Test captures of analysis tools over-represent rare and old protocols; the numbers do not describe the traffic of an organisation.",
   "The mapping from the fields of each tool to weaknesses was written by the project and has not been reviewed by others.",
-  "Zeek and Suricata were used once each as unseen data and are development data from now on."
- ]
+  "Zeek, Suricata and Arkime were used once each as unseen data and are development data from now on."
+ ],
+ "unseen_total": {
+  "first_run": {
+   "tp": 90,
+   "fn": 12,
+   "fp": 1,
+   "tn": 131
+  },
+  "previous_release": {
+   "tp": 69,
+   "fn": 33,
+   "fp": 7,
+   "tn": 125
+  }
+ },
+ "robustness": {
+  "captures": 3964,
+  "packets": 2263498,
+  "exceptions": 0,
+  "what": "every capture file of the four repositories scanned once"
+ }
 }

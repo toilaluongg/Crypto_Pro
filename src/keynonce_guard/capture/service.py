@@ -25,6 +25,7 @@ from .keyexchange import (
     analyze_kerberos_udp,
 )
 from .observations import Context, Extractor
+from .openvpn import control_channel, framed_packets
 from .reader import EARLIEST_CLOCK, ReadStats, UdpDatagram, read_packets
 from .reassembly import Connection, HalfStream, reassemble
 from .runs import assign_runs, summarize_runs
@@ -51,6 +52,7 @@ ANALYSIS_LEVEL = {
     "ike": "negotiated algorithms, aggressive mode; no payload",
     "kerberos": "encryption type of tickets and replies",
     "snmp": "v1/v2c community",
+    "openvpn": "TLS handshake of the control channel unless tls-crypt",
 }
 CLEARTEXT_LEVEL = "cleartext secret/credential pattern scan"
 
@@ -128,11 +130,15 @@ class CaptureScanService:
                 )
                 stats.file_packets[capture.path] = read_stats.packets - before
                 datagrams.extend(udp)
+                vpn = list(udp)
                 for conn in reassemble(segments, self.settings.max_flow_bytes):
                     stats.tcp_connections += 1
                     stats.stream_gaps += conn.to_server.gaps + conn.to_client.gaps
                     self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
                     exchanges += analyze_kerberos_tcp(conn) + analyze_kerberos_service(conn)
+                    vpn += framed_packets(conn)
+                for conn in control_channel(vpn, self.settings.max_flow_bytes):
+                    self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
             dtls = analyze_dtls(datagrams)
             sessions.extend(dtls)
             stats.dtls_sessions = len(dtls)

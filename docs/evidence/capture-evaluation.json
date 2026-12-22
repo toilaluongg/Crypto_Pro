@@ -1758,7 +1758,7 @@
       "expected": [],
       "observed": [],
       "passed": true,
-      "tls_sessions": 0,
+      "tls_sessions": 3,
       "tls_decrypted": 0
     },
     {

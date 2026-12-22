@@ -159,21 +159,37 @@ def _ike_message(data: bytes) -> tuple[bool, set[str], str] | None:
     return None
 
 
+def _is_ikev1(data: bytes) -> bool:
+    """A later message of phase 1: both SPIs, a known exchange and an exact length."""
+    return (len(data) >= 28 and data[17] >> 4 == 1 and data[18] in (2, 4)
+            and any(data[:8]) and any(data[8:16])
+            and int.from_bytes(data[24:28], "big") == len(data))
+
+
 def analyze_ike(datagrams: list[UdpDatagram]) -> list[WeakExchange]:
     offers: dict[tuple, tuple[UdpDatagram, set[str], str]] = {}
     answers: dict[tuple, tuple[UdpDatagram, set[str], str]] = {}
+    later: dict[tuple, tuple[UdpDatagram, set[str], str]] = {}
     for item in datagrams:
         if item.sport not in IKE_PORTS and item.dport not in IKE_PORTS:
             continue
         data = item.payload[4:] if item.payload[:4] == b"\0\0\0\0" else item.payload
         read = _ike_message(data)
         if read is None:
+            if _is_ikev1(data):  # the capture began after the proposal
+                later.setdefault((item.file, frozenset({item.src, item.dst})), (
+                    item, {"IKEV1_DEPRECATED_RFC9395"}, "1"))
             continue
         is_answer, weak, version = read
         client = (item.dst, item.dport) if is_answer else (item.src, item.sport)
         server = (item.src, item.sport) if is_answer else (item.dst, item.dport)
         key = (item.file, client, server, data[:8])
         (answers if is_answer else offers).setdefault(key, (item, weak, version))
+    known = {(k[0], frozenset({k[1][0], k[2][0]})) for k in [*answers, *offers]}
+    for pair, message in later.items():
+        if pair not in known:
+            item = message[0]
+            offers[(item.file, (item.src, item.sport), (item.dst, item.dport), b"")] = message
     found = []
     for key, (item, weak, version) in [*answers.items(),
                                        *((k, v) for k, v in offers.items() if k not in answers)]:

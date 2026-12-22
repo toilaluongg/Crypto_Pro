@@ -222,6 +222,11 @@ def _server_requested_cleartext(conn, to_server, to_client, protocol, transport,
             "MYSQL_CLEAR_PASSWORD_PLUGIN", fp.fingerprint("source", bytes(to_server.data[:512])),
         ))
     client = bytes(to_server.data[:65536])
+    socks = _socks5_password(client, server)
+    if socks is not None:
+        out.credentials.append(Credential(
+            _ctx(conn, to_server, 0, transport, "<socks>"), "socks",
+            "SOCKS5_PASSWORD_CLEARTEXT", fp.fingerprint("source", socks)))
     mqtt = _mqtt_connect_with_password(client)
     if mqtt is not None:
         out.credentials.append(Credential(
@@ -253,6 +258,20 @@ def _tds_password(data: bytes) -> tuple[int, bytes] | None:
             return None
         pos += length
     return None
+
+
+def _socks5_password(client: bytes, server: bytes) -> bytes | None:
+    """RFC 1929: the server chose method 2, then the client sends user name and password."""
+    if client[:1] != b"\x05" or server[:2] != b"\x05\x02" or len(client) < 2:
+        return None
+    pos = 2 + client[1]
+    if client[pos : pos + 1] != b"\x01" or pos + 1 >= len(client):
+        return None
+    pos += 2 + client[pos + 1]
+    if pos >= len(client):
+        return None
+    password = client[pos + 1 : pos + 1 + client[pos]]
+    return password if password and len(password) == client[pos] else None
 
 
 def _mqtt_connect_with_password(data: bytes) -> bytes | None:

@@ -11,19 +11,8 @@ from dataclasses import dataclass, field
 import dpkt
 
 from .ingest import PCAPNG_MAGIC, CaptureFile, CaptureRejected
+from .layers import BROKEN, Fragments, innermost, link_payload
 
-LINKTYPE_NULL = 0
-LINKTYPE_ETHERNET = 1
-LINKTYPE_RAW = 101
-LINKTYPE_LINUX_SLL = 113
-LINKTYPE_IPV4 = 228
-LINKTYPE_IPV6 = 229
-LINKTYPE_BSD_RAW = 12
-LINKTYPE_LOOP = 108
-LINKTYPE_LINUX_SLL2 = 276
-VXLAN_PORT = 4789
-GTP_USER_PORT = 2152  # 3GPP TS 29.281
-MAX_TUNNELS = 4
 EARLIEST_CLOCK = 946_684_800  # 2000-01-01; an earlier time means that the clock was not set
 
 # pcapng block types (IETF draft-ietf-opsawg-pcapng)
@@ -167,6 +156,7 @@ def read_packets(
 
     segments: list[TcpSegment] = []
     datagrams: list[UdpDatagram] = []
+    fragments = Fragments()
     frame = 0
     while True:
         try:
@@ -182,7 +172,7 @@ def read_packets(
         span[0], span[1] = min(span[0], float(ts)), max(span[1], float(ts))
         if stats.packets > packet_budget:
             raise CaptureRejected("Vượt ngân sách số gói tin")
-        packet = _decode(capture.path, frame, float(ts), buf, linktype, stats)
+        packet = _decode(capture.path, frame, float(ts), buf, linktype, stats, fragments)
         if isinstance(packet, TcpSegment):
             stats.tcp_segments += 1
             segments.append(packet)
@@ -194,61 +184,18 @@ def read_packets(
     return segments, datagrams
 
 
-def _ip(buf: bytes) -> dpkt.Packet:
-    return dpkt.ip6.IP6(buf) if buf[:1] and buf[0] >> 4 == 6 else dpkt.ip.IP(buf)
-
-
-def _inside_tunnels(ip: object) -> object:
-    """The innermost IP packet of IP-in-IP, GRE, VXLAN (container networks) and GTP-U."""
-    for _ in range(MAX_TUNNELS):
-        if not isinstance(ip, dpkt.ip.IP | dpkt.ip6.IP6):
-            return ip
-        inner = ip.data
-        if isinstance(inner, dpkt.gre.GRE):
-            inner = inner.data
-        elif isinstance(inner, dpkt.udp.UDP) and inner.dport == VXLAN_PORT:
-            raw = bytes(inner.data)
-            if len(raw) < 22 or not raw[0] & 0x08:
-                return ip
-            inner = dpkt.ethernet.Ethernet(raw[8:])
-        elif isinstance(inner, dpkt.udp.UDP) and GTP_USER_PORT in (inner.sport, inner.dport):
-            raw = bytes(inner.data)
-            if len(raw) < 28 or raw[0] >> 4 != 3 or raw[1] != 0xFF:
-                return ip
-            start = 12 if raw[0] & 7 else 8
-            following = raw[11] if raw[0] & 4 else 0
-            while following and start < len(raw) and raw[start]:
-                step = 4 * raw[start]
-                following = raw[start + step - 1]
-                start += step
-            inner = _ip(raw[start:])
-        if isinstance(inner, dpkt.ethernet.Ethernet):
-            inner = inner.data
-        if not isinstance(inner, dpkt.ip.IP | dpkt.ip6.IP6):
-            return ip
-        ip = inner
-    return ip
-
-
 def _decode(
-    path: str, frame: int, ts: float, buf: bytes, linktype: int, stats: ReadStats
+    path: str, frame: int, ts: float, buf: bytes, linktype: int, stats: ReadStats,
+    fragments: Fragments,
 ) -> TcpSegment | UdpDatagram | None:
     try:
-        if linktype == LINKTYPE_ETHERNET:
-            ip = dpkt.ethernet.Ethernet(buf).data
-        elif linktype == LINKTYPE_LINUX_SLL:
-            ip = dpkt.sll.SLL(buf).data
-        elif linktype in (LINKTYPE_NULL, LINKTYPE_LOOP):
-            ip = _ip(buf[4:])
-        elif linktype == LINKTYPE_LINUX_SLL2:
-            ip = _ip(buf[20:]) if buf[:2] in (b"\x08\x00", b"\x86\xdd") else None
-        elif linktype in (LINKTYPE_RAW, LINKTYPE_BSD_RAW, LINKTYPE_IPV4, LINKTYPE_IPV6):
-            ip = _ip(buf)
-        else:
-            stats.unsupported_linktype += 1
+        ip = innermost(link_payload(linktype, buf), fragments)
+    except LookupError as exc:
+        if isinstance(exc, IndexError):
             return None
-        ip = _inside_tunnels(ip)
-    except (dpkt.dpkt.Error, ValueError, IndexError, struct.error):
+        stats.unsupported_linktype += 1
+        return None
+    except BROKEN:
         return None
     if isinstance(ip, dpkt.ip.IP):
         family = socket.AF_INET

@@ -106,6 +106,7 @@ def test_credentials_outside_the_authorization_header(tmp_path, data, field) -> 
 @pytest.mark.parametrize("data", [
     request("X-CSRF-Token: 9d1c7f5e2b3a4c6d\r\n"),
     request("X-Continuation-Token: 9d1c7f5e2b3a4c6d\r\n"),
+    request("X-Token: YiUJ5OMwTo3jFFQL; OcWmcw==\r\n"),  # a parameter list, not a token
     request("X-Vault-Request: true\r\nX-Request-Id: 9d1c7f5e2b3a4c6d\r\n"),
     request(body='{"SecretId": "prod/database", "ClientToken": "9d1c7f5e2b3a4c6d"}'),
     request(body='{"payload": "an ordinary event"}'),

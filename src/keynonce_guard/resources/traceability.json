@@ -117,7 +117,8 @@
         "tests/test_probe.py::test_hardened_tls_endpoint_has_no_findings",
         "tests/test_probe.py::test_config_scan_weak_vs_hardened",
         "tests/test_foreign_captures.py::test_tls_after_an_upgrade_is_read",
-        "tests/test_foreign_captures.py::test_sslv2_format_hello"
+        "tests/test_foreign_captures.py::test_sslv2_format_hello",
+        "tests/test_foreign_captures.py::test_tls_inside_openvpn"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -198,7 +199,9 @@
         "tests/test_secret_stores.py::test_names_versions_and_ciphertext_are_silent",
         "tests/test_secret_stores.py::test_no_stored_value_reaches_a_result",
         "tests/test_foreign_captures.py::test_password_forms",
-        "tests/test_foreign_captures.py::test_snmp_community"
+        "tests/test_foreign_captures.py::test_snmp_community",
+        "tests/test_foreign_captures.py::test_socks5_password",
+        "tests/test_foreign_captures.py::test_digest_is_a_hash_for_review_and_not_a_leaked_password"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },

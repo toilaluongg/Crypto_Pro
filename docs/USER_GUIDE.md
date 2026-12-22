@@ -274,13 +274,15 @@ Khóa và thông tin xác thực trên đường truyền:
   Kubernetes Secret. Danh sách, phiên bản, cấu hình và bản mã không bị báo.
 - **KN009**: khóa đi dạng rõ, gồm khóa mà API khai là khóa và mọi giá trị trùng với khóa đó trong cùng lần nộp.
 - **KN018** còn đọc mật khẩu của FTP, POP3, IMAP, SMTP (SASL PLAIN và LOGIN), LDAP, MQTT, NNTP, IRC, XMPP, SQL Server,
-  proxy HTTP, Telnet và chuỗi community của SNMP v1/v2c. FTP ẩn danh không bị báo (RFC 1635).
+  proxy HTTP, SOCKS5, Telnet và chuỗi community của SNMP v1/v2c. FTP ẩn danh không bị báo (RFC 1635). HTTP Digest chỉ ở mức
+  cần duyệt, vì lộ hàm băm chứ không lộ mật khẩu.
 - **KN010** đọc cả TLS bắt đầu giữa kết nối (STARTTLS, PostgreSQL, HTTP CONNECT) và SSLv2. Khi chỉ thấy phía máy khách và
   máy khách chỉ hỗ trợ dưới TLS 1.2, phát hiện ở mức cần duyệt.
 - **KN038**: VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu: IKEv1, aggressive mode với khóa chia sẻ, DES/3DES, MD5,
   nhóm DH dưới 2048 bit; vé Kerberos mã hóa bằng RC4 hoặc DES, kể cả vé gửi trong SMB, LDAP và HTTP Negotiate. Với IKE,
   câu trả lời của máy chủ quyết định; chỉ có lời đề nghị của máy khách thì ở mức cần duyệt.
-- Lưu lượng trong VXLAN, GRE, IP-in-IP và GTP-U được mở ra để đọc. Nếu tệp có gói mang giờ trước năm 2000, công cụ không
+- Lưu lượng trong VLAN, PPPoE, MPLS, VXLAN, GENEVE, GRE, ERSPAN, L2TP, IP-in-IP, GTP-U và Wi-Fi không mã hóa được mở
+  ra để đọc; phân mảnh IPv4 được ghép lại. TLS trong OpenVPN được đọc, trừ khi dùng tls-crypt. Nếu tệp có gói mang giờ trước năm 2000, công cụ không
   kết luận về hạn chứng chỉ của các gói đó và nêu cảnh báo.
 - **KN037**: khóa hoặc mật khẩu nằm trong URL, kể cả khi có TLS, vì URL bị ghi vào log và lịch sử trình duyệt.
 

@@ -134,13 +134,88 @@ def _wrap(kind: str, frame: bytes) -> tuple[int, bytes]:
     return 101, bytes(ip)
 
 
-@pytest.mark.parametrize("kind", ["sll2", "vxlan", "gtp", "gre"])
+ETHER = b"\x02" * 12
+
+
+def _outer(protocol: int, body: bytes) -> bytes:
+    ip = dpkt.ip.IP(src=_ip("172.16.0.1"), dst=_ip("172.16.0.2"), p=protocol, ttl=64, data=body)
+    ip.len = len(ip)
+    return bytes(ip)
+
+
+def _layered(kind: str, frame: bytes) -> tuple[int, bytes]:
+    inner = frame[14:]
+    ppp = b"\0\x21" + inner
+    snap = b"\xaa\xaa\x03\0\0\0\x08\0" + inner
+    pppoe = b"\x11\0\0\x01" + struct.pack(">H", len(ppp)) + ppp
+    v6 = dpkt.ip6.IP6(src=b"\x20" * 16, dst=b"\x21" * 16, nxt=47, hlim=9, plen=len(inner) + 4)
+
+    def over_udp(port: int, body: bytes) -> bytes:
+        return udp("172.16.0.1", port, "172.16.0.2", port, body)
+
+    return {
+        "vlan": (1, ETHER + b"\x88\xa8\0\x05\x81\0\0\x07\x08\0" + inner),
+        "llc": (1, ETHER + struct.pack(">H", len(snap)) + snap),
+        "pppoe": (1, ETHER + b"\x88\x64" + pppoe),
+        "mpls": (1, ETHER + b"\x88\x47\0\x01\0\x40\0\x02\x01\x40" + inner),
+        "pseudowire": (1, ETHER + b"\x88\x47\0\x02\x01\x40\0\0\0\0" + frame),
+        "ppp": (9, b"\xff\x03" + ppp),
+        "wifi": (105, b"\x08\x01" + b"\0" * 22 + snap),
+        "radiotap": (127, b"\0\0\x08\0\0\0\0\0\x88\x01" + b"\0" * 24 + snap),
+        "nvgre": (101, _outer(47, b"\x20\0\x65\x58\0\0\x01\0" + frame)),
+        "erspan2": (101, _outer(47, b"\x10\0\x88\xbe\0\0\0\x01" + b"\x10" + b"\0" * 7 + frame)),
+        "erspan3": (101, _outer(47, b"\x10\0\x22\xeb\0\0\0\x01" + b"\x20" + b"\0" * 11 + frame)),
+        "gre6": (101, bytes(v6) + b"\0\0\x08\0" + inner),
+        "geneve": (101, over_udp(6081, b"\x01\0\x65\x58\0\0\x01\0" + b"\0" * 4 + frame)),
+        "l2tp": (101, over_udp(1701, b"\x40\x02\0\0\0\x01\0\x01" + ppp)),
+        "vlan_vxlan_flannel": (1, ETHER + b"\x81\0\0\x07\x08\0"
+                               + over_udp(8472, b"\x08\0\0\0\0\0\x01\0" + frame)),
+    }[kind]
+
+
+LAYERS = ["vlan", "llc", "pppoe", "mpls", "pseudowire", "ppp", "wifi", "radiotap", "nvgre",
+          "erspan2", "erspan3", "gre6", "geneve", "l2tp", "vlan_vxlan_flannel"]
+
+
+@pytest.mark.parametrize("kind", ["sll2", "vxlan", "gtp", "gre", *LAYERS])
 def test_traffic_inside_tunnels_is_read(tmp_path, kind) -> None:
-    frames = [_wrap(kind, f) for _, f in talk(("c", b"USER bob\r\nPASS Canary-1\r\n"),
+    wrap = _layered if kind in LAYERS else _wrap
+    frames = [wrap(kind, f) for _, f in talk(("c", b"USER bob\r\nPASS Canary-1\r\n"),
                                               port=21).frames]
     result = scan(tmp_path, raw_pcap([p for _, p in frames], frames[0][0]), "a.pcap")
     assert reasons(result) == {"FTP_OR_POP3_PASS_COMMAND"}
     assert result.findings[0].evidence["endpoints"] == [f"{B}:21<ftp>"]
+
+
+@pytest.mark.parametrize("kind", LAYERS)
+def test_damaged_layers_do_not_stop_the_scan(tmp_path, kind) -> None:
+    good = talk(("c", b"USER bob\r\nPASS Canary-1\r\n"), port=21).frames
+    link, packet = _layered(kind, good[3][1])
+    cut = [packet[:n] for n in range(min(len(packet), 90))]
+    noise = [packet[:n] + b"\xff\xff" + packet[n + 2 :] for n in range(80)]
+    assert scan(tmp_path, raw_pcap([*cut, *noise], link), "a.pcap").stats.packets > 100
+
+
+def test_traffic_on_a_tunnel_port_that_is_no_tunnel_is_kept(tmp_path) -> None:
+    body = bytes([2, 1, 1]) + b"\x04\x06Canary" + b"\xa0\x02\x30\x00"
+    packet = udp(A, 2152, B, 161, b"\x30" + bytes([len(body)]) + body)
+    assert reasons(scan(tmp_path, raw_pcap([packet]), "a.pcap")) == {"SNMP_COMMUNITY_CLEARTEXT"}
+
+
+@pytest.mark.parametrize("order", [(0, 1, 2), (2, 0, 1)])
+def test_fragments_are_joined(tmp_path, order) -> None:
+    packet = udp(B, 88, A, 50000, _reply(23, 18))
+    body, parts = packet[20:], []
+    for at in range(0, len(body), 64):
+        more = 0x2000 if at + 64 < len(body) else 0
+        piece = body[at : at + 64]
+        parts.append(packet[:2] + struct.pack(">HHH", 20 + len(piece), 77, more | at // 8)
+                     + packet[8:20] + piece)
+    assert len(parts) >= 3
+    arranged = [parts[i] for i in order] + parts[3:]
+    assert reasons(scan(tmp_path, raw_pcap(arranged), "a.pcap")) == {
+        "KERBEROS_TICKET_ENCRYPTED_WITH_RC4"}
+    assert scan(tmp_path, raw_pcap(arranged[:1] + arranged[2:]), "a.pcap").findings == []
 
 
 def test_second_connection_on_the_same_ports_is_kept_apart(tmp_path) -> None:
@@ -171,6 +246,37 @@ def test_tls_after_an_upgrade_is_read(tmp_path, contexts, port, before) -> None:
     assert result.stats.tls_sessions == 1
     assert {"NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT", "CERT_EXPIRED_AT_CAPTURE_TIME"} <= reasons(
         result)
+
+
+@pytest.mark.parametrize(("hmac", "over_tcp", "crypt"), [
+    (0, False, False), (20, False, False), (0, True, False), (0, False, True)])
+def test_tls_inside_openvpn(tmp_path, contexts, hmac, over_tcp, crypt) -> None:
+    plain = Capture(NOW)
+    TlsChannel(TcpConnection(plain, A, 40101, B, 443, 11), *contexts)
+    out, numbers = Capture(NOW), {}
+    vpn = TcpConnection(out, A, 40102, B, 1194, 5) if over_tcp else None
+    if vpn:
+        vpn.send("c", b"\0\x0e\x38" + b"C" * 8 + b"\0" * 5)
+        vpn.send("s", b"\0\x0e\x40" + b"S" * 8 + b"\0" * 5)
+    packets = []
+    for _, frame in plain.frames:
+        ip = dpkt.ip.IP(frame[14:])
+        side = "c" if ip.data.dport == 443 else "s"
+        if not ip.data.data:
+            continue
+        numbers[side] = numbers.get(side, 0) + 1
+        data = bytes(b ^ 0x5A for b in ip.data.data) if crypt else ip.data.data
+        packet = (b"\x20" + (b"C" if side == "c" else b"S") * 8 + b"h" * hmac
+                  + (b"\0" * 8 if hmac else b"") + b"\x01\0\0\0\0" + b"R" * 8
+                  + struct.pack(">I", numbers[side]) + data)
+        if vpn:
+            vpn.send(side, struct.pack(">H", len(packet)) + packet)
+        else:
+            packets.append(udp(A, 5000, B, 1194, packet) if side == "c"
+                           else udp(B, 1194, A, 5000, packet))
+    result = scan(tmp_path, out.write() if vpn else raw_pcap(packets))
+    expected = {"NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT", "CERT_EXPIRED_AT_CAPTURE_TIME"}
+    assert expected <= reasons(result) if not crypt else result.findings == []
 
 
 def test_password_before_starttls_is_still_cleartext(tmp_path, contexts) -> None:
@@ -241,6 +347,14 @@ def test_password_forms(tmp_path, port, sent, expected) -> None:
     assert b"Canary" not in str([f.model_dump() for f in result.findings]).encode()
 
 
+@pytest.mark.parametrize(("choice", "login", "found"), [
+    (2, b"\x01\x03bob\x06Canary", True), (0, b"\x01\x03bob\x06Canary", False),
+    (2, b"\x01\x03bob\x09Canary", False)])
+def test_socks5_password(tmp_path, choice, login, found) -> None:
+    out = talk(("c", b"\x05\x02\0\x02"), ("s", bytes([5, choice])), ("c", login), port=1080)
+    assert (reasons(scan(tmp_path, out.write())) == {"SOCKS5_PASSWORD_CLEARTEXT"}) is found
+
+
 @pytest.mark.parametrize(("version", "found"), [(0, True), (1, True), (3, False)])
 def test_snmp_community(tmp_path, version, found) -> None:
     body = bytes([2, 1, version]) + b"\x04\x06Canary" + b"\xa0\x02\x30\x00"
@@ -304,6 +418,13 @@ def test_ikev1_aggressive_mode_with_a_shared_key(tmp_path) -> None:
         "IKE_DH_BELOW_2048_GROUP_2", "IKEV1_AGGRESSIVE_MODE_PSK_HASH_EXPOSED"}
     main = _ike_scan(tmp_path, (True, _ike(1, 2, 0, True, 1, _v1(7, 4, 1, 14))))
     assert reasons(main) == {"IKEV1_DEPRECATED_RFC9395"}
+
+
+def test_ikev1_seen_from_the_middle(tmp_path) -> None:
+    later = b"i" * 8 + b"r" * 8 + bytes([5, 0x10, 2, 1]) + b"\0" * 4 + struct.pack(">I", 60)
+    found = _ike_scan(tmp_path, (False, later + b"e" * 32)).findings
+    assert [(f.rule_id, f.status) for f in found] == [("KN038", "needs_review")]
+    assert _ike_scan(tmp_path, (False, later + b"e" * 30)).findings == []
 
 
 @pytest.mark.parametrize("cut", range(0, 76, 5))
@@ -377,3 +498,9 @@ def test_kerberoasting_is_linked_to_kerberos_findings_only(tmp_path) -> None:
     linked = [{t["id"] for t in enrich(r.findings[0])["attack_techniques"]}
               for r in (ticket, tunnel)]
     assert linked == [{"T1040", "T1558.003"}, {"T1040"}]
+
+
+def test_digest_is_a_hash_for_review_and_not_a_leaked_password(tmp_path) -> None:
+    line = b'GET / HTTP/1.1\r\nHost: x\r\nAuthorization: Digest username="u", response="0a1b"\r\n\r\n'
+    found = scan(tmp_path, talk(("c", line), port=80).write()).findings
+    assert [(f.rule_id, f.status) for f in found] == [("KN018", "needs_review")]

@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 755 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 798 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -328,18 +328,20 @@ Lượt đầu sót 32 khóa vì Barbican ghi khóa vào Vault dưới dạng `o
 
 **Sửa rồi kiểm tra lại.** Nhóm bật TLS trên hai chặng nội bộ và chấm lại cùng hệ thống. Cổng chuyển từ FAIL sang CONDITIONAL: 5 phát hiện đã sửa, 0 mới, 1 còn lại là khóa chính chưa có hạn. Khi chưa nộp key log của dịch vụ, công cụ báo "chưa đủ bằng chứng" thay vì "đạt". Bước này cũng lộ một lỗi đếm của nhóm: 5 lỗi đã sửa ban đầu được báo là 3, vì hai chặng cùng loại lỗi bị gộp làm một; đã sửa và có test.
 
-**PCAP lạ, đáp án của công cụ khác.** Corpus PCAP trước đây do nhóm gắn nhãn. Lần này đáp án lấy từ kết quả mong đợi trong bộ test của ba công cụ mã nguồn mở. nDPI dùng để cải tiến; Suricata và Zeek là dữ liệu chưa từng thấy, mỗi bộ chạy một lần sau khi đóng băng mã.
+**PCAP lạ, đáp án của công cụ khác.** Corpus PCAP trước đây do nhóm gắn nhãn. Lần này đáp án lấy từ kết quả mong đợi trong bộ test của bốn công cụ mã nguồn mở. nDPI dùng để cải tiến; Suricata, Zeek và Arkime là dữ liệu chưa từng thấy, mỗi bộ chạy một lần sau khi đóng băng mã.
 
 | Nguồn | Số tệp | Bản trước: bắt được | Bản mới, lần chạy đầu | Báo nhầm, trước và sau |
 |---|---|---|---|---|
 | Suricata | 65 | 34/43 | 37/43 | 0/22 và 0/22 |
 | Zeek | 63 | 18/25 | 23/25 | 6/78 và 0/78 |
+| Arkime | 37 | 17/34 | 30/34 | 1/32 và 1/32 |
+| **Tổng** | 165 | 69/102 | 90/102 | 7/132 và 1/132 |
 
-Mỗi lượt đếm là một cặp tệp và loại điểm yếu: mật khẩu dạng rõ, TLS cũ, cipher yếu, SSH, Kerberos, IKE. Sáu ca sót ở Suricata gồm ba ca FTP ẩn danh, nhóm cố ý không báo (RFC 1635), và ba ca SSLv2 đã sửa. Hai ca sót ở Zeek gồm một ca đáp án sai do test cắt ngắn tên `anonymous`, và một vé Kerberos RC4 gửi trong SMB, đã sửa.
+Mỗi lượt đếm là một cặp tệp và loại điểm yếu: mật khẩu dạng rõ, TLS cũ, cipher yếu, SSH, Kerberos, IKE. Sáu ca sót ở Suricata gồm ba ca FTP ẩn danh, nhóm cố ý không báo (RFC 1635), và ba ca SSLv2 đã sửa. Hai ca sót ở Zeek gồm một ca đáp án sai do test cắt ngắn tên `anonymous`, và một vé Kerberos RC4 gửi trong SMB, đã sửa. Bốn ca sót ở Arkime là TLS trong PPPoE, TLS trong OpenVPN và IKEv1 bắt từ giữa phiên, đã sửa. Ca báo nhầm là HTTP Digest: giá trị lộ ra là hàm băm chứ không phải mật khẩu, nên nay chỉ ở mức cần duyệt.
 
 Với nDPI (695 tệp, chia nửa theo mã băm của tên), trên nửa không đọc trước, số kết nối TLS cũ bắt chung với nDPI tăng từ 19/28 lên 28/28. Đây là mức đồng thuận giữa hai công cụ, không phải độ chính xác.
 
-Việc này lộ chín lỗi mà corpus của nhóm không cho thấy. Nặng nhất là tệp pcapng có nhiều giao diện mạng bị đọc bằng một đồng hồ chung, nên công cụ báo nhầm chứng chỉ hết hạn. Công cụ cũng chưa đọc TLS sau STARTTLS, lưu lượng trong đường hầm, IKE và Kerberos. Còn một báo nhầm đã biết: header `X-Token` của phần mềm Gnutella.
+Việc này lộ 13 lỗi mà corpus của nhóm không cho thấy. Nặng nhất là tệp pcapng có nhiều giao diện mạng bị đọc bằng một đồng hồ chung, nên công cụ báo nhầm chứng chỉ hết hạn. Công cụ cũng chưa đọc TLS sau STARTTLS, lưu lượng trong đường hầm, IKE và Kerberos. Quét toàn bộ 3.964 tệp của bốn nguồn (2,26 triệu gói) không gây lỗi chương trình nào.
 
 Giới hạn: PCAP kiểm thử có nhiều giao thức cũ và hiếm, nên các số này không mô tả lưu lượng của một tổ chức. Phần quy đổi từ log của mỗi công cụ sang loại điểm yếu do nhóm viết.
 

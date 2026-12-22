@@ -130,7 +130,12 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
 
 def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
     for cred in obs.credentials:
-        builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}", cred.ctx, cred.kind,
+        # Digest shows a hash, not the password: it can be guessed offline (RFC 7616, 5.12).
+        digest = cred.kind == "HTTP_DIGEST_AUTH_CLEARTEXT"
+        builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}{':digest' * digest}",
+                        cred.ctx,
+                        "HTTP_DIGEST_HASH_OPEN_TO_GUESSING" if digest else cred.kind,
+                        FindingStatus.NEEDS_REVIEW if digest else None,
                         protocol=cred.protocol, credential_fingerprint=cred.value_fp)
     for item in obs.field_credentials:
         builder.add_ctx("KN018", f"{item.ctx.server}:field", item.ctx,

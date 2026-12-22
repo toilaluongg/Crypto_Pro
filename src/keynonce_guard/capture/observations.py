@@ -35,6 +35,9 @@ CREDENTIAL_FIELDS = {"password", "passwd", "pwd", "apikey", "accesstoken", "refr
 # X-Amz-Security-Token, Private-Token, Api-Key. CSRF, paging and tracing tokens grant no access.
 CREDENTIAL_HEADER = re.compile(r"(?:token|apikey|secret|password|authkey)$")
 HARMLESS_HEADER = re.compile(r"csrf|xsrf|continuation|page|paging|next|sync|request|trace|push")
+# A token is one string (token68, RFC 9110). "a; b" is a parameter list, such as the X-Token with
+# which Gnutella programs state their version.
+PARAMETER_LIST = re.compile(r";\s")
 PUBLIC_KEY_FIELDS = {"clientpub", "serverpub", "publickey", "pub", "ephemeralpub",
                      "ephemeralkey", "y", "clientpublickey", "serverpublickey"}
 PRIME_FIELDS = {"p", "prime", "dhp", "modulusp"}
@@ -276,7 +279,8 @@ class Extractor:
                 if name in CREDENTIAL_FIELDS and header.lower().startswith("x-"):
                     continue  # _walk below reports it
                 if len(value) >= 8 and CREDENTIAL_HEADER.search(name) \
-                        and not HARMLESS_HEADER.search(name):
+                        and not HARMLESS_HEADER.search(name) \
+                        and not (name.endswith("token") and PARAMETER_LIST.search(value)):
                     self.result.field_credentials.append(FieldCredential(
                         ctx, name, self.fp.fingerprint("source", value.encode())))
         headers = {k: v for k, v in message.headers.items() if k.startswith("x-")}
