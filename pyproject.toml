@@ -23,6 +23,9 @@ dev = [
   "hypothesis>=6.100,<7",
   "ruff>=0.9,<1",
 ]
+eval = [
+  "bandit>=1.7,<2",
+]
 
 [project.scripts]
 keynonce-guard = "keynonce_guard.cli:main"

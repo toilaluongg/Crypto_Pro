@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ..deps.evaluate import _metrics
+from ..metrics import confusion_ci
 from .service import HuntScanService
 
 
@@ -43,7 +44,7 @@ def evaluate_hunt(corpus: Path) -> dict[str, Any]:
         "decision_unit": "(case, rule) pairs over KN021-KN025",
         "case_count": len(cases),
         "cases_passed": sum(c["passed"] for c in cases),
-        "overall": _metrics(**counts),
+        "overall": {**_metrics(**counts), "ci95": confusion_ci(**counts)},
         "per_rule": {r: _metrics(**c) for r, c in per_rule.items()},
         "per_source": {s: _metrics(**c) for s, c in per_source.items()},
         "cases": cases,

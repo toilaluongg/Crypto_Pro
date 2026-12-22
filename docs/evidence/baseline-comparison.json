@@ -1,0 +1,263 @@
+{
+  "experiment": "E2 baseline — rule-based linter (Bandit) vs KeyNonce Guard",
+  "measured_on": "2026-12-22",
+  "bandit_version": "__main__.py 1.9.4",
+  "mapping": {
+    "B105": "static_key",
+    "B106": "static_key",
+    "B107": "static_key",
+    "B311": "weak_random"
+  },
+  "rule_classes": {
+    "KN001": "static_key",
+    "KN002": "weak_random",
+    "KN007": "weak_random",
+    "KN003": "nonce_misuse",
+    "KN008": "nonce_misuse",
+    "KN005": "aead_unverified",
+    "KN006": "key_lifecycle"
+  },
+  "classes_without_bandit_check": [
+    "aead_unverified",
+    "key_lifecycle",
+    "nonce_misuse"
+  ],
+  "corpus": {
+    "cases": 60,
+    "bandit": {
+      "all_classes": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 40,
+        "tn": 19,
+        "precision": 1.0,
+        "recall": 0.13043478260869565,
+        "f1": 0.23076923076923078,
+        "macro_f1": 0.13333333333333333,
+        "case_mcc": 0.22691521523500588,
+        "ci95": {
+          "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+          "precision": [
+            0.6097,
+            1.0
+          ],
+          "recall": [
+            0.0612,
+            0.2567
+          ],
+          "f1": [
+            0.0833,
+            0.3846
+          ],
+          "case_mcc": [
+            0.1168,
+            0.3282
+          ],
+          "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+        },
+        "per_class": {
+          "aead_unverified": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 7,
+            "precision": 1.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "key_lifecycle": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "nonce_misuse": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 15,
+            "precision": 1.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "static_key": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "weak_random": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 6,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          }
+        }
+      },
+      "classes_bandit_can_express": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 12,
+        "tn": 42,
+        "precision": 1.0,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      }
+    },
+    "keynonce_guard": {
+      "all_classes": {
+        "tp": 46,
+        "fp": 0,
+        "fn": 0,
+        "tn": 19,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "macro_f1": 1.0,
+        "case_mcc": 1.0,
+        "ci95": {
+          "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+          "precision": [
+            0.9229,
+            1.0
+          ],
+          "recall": [
+            0.9229,
+            1.0
+          ],
+          "f1": [
+            1.0,
+            1.0
+          ],
+          "case_mcc": [
+            1.0,
+            1.0
+          ],
+          "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+        },
+        "per_class": {
+          "aead_unverified": {
+            "tp": 7,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "key_lifecycle": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "nonce_misuse": {
+            "tp": 15,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "static_key": {
+            "tp": 6,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "weak_random": {
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "classes_bandit_can_express": {
+        "tp": 18,
+        "fp": 0,
+        "fn": 0,
+        "tn": 42,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  },
+  "fairness_notes": [
+    "corpus/source is project-owned and was written alongside KeyNonce Guard; it favours the tool. The third-party benchmark is the less biased comparison.",
+    "Bandit flags any `random` use or password-like string, not only those reaching a key/nonce; that is by design for a general linter, but it is what an analyst would triage, so every mapped hit is counted.",
+    "Third-party hits were not reviewed one by one; they are counted as false alarms because the KeyNonce Guard review of the same projects found no key/nonce flaw, which is itself unblinded.",
+    "OOD by weakness family is not reported for the rule engines: neither tool is trained, so a family holdout does not change their output; it is measured for the ML arm (E1).",
+    "No LLM-only arm: needs a provider API key (not verified)."
+  ],
+  "third_party_benchmark": {
+    "files": 543,
+    "bandit_mapped_hits": 107,
+    "by_class": {
+      "static_key": 98,
+      "weak_random": 9
+    },
+    "keynonce_guard_findings": 0,
+    "projects": {
+      "PyNaCl-1.5.0": {
+        "files": 32,
+        "mapped_hits": {}
+      },
+      "SecretStorage-3.3.3": {
+        "files": 18,
+        "mapped_hits": {}
+      },
+      "authlib-1.3.2": {
+        "files": 191,
+        "mapped_hits": {
+          "static_key": 26,
+          "weak_random": 2
+        }
+      },
+      "aws-encryption-sdk-3.3.0": {
+        "files": 65,
+        "mapped_hits": {}
+      },
+      "cryptography-43.0.3": {
+        "files": 96,
+        "mapped_hits": {}
+      },
+      "josepy-1.14.0": {
+        "files": 10,
+        "mapped_hits": {}
+      },
+      "jwcrypto-1.5.6": {
+        "files": 10,
+        "mapped_hits": {}
+      },
+      "paramiko-3.5.0": {
+        "files": 83,
+        "mapped_hits": {
+          "static_key": 42,
+          "weak_random": 7
+        }
+      },
+      "python-jose-3.3.0": {
+        "files": 38,
+        "mapped_hits": {
+          "static_key": 30
+        }
+      }
+    },
+    "keynonce_guard_source": "docs/evidence/repo-benchmark.json",
+    "bandit_alarm_ci95_per_file": [
+      0.7674,
+      0.8342
+    ]
+  }
+}

@@ -13,7 +13,31 @@
     "recall": 1.0,
     "f1": 1.0,
     "mcc": 1.0,
-    "false_linkage_rate": 0.0
+    "false_linkage_rate": 0.0,
+    "ci95": {
+      "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+      "precision": [
+        0.9944,
+        1.0
+      ],
+      "recall": [
+        0.9944,
+        1.0
+      ],
+      "specificity": [
+        0.9937,
+        1.0
+      ],
+      "f1": [
+        1.0,
+        1.0
+      ],
+      "mcc": [
+        1.0,
+        1.0
+      ],
+      "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+    }
   },
   "name_only_baseline": {
     "pairs": 1291,
@@ -25,7 +49,28 @@
     "recall": 1.0,
     "f1": 0.692,
     "mcc": null,
-    "false_linkage_rate": 0.471
+    "false_linkage_rate": 0.471,
+    "ci95": {
+      "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+      "precision": [
+        0.5018,
+        0.5561
+      ],
+      "recall": [
+        0.9944,
+        1.0
+      ],
+      "specificity": [
+        0.0,
+        0.0063
+      ],
+      "f1": [
+        0.6725,
+        0.7141
+      ],
+      "mcc": null,
+      "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+    }
   },
   "version_aware_by_ecosystem": {
     "Go": {

@@ -400,13 +400,15 @@
       "tool": "Rule catalogue (docs/RULES.md); every finding carries rule ID, location, evidence ID and CWE",
       "tests": [
         "tests/test_traceability.py::test_every_rule_traces_to_threat_requirement_and_existing_tests",
-        "tests/test_report.py::test_report_is_reproducible_and_traceable"
+        "tests/test_report.py::test_report_is_reproducible_and_traceable",
+        "tests/test_traceability.py::test_baseline_comparison_evidence_is_internally_consistent"
       ],
       "evidence": [
-        "docs/RULES.md"
+        "docs/RULES.md",
+        "docs/evidence/baseline-comparison.json"
       ],
-      "result": "KN001–KN020 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE",
-      "residual": "The CWE choice per rule is the project's analytic judgement."
+      "result": "KN001–KN020 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0",
+      "residual": "The CWE choice per rule is the project's analytic judgement. The baseline corpus is project-owned; third-party alarms were not reviewed one by one."
     },
     {
       "sr": "SR-05",

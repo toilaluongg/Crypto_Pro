@@ -128,6 +128,15 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - USER_GUIDE §1 (token, Docker, biến môi trường), §5.7 quy trình end-to-end; Architech.md bảng
     module + trust boundary mới; `intel-sync --nvd` chạy được (9 CVE có NVD, 11 kỹ thuật ATT&CK).
   - Evidence: `tests/test_auth.py` (5 test). Token là khóa dùng chung, chưa phải danh tính người duyệt.
+- [x] **G2 — CI 95% + baseline E2** (2026-12-22).
+  - `metrics.py`: `wilson_interval`, `bootstrap_ci` (seed 219), `confusion_ci`. Evidence corpus,
+    capture, deps, hunt có thêm `ci95`. Ví dụ corpus 46/46 → recall Wilson [0,923; 1,0]. Khi không có lỗi,
+    bootstrap suy biến về điểm, nên đọc cận Wilson.
+  - `scripts/baseline_bandit.py` → `docs/evidence/baseline-comparison.json`. Bandit 1.9.4, map
+    B105/B106/B107 → static_key, B311 → weak_random. Corpus 65 case: Bandit recall 0,13 (MCC 0,23),
+    KeyNonce Guard 1,0. 543 file bên thứ ba: Bandit 107 cảnh báo, KeyNonce Guard 0 (cảnh báo chưa
+    duyệt từng cái). Corpus do dự án viết nên thiên vị tool. Chưa có nhánh LLM-only (cần API key).
+  - Evidence: `tests/test_metrics_ci.py` (3 test), `tests/test_traceability.py` (test nhất quán).
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

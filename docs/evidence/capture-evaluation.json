@@ -7,6 +7,26 @@
       "fp": 0,
       "fn": 0,
       "tn": 8,
+      "ci95": {
+        "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+        "precision": [
+          0.8389,
+          1.0
+        ],
+        "recall": [
+          0.8389,
+          1.0
+        ],
+        "f1": [
+          1.0,
+          1.0
+        ],
+        "case_mcc": [
+          1.0,
+          1.0
+        ],
+        "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+      },
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
@@ -148,6 +168,26 @@
       "fp": 0,
       "fn": 0,
       "tn": 8,
+      "ci95": {
+        "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+        "precision": [
+          0.8389,
+          1.0
+        ],
+        "recall": [
+          0.8389,
+          1.0
+        ],
+        "f1": [
+          1.0,
+          1.0
+        ],
+        "case_mcc": [
+          1.0,
+          1.0
+        ],
+        "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+      },
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
@@ -289,6 +329,26 @@
       "fp": 0,
       "fn": 0,
       "tn": 13,
+      "ci95": {
+        "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+        "precision": [
+          0.6756,
+          1.0
+        ],
+        "recall": [
+          0.6756,
+          1.0
+        ],
+        "f1": [
+          1.0,
+          1.0
+        ],
+        "case_mcc": [
+          1.0,
+          1.0
+        ],
+        "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+      },
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
@@ -326,6 +386,26 @@
       "fp": 0,
       "fn": 0,
       "tn": 11,
+      "ci95": {
+        "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+        "precision": [
+          0.7719,
+          1.0
+        ],
+        "recall": [
+          0.7719,
+          1.0
+        ],
+        "f1": [
+          1.0,
+          1.0
+        ],
+        "case_mcc": [
+          1.0,
+          1.0
+        ],
+        "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+      },
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
@@ -380,6 +460,26 @@
     "fp": 0,
     "fn": 0,
     "tn": 16,
+    "ci95": {
+      "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
+      "precision": [
+        0.9124,
+        1.0
+      ],
+      "recall": [
+        0.9124,
+        1.0
+      ],
+      "f1": [
+        1.0,
+        1.0
+      ],
+      "case_mcc": [
+        1.0,
+        1.0
+      ],
+      "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds; labels are not blind-reviewed"
+    },
     "precision": 1.0,
     "recall": 1.0,
     "f1": 1.0,

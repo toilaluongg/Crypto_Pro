@@ -130,6 +130,7 @@ keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộ
 keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
 keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
 keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
+pip install -e '.[eval]' && python -I scripts/baseline_bandit.py docs/evidence/baseline-comparison.json [--benchmark DIR]  # E2: Bandit baseline
 keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + log + SBOM, ghép theo lần chạy (§4.2)
 keynonce-guard review --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason … [--expires YYYY-MM-DD]
 keynonce-guard compare --baseline SB-… --rescan SB-…            # đã sửa / mới / vẫn còn / chưa kiểm tra lại

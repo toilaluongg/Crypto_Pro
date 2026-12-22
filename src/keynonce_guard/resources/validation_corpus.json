@@ -25,15 +25,16 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:be25957e546d1e882142397bd799be33bed9e05452dba70f8126bd15c62cb348",
+  "corpus_digest": "sha256:afaf077d66c9c904ac55d34a43ff75638c5524e4b08bb6af76a80cc1fff665ce",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
-    "capture-evaluation.json": "sha256:3e4d0469a1e04538336c3c8ecb7ddb47950b443df27a15ee3e9f8538121ccf5e",
-    "corpus-evaluation.json": "sha256:e2781133d3c8fa9e1c514e16a5ee5b8c0b9e15630268386aaf64477768bf265e",
+    "baseline-comparison.json": "sha256:49468eaf9167a5325b05bee696b2a37d39024f14d35241637b1a9c29231f3936",
+    "capture-evaluation.json": "sha256:a7524728bdf50973dad2d43d527ab8907e58bf3d63c60dd3a03aa37ed78c8195",
+    "corpus-evaluation.json": "sha256:a0b7454e4732f754a3b87bb135c7924798fef55047793fcfbe6fd9cc67a30539",
     "cosign-sbom-coverage.json": "sha256:3987e10038ee6dbd23f9cd088b2e03afc01519f5d44082676e26e9ba16f1031a",
-    "deps-evaluation.json": "sha256:1a797e177b0553849dead2e83883aba245a42ce27be6a20424a0191d08dd3696",
+    "deps-evaluation.json": "sha256:866809162d1a21d829248d21273452eb5701f584c66d560d79bc0af38bada89f",
     "docker.json": "sha256:3ffb4d5da3f64adfb057fe0e93765e11c873f49b2d97a590d66efc44f83a6f0e",
-    "hunt-evaluation.json": "sha256:2e8c19aeca6c03d73a102b7b34e47c60e592f30e4cc0f5f97d0beb89fa7510e7",
+    "hunt-evaluation.json": "sha256:344a92a51b6dd3be40c91228ccd3d869174d36b393caada544d5a5a977d149ac",
     "mutation-benchmark.json": "sha256:7acaaac0a47b337443123dca4c48f1897fe74adec47fbe66b7ff0dddb38f260b",
     "repo-benchmark.json": "sha256:2412d1ef977c92634135f6043238425e057c3ed8bc8a7818d71adda28d23c808"
   },

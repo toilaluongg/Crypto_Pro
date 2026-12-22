@@ -75,3 +75,17 @@ def test_mutation_benchmark_evidence_is_internally_consistent() -> None:
     assert all(m["category"] == "in_scope" for m in mutants if m["detected"])
     assert all(m["note"] for m in mutants)
     assert (ROOT / data["script"]).is_file()
+
+
+def test_baseline_comparison_evidence_is_internally_consistent() -> None:
+    data = json.loads((ROOT / "docs" / "evidence" / "baseline-comparison.json").read_text("utf-8"))
+    corpus = data["corpus"]
+    for tool in ("bandit", "keynonce_guard"):
+        stats = corpus[tool]["all_classes"]
+        assert stats["tp"] + stats["fn"] == 46  # rule decisions labelled positive in corpus/source
+        assert stats["tn"] == 19
+    assert set(data["mapping"]) == {"B105", "B106", "B107", "B311"}
+    assert "nonce_misuse" in data["classes_without_bandit_check"]
+    bench = data["third_party_benchmark"]
+    assert bench["files"] == 543 and bench["keynonce_guard_findings"] == 0
+    assert bench["bandit_mapped_hits"] == sum(bench["by_class"].values())

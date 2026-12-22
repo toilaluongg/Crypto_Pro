@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from ..metrics import confusion_ci
 from .inventory import Component
 from .vulndb import VulnStore, assess
 
@@ -55,8 +56,10 @@ def evaluate_dependencies(corpus: Path) -> dict[str, Any]:
         "corpus_retrieved_at": manifest["retrieved_at"],
         "oracle": manifest["oracle"],
         "packages": len(manifest["packages"]),
-        "version_aware": _metrics(*counts["version_aware"]),
-        "name_only_baseline": _metrics(*counts["name_only"]),
+        "version_aware": {**_metrics(*counts["version_aware"]),
+                          "ci95": confusion_ci(*counts["version_aware"])},
+        "name_only_baseline": {**_metrics(*counts["name_only"]),
+                               "ci95": confusion_ci(*counts["name_only"])},
         "version_aware_by_ecosystem": {k: _metrics(*v) for k, v in sorted(per_ecosystem.items())},
         "disagreements": errors,
         "note": manifest["note"],

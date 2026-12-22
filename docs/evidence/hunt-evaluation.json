@@ -14,7 +14,31 @@
     "recall": 1.0,
     "f1": 1.0,
     "mcc": 1.0,
-    "false_linkage_rate": 0.0
+    "false_linkage_rate": 0.0,
+    "ci95": {
+      "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+      "precision": [
+        0.7719,
+        1.0
+      ],
+      "recall": [
+        0.7719,
+        1.0
+      ],
+      "specificity": [
+        0.9668,
+        1.0
+      ],
+      "f1": [
+        1.0,
+        1.0
+      ],
+      "mcc": [
+        1.0,
+        1.0
+      ],
+      "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+    }
   },
   "per_rule": {
     "KN021": {
