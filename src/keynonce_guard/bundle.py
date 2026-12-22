@@ -257,8 +257,8 @@ class BundleService:
                 result.parts[kind]["coverage"] = scan.info.get("coverage")
             elif kind == "telemetry":
                 meta = self.store.get_scan_metadata(scan.summary.scan_id)
-                result.parts[kind] |= {k: meta.get(k) for k in ("nonce_events",
-                                                                "restart_or_worker_seen")}
+                result.parts[kind] |= {k: meta.get(k) for k in (
+                    "nonce_events", "restart_or_worker_seen", "events_without_key_lifetime")}
         result.runs = merge_runs(run_tables["capture"], run_tables["log"])
         result.runs["methods"] = result.runs_assignment.get("methods", [])
         result.gate = self._gate(result)

@@ -501,6 +501,11 @@ def _coverage_gaps(control: Control, payload: dict[str, Any], reports: dict[str,
         if not (by_capture or by_telemetry):
             gaps.append("Chưa thấy nonce của ít nhất hai lần chạy, nên chưa kiểm tra được khởi "
                         "động lại")
+    if control.control_id == "C04":
+        unknown = payload["parts"].get("telemetry", {}).get("events_without_key_lifetime")
+        if unknown:
+            gaps.append(f"{unknown} sự kiện không nêu lifecycle_state hay expires_at của khóa, nên "
+                        "chưa biết khóa có được dùng trong hạn không")
     if control.control_id == "C08":
         if "capture" not in reports:
             gaps.append("Mới có tệp cấu hình, chưa có PCAP để biết phiên thật dùng gì")

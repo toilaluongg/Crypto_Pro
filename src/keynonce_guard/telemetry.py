@@ -66,7 +66,7 @@ class TelemetryScanService:
         scan_id = f"TS-{uuid4().hex[:12]}"
         seen: dict[tuple[str, str], tuple[TelemetryEvent, str, int]] = {}
         findings: list[Finding] = []
-        events = 0
+        events = with_lifetime = 0
         rng_events: dict[str, tuple[dict, str, int]] = {}
         for path, line_number, line in numbered:
             if not line.strip():
@@ -87,6 +87,7 @@ class TelemetryScanService:
                     if state["event_id"] in rng_events:
                         raise TelemetryRejected(f"line {line_number}: duplicate event_id")
                     rng_events[state["event_id"]] = (state, path, line_number)
+                    with_lifetime += bool(raw.get("lifecycle_state") or raw.get("expires_at"))
                     continue
                 event = TelemetryEvent.model_validate(raw)
             except (json.JSONDecodeError, ValidationError) as exc:
@@ -142,6 +143,7 @@ class TelemetryScanService:
         self.store.save_scan_metadata(scan_id, {
             "kind": "telemetry", "tool_id": "metadata-correlation-detector",
             "target_digests": digests, "events": events,
+            "events_without_key_lifetime": events - with_lifetime,
             "nonce_events": len(events_with_nonce(states)) + events - len(states),
             "restart_or_worker_seen": any(len(group) > 1 for group in sources.values()),
         })

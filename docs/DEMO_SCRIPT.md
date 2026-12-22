@@ -65,7 +65,7 @@ Tab **Pentest PCAP** → `ssh_coverage.pcap`, `mysql_coverage.pcap`, `sip.pcapng
 | Sao không để LLM quyết định? | Một dòng comment giả mạo làm LLM bỏ sót 7/41 lỗi; luật không đổi kết quả (`llm-evaluation.json`) |
 | Độ chính xác? | CamBench F1 0,962; CryptoAPI-Bench 0,988; lỗi cấy vào gói lạ, lần đo đầu: 16/63, 17/31, 19/32 (`held-out-benchmark.json`). Ca sót: nonce đi qua hàm mã hóa tệp, khóa ở biến module, hàm bọc của thư viện khác |
 | Báo nhầm trên dự án lạ? | Bộ F gồm 341 gói PyPI chưa từng dùng để chỉnh: 127/141 phát hiện đúng sự thật, 14 báo nhầm |
-| Đã thử trên ứng dụng thật chưa? | Rồi, SnapPass 1.6.2 nguyên bản sau nginx và Redis (`realapp-snappass.json`). Gate FAIL: 80 mật khẩu dạng rõ ở chặng nội bộ, khóa Flask cố định. Bỏ sót khóa nằm trong URL; chưa thu được telemetry |
+| Đã thử trên ứng dụng thật chưa? | Rồi, SnapPass 1.6.2 nguyên bản sau nginx và Redis (`realapp-snappass.json`). Gate FAIL: 80 mật khẩu dạng rõ ở chặng nội bộ, khóa Flask cố định. Nonce đạt: 80 IV khác nhau qua hai lần khởi động. Bỏ sót khóa nằm trong URL |
 | Có tìm được lỗ hổng thật không? | Có. Superset 0.30.1: `SECRET_KEY` cố định, CVE-2023-27524, có trong KEV. Tìm lại được từ mã nguồn, không dùng dữ liệu CVE |
 | Lấy telemetry ở đâu? | `keynonce_guard/recorder.py` bọc đối tượng AEAD của dịch vụ, chỉ ghi HMAC của nonce |
 | PASS có nghĩa là an toàn? | Không. Nghĩa là mọi kiểm tra bắt buộc có bằng chứng trên đúng bộ tệp này |

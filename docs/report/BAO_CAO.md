@@ -292,9 +292,11 @@ Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc lu�
 | Mật khẩu đi dạng rõ từ nginx tới gunicorn | Tìm được, 80 lần, khớp phép đếm độc lập trên gói tin |
 | Chặng gunicorn tới Redis không mã hóa | Không báo; ở đó chỉ có bản mã |
 | Khóa giải mã nằm trong URL, đi qua chặng không mã hóa | Bỏ sót (240 request) |
-| Không báo nhầm về nonce và kênh TLS | Đúng, 0 phát hiện |
+| Nonce không lặp qua khởi động lại; không báo nhầm kênh TLS | Đúng, 0 phát hiện |
 
-Cổng kết luận FAIL. Telemetry không thu được, vì `cryptography` 51 viết Fernet bằng Rust nên móc ghi không có tác dụng; gói phát hành cũng không kèm test. Công cụ ghi các mục này là thiếu đầu vào thay vì tính là đạt. Vì vậy phần nonce khi khởi động lại chưa được kiểm chứng trên ứng dụng này. Lần chạy còn lộ một lỗi của chính công cụ: phát hiện lặp nhiều chỉ được quy cho lần chạy đầu. Lỗi đã sửa và có test.
+Cổng kết luận FAIL. Kiểm tra nonce qua khởi động lại đạt: telemetry ghi 80 lần mã hóa trong hai lần khởi động với 80 IV khác nhau. Phép đếm độc lập trên bản mã ở chặng Redis cho 40 IV mỗi lần chạy và không IV nào chung.
+
+Thử trên ứng dụng thật còn lộ ba vấn đề của nhóm. Lần chạy đầu không có telemetry, vì `cryptography` 51 viết Fernet bằng Rust nên móc ghi không được gọi; công cụ báo thiếu đầu vào, và nhóm chạy lại với điểm ghi khác. Phát hiện lặp nhiều chỉ được quy cho lần chạy đầu. Kiểm tra "khóa dùng trong hạn" báo đạt dù telemetry không nêu hạn khóa. Hai lỗi sau đã sửa và có test. Gói phát hành không kèm test và không có KMS, nên các kiểm tra đó vẫn là "thiếu đầu vào".
 
 ## 11.3. E3: gán CWE từ mô tả lỗ hổng
 

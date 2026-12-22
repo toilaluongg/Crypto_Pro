@@ -131,6 +131,19 @@ def test_one_run_is_not_enough_for_the_restart_check(service) -> None:
     assert _status(_run(service, files))["C06"] == "partial"
 
 
+def test_telemetry_without_key_lifetime_does_not_pass_the_expiry_check(service) -> None:
+    files = _files("1.4.1")
+    name = next(n for n in files if n.startswith("telemetry/"))
+    events = [json.loads(line) for line in files[name].splitlines()]
+    for event in events:
+        event.pop("lifecycle_state", None)
+        event.pop("expires_at", None)
+    files[name] = "\n".join(json.dumps(e) for e in events).encode()
+    body = _run(service, files)
+    assert _status(body)["C04"] == "partial" and _status(body)["C06"] == "passed"
+    assert body["gate"]["decision"] == "CONDITIONAL"
+
+
 @pytest.mark.parametrize("prefix", ["config/", "run"])
 def test_the_channel_check_needs_both_the_policy_and_real_traffic(service, prefix) -> None:
     files = {n: d for n, d in _files("1.4.1").items() if not n.startswith(prefix)}

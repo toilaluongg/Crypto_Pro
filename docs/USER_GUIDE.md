@@ -681,6 +681,8 @@ aead.encrypt(nonce, data, aad)   # như cũ, và ghi thêm một dòng JSON
 - Chạy dịch vụ, khởi động lại rồi chạy tiếp; nộp `telemetry.jsonl` trong gói đánh giá.
 - Tệp chỉ có HMAC của nonce và SHA-256 của mã khóa, không có khóa, nonce thô hay dữ liệu. Nonce dạng bộ đếm
   đoán được nếu lộ `KNG_TELEMETRY_KEY`, nên giữ khóa này như một bí mật.
+- Truyền `expires_at=` (kiểu `datetime`) cho `wrap()`/`record()`. Thiếu nó và `lifecycle_state` thì C04 không đạt, vì không biết khóa có còn hạn không.
+- Fernet của `cryptography` 51 viết bằng Rust, không móc vào bên trong được. Hãy ghi IV từ token: `base64.urlsafe_b64decode(token)[9:25]` (ví dụ: `lab/realapp/snappass_run.py`).
 - Lỗi ghi tệp không làm dừng dịch vụ; số sự kiện mất nằm ở `recorder.dropped`.
 
 ## Phân tích Java (JCA)

@@ -10,17 +10,18 @@
  "deployment": "nginx (TLS 1.2/1.3) → gunicorn → Redis trên một máy lab; 40 bí mật mỗi lần chạy; dừng rồi khởi động lại toàn bộ giữa hai lần",
  "script": "lab/realapp/snappass_run.py",
  "package": {
-  "config/nginx.conf": "1ea641a1a164c112c2274067403fbeb25d14a8bab9064c319a0f184e7a5b212d",
-  "reports/snappass-tests.xml": "8fcf682db2b2b031857e8bd1a525bb990b4f12ce8671dbb5eaeb63518c335e3e",
+  "config/nginx.conf": "b3ddd7d01dfe9f702ce43a00b54d6bec0df6eff3f56590f86bfe6a7bf83ccc45",
+  "reports/snappass-tests.xml": "e19ad487f3370c2a975883870b572e4d2e7c3fda29d4976636b6e2e9d3a61d97",
   "requirements.txt": "b8401559297ceb060d10de5ad50ee03c22fed4bd4dc27d3e9e083b8be3806ed5",
-  "run1/loopback.pcap": "691a7aef9e1e7a654deec3c765487f07709e7c3687f80ed722278c8e129194bd",
-  "run1/sslkeylog.txt": "438027bbdf2406bcf3df5d35b5ab68249a4e9b505cde50a8015ce0e5f687696c",
-  "run2/loopback.pcap": "999a8f39eadd0db4ab3e43ff3f096778d30defe5dc9d3f22fe33e1581006f5fe",
-  "run2/sslkeylog.txt": "6e251b473887d61ed42ffecb9a7cfa99a7bbb873ec6f8cd0d1f02a1339751eaa",
-  "target.yaml": "b66e70e475101b235f274f37af042e149209dccb0a38260fa79300f13fa32fad"
+  "run1/loopback.pcap": "eadd0e0ce67fdd9df09f409e930d96bfea90227cec1a9880ebac49e0f92141c5",
+  "run1/sslkeylog.txt": "0f0a2586187656ee7befda1b03ebefaab2057e69b9636d05e725ef5ada4712da",
+  "run2/loopback.pcap": "549f2bd3773ba8ba7f149b1ec6c783d867a07b9aed86e8e0bd686c49eda06dd7",
+  "run2/sslkeylog.txt": "204388dc5a84e2d679bb3e47957f4634364dc7cfeba6a6da1151611639f9583e",
+  "target.yaml": "b66e70e475101b235f274f37af042e149209dccb0a38260fa79300f13fa32fad",
+  "telemetry/snappass.jsonl": "20ddf399422933a98d5ea8b10016f45f83f10ee350d8ae07b897a7759d9baae5"
  },
  "traffic": {
-  "packets": 6752,
+  "packets": 6704,
   "http_connections_observed": 320,
   "tls_sessions": 80,
   "tls_decrypted_with_key_log": 80
@@ -29,16 +30,16 @@
  "checks": {
   "failed": 1,
   "review": 2,
-  "missing_input": 7,
+  "missing_input": 5,
   "partial": 1,
-  "passed": 4,
+  "passed": 6,
   "not_applicable": 0
  },
  "findings": [
   {
    "rule": "KN018",
    "path": "run1/loopback.pcap",
-   "line": 18,
+   "line": 17,
    "status": "dynamic_confirmed",
    "reasons": [
     "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE"
@@ -87,21 +88,41 @@
   }
  ],
  "missing_inputs": {
-  "telemetry": "Móc ghi telemetry không hoạt động vì cryptography 51 viết Fernet bằng Rust",
   "tests": "sdist không kèm bộ test, báo cáo JUnit có 0 test",
   "keys_and_log": "Không có KMS trong triển khai này",
-  "effect": "7 kiểm tra thiếu đầu vào và 1 kiểm tra chưa đủ bằng chứng; không mục nào được tính là đạt"
- },
- "tool_bug_found": {
-  "what": "Finding PCAP có hơn 12 lần xuất hiện chỉ quy kết cho lần chạy của 12 mục đầu (chỉ run1)",
-  "fix": "capture/detectors.py giữ tệp của mọi lần xuất hiện",
-  "test": "tests/test_capture_runs.py::test_files_beyond_the_listed_occurrences_are_kept"
+  "key_lifetime": "Telemetry không nêu hạn hay trạng thái khóa; SnapPass sinh khóa mới cho mỗi bí mật",
+  "effect": "5 kiểm tra thiếu đầu vào và 1 kiểm tra chưa đủ bằng chứng; không mục nào được tính là đạt"
  },
  "secrets_in_output": "Không tìm thấy mật khẩu lab nào trong báo cáo HTML, JSON hay cơ sở dữ liệu",
  "limits": [
   "Một ứng dụng nhỏ, một máy, lưu lượng do nhóm tạo; không phải production",
   "Danh sách kỳ vọng do người viết công cụ lập sau khi đọc main.py, trước khi chạy đánh giá trọn gói",
   "T1 đã được biết khi viết luật tương ứng, nên không phải phép thử độc lập cho luật đó",
-  "Telemetry không thu được nên phần nonce khi khởi động lại chưa được kiểm chứng trên ứng dụng này"
+  "Hai lần khởi động trên một máy; không thử nhiều máy, sao chép máy ảo hay tải cao"
+ ],
+ "nonce_across_restart": {
+  "control": "C06 passed",
+  "telemetry_events": 80,
+  "boots": 2,
+  "workers": 4,
+  "distinct_iv": 80,
+  "distinct_keys": 80,
+  "independent_check": "Tách IV từ bản mã Fernet bắt được trên chặng Redis: 40 IV khác nhau mỗi lần chạy, 0 IV chung giữa hai lần"
+ },
+ "runs_of_the_lab": [
+  "Lần 1: đủ PCAP nhưng không có telemetry, vì móc vào Fernet._encrypt_from_parts không được gọi (cryptography 51 viết Fernet bằng Rust). Công cụ báo thiếu đầu vào, không tính là đạt.",
+  "Lần 2: ghi IV từ token mà snappass.main.encrypt trả về; gói này là gói được báo cáo ở đây."
+ ],
+ "tool_bugs_found": [
+  {
+   "what": "Finding PCAP có hơn 12 lần xuất hiện chỉ quy kết cho lần chạy của 12 mục đầu (chỉ run1)",
+   "fix": "capture/detectors.py giữ tệp của mọi lần xuất hiện",
+   "test": "tests/test_capture_runs.py::test_files_beyond_the_listed_occurrences_are_kept"
+  },
+  {
+   "what": "C04 (khóa dùng trong hạn) báo đạt dù telemetry không nêu lifecycle_state hay expires_at",
+   "fix": "assessment.py: C04 chỉ đạt khi mọi sự kiện nêu vòng đời khóa",
+   "test": "tests/test_assessment.py::test_telemetry_without_key_lifetime_does_not_pass_the_expiry_check"
+  }
  ]
 }

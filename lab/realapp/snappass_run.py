@@ -7,11 +7,11 @@ snappass==1.6.2 gunicorn "setuptools<81" requests fakeredis pytest`); nothing of
 in this repository. Everything is real: nginx terminates TLS, gunicorn runs the application, Redis
 stores the tokens, a raw socket on the loopback interface records the traffic of all three hops, and
 the client writes a TLS key log. The services are started, used, stopped and started again. The
-only addition is the telemetry recorder, attached in gunicorn's `post_fork` hook.
+only addition is the telemetry recorder, attached in gunicorn's `post_worker_init` hook.
 
-Known limits of the recorded run: from cryptography 51 on, `Fernet` is written in Rust, so the
-hook on `_encrypt_from_parts` records nothing; the sdist has no `tests.py`. The package therefore
-has no telemetry and an empty test report, and the assessment has to say so.
+The recorder reads the IV from the token that `snappass.main.encrypt` returns: from cryptography 51
+on, `Fernet` is written in Rust and a hook on its Python internals is never called. The sdist has
+no `tests.py`, so the test report is empty and the assessment has to say so.
 
 Needs Linux, root (raw socket), nginx and redis-server. All values are lab values.
 """
@@ -47,16 +47,17 @@ spec.loader.exec_module(recorder_module)
 recorder = recorder_module.NonceRecorder({telemetry!r}, "snappass", device="lab-host",
                                          provider="os.urandom")
 
-def post_fork(server, worker):
-    import hashlib, hmac
-    from cryptography.fernet import Fernet
-    inner = Fernet._encrypt_from_parts
-    def recorded(self, data, current_time, iv):
-        key = hmac.new(os.environ["KNG_TELEMETRY_KEY"].encode(), self._encryption_key,
-                       hashlib.sha256).hexdigest()
-        recorder.record("encrypt", iv, key, "AES-128-CBC")
-        return inner(self, data, current_time, iv)
-    Fernet._encrypt_from_parts = recorded
+def post_worker_init(worker):
+    import base64, hashlib, hmac
+    import snappass.main as application
+    inner = application.encrypt
+    def recorded(password):
+        token, key = inner(password)
+        iv = base64.urlsafe_b64decode(token)[9:25]  # Fernet: version 1, time 8, IV 16
+        key_id = hmac.new(os.environ["KNG_TELEMETRY_KEY"].encode(), key, hashlib.sha256)
+        recorder.record("encrypt", iv, key_id.hexdigest(), "AES-128-CBC")
+        return token, key
+    application.encrypt = recorded
 '''
 
 NGINX = '''daemon off;
