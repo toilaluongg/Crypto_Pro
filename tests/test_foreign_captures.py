@@ -504,3 +504,62 @@ def test_digest_is_a_hash_for_review_and_not_a_leaked_password(tmp_path) -> None
     line = b'GET / HTTP/1.1\r\nHost: x\r\nAuthorization: Digest username="u", response="0a1b"\r\n\r\n'
     found = scan(tmp_path, talk(("c", line), port=80).write()).findings
     assert [(f.rule_id, f.status) for f in found] == [("KN018", "needs_review")]
+
+
+def _one_way(capture: Capture, side: str, keep_syn: bool) -> bytes:
+    """What a mirror port of one direction writes, or a capture that began too late."""
+    source = _ip(A if side == "c" else B)
+    frames = [f[14:] for _, f in capture.frames if (side == "both" or f[26:30] == source)
+              and (keep_syn or not dpkt.ip.IP(f[14:]).data.flags & 2)]
+    return raw_pcap(frames)
+
+
+@pytest.mark.parametrize(("side", "keep_syn"), [("s", True), ("s", False), ("both", False)])
+@pytest.mark.parametrize("port", [443, 50443])
+def test_server_side_alone_is_enough_for_tls(tmp_path, contexts, side, keep_syn, port) -> None:
+    out = Capture(NOW)
+    TlsChannel(TcpConnection(out, A, 40101, B, port, 11), *contexts).close()
+    result = scan(tmp_path, _one_way(out, side, keep_syn), "a.pcap")
+    assert {"NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT", "CERT_EXPIRED_AT_CAPTURE_TIME"} <= reasons(
+        result)
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} <= {
+        f"{B}:{port}"}
+
+
+@pytest.mark.parametrize("side", ["c", "both"])
+def test_password_on_a_high_port_without_the_tcp_handshake(tmp_path, side) -> None:
+    out = talk(("s", b"220 ready\r\n"), ("c", b"USER bob\r\nPASS Canary-1\r\n"), port=50021)
+    result = scan(tmp_path, _one_way(out, side, False), "a.pcap")
+    assert reasons(result) == {"FTP_OR_POP3_PASS_COMMAND"}
+    assert result.findings[0].evidence["endpoints"][0].startswith(f"{B}:50021")
+
+
+@pytest.mark.parametrize("header", [b"", b"\x01\x00\x00\x00"], ids=["plain", "capwap"])
+@pytest.mark.parametrize("server_only", [False, True])
+def test_dtls_in_capwap_and_from_the_server_side_only(tmp_path, header, server_only) -> None:
+    packets = []
+    with open("corpus/pcap/public/wireshark-unseen/snakeoil-dtls.pcap", "rb") as handle:
+        for _, frame in dpkt.pcap.Reader(handle):
+            ip = dpkt.ethernet.Ethernet(frame).data
+            if server_only and ip.data.sport != 4433:
+                continue
+            packets.append(udp(A if ip.data.dport == 4433 else B, ip.data.sport,
+                               B if ip.data.dport == 4433 else A, ip.data.dport,
+                               header + bytes(ip.data.data)))
+    result = scan(tmp_path, raw_pcap(packets), "a.pcap")
+    found = [f for f in result.findings if "DTLS_VERSION_BELOW_1_2" in f.evidence["reason_codes"]]
+    assert [f.evidence["server"] for f in found] == [f"{B}:4433"]
+
+
+def test_the_end_that_opens_tcp_may_be_the_tls_server(tmp_path, contexts) -> None:
+    out = Capture(NOW)
+    TlsChannel(TcpConnection(out, A, 40101, B, 443, 11), *contexts).close()
+    frames = []
+    for _, frame in out.frames:  # give each SYN to the other side
+        ip = dpkt.ip.IP(frame[14:])
+        if ip.data.flags & 2:
+            ip.data.flags ^= dpkt.tcp.TH_ACK
+        frames.append(bytes(ip))
+    result = scan(tmp_path, raw_pcap(frames), "a.pcap")
+    assert "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT" in reasons(result)
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} == {f"{B}:443"}

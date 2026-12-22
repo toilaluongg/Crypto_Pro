@@ -19,7 +19,7 @@ class Settings:
     max_unpacked_bytes: int = 20 * 1024 * 1024
     max_python_files: int = 2000
     max_ast_nodes: int = 3_000_000  # about a minute of analysis
-    max_capture_bytes: int = 50 * 1024 * 1024
+    max_capture_bytes: int = 256 * 1024 * 1024
     max_capture_files: int = 200
     max_capture_packets: int = 1_000_000
     max_flow_bytes: int = 8 * 1024 * 1024
@@ -39,6 +39,7 @@ class Settings:
             scope_file=Path(os.environ["KNG_SCOPE_FILE"]) if os.getenv("KNG_SCOPE_FILE") else None,
             max_python_files=int(os.getenv("KNG_MAX_SOURCE_FILES", "2000")),
             max_ast_nodes=int(os.getenv("KNG_MAX_AST_NODES", "3000000")),
+            max_capture_bytes=int(os.getenv("KNG_MAX_CAPTURE_MB", "256")) * 1024 * 1024,
             offline=os.getenv("KNG_OFFLINE", "false").lower() in ("1", "true", "yes"),
             api_token=validate_token(os.getenv("KNG_API_TOKEN")),
         )

@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 798 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 811 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -342,6 +342,17 @@ Mỗi lượt đếm là một cặp tệp và loại điểm yếu: mật khẩ
 Với nDPI (695 tệp, chia nửa theo mã băm của tên), trên nửa không đọc trước, số kết nối TLS cũ bắt chung với nDPI tăng từ 19/28 lên 28/28. Đây là mức đồng thuận giữa hai công cụ, không phải độ chính xác.
 
 Việc này lộ 13 lỗi mà corpus của nhóm không cho thấy. Nặng nhất là tệp pcapng có nhiều giao diện mạng bị đọc bằng một đồng hồ chung, nên công cụ báo nhầm chứng chỉ hết hạn. Công cụ cũng chưa đọc TLS sau STARTTLS, lưu lượng trong đường hầm, IKE và Kerberos. Quét toàn bộ 3.964 tệp của bốn nguồn (2,26 triệu gói) không gây lỗi chương trình nào.
+
+**Đo thêm trên năm nguồn mới, trọng tài là Wireshark.** Đa số tệp trên mạng không kèm đáp án, nên nhóm viết `scripts/evaluate_wireshark.py`: đọc cùng tệp bằng `tshark` rồi so từng dịch vụ. Ý nghĩa của từng trường được cố định trước khi chạy. Năm nguồn gồm bộ của Chris Sanders, PCAP-ATTACK (tấn công Active Directory), attack_samples, FoxIO JA4 và tcpdump, sau khi bỏ các tệp trùng với tệp đã xem.
+
+| Tập | Số tệp | Bản trước | Lần chạy đầu | Sau khi sửa |
+|---|---|---|---|---|
+| Năm nguồn mới | 952 | 1/16 | 8/16 | 10/16 |
+| Mọi tệp đã tải và corpus của nhóm | 4.768 | không đo | không đo | 482/495 |
+
+Trong 8 ca sót lần đầu, 2 ca là tệp chỉ có chiều máy chủ gửi đi, đã sửa; 6 ca còn lại là gói tcpdump cố ý làm hỏng. Tập mới chỉ có 16 dịch vụ yếu nên tỉ lệ này rất không chắc chắn; phần có ích hơn là 13 ca lệch trên toàn bộ tệp, đã đọc từng ca: 8 gói hỏng hoặc gói được trích trong ICMP, 2 lệnh FTP dính vào dòng quá dài, 2 ca TLS trong RDP-UDP2 mà công cụ chưa hỗ trợ và 1 phiên dựng sẵn. Lượt này cũng sửa DTLS trong CAPWAP của bộ điều khiển Wi-Fi, phiên mà bên mở TCP lại là máy chủ TLS, và nâng giới hạn tải lên từ 50 lên 256 MiB vì một tệp 86 MB bị từ chối. Quét 4.963 tệp (2,44 triệu gói) không gây lỗi chương trình nào.
+
+Ví dụ dùng được khi bảo vệ: `lm_mimikazt_skeleton_kerberos_rc4_etype.pcapng` trong PCAP-ATTACK ghi lại Mimikatz cài khóa vạn năng lên máy chủ miền. Công cụ báo ba phát hiện KN038 vì vé và phản hồi Kerberos dùng RC4. Đây là dấu vết mật mã của tấn công, công cụ không tự gọi tên Mimikatz.
 
 Giới hạn: PCAP kiểm thử có nhiều giao thức cũ và hiếm, nên các số này không mô tả lưu lượng của một tổ chức. Phần quy đổi từ log của mỗi công cụ sang loại điểm yếu do nhóm viết.
 

@@ -46,6 +46,8 @@ def kind_of(rule: str, reason: str) -> str | None:
         return "cleartext_credentials"
     if rule == "KN016":
         return "legacy_ssh"
+    if rule == "KN038":
+        return "weak_kerberos" if reason.startswith("KERBEROS") else "weak_ike"
     if rule == "KN010":
         if "VERSION" in reason:
             return "legacy_tls"
@@ -83,7 +85,7 @@ def scan(path: Path) -> tuple[dict[str, set[str]], str]:
                            offline=True)
         try:
             result = CaptureScanService(settings, None).scan_uploads(
-                [(path.name if path.suffix != ".cap" else path.stem + ".pcap", path.read_bytes())])
+                [(path.stem + (".pcapng" if path.suffix.lower() == ".pcapng" else ".pcap"), path.read_bytes())])
         except Exception as exc:  # noqa: BLE001 - a crash is a result of the measurement
             return {}, f"{type(exc).__name__}: {exc}"[:200]
     for finding in result.findings:

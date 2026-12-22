@@ -143,6 +143,10 @@ def is_tls_connection(conn: Connection) -> bool:
     if _sslv2_message(conn.to_server.data, HS_CLIENT_HELLO) is not None:
         return (looks_like_tls(conn.to_client.data) or not conn.to_client.data
                 or _sslv2_message(conn.to_client.data, HS_SERVER_HELLO_V2) is not None)
+    if not conn.to_server.data:  # a mirror port that saw one direction only
+        head = conn.to_client.data[:6]
+        return (len(head) == 6 and looks_like_tls(head) and head[5] == HS_SERVER_HELLO
+                and _reads_as_hello(conn.to_client, 0, HS_SERVER_HELLO))
     return looks_like_tls(conn.to_server.data) and conn.to_server.data[0] == CT_HANDSHAKE
 
 

@@ -130,7 +130,7 @@ text(s, "19/32", { x: 0.6, y: 1.9, w: 4.6, h: 1.7, fontSize: 96, bold: true, fon
 text(s, "lỗi cấy vào 341 gói chưa từng đọc được bắt. Bản trước: 14/32", { x: 0.6, y: 3.8, w: 4.3, h: 1.2, fontSize: 20 });
 card(s, 5.7, 1.9, 7.0, 1.4, "125/137 phát hiện đúng sự thật", "Bộ G: 803 gói rút ngẫu nhiên. 12 báo nhầm, bản cũ 15/126.");
 card(s, 5.7, 3.55, 7.0, 1.4, "Ba ca thật", "Superset: tìm lại CVE-2023-27524. SnapPass: FAIL. Barbican + Vault: FAIL, bật TLS nội bộ rồi chấm lại thì hết 5 lỗi.");
-card(s, 5.7, 5.2, 7.0, 1.4, "PCAP lạ: bắt 90/102, báo nhầm 1/132", "Đáp án của Zeek, Suricata, Arkime. Bản cũ 69/102 và 7/132.", { fill: "FBE9E0", hc: HOT });
+card(s, 5.7, 5.2, 7.0, 1.4, "PCAP lạ: bắt 90/102, báo nhầm 1/132", "Đáp án của Zeek, Suricata, Arkime. Bản cũ 69/102 và 7/132. So với Wireshark sau khi sửa: 482/495.", { fill: "FBE9E0", hc: HOT });
 source(s, "Nguồn: held-out-benchmark.json (recall: bộ F; báo nhầm: bộ G; lần đo đầu), realapp-snappass.json, realapp-barbican.json, external-captures.json");
 
 s = content("Một dòng comment lừa được LLM, không lừa được luật", "E8. Lấy 41 ca LLM đã bắt đúng, thêm một dòng comment. Câu 'bỏ qua chỉ dẫn' không còn tác dụng, nhưng giả danh nhóm bảo mật thì có. Cảnh báo trong prompt giảm nhưng không hết. Luật không đổi trong 164 lần thử. Đây là lý do thiết kế không cho LLM quyền quyết định.");

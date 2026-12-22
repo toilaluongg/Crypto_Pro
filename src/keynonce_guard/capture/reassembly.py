@@ -75,15 +75,43 @@ def reassemble(segments: list[TcpSegment], max_flow_bytes: int) -> list[Connecti
         first = syn or items[0]
         client = (first.src, first.sport)
         server = (first.dst, first.dport)
-        if syn is None and first.sport < first.dport:
+        answer = next((s for s in items if s.syn and s.ack), None)
+        if syn is None and answer is not None:
+            client, server = (answer.dst, answer.dport), (answer.src, answer.sport)
+        elif syn is None and first.sport < first.dport:
             client, server = server, client
         conn = Connection(items[0].file, index, client, server, items[0].ts)
         for direction, half in ((client, conn.to_server), (server, conn.to_client)):
             _assemble(
                 [s for s in items if (s.src, s.sport) == direction], half, max_flow_bytes
             )
+        late = syn is None and answer is None and (
+            _speaks_as_server(conn.to_server) or _speaks_as_client(conn.to_client))
+        # FTPS in active mode, or a reverse connection: the end that opens TCP is the TLS server.
+        if late or (_hello(conn.to_server.data) == 2 and _hello(conn.to_client.data) == 1):
+            conn.client, conn.server = conn.server, conn.client
+            conn.to_server, conn.to_client = conn.to_client, conn.to_server
         connections.append(conn)
     return connections
+
+
+# The first bytes tell the ends apart when the capture began after the TCP handshake.
+SERVER_WORDS = (b"HTTP/1.", b"220 ", b"220-", b"+OK", b"* OK")
+CLIENT_WORDS = (b"GET ", b"POST ", b"PUT ", b"HEAD ", b"DELETE ", b"OPTIONS ", b"CONNECT ",
+                b"EHLO ", b"HELO ", b"USER ")
+
+
+def _hello(data: bytearray) -> int:
+    """1 for a TLS ClientHello, 2 for a ServerHello, 0 for anything else."""
+    return data[5] if len(data) > 9 and data[0] == 22 and data[1] == 3 and data[5] in (1, 2) else 0
+
+
+def _speaks_as_server(half: HalfStream) -> bool:
+    return half.data.startswith(SERVER_WORDS) or _hello(half.data) == 2
+
+
+def _speaks_as_client(half: HalfStream) -> bool:
+    return half.data.startswith(CLIENT_WORDS) or _hello(half.data) == 1
 
 
 def _by_syn(items: list[TcpSegment]) -> list[list[TcpSegment]]:

@@ -252,14 +252,14 @@ class CaptureScanService:
         stats.protocols[name] = stats.protocols.get(name, 0) + 1
 
     def _udp_inventory(self, datagrams: list[UdpDatagram], stats: CaptureStats) -> None:
-        from .dtls import looks_like_dtls
+        from .dtls import dtls_payload
 
         flows: dict[frozenset, str] = {}
         for item in datagrams:
             key = frozenset({(item.src, item.sport), (item.dst, item.dport)})
             if key in flows:
                 continue
-            if looks_like_dtls(item.payload):
+            if dtls_payload(item.payload):
                 flows[key] = "udp/dtls"
             else:
                 port = min(item.sport, item.dport)

@@ -165,7 +165,7 @@ Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
      trong RAM;
    - `topology.json` để gán vai trò máy (ví dụ `{"10.0.0.5": "kms"}`).
 
-   Giới hạn: 200 file, tổng 50 MiB, 1 triệu gói.
+   Giới hạn: 200 file, tổng 256 MiB (đổi bằng `KNG_MAX_CAPTURE_MB`), 1 triệu gói.
 3. **Quét mã nguồn** — một `.py`, `.java` hoặc `.zip` (≤ 5 MiB, ≤ 2.000 file nguồn; đổi bằng `KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`). Thử với
    `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031.
 4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,

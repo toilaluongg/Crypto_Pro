@@ -224,6 +224,9 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     các dạng mật khẩu, FTP ẩn danh. `tests/test_foreign_captures.py`; 30 test trong đó hỏng trên bản cũ.
   - Chạy lại: `scripts/evaluate_{ndpi,suricata,zeek,arkime}.py`. `capture/layers.py` mở lớp mạng và đường hầm,
     ghép phân mảnh IPv4; `capture/openvpn.py` đọc TLS trong OpenVPN. 3.964 tệp quét không lỗi chương trình.
+  - Nguồn mới, trọng tài là Wireshark (`scripts/evaluate_wireshark.py THƯ_MỤC --show`, cần `tshark`): 952 tệp chưa thấy, lần đầu 8/16
+    (bản cũ 1/16), sau sửa 10/16, 6 ca còn lại là gói cố ý làm hỏng. Toàn bộ 4.768 tệp: 482/495, 13 ca lệch đã đọc.
+    Sửa: bắt một chiều, DTLS trong CAPWAP, bên mở TCP là máy chủ TLS, giới hạn 256 MiB. Chưa hỗ trợ: TLS trong RDP-UDP2.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

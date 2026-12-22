@@ -41,6 +41,17 @@ def looks_like_dtls(payload: bytes) -> bool:
     )
 
 
+def dtls_payload(payload: bytes) -> bytes:
+    """The DTLS records of a datagram; empty when it has none.
+
+    A wireless controller and its access points put a 4-byte CAPWAP DTLS header in front
+    (RFC 5415 section 4.2: preamble 0x01, then three reserved zero bytes).
+    """
+    if payload[:4] == b"\x01\x00\x00\x00" and looks_like_dtls(payload[4:]):
+        return payload[4:]
+    return payload if looks_like_dtls(payload) else b""
+
+
 def _records(payload: bytes):
     pos = 0
     while pos + 13 <= len(payload):
@@ -65,14 +76,29 @@ def _strip_cookie(body: bytes) -> bytes:
     return head + bytes([len(session_id)]) + session_id + rest
 
 
+def _first_handshake(items: list[UdpDatagram]) -> tuple[bool, int] | None:
+    """The first hello in cleartext: sent by the end that opens the capture?, and its type."""
+    for item in items:
+        for content_type, _, epoch, body in _records(item.payload):
+            if content_type == 22 and epoch == 0 and body[:1] in (b"\x01", b"\x02"):
+                return (item.src, item.sport) == (items[0].src, items[0].sport), body[0]
+    return None
+
+
 def analyze_dtls(datagrams: list[UdpDatagram]) -> list[TlsSession]:
     flows: dict[frozenset, list[UdpDatagram]] = defaultdict(list)
     for item in datagrams:
-        if looks_like_dtls(item.payload):
-            flows[frozenset({(item.src, item.sport), (item.dst, item.dport)})].append(item)
+        records = dtls_payload(item.payload)
+        if records:
+            flows[frozenset({(item.src, item.sport), (item.dst, item.dport)})].append(
+                replace(item, payload=records))
     sessions: list[TlsSession] = []
     for index, items in enumerate(flows.values(), 1):
         first = items[0]
+        if _first_handshake(items) in ((True, HS_SERVER_HELLO), (False, HS_CLIENT_HELLO)):
+            # the capture starts late or saw one direction only: the server spoke first in it
+            first = replace(first, src=first.dst, sport=first.dport, dst=first.src,
+                            dport=first.sport)
         conn = Connection(first.file, 10_000 + index, (first.src, first.sport),
                           (first.dst, first.dport), first.ts)
         session = TlsSession(conn, decrypt_status="unsupported")

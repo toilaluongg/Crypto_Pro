@@ -652,5 +652,201 @@
   "packets": 2263498,
   "exceptions": 0,
   "what": "every capture file of the four repositories scanned once"
+ },
+ "wireshark": {
+  "reference": "tshark 4.2.2 (GPL-2.0), fields and their meaning fixed in scripts/evaluate_wireshark.py before the first run",
+  "unit": "one service (capture, address, port) and one kind of weakness; IKE is counted per capture",
+  "unseen_sources": {
+   "https://github.com/chrissanders/packets": "0412fb1dc0aa671128f9da6689e0dbd4459c0b51",
+   "https://github.com/sbousseaden/PCAP-ATTACK": "9ef5476dd6b083f565a1b9d2e59e4a3ae8be8c95",
+   "https://github.com/Pluralsight-SORCERI/attack_samples": "9ed2b4e88f251dfa138ee8d8c2dfc0b1bcbfb58b",
+   "https://github.com/FoxIO-LLC/ja4": "97a6b51e0ca1d8b0ee9861c7a43e7501940724ef",
+   "https://github.com/the-tcpdump-group/tcpdump": "f3d209f12a74d9cc630db2d841f4050b2584e336"
+  },
+  "unseen_captures": 952,
+  "excluded": "captures byte-identical to one seen before (sha256)",
+  "previous_release": {
+   "found": 1,
+   "reference_weak": 16,
+   "only_ours": 4,
+   "silent_on_clean": 313,
+   "kinds": {
+    "cleartext_credentials": {
+     "both": 1,
+     "missed": 2,
+     "only_ours": 4,
+     "silent_on_clean": 154,
+     "recall_ci95": [
+      0.0615,
+      0.7923
+     ]
+    },
+    "legacy_tls": {
+     "both": 0,
+     "missed": 0,
+     "only_ours": 0,
+     "silent_on_clean": 78,
+     "recall_ci95": null
+    },
+    "weak_cipher": {
+     "both": 0,
+     "missed": 2,
+     "only_ours": 0,
+     "silent_on_clean": 76,
+     "recall_ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "weak_kerberos": {
+     "both": 0,
+     "missed": 3,
+     "only_ours": 0,
+     "silent_on_clean": 5,
+     "recall_ci95": [
+      0.0,
+      0.5615
+     ]
+    },
+    "weak_ike": {
+     "both": 0,
+     "missed": 8,
+     "only_ours": 0,
+     "silent_on_clean": 0,
+     "recall_ci95": [
+      0.0,
+      0.3244
+     ]
+    }
+   }
+  },
+  "first_run": {
+   "found": 8,
+   "reference_weak": 16,
+   "only_ours": 6,
+   "silent_on_clean": 313,
+   "kinds": {
+    "cleartext_credentials": {
+     "both": 2,
+     "missed": 1,
+     "only_ours": 4,
+     "silent_on_clean": 154,
+     "recall_ci95": [
+      0.2077,
+      0.9385
+     ]
+    },
+    "legacy_tls": {
+     "both": 0,
+     "missed": 0,
+     "only_ours": 1,
+     "silent_on_clean": 78,
+     "recall_ci95": null
+    },
+    "weak_cipher": {
+     "both": 0,
+     "missed": 2,
+     "only_ours": 0,
+     "silent_on_clean": 76,
+     "recall_ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "weak_kerberos": {
+     "both": 3,
+     "missed": 0,
+     "only_ours": 0,
+     "silent_on_clean": 5,
+     "recall_ci95": [
+      0.4385,
+      1.0
+     ]
+    },
+    "weak_ike": {
+     "both": 3,
+     "missed": 5,
+     "only_ours": 1,
+     "silent_on_clean": 0,
+     "recall_ci95": [
+      0.1368,
+      0.6943
+     ]
+    }
+   }
+  },
+  "first_run_code": "41cc35b",
+  "left_after_fixes": "6 services, all in deliberately damaged tcpdump packets (5 broken IKE headers, 1 SNMP packet quoted inside an ICMP error)",
+  "all_downloads_after_fixes": {
+   "captures": 4768,
+   "found": 482,
+   "reference_weak": 495,
+   "only_ours": 77,
+   "silent_on_clean": 3570,
+   "kinds": {
+    "cleartext_credentials": {
+     "both": 154,
+     "missed": 3,
+     "only_ours": 46,
+     "silent_on_clean": 1633,
+     "recall_ci95": [
+      0.9453,
+      0.9935
+     ]
+    },
+    "legacy_tls": {
+     "both": 144,
+     "missed": 1,
+     "only_ours": 21,
+     "silent_on_clean": 947,
+     "recall_ci95": [
+      0.962,
+      0.9988
+     ]
+    },
+    "weak_cipher": {
+     "both": 154,
+     "missed": 2,
+     "only_ours": 8,
+     "silent_on_clean": 938,
+     "recall_ci95": [
+      0.9545,
+      0.9965
+     ]
+    },
+    "weak_kerberos": {
+     "both": 19,
+     "missed": 0,
+     "only_ours": 0,
+     "silent_on_clean": 47,
+     "recall_ci95": [
+      0.8318,
+      1.0
+     ]
+    },
+    "weak_ike": {
+     "both": 11,
+     "missed": 7,
+     "only_ours": 2,
+     "silent_on_clean": 5,
+     "recall_ci95": [
+      0.3862,
+      0.7969
+     ]
+    }
+   },
+   "missed_and_read": [
+    "7 broken IKE messages",
+    "1 SNMP packet quoted inside ICMP",
+    "2 FTP PASS glued to a command line that never ends",
+    "1 capture of TLS inside RDP-UDP2 (2 kinds): not supported",
+    "1 synthetic ServerHello in the clear in the middle of a session"
+   ]
+  },
+  "robustness": {
+   "captures": 4963,
+   "packets": 2444516,
+   "exceptions": 0
+  }
  }
 }
