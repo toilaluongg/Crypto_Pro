@@ -297,6 +297,42 @@
         "tests/test_rng.py::test_provenance_finding_needs_review"
       ],
       "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN031": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN032": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN033": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN034": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
     }
   },
   "controls": [
@@ -375,16 +411,19 @@
         "tests/test_source_matrix.py::test_cross_file_inheritance_and_class_hierarchy_dispatch",
         "tests/test_source_matrix.py::test_literal_key_heuristic_is_medium_confidence_and_skips_test_files",
         "tests/test_rng.py::test_health_test_cutoffs_match_sp800_90b",
-        "tests/test_rng.py::test_provenance_finding_needs_review"
+        "tests/test_rng.py::test_provenance_finding_needs_review",
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent"
       ],
       "evidence": [
         "docs/evidence/corpus-evaluation.json",
         "docs/evidence/repo-benchmark.json",
         "docs/evidence/mutation-benchmark.json",
-        "docs/evidence/rng-evaluation.json"
+        "docs/evidence/rng-evaluation.json",
+        "docs/evidence/java-benchmark.json"
       ],
-      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 8/15",
-      "residual": "Corpus is controlled; runtime-selected algorithm suites, high-level SDK sinks are missed (strict xfail / mutation misses); scope labels of the mutation run are not blind; AI never generates keys (it only explains). A weak generator that produces no repeats and is not declared is not detected; passing health tests is not evidence of unpredictability."
+      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 8/15; Java/JCA: CamBench_Cap (unread, labels by its authors) TP200/FP3/FN13/TN353, CryptoAPI-Bench first run on held-out groups TP85/FP10/FN19/TN11, after fixes 122/0/3/32 over all groups",
+      "residual": "Corpus is controlled; runtime-selected algorithm suites, high-level SDK sinks are missed (strict xfail / mutation misses); scope labels of the mutation run are not blind; AI never generates keys (it only explains). A weak generator that produces no repeats and is not declared is not detected; passing health tests is not evidence of unpredictability. The Java benchmarks are synthetic; five real projects were scanned without labels."
     },
     {
       "sr": "SR-02",
@@ -455,13 +494,16 @@
       "tests": [
         "tests/test_traceability.py::test_every_rule_traces_to_threat_requirement_and_existing_tests",
         "tests/test_report.py::test_report_is_reproducible_and_traceable",
-        "tests/test_traceability.py::test_baseline_comparison_evidence_is_internally_consistent"
+        "tests/test_traceability.py::test_baseline_comparison_evidence_is_internally_consistent",
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent"
       ],
       "evidence": [
         "docs/RULES.md",
-        "docs/evidence/baseline-comparison.json"
+        "docs/evidence/baseline-comparison.json",
+        "docs/evidence/java-benchmark.json"
       ],
-      "result": "KN001–KN020 and KN026–KN030 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0",
+      "result": "KN001–KN020 and KN026–KN034 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0",
       "residual": "The CWE choice per rule is the project's analytic judgement. The baseline corpus is project-owned; third-party alarms were not reviewed one by one."
     },
     {

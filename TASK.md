@@ -165,6 +165,13 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     khóa 0,52 và 0,51. Finding luôn lấy CWE từ rule, không từ bộ phân loại này.
   - Lần chạy đầu bị lệch chọn mẫu (222/257 bản ghi test đến từ truy vấn cụm từ), đã bỏ và ghi lại.
   - Khác kế hoạch: cvelistV5 bị chặn mạng (403) nên dùng NVD API 2.0.
+- [x] **G5 — Java/JCA + benchmark độc lập** (2026-12-22).
+  - `src/keynonce_guard/java/`: diễn giải trừu tượng trên `tree-sitter-java` (thay `javalang`: ngừng bảo trì,
+    không đọc Java 14+). Rule mới KN031–KN034. Upload `.java`/zip, retest, báo cáo, SARIF, gate dùng chung.
+  - CamBench_Cap (chưa đọc mã): 200/3/13/353. CryptoAPI-Bench: lần đầu 85/10/19/11 trên nhóm chưa đọc,
+    sau khi sửa ba khoảng trống 122/0/3/32 trên toàn bộ. 5 dự án thật: 27 cảnh báo, chưa có nhãn.
+  - Còn sót: 2 nhãn CryptoAPI-Bench có vẻ sai, 1 ca `Random` không liên quan khóa (chủ ý không báo).
+- [x] **G6 — Tài liệu, traceability, E2E** (2026-12-22): upload D1 JSONL và `.java` qua giao diện bằng Playwright.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

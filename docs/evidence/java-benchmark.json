@@ -1,0 +1,849 @@
+{
+  "analyzer_version": "0.2.0",
+  "cryptoapi_bench": {
+    "benchmark": "CryptoAPI-Bench",
+    "commit": "759622ff29c73eba4c47e6a8fe2f505c3fef8526",
+    "cases": 171,
+    "in_scope": {
+      "tp": 122,
+      "fp": 0,
+      "fn": 3,
+      "tn": 32,
+      "precision": 1.0,
+      "recall": 0.976,
+      "f1": 0.9878542510121457,
+      "mcc": 0.9446390089038549,
+      "recall_ci95": [
+        0.9318,
+        0.9918
+      ],
+      "false_alarm_rate_ci95": [
+        0.0,
+        0.1072
+      ]
+    },
+    "all_cases_including_out_of_scope": {
+      "tp": 122,
+      "fp": 0,
+      "fn": 14,
+      "tn": 35,
+      "precision": 1.0,
+      "recall": 0.8970588235294118,
+      "f1": 0.9457364341085273,
+      "mcc": 0.8004725495112299,
+      "recall_ci95": [
+        0.8346,
+        0.9377
+      ],
+      "false_alarm_rate_ci95": [
+        0.0,
+        0.0989
+      ]
+    },
+    "out_of_scope_cases": 14,
+    "cases_with_missing_file_or_label": 0,
+    "by_group": {
+      "Basis benchmark": {
+        "tp": 20,
+        "fp": 0,
+        "fn": 1,
+        "tn": 11,
+        "precision": 1.0,
+        "recall": 0.9523809523809523,
+        "f1": 0.975609756097561,
+        "mcc": 0.9343531843023135,
+        "recall_ci95": [
+          0.7733,
+          0.9915
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.2588
+        ]
+      },
+      "Interprocedural (2 methods)": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.8318,
+          1.0
+        ],
+        "false_alarm_rate_ci95": null
+      },
+      "pure Interprocedural cases": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.8318,
+          1.0
+        ],
+        "false_alarm_rate_ci95": null
+      },
+      "Field sensitive": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 1,
+        "tn": 0,
+        "precision": 1.0,
+        "recall": 0.9444444444444444,
+        "f1": 0.9714285714285714,
+        "mcc": null,
+        "recall_ci95": [
+          0.7424,
+          0.9901
+        ],
+        "false_alarm_rate_ci95": null
+      },
+      "Advanced False Positive Test Cases": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 1,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9473684210526316,
+        "mcc": 0.7745966692414834,
+        "recall_ci95": [
+          0.5958,
+          0.9821
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "Interprocedural + Field Sensitive": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.8318,
+          1.0
+        ],
+        "false_alarm_rate_ci95": null
+      },
+      "Path sensitive cases": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 19,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": null,
+        "recall_ci95": null,
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.1682
+        ]
+      },
+      "Multiple java classes": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.8318,
+          1.0
+        ],
+        "false_alarm_rate_ci95": null
+      }
+    },
+    "by_class": {
+      "PredictableCryptographicKey": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 2,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571428571428571,
+        "mcc": 0.6123724356957946,
+        "recall_ci95": [
+          0.4093,
+          0.9285
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "PredictablePBEPassword": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.6756,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.5615
+        ]
+      },
+      "PredictableKeyStorePassword": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.6457,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.5615
+        ]
+      },
+      "PredictableSeeds": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.7847,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.5615
+        ]
+      },
+      "UntrustedPRNG": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "tn": 1,
+        "precision": 1.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.0,
+          0.7935
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "StaticSalts": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.6457,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "EcbInSymmCrypto": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.6097,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "StaticInitializationVector": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.6756,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "LessThan1000IterationPBE": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.6457,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "BrokenCrypto": {
+        "tp": 30,
+        "fp": 0,
+        "fn": 0,
+        "tn": 6,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.8865,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.3903
+        ]
+      },
+      "InsecureAsymmetricCipher": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "tn": 1,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.5655,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.7935
+        ]
+      },
+      "BrokenHash": {
+        "tp": 24,
+        "fp": 0,
+        "fn": 0,
+        "tn": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.862,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.4345
+        ]
+      }
+    },
+    "missed": [
+      "UntrustedPRNGCase1",
+      "PredictableCryptographicKeyABSCase1",
+      "PredictableCryptographicKeyABHCase1"
+    ],
+    "false_alarms": []
+  },
+  "cambench_cap": {
+    "benchmark": "CamBench_Cap",
+    "commit": "3c5aeb7151fbee0074520a3730f71d299e18b20d",
+    "cases": 623,
+    "in_scope": {
+      "tp": 200,
+      "fp": 3,
+      "fn": 13,
+      "tn": 353,
+      "precision": 0.9852216748768473,
+      "recall": 0.9389671361502347,
+      "f1": 0.9615384615384616,
+      "mcc": 0.9400725352021818,
+      "recall_ci95": [
+        0.8984,
+        0.964
+      ],
+      "false_alarm_rate_ci95": [
+        0.0029,
+        0.0245
+      ]
+    },
+    "all_cases_including_out_of_scope": {
+      "tp": 200,
+      "fp": 3,
+      "fn": 13,
+      "tn": 407,
+      "precision": 0.9852216748768473,
+      "recall": 0.9389671361502347,
+      "f1": 0.9615384615384616,
+      "mcc": 0.9428918537054686,
+      "recall_ci95": [
+        0.8984,
+        0.964
+      ],
+      "false_alarm_rate_ci95": [
+        0.0025,
+        0.0213
+      ]
+    },
+    "out_of_scope_cases": 54,
+    "cases_with_missing_file_or_label": 54,
+    "by_group": {
+      "basic": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 1,
+        "tn": 7,
+        "precision": 1.0,
+        "recall": 0.9444444444444444,
+        "f1": 0.9714285714285714,
+        "mcc": 0.9090593428863095,
+        "recall_ci95": [
+          0.7424,
+          0.9901
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.3543
+        ]
+      },
+      "contextsensitivity": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 1,
+        "tn": 24,
+        "precision": 1.0,
+        "recall": 0.9230769230769231,
+        "f1": 0.9600000000000001,
+        "mcc": 0.9413574486632833,
+        "recall_ci95": [
+          0.6669,
+          0.9863
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.138
+        ]
+      },
+      "fieldsensitivity": {
+        "tp": 17,
+        "fp": 1,
+        "fn": 1,
+        "tn": 31,
+        "precision": 0.9444444444444444,
+        "recall": 0.9444444444444444,
+        "f1": 0.9444444444444444,
+        "mcc": 0.9131944444444444,
+        "recall_ci95": [
+          0.7424,
+          0.9901
+        ],
+        "false_alarm_rate_ci95": [
+          0.0055,
+          0.1574
+        ]
+      },
+      "flowsensitivity": {
+        "tp": 10,
+        "fp": 1,
+        "fn": 2,
+        "tn": 21,
+        "precision": 0.9090909090909091,
+        "recall": 0.8333333333333334,
+        "f1": 0.8695652173913043,
+        "mcc": 0.804824356353726,
+        "recall_ci95": [
+          0.552,
+          0.953
+        ],
+        "false_alarm_rate_ci95": [
+          0.0081,
+          0.218
+        ]
+      },
+      "interprocedural2": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 1,
+        "tn": 14,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333,
+        "mcc": 0.903696114115064,
+        "recall_ci95": [
+          0.5291,
+          0.9776
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.2153
+        ]
+      },
+      "interprocedural3": {
+        "tp": 7,
+        "fp": 0,
+        "fn": 1,
+        "tn": 13,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333,
+        "mcc": 0.9013878188659973,
+        "recall_ci95": [
+          0.5291,
+          0.9776
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.2281
+        ]
+      },
+      "mixedsensitivities": {
+        "tp": 106,
+        "fp": 0,
+        "fn": 2,
+        "tn": 192,
+        "precision": 1.0,
+        "recall": 0.9814814814814815,
+        "f1": 0.9906542056074767,
+        "mcc": 0.9855775543776414,
+        "recall_ci95": [
+          0.935,
+          0.9949
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0196
+        ]
+      },
+      "objectsensitivity": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 1,
+        "tn": 18,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9473684210526316,
+        "mcc": 0.9233805168766386,
+        "recall_ci95": [
+          0.5958,
+          0.9821
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.1759
+        ]
+      },
+      "pathsensitivity": {
+        "tp": 15,
+        "fp": 1,
+        "fn": 3,
+        "tn": 33,
+        "precision": 0.9375,
+        "recall": 0.8333333333333334,
+        "f1": 0.8823529411764706,
+        "mcc": 0.8286633855408043,
+        "recall_ci95": [
+          0.6078,
+          0.9416
+        ],
+        "false_alarm_rate_ci95": [
+          0.0052,
+          0.1492
+        ]
+      }
+    },
+    "by_class": {
+      "brokencrypto": {
+        "tp": 38,
+        "fp": 0,
+        "fn": 0,
+        "tn": 60,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.9082,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0602
+        ]
+      },
+      "brokenhash": {
+        "tp": 36,
+        "fp": 0,
+        "fn": 1,
+        "tn": 57,
+        "precision": 1.0,
+        "recall": 0.972972972972973,
+        "f1": 0.9863013698630138,
+        "mcc": 0.9778535559516222,
+        "recall_ci95": [
+          0.8618,
+          0.9952
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0631
+        ]
+      },
+      "ecbmode": {
+        "tp": 22,
+        "fp": 0,
+        "fn": 1,
+        "tn": 44,
+        "precision": 1.0,
+        "recall": 0.9565217391304348,
+        "f1": 0.9777777777777777,
+        "mcc": 0.9670913609804875,
+        "recall_ci95": [
+          0.7901,
+          0.9923
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0803
+        ]
+      },
+      "insecurerandom": {
+        "tp": 23,
+        "fp": 0,
+        "fn": 0,
+        "tn": 44,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.8569,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0803
+        ]
+      },
+      "pbeparameters": {
+        "tp": 15,
+        "fp": 1,
+        "fn": 8,
+        "tn": 33,
+        "precision": 0.9375,
+        "recall": 0.6521739130434783,
+        "f1": 0.7692307692307693,
+        "mcc": 0.6799448128614625,
+        "recall_ci95": [
+          0.4489,
+          0.8119
+        ],
+        "false_alarm_rate_ci95": [
+          0.0052,
+          0.1492
+        ]
+      },
+      "smallkeysize": {
+        "tp": 33,
+        "fp": 0,
+        "fn": 2,
+        "tn": 58,
+        "precision": 1.0,
+        "recall": 0.9428571428571428,
+        "f1": 0.9705882352941176,
+        "mcc": 0.9546876826630641,
+        "recall_ci95": [
+          0.8139,
+          0.9842
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0621
+        ]
+      },
+      "staticiv": {
+        "tp": 33,
+        "fp": 2,
+        "fn": 1,
+        "tn": 57,
+        "precision": 0.9428571428571428,
+        "recall": 0.9705882352941176,
+        "f1": 0.9565217391304348,
+        "mcc": 0.9311363836502925,
+        "recall_ci95": [
+          0.8508,
+          0.9948
+        ],
+        "false_alarm_rate_ci95": [
+          0.0093,
+          0.1154
+        ]
+      }
+    },
+    "missed": [
+      "basic/pbeparameters/PBEParameters2.java",
+      "contextsensitivity/truepositive/pbeparameters/PBEParameters2.java",
+      "fieldsensitivity/truepositive/pbeparameters/PBEParameters2.java",
+      "flowsensitivity/advanced/valueswap/falsepositive/brokenhash/BrokenHash1.java",
+      "flowsensitivity/truepositive/pbeparameters/PBEParameters2.java",
+      "interprocedural2/truepositive/pbeparameters/PBEParameters2.java",
+      "interprocedural3/truepositive/pbeparameters/PBEParameters2.java",
+      "mixedsensitivities/contextfield/falsepositive/ecbmode/EcbMode1.java",
+      "mixedsensitivities/fieldpath/falsepositive/staticiv/StaticIv2.java",
+      "objectsensitivity/truepositive/pbeparameters/PBEParameters2.java",
+      "pathsensitivity/advanced/pathdepth2/truepositive/smallkeysize/SmallKeySize1.java",
+      "pathsensitivity/advanced/pathdepth3/truepositive/smallkeysize/SmallKeySize1.java",
+      "pathsensitivity/truepositive/pbeparameters/PBEParameters2.java"
+    ],
+    "false_alarms": [
+      "fieldsensitivity/advanced/fielddepth3/falsepositive/staticiv/StaticIv1.java",
+      "flowsensitivity/advanced/valueswap/truepositive/staticiv/CorrectedIv.java",
+      "pathsensitivity/advanced/pathdepth2/truepositive/pbeparameters/CorrectedPBE.java"
+    ]
+  },
+  "real_projects": [
+    {
+      "project": "Openfire",
+      "commit": "679f6bee2d6c9cb22dfc0815f93102ff245bf781",
+      "files": 870,
+      "seconds": 20,
+      "findings": 10,
+      "by_rule": {
+        "KN001": 4,
+        "KN002": 1,
+        "KN003": 2,
+        "KN032": 3
+      },
+      "entry_points_without_calls": 317,
+      "incomplete": 0
+    },
+    {
+      "project": "dnsjava",
+      "commit": "b3cd71a083eff854f5b06be7c573e6426fef9df5",
+      "files": 215,
+      "seconds": 14,
+      "findings": 2,
+      "by_rule": {
+        "KN032": 2
+      },
+      "entry_points_without_calls": 292,
+      "incomplete": 0
+    },
+    {
+      "project": "pdfbox",
+      "commit": "b38eb9f3becd8f9636d181342b090b6e36ff23d5",
+      "files": 1097,
+      "seconds": 26,
+      "findings": 13,
+      "by_rule": {
+        "KN003": 4,
+        "KN013": 1,
+        "KN032": 8
+      },
+      "entry_points_without_calls": 188,
+      "incomplete": 1
+    },
+    {
+      "project": "pushy",
+      "commit": "db0fc920beaca540dcdb87217644ae6c7b79a628",
+      "files": 70,
+      "seconds": 0,
+      "findings": 0,
+      "by_rule": {},
+      "entry_points_without_calls": 0,
+      "incomplete": 0
+    },
+    {
+      "project": "pwm",
+      "commit": "d45abdb0bdb44b573edd332ee49d331f1b480ff3",
+      "files": 810,
+      "seconds": 24,
+      "findings": 2,
+      "by_rule": {
+        "KN001": 1,
+        "KN002": 1
+      },
+      "entry_points_without_calls": 315,
+      "incomplete": 0
+    }
+  ],
+  "first_run_before_reading_misses": {
+    "analyzer_version": "0.1.0",
+    "cryptoapi_bench_all": {
+      "tp": 105,
+      "fp": 10,
+      "fn": 20,
+      "tn": 22
+    },
+    "cryptoapi_bench_held_out_groups": {
+      "tp": 85,
+      "fp": 10,
+      "fn": 19,
+      "tn": 11
+    },
+    "cambench_cap": {
+      "tp": 200,
+      "fp": 3,
+      "fn": 13,
+      "tn": 353
+    }
+  },
+  "limitations": [
+    "54 of the 623 CamBench_Cap files have no label in the authors' metadata and are not scored.",
+    "Benchmarks are synthetic one-file or two-file cases; recall on real projects is unknown because the real projects scanned here have no labels.",
+    "The final CryptoAPI-Bench figure is a development result, not a held-out one.",
+    "Certificate, hostname and plain-HTTP cases are out of scope for a key/nonce tool and count as misses only in all_cases_including_out_of_scope.",
+    "java.util.Random is reported only when it reaches a key, IV, salt or seed, so UntrustedPRNGCase1 (prints a random number) is not reported by design.",
+    "Iteration counts are checked against the 1,000 minimum of SP 800-132; CamBench labels larger counts as misuse too.",
+    "Two CryptoAPI-Bench labels look wrong and are left as they are: PredictableCryptographicKeyABSCase1 (the constant is overwritten before use) and PredictableCryptographicKeyABHCase1 (the key comes from SecureRandom)."
+  ]
+}

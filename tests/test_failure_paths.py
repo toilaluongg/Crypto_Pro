@@ -157,14 +157,14 @@ def _zip(entries: list[tuple[str, bytes]], symlink: str | None = None,
 
 @pytest.mark.parametrize(("name", "content", "message"), [
     ("a.py", b"x" * (5 * 1024 * 1024 + 1), "5 MB"),
-    ("a.txt", b"x", ".py hoặc .zip"),
+    ("a.txt", b"x", ".java hoặc .zip"),
     ("../a.py", b"x = 1", "không an toàn"),
     ("/abs/a.py", b"x = 1", "không an toàn"),
     ("C:/a.py", b"x = 1", "tuyệt đối"),
     ("a.py", b"x\x00", "NUL"),
     ("a.py", "x = 'é'".encode("latin-1"), "UTF-8"),
     ("a.zip", b"not a zip", "ZIP không hợp lệ"),
-    ("a.zip", _zip([("pkg/readme.md", b"#")]), "không chứa tệp Python"),
+    ("a.zip", _zip([("pkg/readme.md", b"#")]), "không chứa tệp .py"),
     ("a.zip", _zip([("pkg/a.py", b"x=1")], symlink="pkg/link.py"), "symlink"),
     ("a.zip", _zip([("pkg/inner.zip", b"PK")]), "lồng"),
     ("a.zip", _zip([("pkg/bomb.py", b"#" * 300_000)]), "nén bất thường"),
@@ -176,7 +176,7 @@ def test_source_upload_rejections(name, content, message) -> None:
 
 def test_source_zip_limits_on_file_count_and_unpacked_size() -> None:
     many = _zip([(f"pkg/m{i}.py", b"x = 1\n") for i in range(4)])
-    with pytest.raises(UploadRejected, match="Số tệp Python"):
+    with pytest.raises(UploadRejected, match="Số tệp nguồn"):
         load_upload("a.zip", many, _settings(max_python_files=3))
     big = _zip([("pkg/a.py", b"x = 1\n" * 50), ("pkg/b.py", b"y = 2\n" * 50)], stored=True)
     with pytest.raises(UploadRejected, match="sau giải nén"):

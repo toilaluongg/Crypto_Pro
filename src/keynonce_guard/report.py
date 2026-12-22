@@ -210,7 +210,10 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
         for warning in stats.get("warnings", [])[:10]:
             items.append(f"Cảnh báo parser: {warning}")
     if kind == "source" and metadata.get("parse_errors"):
-        items.append(f"{metadata['parse_errors']} tệp Python không parse được, chưa được phân tích.")
+        items.append(f"{metadata['parse_errors']} mục mã nguồn không parse được hoặc chưa phân tích hết.")
+    if kind == "source" and metadata.get("java_entry_points_without_calls"):
+        items.append(f"{metadata['java_entry_points_without_calls']} phương thức Java chỉ được phân tích "
+                     "riêng lẻ, không lần theo lời gọi hàm (hết ngân sách).")
     return items
 
 

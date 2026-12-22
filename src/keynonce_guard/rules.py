@@ -329,6 +329,47 @@ RULES: dict[str, RuleDefinition] = {
         "Dùng CSPRNG của hệ điều hành hoặc DRBG được phê duyệt (SP 800-90A/C); không dùng "
         "random/Math.random/rand() cho giá trị bảo mật.",
     ),
+    "KN031": RuleDefinition(
+        "KN031",
+        "broken_cipher",
+        "Dùng thuật toán mã hóa đã lỗi thời hoặc bị phá",
+        "CWE-327",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Chuyển sang AES-GCM hoặc ChaCha20-Poly1305 và lập kế hoạch mã hóa lại dữ liệu cũ.",
+    ),
+    "KN032": RuleDefinition(
+        "KN032",
+        "broken_hash",
+        "Dùng hàm băm MD2/MD4/MD5/SHA-1",
+        "CWE-328",
+        Severity.MEDIUM,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Dùng SHA-256 trở lên nếu hàm băm phục vụ mục đích bảo mật; ghi rõ lý do nếu chỉ là checksum.",
+    ),
+    "KN033": RuleDefinition(
+        "KN033",
+        "weak_key_derivation",
+        "Dẫn xuất khóa từ mật khẩu với salt cố định hoặc số vòng lặp quá thấp",
+        "CWE-916",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Dùng salt ngẫu nhiên tối thiểu 128 bit cho từng mật khẩu và tăng số vòng lặp theo khuyến nghị hiện hành "
+        "(OWASP: từ 600.000 với PBKDF2-HMAC-SHA256).",
+    ),
+    "KN034": RuleDefinition(
+        "KN034",
+        "weak_key_size",
+        "Khóa bất đối xứng ngắn hơn mức tối thiểu",
+        "CWE-326",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Dùng RSA/DH từ 2048 bit (khuyến nghị 3072) hoặc đường cong từ P-256.",
+    ),
 }
 
 

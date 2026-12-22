@@ -34,6 +34,10 @@
 | KN028 | `random_output_too_short` | Giá trị ngẫu nhiên ngắn hơn mức tối thiểu của profile (nonce/token/salt/khóa bị cắt) | CWE-331 | high | high | dynamic_confirmed | Dùng đủ độ dài theo profile (token/salt ≥128 bit, GCM nonce 96 bit, khóa đúng độ dài thuật toán); không cắt đầu ra CSPRNG. |
 | KN029 | `key_used_outside_cryptoperiod` | Khóa vẫn được dùng để mã hóa/ký sau khi hết hạn hoặc bị thu hồi | CWE-324 | high | high | dynamic_confirmed | Chặn mã hóa/ký với khóa hết hạn hoặc bị thu hồi (SP 800-57 Phần 1 §5.3); chỉ cho phép giải mã dữ liệu cũ trong thời gian recipient-usage, rồi hủy khóa. |
 | KN030 | `weak_generator_provenance` | Khóa/nonce/token được sinh bởi bộ sinh không mật mã hoặc seed bằng thời gian | CWE-338 | high | medium | needs_review | Dùng CSPRNG của hệ điều hành hoặc DRBG được phê duyệt (SP 800-90A/C); không dùng random/Math.random/rand() cho giá trị bảo mật. |
+| KN031 | `broken_cipher` | Dùng thuật toán mã hóa đã lỗi thời hoặc bị phá | CWE-327 | high | high | static_suspicion | Chuyển sang AES-GCM hoặc ChaCha20-Poly1305 và lập kế hoạch mã hóa lại dữ liệu cũ. |
+| KN032 | `broken_hash` | Dùng hàm băm MD2/MD4/MD5/SHA-1 | CWE-328 | medium | medium | needs_review | Dùng SHA-256 trở lên nếu hàm băm phục vụ mục đích bảo mật; ghi rõ lý do nếu chỉ là checksum. |
+| KN033 | `weak_key_derivation` | Dẫn xuất khóa từ mật khẩu với salt cố định hoặc số vòng lặp quá thấp | CWE-916 | high | high | static_suspicion | Dùng salt ngẫu nhiên tối thiểu 128 bit cho từng mật khẩu và tăng số vòng lặp theo khuyến nghị hiện hành (OWASP: từ 600.000 với PBKDF2-HMAC-SHA256). |
+| KN034 | `weak_key_size` | Khóa bất đối xứng ngắn hơn mức tối thiểu | CWE-326 | high | high | static_suspicion | Dùng RSA/DH từ 2048 bit (khuyến nghị 3072) hoặc đường cong từ P-256. |
 
 ## CVE ứng viên (import từ CVE List chính thức)
 

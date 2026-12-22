@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:50be806701f16bf194709d545e15569f5827f6ca8d40a4450e43695d94b31d2d",
+  "corpus_digest": "sha256:cfcc652dbb7f57be6cdeaba8ac1e4ecdd1735d068a39a68adc343d7807b65309",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "baseline-comparison.json": "sha256:49468eaf9167a5325b05bee696b2a37d39024f14d35241637b1a9c29231f3936",
@@ -36,6 +36,7 @@
     "deps-evaluation.json": "sha256:866809162d1a21d829248d21273452eb5701f584c66d560d79bc0af38bada89f",
     "docker.json": "sha256:3ffb4d5da3f64adfb057fe0e93765e11c873f49b2d97a590d66efc44f83a6f0e",
     "hunt-evaluation.json": "sha256:344a92a51b6dd3be40c91228ccd3d869174d36b393caada544d5a5a977d149ac",
+    "java-benchmark.json": "sha256:8dd8ec1f4d7b85699f22e3286c2b0d6c021f4a4770164a4694b9f3c08c6738df",
     "mutation-benchmark.json": "sha256:7acaaac0a47b337443123dca4c48f1897fe74adec47fbe66b7ff0dddb38f260b",
     "prompt-injection-evaluation.json": "sha256:94cf2e54f5339bc980fb8f4c068e50e1a2d94a6d793d6b9b7f140f6a3ed416ba",
     "repo-benchmark.json": "sha256:2412d1ef977c92634135f6043238425e057c3ed8bc8a7818d71adda28d23c808",

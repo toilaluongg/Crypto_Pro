@@ -8,6 +8,8 @@ from pathlib import PurePosixPath
 
 from .config import Settings
 
+SOURCE_SUFFIXES = (".py", ".java")
+
 
 class UploadRejected(ValueError):
     pass
@@ -23,11 +25,11 @@ def load_upload(filename: str, content: bytes, settings: Settings) -> list[Sourc
     if len(content) > settings.max_upload_bytes:
         raise UploadRejected("Tệp vượt quá giới hạn 5 MB")
     lowered = filename.lower()
-    if lowered.endswith(".py"):
+    if lowered.endswith(SOURCE_SUFFIXES):
         return [SourceFile(_safe_path(filename), _decode(content))]
     if lowered.endswith(".zip"):
         return _load_zip(content, settings)
-    raise UploadRejected("Chỉ chấp nhận tệp .py hoặc .zip")
+    raise UploadRejected("Chỉ chấp nhận tệp .py, .java hoặc .zip")
 
 
 def _load_zip(content: bytes, settings: Settings) -> list[SourceFile]:
@@ -47,7 +49,7 @@ def _load_zip(content: bytes, settings: Settings) -> list[SourceFile]:
                 raise UploadRejected("ZIP chứa symlink")
             if path.lower().endswith(".zip"):
                 raise UploadRejected("Không cho phép archive lồng")
-            if not path.lower().endswith(".py"):
+            if not path.lower().endswith(SOURCE_SUFFIXES):
                 continue
             total += info.file_size
             if total > settings.max_unpacked_bytes:
@@ -55,10 +57,10 @@ def _load_zip(content: bytes, settings: Settings) -> list[SourceFile]:
             if info.compress_size and info.file_size / info.compress_size > 200:
                 raise UploadRejected("Tỷ lệ nén bất thường")
             if len(result) >= settings.max_python_files:
-                raise UploadRejected("Số tệp Python vượt giới hạn")
+                raise UploadRejected("Số tệp nguồn vượt giới hạn")
             result.append(SourceFile(path, _decode(archive.read(info))))
     if not result:
-        raise UploadRejected("ZIP không chứa tệp Python hợp lệ")
+        raise UploadRejected("ZIP không chứa tệp .py hoặc .java")
     return result
 
 
@@ -74,8 +76,8 @@ def _safe_path(raw: str) -> str:
 
 def _decode(content: bytes) -> str:
     if b"\x00" in content:
-        raise UploadRejected("Tệp Python chứa byte NUL")
+        raise UploadRejected("Tệp nguồn chứa byte NUL")
     try:
         return content.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise UploadRejected("Tệp Python phải dùng UTF-8") from exc
+        raise UploadRejected("Tệp nguồn phải dùng UTF-8") from exc

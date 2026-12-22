@@ -48,7 +48,8 @@ class RetestService:
             run_id=result.summary.scan_id,
             target_digest=target_digest,
             tool_id="remediation-retest",
-            tool_version=self.scanner.analyzer.version,
+            tool_version=(self.scanner.java if original.location.path.lower().endswith(".java")
+                          else self.scanner.analyzer).version,
             rule_id=original.rule_id,
             observed={
                 "original_finding_id": finding_id,

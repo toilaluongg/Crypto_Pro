@@ -5,7 +5,7 @@ KeyNonce Guard kiểm thử an toàn quản lý **khóa, nonce/IV, RNG và kênh
 | Input | Dùng khi | Kết quả |
 |---|---|---|
 | Nhiều file **PCAP/PCAPNG** (hoặc ZIP) bắt từ hệ thống, kèm `sslkeylog.txt` nếu có | Pentest hệ thống đang chạy: trao đổi khóa, mã hóa/giải mã, lưu khóa vào KMS, SSH, credential | Lỗ hổng quan sát trực tiếp trong traffic (`dynamic_confirmed`) hoặc cần review |
-| Mã nguồn **Python** (`.py` hoặc `.zip`) | Review trước khi đưa lên production | Nghi vấn tĩnh (`static_suspicion`) có vị trí dòng |
+| Mã nguồn **Python** và **Java** (`.py`, `.java` hoặc `.zip`) | Review trước khi đưa lên production | Nghi vấn tĩnh (`static_suspicion`) có vị trí dòng |
 | **Telemetry JSONL** (chỉ HMAC fingerprint) | Hệ thống production không được phép gửi traffic/secret | Xác nhận lặp cặp key/nonce |
 
 Nội dung tải lên chỉ được **parse**, không bao giờ được import hoặc thực thi. Key, nonce, mật khẩu,
@@ -73,7 +73,8 @@ Thanh menu có 6 tab:
    - `topology.json` để gán vai trò máy (ví dụ `{"10.0.0.5": "kms"}`).
 
    Giới hạn: 200 file, tổng 50 MiB, 1 triệu gói.
-3. **Quét mã Python** — một `.py` hoặc `.zip` (≤ 5 MiB, ≤ 200 file Python).
+3. **Quét mã nguồn** — một `.py`, `.java` hoặc `.zip` (≤ 5 MiB, ≤ 200 file nguồn). Thử với
+   `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031.
 4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,
    key_fingerprint, nonce_fingerprint, source_id`; fingerprint dạng `hmac-sha256:<64 hex>`.
    Trường thô `key/nonce/iv/secret` bị từ chối. Mẫu: `corpus/telemetry/`.
@@ -116,7 +117,7 @@ Thanh menu có 6 tab:
 keynonce-guard serve [--host 127.0.0.1] [--port 8000]       # giao diện web + API
 keynonce-guard demo [--output-dir reports]                    # scan 2 bundle demo, ghi report HTML
 keynonce-guard capture-scan a.pcapng b.pcap bundle.zip [--keylog sslkeylog.txt] [--topology t.json] [--no-store]
-keynonce-guard scan app.py | project.zip                      # quét mã Python
+keynonce-guard scan app.py | App.java | project.zip           # quét mã Python/Java
 keynonce-guard report --scan-id CS-xxxx --format html|json|sarif --output out.html
 keynonce-guard evaluate --corpus corpus/source                # đánh giá corpus mã nguồn
 keynonce-guard evaluate-captures --corpus corpus/pcap         # đánh giá corpus PCAP
@@ -135,6 +136,7 @@ keynonce-guard telemetry-scan events.jsonl       # nonce/khóa/token: restart, f
 keynonce-guard rng-corpus --out DIR [--scale 8]   # sinh lại corpus D1 (chỉ manifest nằm trong repo)
 keynonce-guard evaluate-rng [--output docs/evidence/rng-evaluation.json]  # E1; nhánh ML cần pip install -e '.[ml]'
 keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
+python scripts/evaluate_java.py CRYPTOAPI_DIR [CAMBENCH_DIR] --output docs/evidence/java-benchmark.json  # E2: benchmark Java
 pip install -e '.[eval]' && python -I scripts/baseline_bandit.py docs/evidence/baseline-comparison.json [--benchmark DIR]  # E2: Bandit baseline
 keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + log + SBOM, ghép theo lần chạy (§4.2)
 keynonce-guard review --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason … [--expires YYYY-MM-DD]
@@ -568,3 +570,27 @@ cùng một khóa HMAC giám sát, nếu không thì giá trị lặp sẽ khôn
 | KN028 | Giá trị ngắn hơn mức tối thiểu của profile | Giá trị đủ dài nhưng entropy thấp |
 | KN029 | Mã hóa/ký sau khi khóa hết hạn hoặc bị thu hồi (giải mã dữ liệu cũ thì hợp lệ) | Log không có `expires_at`/`lifecycle_state` |
 | KN030 | Provider khai báo là bộ sinh không mật mã hoặc seed bằng thời gian (`needs_review`) | Hệ thống không khai báo provider |
+
+## Phân tích Java (JCA)
+
+Mã Java được đọc bằng `tree-sitter` rồi diễn giải trừu tượng; không biên dịch, không chạy. Hằng số được
+lần theo qua biến, field, mảng, `Map`, tham số và giá trị trả về giữa các lớp trong cùng lần upload.
+
+| Rule | Bắt gì |
+|---|---|
+| KN001 | Khóa, mật khẩu PBE hoặc mật khẩu keystore cố định |
+| KN002 | Khóa/IV/salt/seed lấy từ `Random`, `Math.random` hoặc thời gian; `SecureRandom` có seed cố định |
+| KN003 | IV hoặc nonce GCM cố định |
+| KN013 | AES chế độ ECB, kể cả `getInstance("AES")` (mặc định là ECB) |
+| KN031, KN032 | DES, 3DES, RC2, RC4, Blowfish, IDEA; MD2, MD4, MD5, SHA-1 |
+| KN033, KN034 | Salt cố định, dưới 1.000 vòng lặp; RSA/DH dưới 2048 bit, đường cong dưới 224 bit |
+
+Kết quả đo trên benchmark do bên khác gắn nhãn (`docs/evidence/java-benchmark.json`):
+
+- CamBench_Cap: TP 200, FP 3, FN 13, TN 353 (recall 0,94; precision 0,99). Người viết chưa đọc mã các ca này.
+- CryptoAPI-Bench: lần chạy đầu trên các nhóm chưa đọc là 85/10/19/11 (TP/FP/FN/TN). Sau khi đọc lỗi và sửa,
+  toàn bộ 157 ca trong phạm vi cho 122/0/3/32; đây là số của tập phát triển.
+- 5 dự án thật (3.062 file): 27 cảnh báo, mỗi dự án không quá 30 giây. Không có nhãn nên không tính được recall.
+
+Giới hạn: lời gọi qua reflection, framework DI, cấu hình ngoài file và thư viện không có mã nguồn đều cho giá
+trị "không biết", tức là không cảnh báo. Khi hết ngân sách, phần chưa lần theo lời gọi được ghi trong báo cáo.
