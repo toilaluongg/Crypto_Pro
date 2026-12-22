@@ -127,7 +127,10 @@ def main() -> None:
             "itself unblinded."),
             ("OOD by weakness family is not reported for the rule engines: neither tool is trained, "
             "so a family holdout does not change their output; it is measured for the ML arm (E1)."),
-            "No LLM-only arm: needs a provider API key (not verified).",
+            "LLM-only and hybrid arms: docs/evidence/llm-evaluation.json.",
+            ("KeyNonce Guard figures here are from analyzer 0.1.0. Analyzer 0.2.0 still raises 0 "
+             "findings for the key, nonce and RNG classes compared here; its new algorithm rules "
+             "raise 22 (docs/evidence/repo-benchmark.json)."),
         ],
     }
     if args.benchmark:

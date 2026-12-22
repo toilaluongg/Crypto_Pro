@@ -594,3 +594,34 @@ Kết quả đo trên benchmark do bên khác gắn nhãn (`docs/evidence/java-b
 
 Giới hạn: lời gọi qua reflection, framework DI, cấu hình ngoài file và thư viện không có mã nguồn đều cho giá
 trị "không biết", tức là không cảnh báo. Khi hết ngân sách, phần chưa lần theo lời gọi được ghi trong báo cáo.
+
+## Thuật toán và tham số trong mã Python
+
+Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB), KN031–KN034 như bảng Java ở trên, và:
+
+| Rule | Bắt gì | Không báo |
+|---|---|---|
+| KN001 | Khóa JWT, khóa HMAC, mật khẩu PBKDF2 cố định; số mũ riêng DH giải mã từ byte cố định | Khóa trong file test; salt toàn byte 0 của HKDF |
+| KN002 | `random.*` gán vào tên bảo mật (token, otp, password, salt, session key…) | `random` dùng cho việc khác; `SystemRandom` |
+| KN032 | MD2/MD4/MD5/SHA-1 qua `hashlib`, pycryptodome, `cryptography` (`needs_review`) | `usedforsecurity=False`; HMAC-SHA1 |
+| KN033 | Thêm: băm mật khẩu bằng SHA-2 trực tiếp | — |
+| KN035 | `jwt.decode` tắt xác minh chữ ký hoặc cho phép `none` (`needs_review`) | — |
+
+Số đo: `docs/evidence/python-benchmark.json`. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
+
+## Bật giải thích bằng LLM
+
+Ví dụ với DeepSeek (endpoint tương thích OpenAI). Key chỉ đặt trong môi trường:
+
+```bash
+AI_ENABLED=true AI_BASE_URL=https://api.deepseek.com AI_MODEL=deepseek-flash AI_TIMEOUT_SECONDS=60 AI_API_KEY=... keynonce-guard serve
+```
+
+Sản phẩm không gửi mã nguồn, khóa hay nonce cho LLM. Chạy lại thí nghiệm E2, E3, E7, E8 (chỉ gửi mã mẫu của dự
+án và benchmark công khai):
+
+```bash
+AI_API_KEY=... python scripts/evaluate_llm.py e2 --cache .llm-cache --cryptoapi DIR --cambench DIR --repeats 2 --output e2.json
+```
+
+Kết quả: `docs/evidence/llm-evaluation.json`.

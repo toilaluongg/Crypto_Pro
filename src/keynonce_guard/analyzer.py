@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 from typing import ClassVar
 
 from .models import Confidence, Finding, Location
+from .py_policy import PolicyChecks
 from .rules import RULES
 
 
@@ -124,7 +125,7 @@ def import_index(exports: Iterable[ModuleExports]) -> dict[str, tuple[str, objec
 
 
 class CryptoAnalyzer:
-    version = "0.1.0"
+    version = "0.2.0"
 
     KEY_CONSTRUCTORS: ClassVar[set[str]] = {
         "cryptography.hazmat.primitives.ciphers.aead.AESGCM",
@@ -156,8 +157,29 @@ class CryptoAnalyzer:
         if purposes is not None:
             state.key_purposes = purposes
         self._walk_statements(tree.body, state, in_loop=False, module_level=True)
+        self._policy(tree, state)
         state.finish()
         return state.findings
+
+    @staticmethod
+    def _policy(tree: ast.Module, state: _AnalysisState) -> None:
+        checks = PolicyChecks(tree, state.qualname)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                def check_key(value: ast.expr | None, api: str, node: ast.Call = node) -> None:
+                    if (value is not None and not state.is_test_file()
+                            and checks.constant_bytes(value)):
+                        state.report("KN001", node, {"api": api, "source_kind": "constant",
+                                                     "reason_codes": ["KEY_STATIC_VALUE"]})
+                checks.call(node, state.report, check_key)
+        known = [f.location.line for f in state.findings if f.rule_id == "KN002"]
+        for value, api in checks.weak_secrets():
+            home = checks.index.scope(value)
+            first, last = getattr(home, "lineno", 1), getattr(home, "end_lineno", None) or 10**9
+            if not any(first <= line <= last for line in known):  # already reported at its use
+                state.report("KN002", value, {"api": api, "source_kind": "weak_random",
+                                              "reason_codes": ["SECURITY_VALUE_WEAK_SOURCE"]},
+                             Confidence.MEDIUM)
 
     def summarize(self, source: str, path: str,
                   imports: dict[str, tuple[str, object]] | None = None) -> ModuleExports:

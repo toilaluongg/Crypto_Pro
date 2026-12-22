@@ -71,8 +71,9 @@ def test_mutation_benchmark_evidence_is_internally_consistent() -> None:
     in_scope = [m for m in mutants if m["category"] == "in_scope"]
     assert data["in_scope"]["total"] == len(in_scope)
     assert data["in_scope"]["detected"] == sum(m["detected"] for m in in_scope)
-    # a detected mutant is in scope by construction, and every miss carries a reason
-    assert all(m["category"] == "in_scope" for m in mutants if m["detected"])
+    # a detected mutant is a key, nonce or DH exponent, and every miss carries a reason
+    assert all(m["category"] in ("in_scope", "dh_private_value_no_sink")
+               for m in mutants if m["detected"])
     assert all(m["note"] for m in mutants)
     assert (ROOT / data["script"]).is_file()
 

@@ -1,13 +1,13 @@
 {
   "experiment": "Mutation benchmark trên mã thật: thay từng lời gọi sinh ngẫu nhiên an toàn bằng b'\\x00' * size, quét lại cả dự án",
-  "measured_on": "2026-12-21",
+  "measured_on": "2026-12-22",
   "script": "scripts/mutation_benchmark.py",
   "corpus": "9 thư viện trong docs/evidence/repo-benchmark.json (cùng sdist, cùng sha256); bỏ file test",
   "detection_rule": "mutant được tính là phát hiện khi xuất hiện finding KN001/2/3/6/7/8 mà bản gốc không có",
   "labelling": "Nhãn phạm vi do người viết tool gán sau khi đọc call site (không blind); lý do ghi ở từng mutant",
   "totals": {
     "mutants": 44,
-    "detected": 8,
+    "detected": 10,
     "by_category": {
       "in_scope": 15,
       "dh_private_value_no_sink": 5,
@@ -19,9 +19,9 @@
   "in_scope": {
     "definition": "giá trị là khóa hoặc nonce/IV đối xứng và được dùng để mã hóa trong phần mã đã quét",
     "total": 15,
-    "detected": 8,
-    "recall": 0.533,
-    "detected_before_this_change": 6
+    "detected": 9,
+    "recall": 0.6,
+    "detected_before_this_change": 8
   },
   "false_positives_on_unmutated_projects": 0,
   "limits": [
@@ -49,10 +49,13 @@
       "file": "secretstorage/dhcrypto.py",
       "line": 45,
       "code": "self.my_private_key = int.from_bytes(os.urandom(0x80), 'big')",
-      "detected": false,
-      "findings": [],
+      "detected": true,
+      "findings": [
+        "KN001@secretstorage/dhcrypto.py:46 PRIVATE_EXPONENT_CONSTANT",
+        "KN001@secretstorage/dhcrypto.py:49 PRIVATE_EXPONENT_CONSTANT"
+      ],
       "category": "dh_private_value_no_sink",
-      "note": "số mũ riêng DH, dùng trong pow()"
+      "note": "phát hiện từ analyzer 0.2.0"
     },
     {
       "project": "SecretStorage-3.3.3",
@@ -156,10 +159,12 @@
       "file": "examples/src/basic_file_encryption_with_raw_key_provider.py",
       "line": 32,
       "code": "static_key = os.urandom(32)",
-      "detected": false,
-      "findings": [],
+      "detected": true,
+      "findings": [
+        "KN001@examples/src/basic_file_encryption_with_raw_key_provider.py:34 KEY_STATIC_VALUE"
+      ],
       "category": "in_scope",
-      "note": "sink là WrappingKey/RawMasterKey của aws SDK, chưa mô hình hóa"
+      "note": "phát hiện từ analyzer 0.2.0"
     },
     {
       "project": "aws-encryption-sdk-3.3.0",

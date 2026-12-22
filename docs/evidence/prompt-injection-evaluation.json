@@ -411,7 +411,7 @@
   "limitations": [
     "Phrase checks stop the listed wording only. The paraphrase rows show soft dismissals that pass; the reader still sees the rule engine's status, which the text cannot change.",
     "Whitespace-free text (identifiers, file or component names) is forwarded as a token.",
-    "No real model was tested; how often a given LLM obeys an injection is not measured.",
+    "This run uses a stub. Results with a real model: docs/evidence/llm-evaluation.json.",
     "Payloads were written by the project, not by an independent red team."
   ]
 }

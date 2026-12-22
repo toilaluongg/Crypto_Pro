@@ -25,10 +25,10 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:cfcc652dbb7f57be6cdeaba8ac1e4ecdd1735d068a39a68adc343d7807b65309",
+  "corpus_digest": "sha256:9b116c09e331bd05ce9cd322e3bdb1a58b4d889834972fac4a104cc0c808f39e",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
-    "baseline-comparison.json": "sha256:49468eaf9167a5325b05bee696b2a37d39024f14d35241637b1a9c29231f3936",
+    "baseline-comparison.json": "sha256:1886e7700a64402fd4c00ff037089291438a24863734f6ba126dd03a6aa33c0f",
     "capture-evaluation.json": "sha256:a7524728bdf50973dad2d43d527ab8907e58bf3d63c60dd3a03aa37ed78c8195",
     "corpus-evaluation.json": "sha256:a0b7454e4732f754a3b87bb135c7924798fef55047793fcfbe6fd9cc67a30539",
     "cosign-sbom-coverage.json": "sha256:3987e10038ee6dbd23f9cd088b2e03afc01519f5d44082676e26e9ba16f1031a",
@@ -37,9 +37,11 @@
     "docker.json": "sha256:3ffb4d5da3f64adfb057fe0e93765e11c873f49b2d97a590d66efc44f83a6f0e",
     "hunt-evaluation.json": "sha256:344a92a51b6dd3be40c91228ccd3d869174d36b393caada544d5a5a977d149ac",
     "java-benchmark.json": "sha256:8dd8ec1f4d7b85699f22e3286c2b0d6c021f4a4770164a4694b9f3c08c6738df",
-    "mutation-benchmark.json": "sha256:7acaaac0a47b337443123dca4c48f1897fe74adec47fbe66b7ff0dddb38f260b",
-    "prompt-injection-evaluation.json": "sha256:94cf2e54f5339bc980fb8f4c068e50e1a2d94a6d793d6b9b7f140f6a3ed416ba",
-    "repo-benchmark.json": "sha256:2412d1ef977c92634135f6043238425e057c3ed8bc8a7818d71adda28d23c808",
+    "llm-evaluation.json": "sha256:38ee42e140c62d95e159d2e80fb16d32ef72add7494ff05b8e00dcc26e84788e",
+    "mutation-benchmark.json": "sha256:4bc1d01717c94702c17a4b57194529c7920b5465369d25a8bb00479bffa7c4b7",
+    "prompt-injection-evaluation.json": "sha256:f21432d04b871a46cea195b9a40dcb0710ce6db4bcd0dc10715208f355453d0c",
+    "python-benchmark.json": "sha256:f5773dffebbaa953f5f062e59bfae021d46247cc222d39762f1bb5268c821c7c",
+    "repo-benchmark.json": "sha256:abbeb49029ffc01b1266ffddcbb020a0d026a7ceb7a3f44dc5484c45aa1835cc",
     "rng-evaluation.json": "sha256:968df12e265c375ae28785235bd109c42193aad798ab26cf11ab28c276997059"
   },
   "note": "Digest của corpus kiểm thử và kết quả đánh giá đã công bố; không phải độ chính xác trên input đang quét."

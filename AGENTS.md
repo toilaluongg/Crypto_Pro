@@ -23,6 +23,9 @@ the safety invariants in `Memory.md`, `Architech.md` and `Context.md` and report
 - Never import or execute uploaded source code.
 - Dynamic execution is limited to project-owned, allowlisted fixtures with resource limits.
 - Never send raw source, keys, nonces, secrets or credentials to an AI provider.
+  One exception, approved by the owner on 2026-12-22: `scripts/evaluate_llm.py` may send the
+  project-owned corpus, project-written fixtures and public benchmarks (fake keys only). It must
+  never be used on user code, and the product code path keeps the rule without exception.
 - AI output cannot change finding status, severity or confidence.
 - Do not claim production security or general accuracy from the controlled corpus.
 - Do not commit `.env`, credentials, runtime databases, private source or raw secrets.

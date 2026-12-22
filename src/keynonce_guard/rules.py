@@ -370,6 +370,16 @@ RULES: dict[str, RuleDefinition] = {
         FindingStatus.STATIC_SUSPICION,
         "Dùng RSA/DH từ 2048 bit (khuyến nghị 3072) hoặc đường cong từ P-256.",
     ),
+    "KN035": RuleDefinition(
+        "KN035",
+        "unverified_token",
+        "Chấp nhận JWT mà không xác minh chữ ký",
+        "CWE-347",
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Luôn xác minh chữ ký với danh sách thuật toán cố định; chỉ đọc token chưa xác minh để chọn khóa.",
+    ),
 }
 
 

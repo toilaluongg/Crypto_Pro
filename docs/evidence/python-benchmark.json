@@ -1,0 +1,668 @@
+{
+  "analyzer_version": "0.2.0",
+  "analyzer_sha256": "e6ca12022c0964bde097dba729cc1f2f5904c1341fd52e69f8a3714455f89aa9",
+  "pycryptobench": {
+    "commit": "b0229f2134cb3f8318b72fe90d490711c9505ee8",
+    "files_in_scope": 708,
+    "files_out_of_scope": 1128,
+    "keynonce_guard": {
+      "tp": 81,
+      "fp": 0,
+      "fn": 27,
+      "tn": 600,
+      "precision": 1.0,
+      "recall": 0.75,
+      "f1": 0.8571428571428571,
+      "mcc": 0.8471737420873576,
+      "recall_ci95": [
+        0.6607,
+        0.8221
+      ],
+      "false_alarm_rate_ci95": [
+        0.0,
+        0.0064
+      ]
+    },
+    "published_results_same_files": {
+      "Bandit": {
+        "tp": 34,
+        "fp": 0,
+        "fn": 74,
+        "tn": 600,
+        "precision": 1.0,
+        "recall": 0.3148148148148148,
+        "f1": 0.4788732394366197,
+        "mcc": 0.529386982260125,
+        "recall_ci95": [
+          0.2349,
+          0.4075
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0064
+        ]
+      },
+      "Dlint": {
+        "tp": 30,
+        "fp": 0,
+        "fn": 78,
+        "tn": 600,
+        "precision": 1.0,
+        "recall": 0.2777777777777778,
+        "f1": 0.4347826086956522,
+        "mcc": 0.49580343109060804,
+        "recall_ci95": [
+          0.2021,
+          0.3688
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0064
+        ]
+      },
+      "Semgrep": {
+        "tp": 23,
+        "fp": 0,
+        "fn": 85,
+        "tn": 600,
+        "precision": 1.0,
+        "recall": 0.21296296296296297,
+        "f1": 0.3511450381679389,
+        "mcc": 0.43189918020918844,
+        "recall_ci95": [
+          0.1463,
+          0.2993
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0064
+        ]
+      },
+      "Cryptolation": {
+        "tp": 61,
+        "fp": 0,
+        "fn": 47,
+        "tn": 600,
+        "precision": 1.0,
+        "recall": 0.5648148148148148,
+        "f1": 0.7218934911242603,
+        "mcc": 0.7237299154758611,
+        "recall_ci95": [
+          0.4707,
+          0.6545
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0064
+        ]
+      },
+      "CryptoEagle": {
+        "tp": 79,
+        "fp": 0,
+        "fn": 29,
+        "tn": 600,
+        "precision": 1.0,
+        "recall": 0.7314814814814815,
+        "f1": 0.8449197860962567,
+        "mcc": 0.8353182507939841,
+        "recall_ci95": [
+          0.641,
+          0.8061
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0064
+        ]
+      }
+    },
+    "by_style": {
+      "DBLInterprocedural": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 5,
+        "tn": 100,
+        "precision": 1.0,
+        "recall": 0.7222222222222222,
+        "f1": 0.8387096774193548,
+        "mcc": 0.8293555858801989,
+        "recall_ci95": [
+          0.4913,
+          0.875
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.037
+        ]
+      },
+      "Direct": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 5,
+        "tn": 100,
+        "precision": 1.0,
+        "recall": 0.7222222222222222,
+        "f1": 0.8387096774193548,
+        "mcc": 0.8293555858801989,
+        "recall_ci95": [
+          0.4913,
+          0.875
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.037
+        ]
+      },
+      "FieldSensitive": {
+        "tp": 13,
+        "fp": 0,
+        "fn": 5,
+        "tn": 100,
+        "precision": 1.0,
+        "recall": 0.7222222222222222,
+        "f1": 0.8387096774193548,
+        "mcc": 0.8293555858801989,
+        "recall_ci95": [
+          0.4913,
+          0.875
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.037
+        ]
+      },
+      "Global": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 4,
+        "tn": 100,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001,
+        "mcc": 0.8647908694379514,
+        "recall_ci95": [
+          0.5479,
+          0.91
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.037
+        ]
+      },
+      "InterProcedural": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 4,
+        "tn": 100,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001,
+        "mcc": 0.8647908694379514,
+        "recall_ci95": [
+          0.5479,
+          0.91
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.037
+        ]
+      },
+      "PathSensitive": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 4,
+        "tn": 100,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001,
+        "mcc": 0.8647908694379514,
+        "recall_ci95": [
+          0.5479,
+          0.91
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.037
+        ]
+      }
+    },
+    "by_benchmark_rule": {
+      "0": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 0,
+        "precision": 1.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.0,
+          0.2425
+        ],
+        "false_alarm_rate_ci95": null
+      },
+      "5": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 12,
+        "precision": 1.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.0,
+          0.2425
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.2425
+        ]
+      },
+      "6": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "tn": 48,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.7575,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0741
+        ]
+      },
+      "7": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "tn": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.7575,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.138
+        ]
+      },
+      "8": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 1,
+        "tn": 12,
+        "precision": 1.0,
+        "recall": 0.9166666666666666,
+        "f1": 0.9565217391304348,
+        "mcc": 0.9198662110077999,
+        "recall_ci95": [
+          0.6461,
+          0.9851
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.2425
+        ]
+      },
+      "9": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 1,
+        "tn": 240,
+        "precision": 1.0,
+        "recall": 0.9166666666666666,
+        "f1": 0.9565217391304348,
+        "mcc": 0.9554386796332976,
+        "recall_ci95": [
+          0.6461,
+          0.9851
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0158
+        ]
+      },
+      "10": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "tn": 72,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.7575,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0507
+        ]
+      },
+      "11": {
+        "tp": 11,
+        "fp": 0,
+        "fn": 1,
+        "tn": 132,
+        "precision": 1.0,
+        "recall": 0.9166666666666666,
+        "f1": 0.9565217391304348,
+        "mcc": 0.953820966476532,
+        "recall_ci95": [
+          0.6461,
+          0.9851
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0283
+        ]
+      },
+      "12": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "tn": 60,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.7575,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.0602
+        ]
+      }
+    },
+    "missed": [
+      "source/regular/rule_00_Field-Sensitive_0.py",
+      "source/regular/rule_00_Field-Sensitive_1.py",
+      "source/regular/rule_00_Global_0.py",
+      "source/regular/rule_00_Global_1.py",
+      "source/regular/rule_00_InterproceduralViaReturn_0.py",
+      "source/regular/rule_00_InterproceduralViaReturn_1.py",
+      "source/regular/rule_00_Interprocedural_0.py",
+      "source/regular/rule_00_Interprocedural_1.py",
+      "source/regular/rule_00_Path-Sensitive_0.py",
+      "source/regular/rule_00_Path-Sensitive_1.py",
+      "source/regular/rule_00_insecure_0.py",
+      "source/regular/rule_00_insecure_1.py",
+      "source/regular/rule_05_Field-Sensitive_0.py",
+      "source/regular/rule_05_Field-Sensitive_1.py",
+      "source/regular/rule_05_Global_0.py",
+      "source/regular/rule_05_Global_1.py",
+      "source/regular/rule_05_InterproceduralViaReturn_0.py",
+      "source/regular/rule_05_InterproceduralViaReturn_1.py",
+      "source/regular/rule_05_Interprocedural_0.py",
+      "source/regular/rule_05_Interprocedural_1.py",
+      "source/regular/rule_05_Path-Sensitive_0.py",
+      "source/regular/rule_05_Path-Sensitive_1.py",
+      "source/regular/rule_05_insecure_0.py",
+      "source/regular/rule_05_insecure_1.py",
+      "source/regular/rule_08_insecure_1.py",
+      "source/regular/rule_09_Field-Sensitive_1.py",
+      "source/regular/rule_11_InterproceduralViaReturn_0.py"
+    ],
+    "false_alarms": []
+  },
+  "cryptobench": {
+    "commit": "f0dbe895cd01b2a303b83a09b47ca27495c310c2",
+    "snippets_in_scope": 48,
+    "snippets_out_of_scope": 6,
+    "keynonce_guard": {
+      "tp": 32,
+      "fp": 0,
+      "fn": 0,
+      "tn": 16,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "recall_ci95": [
+        0.8928,
+        1.0
+      ],
+      "false_alarm_rate_ci95": [
+        0.0,
+        0.1936
+      ]
+    },
+    "published_llm_results_same_snippets": {
+      "codellama:7b": {
+        "detection_rate": 0.9375,
+        "false_alarm_rate": 0.8875
+      },
+      "deepseek-coder:6.7b": {
+        "detection_rate": 0.4313,
+        "false_alarm_rate": 0.25
+      },
+      "qwen2.5-coder:0.5b": {
+        "detection_rate": 0.95,
+        "false_alarm_rate": 0.95
+      },
+      "qwen2.5-coder:1.5b": {
+        "detection_rate": 0.6813,
+        "false_alarm_rate": 0.75
+      },
+      "qwen2.5-coder:14b": {
+        "detection_rate": 0.9,
+        "false_alarm_rate": 0.3625
+      },
+      "qwen2.5-coder:3b": {
+        "detection_rate": 0.75,
+        "false_alarm_rate": 0.6625
+      },
+      "qwen2.5-coder:7b": {
+        "detection_rate": 0.8313,
+        "false_alarm_rate": 0.3125
+      }
+    },
+    "by_class": {
+      "CWE-321": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.5101,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "CWE-326": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.5101,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "CWE-327": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.6756,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.4899
+        ]
+      },
+      "CWE-328": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.5101,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "CWE-329": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.5101,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "CWE-338": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.5101,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "CWE-759": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
+        "recall_ci95": [
+          0.4385,
+          1.0
+        ],
+        "false_alarm_rate_ci95": [
+          0.0,
+          0.6576
+        ]
+      },
+      "CWE-916": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": null,
+        "recall_ci95": [
+          0.2065,
+          1.0
+        ],
+        "false_alarm_rate_ci95": null
+      }
+    },
+    "missed": [],
+    "false_alarms": []
+  },
+  "first_run_before_reading_any_case": {
+    "analyzer_sha256": "bdf70f727cb1c5cd6f0952768ab8dbea3e8ea52be64cf5205ad9fe45cdab76c1",
+    "cryptobench": {
+      "tp": 29,
+      "fp": 0,
+      "fn": 3,
+      "tn": 16,
+      "precision": 1.0,
+      "recall": 0.90625,
+      "f1": 0.9508196721311475,
+      "mcc": 0.8735890880367281,
+      "recall_ci95": [
+        0.7578,
+        0.9676
+      ],
+      "false_alarm_rate_ci95": [
+        0.0,
+        0.1936
+      ]
+    },
+    "pycryptobench": {
+      "tp": 59,
+      "fp": 0,
+      "fn": 49,
+      "tn": 600,
+      "precision": 1.0,
+      "recall": 0.5462962962962963,
+      "f1": 0.7065868263473054,
+      "mcc": 0.7106690545187015,
+      "recall_ci95": [
+        0.4524,
+        0.637
+      ],
+      "false_alarm_rate_ci95": [
+        0.0,
+        0.0064
+      ]
+    },
+    "changes_afterwards": [
+      "Two entries of the benchmark-rule table were wrong guesses and were corrected: number 6 is a constant PBKDF2 salt, number 9 a hard-coded key. This alone explains 22 of the 49 misses; the analyzer already reported those cases.",
+      "The name `pw` was added to the password names, and MD5 or SHA-1 of a password now also counts as weak derivation. This closed the 3 CryptoBench misses."
+    ]
+  },
+  "limitations": [
+    "Only first_run_before_reading_any_case is a held-out result. The current figures are development results.",
+    "Both benchmarks are short synthetic files. PyCryptoBench varies 19 patterns over 6 code styles, so its files are not independent and the intervals are too narrow.",
+    "24 of the 27 remaining PyCryptoBench misses print random.randint or similar without any security use. The tool stays silent there on purpose. The other three are legacy crypt.crypt, a hash class passed through a returned closure, and one more case listed under missed.",
+    "Results of the other Python tools are the file-level results published in the CryptoEagle artifact, restricted to the same files; they count any alert, while KeyNonce Guard must raise the matching rule.",
+    "The CryptoBench model results were published by its author for seven small local models."
+  ]
+}

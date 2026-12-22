@@ -198,7 +198,8 @@
     "Bandit flags any `random` use or password-like string, not only those reaching a key/nonce; that is by design for a general linter, but it is what an analyst would triage, so every mapped hit is counted.",
     "Third-party hits were not reviewed one by one; they are counted as false alarms because the KeyNonce Guard review of the same projects found no key/nonce flaw, which is itself unblinded.",
     "OOD by weakness family is not reported for the rule engines: neither tool is trained, so a family holdout does not change their output; it is measured for the ML arm (E1).",
-    "No LLM-only arm: needs a provider API key (not verified)."
+    "LLM-only and hybrid arms: docs/evidence/llm-evaluation.json.",
+    "KeyNonce Guard figures here are from analyzer 0.1.0. Analyzer 0.2.0 still raises 0 findings for the key, nonce and RNG classes compared here; its new algorithm rules raise 22 (docs/evidence/repo-benchmark.json)."
   ],
   "third_party_benchmark": {
     "files": 543,

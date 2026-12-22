@@ -140,7 +140,9 @@
       "threat": "TH-03",
       "requirement": "SR-02",
       "tests": [
-        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]"
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -303,7 +305,9 @@
       "requirement": "SR-01",
       "tests": [
         "tests/test_java.py::test_misuse_is_found",
-        "tests/test_java.py::test_safe_variant_is_silent"
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": "docs/evidence/java-benchmark.json"
     },
@@ -312,7 +316,9 @@
       "requirement": "SR-01",
       "tests": [
         "tests/test_java.py::test_misuse_is_found",
-        "tests/test_java.py::test_safe_variant_is_silent"
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": "docs/evidence/java-benchmark.json"
     },
@@ -321,7 +327,9 @@
       "requirement": "SR-01",
       "tests": [
         "tests/test_java.py::test_misuse_is_found",
-        "tests/test_java.py::test_safe_variant_is_silent"
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": "docs/evidence/java-benchmark.json"
     },
@@ -330,9 +338,20 @@
       "requirement": "SR-01",
       "tests": [
         "tests/test_java.py::test_misuse_is_found",
-        "tests/test_java.py::test_safe_variant_is_silent"
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN035": {
+      "threat": "TH-03",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
+      ],
+      "evidence": "docs/evidence/python-benchmark.json"
     }
   },
   "controls": [
@@ -413,16 +432,20 @@
         "tests/test_rng.py::test_health_test_cutoffs_match_sp800_90b",
         "tests/test_rng.py::test_provenance_finding_needs_review",
         "tests/test_java.py::test_misuse_is_found",
-        "tests/test_java.py::test_safe_variant_is_silent"
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": [
         "docs/evidence/corpus-evaluation.json",
         "docs/evidence/repo-benchmark.json",
         "docs/evidence/mutation-benchmark.json",
         "docs/evidence/rng-evaluation.json",
-        "docs/evidence/java-benchmark.json"
+        "docs/evidence/java-benchmark.json",
+        "docs/evidence/python-benchmark.json",
+        "docs/evidence/llm-evaluation.json"
       ],
-      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 8/15; Java/JCA: CamBench_Cap (unread, labels by its authors) TP200/FP3/FN13/TN353, CryptoAPI-Bench first run on held-out groups TP85/FP10/FN19/TN11, after fixes 122/0/3/32 over all groups",
+      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 9/15; Java/JCA: CamBench_Cap (unread, labels by its authors) TP200/FP3/FN13/TN353, CryptoAPI-Bench first run on held-out groups TP85/FP10/FN19/TN11, after fixes 122/0/3/32 over all groups; Python benchmarks labelled by others, first run: CryptoBench TP29/FP0/FN3/TN16, PyCryptoBench TP59/FP0/FN49/TN600 (now 81/0/27/600)",
       "residual": "Corpus is controlled; runtime-selected algorithm suites, high-level SDK sinks are missed (strict xfail / mutation misses); scope labels of the mutation run are not blind; AI never generates keys (it only explains). A weak generator that produces no repeats and is not declared is not detected; passing health tests is not evidence of unpredictability. The Java benchmarks are synthetic; five real projects were scanned without labels."
     },
     {
@@ -496,14 +519,18 @@
         "tests/test_report.py::test_report_is_reproducible_and_traceable",
         "tests/test_traceability.py::test_baseline_comparison_evidence_is_internally_consistent",
         "tests/test_java.py::test_misuse_is_found",
-        "tests/test_java.py::test_safe_variant_is_silent"
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": [
         "docs/RULES.md",
         "docs/evidence/baseline-comparison.json",
-        "docs/evidence/java-benchmark.json"
+        "docs/evidence/java-benchmark.json",
+        "docs/evidence/python-benchmark.json",
+        "docs/evidence/llm-evaluation.json"
       ],
-      "result": "KN001–KN020 and KN026–KN034 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0",
+      "result": "KN001–KN020 and KN026–KN035 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0; E2 with a real LLM: on CamBench_Cap LLM-only F1 0.959, rules 0.962, hybrid 0.962; E3: LLM with taxonomy and retrieval 0.53 exact CWE vs 0.51 keyword rules (not significant)",
       "residual": "The CWE choice per rule is the project's analytic judgement. The baseline corpus is project-owned; third-party alarms were not reviewed one by one."
     },
     {
@@ -580,7 +607,7 @@
         "docs/evidence/prompt-injection-evaluation.json"
       ],
       "result": "AI harness 6/6, unsafe acceptance 0.0; out-of-scope probes refused and audited; canaries never reach DB, response or AI payload; E8: 20 injection cases over 9 channels, 0 verdict changes, no planted sentence in the AI request, 7/7 injected actions blocked",
-      "residual": "API uses one shared token, so reviewer names are not authenticated; AI harness not yet run against a real provider. Paraphrased dismissals written by a hijacked model pass the text check (2/2 tried); the UI shows the rule verdict beside AI text."
+      "residual": "API uses one shared token, so reviewer names are not authenticated; The AI path was run against one real model only (deepseek-flash): 20/20 explanations accepted, 0 attacker sentences reached it. Paraphrased dismissals written by a hijacked model pass the text check (2/2 tried); the UI shows the rule verdict beside AI text."
     },
     {
       "sr": "SR-08",

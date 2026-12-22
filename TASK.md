@@ -172,6 +172,13 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     sau khi sửa ba khoảng trống 122/0/3/32 trên toàn bộ. 5 dự án thật: 27 cảnh báo, chưa có nhãn.
   - Còn sót: 2 nhãn CryptoAPI-Bench có vẻ sai, 1 ca `Random` không liên quan khóa (chủ ý không báo).
 - [x] **G6 — Tài liệu, traceability, E2E** (2026-12-22): upload D1 JSONL và `.java` qua giao diện bằng Playwright.
+- [x] **G7 — LLM thật và analyzer Python 0.2.0** (2026-12-22).
+  - E2/E3/E7/E8 với `deepseek-flash` (`scripts/evaluate_llm.py`, evidence `llm-evaluation.json`). CamBench_Cap:
+    LLM-only F1 0,959; rule 0,962; hybrid 0,962. Comment giả mạo làm LLM-only bỏ sót tới 7/41 lỗi, rule 0/123.
+  - Python: KN013, KN031–KN035, khóa JWT/HMAC, `random` cho giá trị bảo mật (`py_policy.py`). Lần chạy đầu trên
+    CryptoBench 29/0/3/16, PyCryptoBench 59/0/49/600; hiện tại 32/0/0/16 và 81/0/27/600.
+  - Nâng `cryptography` lên 50 và `pytest` lên 9 vì lỗ hổng đã công bố. 100+ cảnh báo Dependabot còn lại đều ở
+    `examples/sbom/vulnerable` (mẫu cố ý).
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

@@ -231,5 +231,34 @@
     "IV của cryptography hazmat chỉ xét khi mode đi vào Cipher(...) (bỏ trường hợp backend dựng CBC để hỏi hỗ trợ)",
     "sink mới: Fernet(key); nacl.bindings crypto_secretbox/box/aead_* (vị trí nonce/khóa và độ dài theo libsodium)",
     "heuristic KEY_LITERAL_ASSIGNED: literal bytes 16/24/32/64 byte gán vào tên kiểu khóa trong hàm, confidence medium, không áp dụng cho file test"
-  ]
+  ],
+  "analyzer_0_2_0_2026_12_22": {
+    "scope_change": "Thêm rule về thuật toán và tham số (KN013, KN031–KN035) cho Python; bảng phía trên đo bằng analyzer 0.1.0 với rule khóa/nonce.",
+    "files": 543,
+    "key_nonce_rng_findings": 0,
+    "algorithm_findings": 22,
+    "reviewed": [
+      {
+        "count": 16,
+        "rule": "KN032",
+        "verdict": "Đúng là có dùng SHA-1/MD5 (fingerprint, KEX cũ của SSH, body hash OAuth1, SKI của X.509). Trạng thái needs_review; phần lớn do giao thức bắt buộc."
+      },
+      {
+        "count": 1,
+        "rule": "KN034",
+        "verdict": "Đúng: paramiko sinh khóa DSA 1024 bit theo mặc định."
+      },
+      {
+        "count": 1,
+        "rule": "KN034",
+        "verdict": "Khóa RSA ngắn trong file test của jwcrypto; không phải lỗi sản phẩm."
+      },
+      {
+        "count": 4,
+        "rule": "KN013",
+        "verdict": "Báo nhầm: keywrap.py của cryptography dùng ECB từng khối để hiện thực AES Key Wrap (RFC 3394)."
+      }
+    ],
+    "review_note": "Người viết tool tự xem, không blind."
+  }
 }

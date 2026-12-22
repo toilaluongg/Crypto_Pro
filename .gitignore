@@ -10,3 +10,4 @@ data/tmp/
 .env
 
 .hypothesis/
+.llm-cache/
