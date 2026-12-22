@@ -116,7 +116,7 @@ def reference(path: Path) -> dict[tuple[str, str], bool]:
             add("cleartext_credentials", target, True)
         elif row["http.request.method"]:
             add("cleartext_credentials", target, False)
-        if re.search(r"(?i)\bpassword:", "".join(row["telnet.data"])):
+        if re.search(r"(?i)password:", "".join(row["telnet.data"])):
             add("cleartext_credentials", source, True)
     return seen
 

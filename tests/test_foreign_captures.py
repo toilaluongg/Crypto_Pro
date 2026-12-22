@@ -563,3 +563,51 @@ def test_the_end_that_opens_tcp_may_be_the_tls_server(tmp_path, contexts) -> Non
     result = scan(tmp_path, raw_pcap(frames), "a.pcap")
     assert "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT" in reasons(result)
     assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} == {f"{B}:443"}
+
+
+def _rdp(number: int, piece: bytes, extra: bool, kind: int = 0) -> bytes:
+    """A data packet of [MS-RDPEUDP2] 2.2.1, with every optional block when asked."""
+    flags = 0x004 | (0x159 if extra else 0)
+    body = struct.pack("<H", 0xC000 | flags)
+    if extra:
+        body += b"\x64\0\x03\x01\0\x01\x02\xaa\xbb" + b"\x0a" + b"\x01\xf4\x01" + b"\x64\0"
+    body += struct.pack("<H", 100 + number)
+    if extra:
+        body += b"\x01\0\x82" + b"ttt" + b"vv"
+    packet = bytes([0xE0 | kind << 1]) + body + struct.pack("<H", number) + piece
+    return packet[7:8] + packet[1:7] + packet[:1] + packet[8:]
+
+
+@pytest.mark.parametrize("extra", [False, True])
+@pytest.mark.parametrize("kind", [0, 8], ids=["data", "dummy"])
+def test_tls_inside_rdp_over_udp(tmp_path, contexts, extra, kind) -> None:
+    plain, numbers, packets = Capture(NOW), {"c": 0, "s": 0}, []
+    TlsChannel(TcpConnection(plain, A, 40101, B, 443, 11), *contexts)
+    for _, frame in plain.frames:
+        ip = dpkt.ip.IP(frame[14:])
+        side = "c" if ip.data.dport == 443 else "s"
+        if ip.data.data:
+            numbers[side] += 1
+            packet = _rdp(numbers[side], ip.data.data, extra, kind)
+            packets.append(udp(A, 5000, B, 3389, packet) if side == "c"
+                           else udp(B, 3389, A, 5000, packet))
+    result = scan(tmp_path, raw_pcap(packets), "a.pcap")
+    if kind:
+        assert result.findings == []
+        return
+    assert {"NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT", "CERT_EXPIRED_AT_CAPTURE_TIME"} <= reasons(
+        result)
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} == {f"{B}:3389"}
+
+
+@pytest.mark.parametrize(("name", "accepted"), [
+    ("2016-11-07-09:53.pcap", True), ("C:a.pcap", False), ("c:/a.pcap", False),
+    ("../a.pcap", False), ("//host/a.pcap", False)])
+def test_a_time_in_the_file_name_is_no_drive_letter(tmp_path, name, accepted) -> None:
+    from keynonce_guard.ingest import UploadRejected
+    data = raw_pcap([udp(A, 5000, B, 53, b"x")])
+    if accepted:
+        assert scan(tmp_path, data, name).stats.packets == 1
+    else:
+        with pytest.raises(UploadRejected):
+            scan(tmp_path, data, name)

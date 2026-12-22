@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import re
 import stat
 import zipfile
 from dataclasses import dataclass
@@ -69,7 +70,8 @@ def _safe_path(raw: str) -> str:
     path = PurePosixPath(normalized)
     if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
         raise UploadRejected("Đường dẫn không an toàn")
-    if ":" in path.parts[0] or normalized.startswith("//"):
+    # "C:x" names a Windows drive; a time such as "2016-11-07-09:53.pcap" is an ordinary name
+    if re.match("[A-Za-z]:", path.parts[0]) or normalized.startswith("//"):
         raise UploadRejected("Đường dẫn tuyệt đối không được phép")
     return path.as_posix()
 

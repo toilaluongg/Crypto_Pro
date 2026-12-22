@@ -7,6 +7,8 @@ encrypted and nothing is reported.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from .reader import TcpSegment, UdpDatagram
 from .reassembly import Connection, reassemble
 
@@ -57,9 +59,15 @@ def control_channel(datagrams: list[UdpDatagram], max_bytes: int) -> list[Connec
             streams[key] = {}
             order.append(key)
         streams[key].setdefault(piece[0], (item, piece[1]))
+    return join_pieces((streams[key] for key in order), max_bytes)
+
+
+def join_pieces(streams: Iterable[dict[int, tuple[UdpDatagram, bytes]]],
+                max_bytes: int) -> list[Connection]:
+    """Numbered pieces of a stream, one dict per direction, as ordinary connections."""
     segments = []
-    for key in order:
-        pieces, position = streams[key], 1
+    for pieces in streams:
+        position = 1
         expected = min(pieces)
         for number in sorted(pieces):
             if number != expected:

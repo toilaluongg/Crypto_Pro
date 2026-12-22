@@ -779,9 +779,9 @@
   "left_after_fixes": "6 services, all in deliberately damaged tcpdump packets (5 broken IKE headers, 1 SNMP packet quoted inside an ICMP error)",
   "all_downloads_after_fixes": {
    "captures": 4768,
-   "found": 482,
+   "found": 484,
    "reference_weak": 495,
-   "only_ours": 77,
+   "only_ours": 78,
    "silent_on_clean": 3570,
    "kinds": {
     "cleartext_credentials": {
@@ -795,23 +795,23 @@
      ]
     },
     "legacy_tls": {
-     "both": 144,
-     "missed": 1,
-     "only_ours": 21,
+     "both": 145,
+     "missed": 0,
+     "only_ours": 22,
      "silent_on_clean": 947,
      "recall_ci95": [
-      0.962,
-      0.9988
+      0.9742,
+      1.0
      ]
     },
     "weak_cipher": {
-     "both": 154,
-     "missed": 2,
+     "both": 155,
+     "missed": 1,
      "only_ours": 8,
      "silent_on_clean": 938,
      "recall_ci95": [
-      0.9545,
-      0.9965
+      0.9646,
+      0.9989
      ]
     },
     "weak_kerberos": {
@@ -836,17 +836,311 @@
     }
    },
    "missed_and_read": [
-    "7 broken IKE messages",
+    "6 broken IKE messages",
+    "1 IKE notification that refuses the version: silence is right",
     "1 SNMP packet quoted inside ICMP",
     "2 FTP PASS glued to a command line that never ends",
-    "1 capture of TLS inside RDP-UDP2 (2 kinds): not supported",
     "1 synthetic ServerHello in the clear in the middle of a session"
    ]
   },
   "robustness": {
-   "captures": 4963,
-   "packets": 2444516,
-   "exceptions": 0
+   "captures": 5686,
+   "packets": 3537491,
+   "exceptions": 0,
+   "refused": "1 pcapng with a deliberately short header"
+  },
+  "round_2": {
+   "captures": 374,
+   "content": "malware traffic, honeypots and library test captures",
+   "sources": {
+    "https://github.com/seladb/PcapPlusPlus": "4c9d16d7200e64be376023327263c2d5ffd41550",
+    "https://github.com/aboutsecurity/Bro-samples": "08f66921f938237b07c6076d5876c2e99cc17378",
+    "https://github.com/huawenyu/pcap": "a4ea095ec3afa4315cbde29ac1c59efda615062e",
+    "https://github.com/kaorimatz/pcaps": "31d6b064e2204a33bff0a9c6a0d9064088d12ddd",
+    "https://github.com/HASecuritySolutions/PCAPProcessor": "577c0a8b7b5559997b742ab7c66c796c5899f2f7",
+    "https://github.com/SpiderLabs/IOCs-IDPS": "add5463103666ec24ad4ee9e544ffad18b5b46e9"
+   },
+   "first_run_code": "2c16d2c",
+   "first_run": {
+    "found": 316,
+    "reference_weak": 320,
+    "only_ours": 37,
+    "silent_on_clean": 1438,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 16,
+      "missed": 4,
+      "only_ours": 24,
+      "silent_on_clean": 567,
+      "recall_ci95": [
+       0.584,
+       0.9193
+      ]
+     },
+     "legacy_tls": {
+      "both": 279,
+      "missed": 0,
+      "only_ours": 13,
+      "silent_on_clean": 306,
+      "recall_ci95": [
+       0.9864,
+       1.0
+      ]
+     },
+     "weak_cipher": {
+      "both": 20,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 565,
+      "recall_ci95": [
+       0.8389,
+       1.0
+      ]
+     },
+     "weak_kerberos": {
+      "both": 1,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 0,
+      "recall_ci95": [
+       0.2065,
+       1.0
+      ]
+     },
+     "weak_ike": {
+      "both": 0,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 0,
+      "recall_ci95": null
+     }
+    }
+   },
+   "previous_release": {
+    "found": 225,
+    "reference_weak": 341,
+    "only_ours": 13,
+    "silent_on_clean": 1438,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 27,
+      "missed": 14,
+      "only_ours": 9,
+      "silent_on_clean": 567,
+      "recall_ci95": [
+       0.5055,
+       0.7844
+      ]
+     },
+     "legacy_tls": {
+      "both": 184,
+      "missed": 95,
+      "only_ours": 4,
+      "silent_on_clean": 306,
+      "recall_ci95": [
+       0.6021,
+       0.7126
+      ]
+     },
+     "weak_cipher": {
+      "both": 14,
+      "missed": 6,
+      "only_ours": 0,
+      "silent_on_clean": 565,
+      "recall_ci95": [
+       0.481,
+       0.8545
+      ]
+     },
+     "weak_kerberos": {
+      "both": 0,
+      "missed": 1,
+      "only_ours": 0,
+      "silent_on_clean": 0,
+      "recall_ci95": [
+       0.0,
+       0.7935
+      ]
+     },
+     "weak_ike": {
+      "both": 0,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 0,
+      "recall_ci95": null
+     }
+    }
+   },
+   "after_fixes": {
+    "found": 340,
+    "reference_weak": 341,
+    "only_ours": 26,
+    "silent_on_clean": 1438,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 40,
+      "missed": 1,
+      "only_ours": 12,
+      "silent_on_clean": 567,
+      "recall_ci95": [
+       0.874,
+       0.9957
+      ]
+     },
+     "legacy_tls": {
+      "both": 279,
+      "missed": 0,
+      "only_ours": 14,
+      "silent_on_clean": 306,
+      "recall_ci95": [
+       0.9864,
+       1.0
+      ]
+     },
+     "weak_cipher": {
+      "both": 20,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 565,
+      "recall_ci95": [
+       0.8389,
+       1.0
+      ]
+     },
+     "weak_kerberos": {
+      "both": 1,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 0,
+      "recall_ci95": [
+       0.2065,
+       1.0
+      ]
+     },
+     "weak_ike": {
+      "both": 0,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 0,
+      "recall_ci95": null
+     }
+    }
+   },
+   "note": "The first run missed 3 Telnet logins because a file name with \":\" was refused, and 1 FTP login that both tools report under a different address of a 6to4 packet. After it the Telnet pattern of the reference was widened (it had not matched a prompt that follows a line break), so previous_release and after_fixes are scored on 341 services and first_run on 320."
+  },
+  "round_3": {
+   "captures": 254,
+   "sources": {
+    "https://github.com/kholia/my-pcaps": "d3f5ab08a860b3dfa1c4ada314a5f88434c98ddb",
+    "https://github.com/abansal567/SampleOfBadPcaps": "939792172a07df0c12c57b645d829ec321ddf7a6",
+    "https://github.com/secdev/scapy": "2e0a85188acf22fceafd8b690816d43e7420bae0",
+    "https://github.com/elastic/beats": "632eeb6d961959837f53b5dd27dacbe055e04f4d"
+   },
+   "first_run": {
+    "found": 9,
+    "reference_weak": 9,
+    "only_ours": 1,
+    "silent_on_clean": 247,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 5,
+      "missed": 0,
+      "only_ours": 1,
+      "silent_on_clean": 37,
+      "recall_ci95": [
+       0.5655,
+       1.0
+      ]
+     },
+     "legacy_tls": {
+      "both": 1,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 96,
+      "recall_ci95": [
+       0.2065,
+       1.0
+      ]
+     },
+     "weak_cipher": {
+      "both": 0,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 97,
+      "recall_ci95": null
+     },
+     "weak_kerberos": {
+      "both": 3,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 16,
+      "recall_ci95": [
+       0.4385,
+       1.0
+      ]
+     },
+     "weak_ike": {
+      "both": 0,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 1,
+      "recall_ci95": null
+     }
+    }
+   },
+   "previous_release": {
+    "found": 2,
+    "reference_weak": 9,
+    "only_ours": 1,
+    "silent_on_clean": 247,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 2,
+      "missed": 3,
+      "only_ours": 1,
+      "silent_on_clean": 37,
+      "recall_ci95": [
+       0.1176,
+       0.7693
+      ]
+     },
+     "legacy_tls": {
+      "both": 0,
+      "missed": 1,
+      "only_ours": 0,
+      "silent_on_clean": 96,
+      "recall_ci95": [
+       0.0,
+       0.7935
+      ]
+     },
+     "weak_cipher": {
+      "both": 0,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 97,
+      "recall_ci95": null
+     },
+     "weak_kerberos": {
+      "both": 0,
+      "missed": 3,
+      "only_ours": 0,
+      "silent_on_clean": 16,
+      "recall_ci95": [
+       0.0,
+       0.5615
+      ]
+     },
+     "weak_ike": {
+      "both": 0,
+      "missed": 0,
+      "only_ours": 0,
+      "silent_on_clean": 1,
+      "recall_ci95": null
+     }
+    }
+   },
+   "fixes_after": "none needed"
   }
  }
 }

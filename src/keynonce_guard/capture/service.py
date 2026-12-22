@@ -26,6 +26,7 @@ from .keyexchange import (
 )
 from .observations import Context, Extractor
 from .openvpn import control_channel, framed_packets
+from .rdpudp import rdp_over_udp
 from .reader import EARLIEST_CLOCK, ReadStats, UdpDatagram, read_packets
 from .reassembly import Connection, HalfStream, reassemble
 from .runs import assign_runs, summarize_runs
@@ -137,7 +138,8 @@ class CaptureScanService:
                     self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
                     exchanges += analyze_kerberos_tcp(conn) + analyze_kerberos_service(conn)
                     vpn += framed_packets(conn)
-                for conn in control_channel(vpn, self.settings.max_flow_bytes):
+                limit = self.settings.max_flow_bytes
+                for conn in control_channel(vpn, limit) + rdp_over_udp(udp, limit):
                     self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
             dtls = analyze_dtls(datagrams)
             sessions.extend(dtls)
