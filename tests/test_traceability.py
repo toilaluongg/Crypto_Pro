@@ -106,6 +106,11 @@ def test_requirement_codes_are_those_of_the_topic() -> None:
 
 def test_held_out_benchmark_evidence_is_internally_consistent() -> None:
     data = json.loads((ROOT / "docs/evidence/held-out-benchmark.json").read_text("utf-8"))
+    sample = data["sets"].pop("G")  # measures false alarms only
+    first = sample["findings_first_run"]["frozen_analyzer"]
+    assert first["false_alarm"] == len(sample["false_alarms"])
+    assert (first["findings_reviewed"] - first["false_alarm"]
+            == sum(sample["correct_findings_by_rule"].values()))
     for name, held in data["sets"].items():
         hits = [m["detected"] for m in held["mutants"] if m["category"] == "in_scope"]
         recall = held["mutation_in_scope"]["frozen_analyzer"]

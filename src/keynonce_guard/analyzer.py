@@ -652,7 +652,7 @@ class CryptoAnalyzer:
                 self._walk_branches(node, state, in_loop=in_loop)
                 continue
             if isinstance(node, ast.Try):
-                self._check_invalid_tag_handler(node, state, statements)
+                self._check_invalid_tag_handler(node, state, statements, in_loop=in_loop)
                 before = dict(state.values)
                 state.try_bodies.add(id(node.body))
                 self._walk_statements(node.body, state, in_loop=in_loop, module_level=False)
@@ -1226,7 +1226,7 @@ class CryptoAnalyzer:
         return False
 
     def _check_invalid_tag_handler(self, node: ast.Try, state: _AnalysisState,
-                                   block: list[ast.stmt]) -> None:
+                                   block: list[ast.stmt], *, in_loop: bool) -> None:
         """A failed tag/MAC check must stop processing. InvalidTag/InvalidSignature are crypto by
         definition; ValueError counts only when the try block decrypts or verifies (pycryptodome
         raises ValueError on MAC failure). Re-trying the decryption in the handler (key rotation)
@@ -1277,8 +1277,12 @@ class CryptoAnalyzer:
                    for s in handler.body):
                 continue  # `failed = True`
             done = handler.body[-1]
-            if isinstance(done, ast.Continue) or (
-                    id(node) in state.loop_tails and isinstance(done, ast.Pass)):
+            if isinstance(done, ast.Continue) or (isinstance(done, ast.Pass) and (
+                    id(node) in state.loop_tails
+                    # success returned inside the try; the rest only moves on to the next item
+                    or (in_loop and isinstance(last, ast.Return) and not accepts
+                        and not any(isinstance(x, ast.Return) for s in after
+                                    for x in ast.walk(s))))):
                 continue  # this item is dropped, the next key or record is tried
             signals_failure = all(isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant)
                                   and (s.value.value is False or s.value.value is None)
@@ -1640,6 +1644,7 @@ class _AnalysisState:
         if isinstance(func, ast.Name) and self.is_class(api):
             return self.resolve_method(api, "__init__")  # Box(key): constructor summary
         if (isinstance(receiver, ast.Name) and isinstance(func, ast.Attribute)
+                and receiver.id not in {"int", "bytes", "bytearray", "str", "float"}
                 and receiver.id not in self.aliases and receiver.id not in self.objects):
             return self.dispatch(func.attr, call)
         return None

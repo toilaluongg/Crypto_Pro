@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:846b0ec437cd94b9e5fd80e20085b369256f88b76b90b5996fedee0be6609e81",
+  "corpus_digest": "sha256:5196fc0198e6584456f51e733eafcd8bdfa7799c8cb8086bd182f200a8cc8e0b",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
@@ -36,7 +36,7 @@
     "cve-temporal-evaluation.json": "sha256:8c3876b64b27da1da14b8c2090f1258eb44ecf206b68a5f21faabd1c8ff0688c",
     "deps-evaluation.json": "sha256:866809162d1a21d829248d21273452eb5701f584c66d560d79bc0af38bada89f",
     "docker.json": "sha256:3ffb4d5da3f64adfb057fe0e93765e11c873f49b2d97a590d66efc44f83a6f0e",
-    "held-out-benchmark.json": "sha256:e2779874577219db00d3a78f6a0651e76b57efbd29c1f46336f497ed44972801",
+    "held-out-benchmark.json": "sha256:c74e4decb5b3ec17823c2d991a50f2e8c98f839269c66d5eb5731a766ceed8b8",
     "hunt-evaluation.json": "sha256:344a92a51b6dd3be40c91228ccd3d869174d36b393caada544d5a5a977d149ac",
     "java-benchmark.json": "sha256:8dd8ec1f4d7b85699f22e3286c2b0d6c021f4a4770164a4694b9f3c08c6738df",
     "llm-evaluation.json": "sha256:38ee42e140c62d95e159d2e80fb16d32ef72add7494ff05b8e00dcc26e84788e",

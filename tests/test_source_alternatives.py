@@ -16,13 +16,22 @@ import binascii, functools, hashlib, os, random
 import bcrypt
 from Crypto.Cipher import AES
 from Crypto.Util import Counter
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESCCM, AESGCM
 """
 FLASK = "import os\nfrom flask import Flask\napp = Flask(__name__)\n"
 
 FLAWS = {
+    "bad_tag_in_a_loop_then_the_data_is_returned": ("KN005", """
+        def read(keys, nonce, data):
+            for key in keys:
+                try:
+                    plain = AESGCM(key).decrypt(nonce, data, None)
+                except InvalidTag:
+                    pass
+                data = data[1:]
+            return data"""),
     "nonce_or_constant": ("KN003", """
         def f(k, d, iv=None):
             iv = iv or b'\\x00' * 12
@@ -137,6 +146,29 @@ FLAWS = {
 }
 
 SAFE = {
+    "signature_in_the_next_record": """
+        def verify(key, records, digest):
+            offset = 0
+            while offset < len(records):
+                try:
+                    key.verify(records[offset], digest)
+                    return 'ok'
+                except InvalidSignature:
+                    pass
+                offset += 1
+            return 'invalid'""",
+    "int_from_bytes_is_not_a_method_of_the_project": """
+        class Point:
+            def from_bytes(self, data, order):
+                return AESGCM(data).encrypt(os.urandom(12), order, None)
+        def f(kdf):
+            raw = bytearray(32)
+            raw[0] = 1
+            return int.from_bytes(bytes(32), 'big')""",
+    "password_digest_only_enters_a_mac": """
+        def sign(key, issued, password):
+            digest = hashlib.sha256(password).hexdigest()
+            return hmac.new(key, f'{issued}:{digest}'.encode(), hashlib.sha256).hexdigest()""",
     "nonce_or_random": """
         def f(k, d, iv=None):
             iv = iv or os.urandom(12)

@@ -199,6 +199,8 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     81%, 77%, 88%. Chênh lệch chưa có ý nghĩa thống kê. D, E, F nay là bộ phát triển; muốn đo tiếp phải lấy bộ mới.
   - Analyzer: theo dõi các lựa chọn của cùng một giá trị (`or`, if/else, dict, factory), khóa dự phòng cố định, nonce
     là tham số mặc định chỉ sinh một lần, `self.x` trong cùng method. `tests/test_source_alternatives.py`.
+  - Bộ G (803 gói rút ngẫu nhiên theo seed, đo sau khi sửa, analyzer đúng bản phát hành): 12 báo nhầm/137, bản cũ
+    15/126; bỏ 3, không thêm, không mất phát hiện đúng. Bộ F quét lại vẫn 19/32.
   - Tìm lại CVE-2023-27524 trong Superset 0.30.1. Vị trí điểm yếu chưa công bố ghi `withheld`.
   - Chín thư viện phát triển: recall 11/15, 0 báo nhầm, 2 KN003 đúng do đặc tả AWS.
 - [x] **G11 — Trọn luồng trên ứng dụng thật SnapPass 1.6.2** (2026-12-22). `docs/evidence/realapp-snappass.json`.

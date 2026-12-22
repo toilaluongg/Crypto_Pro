@@ -271,12 +271,14 @@ Hai khác biệt vận hành đáng kể hơn F1. Chạy lại LLM với cùng �
 | D | 122 | 63 | 16 (25%) | 16 (25%; KTC 16–37%) | 81% → 82% (39 phát hiện) |
 | E | 233 | 31 | 15 (48%) | 17 (55%; KTC 38–71%) | 77% → 80% (69 phát hiện) |
 | F | 341 | 32 | 14 (44%) | 19 (59%; KTC 42–75%) | 88% → 90% (141 phát hiện) |
+| G (lấy ngẫu nhiên) | 803 | không đo | | | 88% → 91% (137 phát hiện) |
 
-Ba điều rút ra từ bảng:
+Các điểm rút ra từ bảng:
 
 - Đợt sửa đầu không giúp gì trên mã lạ. Ở bộ D, 32 trong 63 vị trí là các bản gần giống nhau của một gói; bỏ gói đó thì recall là 15/31.
 - Đợt sau có ích ở bộ F: bắt thêm 5 lỗi, không mất lỗi nào. Khoảng tin cậy của hai bản vẫn chồng nhau, nên chưa có ý nghĩa thống kê.
 - Tỉ lệ đúng gần như không đổi giữa hai bản trên cùng một bộ. Bộ F cao hơn một phần vì có nhiều khóa cố định trong ứng dụng mẫu; bỏ nhóm này còn 87%.
+- Bộ G đo lại báo nhầm sau khi sửa, với đúng bản analyzer phát hành. Gói được rút ngẫu nhiên theo seed từ 11.194 tên trên PyPI, không chọn tay. Bản cũ báo nhầm 15 lần trên 126 phát hiện, bản mới 12 trên 137 (đúng 91%, KTC 85–95%): bỏ được 3, không thêm ca nào và không mất phát hiện đúng nào. Mức giảm nhỏ, chưa có ý nghĩa thống kê. Tính trên 803 gói, trung bình khoảng 67 gói mới có một báo nhầm.
 
 Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc luồng, khóa ở biến module, hoặc giá trị đi qua hàm bọc của thư viện khác.
 

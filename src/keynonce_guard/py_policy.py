@@ -460,7 +460,9 @@ class PolicyChecks:
         bound = {t.id for t in statement.targets if isinstance(t, ast.Name)} if isinstance(
             statement, ast.Assign) else set()
         return any(
-            isinstance(c, ast.Call) and c is not node and SLOW_HASH.search(self.qualname(c.func))
+            isinstance(c, ast.Call) and c is not node
+            # a slow hash, or a MAC under another key: the digest itself is not kept
+            and (SLOW_HASH.search(self.qualname(c.func)) or self.qualname(c.func) == "hmac.new")
             and any(x is node or (isinstance(x, ast.Name) and x.id in bound)
                     for a in c.args for x in ast.walk(a)) for c in ast.walk(home))
 
