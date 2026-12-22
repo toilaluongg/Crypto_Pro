@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 548 ca đạt và 2 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 563 ca đạt và 2 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -254,6 +254,16 @@ Hai khác biệt vận hành đáng kể hơn F1. Chạy lại LLM với cùng �
 
 **Trên mã thật.** Chín thư viện Python (543 tệp) cho 0 báo nhầm ở nhóm khóa, nonce và RNG. Nhóm luật thuật toán mới báo 22 lần: 17 lần đúng là có dùng SHA-1, MD5 hoặc DSA 1024 bit, 1 lần trong tệp test và 4 lần báo nhầm ECB trong AES Key Wrap. Khi thay từng lời gọi sinh ngẫu nhiên của các thư viện này bằng hằng số, công cụ bắt 9/15 lỗi trong phạm vi. Sáu lỗi sót có thuật toán được chọn lúc chạy, hoặc khóa đi qua dict, tuple và hàm factory. Đây là con số gần thực tế nhất về recall, và nó thấp hơn nhiều so với benchmark tổng hợp.
 
+**Trên dự án chưa từng thấy.** Nhóm tải 139 gói PyPI có dùng mật mã, chia ba bộ. Bộ A và B dùng để tìm và sửa nguyên nhân báo nhầm; sau đó đóng băng luật và đo bộ C. Mọi phát hiện về khóa, nonce, ngẫu nhiên, xác thực và dẫn xuất khóa ngoài mã test đều được đọc tay.
+
+| Bộ, lần đo đầu | Gói | Phát hiện | Điểm yếu tự chọn | Đúng, nhưng giao thức buộc | Báo nhầm | Đúng sự thật |
+|---|---|---|---|---|---|---|
+| A (phát triển) | 30 | 67 | 13 | 33 | 21 | 69% |
+| B (phát triển) | 44 | 76 | 3 | 46 | 27 | 64% |
+| C (giữ lại) | 52 | 42 | 3 | 31 | 8 | 81% (KTC 67–90%) |
+
+Ở bộ A, công cụ tự chỉ ra IV toàn 0 với AES-CFB8 trong mã Netlogon của `impacket` và `scapy`. Đây là nguyên nhân của CVE-2020-1472 (Zerologon); mã này chỉ làm theo đặc tả của Microsoft, không phải lỗi mới. Phần lớn phát hiện đúng là do giao thức buộc, nên người duyệt cần chức năng chấp nhận rủi ro. Người viết công cụ tự phân loại, và recall trên các gói này không đo được.
+
 ## 11.3. E3: gán CWE từ mô tả lỗ hổng
 
 Kiểm tra trên 178 CVE mới nhất trong tập, chia theo thời gian.
@@ -310,10 +320,10 @@ Hai bản build mẫu của cùng một dịch vụ: 1.4.0 để bộ đếm non
 
 | Bản | Cổng | Vấn đề | Mâu thuẫn |
 |---|---|---|---|
-| 1.4.0 | FAIL | 4 vấn đề từ 6 phát hiện; lỗi nonce thấy ở cả PCAP và telemetry | 2 |
-| 1.4.1 | PASS | 0; so với 1.4.0: 6 đã sửa, 0 chưa kiểm tra lại | 0 |
+| 1.4.0 | FAIL | 4 vấn đề từ 7 phát hiện; lỗi nonce thấy ở PCAP, telemetry và mã nguồn | 2 |
+| 1.4.1 | PASS | 0; so với 1.4.0: 7 đã sửa, 0 chưa kiểm tra lại | 0 |
 
-Ở bản 1.4.0, test khởi động lại của dịch vụ vẫn đạt vì chỉ tạo đối tượng mới trong cùng tiến trình. Phân tích tĩnh cũng không thấy lỗi. Chỉ việc so với traffic của hai lần chạy mới lộ ra.
+Ở bản 1.4.0, test khởi động lại của dịch vụ vẫn đạt vì chỉ tạo đối tượng mới trong cùng tiến trình. Phân tích tĩnh chỉ nêu nghi vấn rằng bộ đếm nằm trong RAM (KN036, luật được thêm sau khi dựng bản mẫu này). Việc so traffic của hai lần chạy mới chứng minh nonce đã lặp.
 
 Phép thử loại bỏ: lần lượt bỏ từng loại trong 9 loại đầu vào của hai bản. Lần đầu, 2/18 trường hợp vẫn ra PASS, khi bỏ PCAP và khi bỏ cấu hình. Sau khi yêu cầu cả hai cho kiểm tra kênh truyền, còn 0/18. Cách cũ, lấy cổng xấu nhất của từng công cụ, trả CONDITIONAL cho bản 1.4.1 dù đủ hay thiếu tệp, nên không giúp người duyệt phân biệt. Phép thử chỉ có hai bản do nhóm dựng và không phải ước lượng độ chính xác.
 
@@ -321,6 +331,7 @@ Phép thử loại bỏ: lần lượt bỏ từng loại trong 9 loại đầu 
 
 - **Nhãn chưa được người ngoài duyệt.** Corpus Python, D1 và log săn tìm do nhóm tự gắn nhãn.
 - **Kết quả test do nhóm phát triển nộp chưa được xác thực.** Công cụ chỉ đối chiếu với dữ liệu chạy thật.
+- **Luật KN036 chưa có ca dương tính thật.** Trên 139 gói nó không báo lần nào, nên chỉ mới được chứng minh bằng test và bản mẫu.
 - **Benchmark là ca ngắn.** Recall 9/15 trên mã thật cho thấy khoảng cách với hệ thống lớn, nhất là khi thuật toán được chọn lúc chạy.
 - **LLM có thể đã thấy benchmark công khai** khi huấn luyện, nên kết quả LLM có thể cao hơn thực lực. Chỉ thử một mô hình.
 - **Câu bác bỏ viết khéo của LLM vẫn qua được bộ lọc.** Giao diện luôn đặt kết luận của luật cạnh lời LLM.

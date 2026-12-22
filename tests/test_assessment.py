@@ -83,7 +83,7 @@ def test_vulnerable_build_fails_with_joined_evidence(service) -> None:
     assert [s["step"] for s in body["steps"]] == list(range(1, 11))
     assert all(s["input"] and s["output"] for s in body["steps"])
     nonce = next(i for i in body["issues"] if i["issue_id"] == "I-nonce")
-    assert nonce["sources"] == ["capture", "telemetry"] and nonce["confidence"] == "observed"
+    assert nonce["sources"] == ["capture", "source", "telemetry"] and nonce["confidence"] == "observed"
     assert nonce["state"] == "blocking" and nonce["remediation"] and nonce["retest"]
     assert {x["id"] for x in body["contradictions"]} == {"X-KEY", "X-TEST"}
     status = _status(body)
@@ -99,7 +99,7 @@ def test_fixed_build_passes_and_retest_shows_what_was_fixed(service) -> None:
     new = _run(service, _files("1.4.1"), old["assessment_id"])
     assert new["gate"]["decision"] == "PASS" and not new["issues"]
     assert set(_status(new).values()) == {"passed"}
-    assert new["retest"]["summary"] == {"fixed": 6, "persisting": 0, "new": 0,
+    assert new["retest"]["summary"] == {"fixed": 7, "persisting": 0, "new": 0,
                                         "not_rechecked": 0}
 
 
@@ -296,3 +296,16 @@ def test_cli_exit_codes(tmp_path: Path, monkeypatch, capsys) -> None:
     (bad / "target.yaml").write_text("name: x")
     monkeypatch.setattr("sys.argv", ["keynonce-guard", "assess", str(bad)])
     assert main() == 2
+
+
+def test_sarif_has_one_category_per_source(tmp_path, monkeypatch) -> None:
+    from keynonce_guard.cli import main
+
+    monkeypatch.setenv("KEYNONCE_DB_PATH", str(tmp_path / "a.sqlite"))
+    out = tmp_path / "a.sarif"
+    monkeypatch.setattr("sys.argv", ["kng", "assess", "examples/assessment/release-1.4.0.zip",
+                                     "--offline", "--sarif", str(out)])
+    assert main() == 1
+    runs = json.loads(out.read_text())["runs"]
+    ids = [r["automationDetails"]["id"] for r in runs]
+    assert len(ids) == len(set(ids)) >= 6 and "KN036" in out.read_text()

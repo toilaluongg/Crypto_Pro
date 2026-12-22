@@ -1,0 +1,1141 @@
+{
+ "experiment": "Quét gói mã nguồn mở thật từ PyPI mà analyzer chưa từng được chỉnh theo; đọc tay mọi phát hiện về khóa, nonce, ngẫu nhiên, xác thực và dẫn xuất khóa trong mã không phải test",
+ "measured_on": "2026-12-22",
+ "analyzer_sha256_after": "fe4dc04fca3387fe6218bed03f5b67195891abedbfcf51403501a31a96221abf",
+ "design": "Ba bộ, chọn tên gói trước khi quét. Đo bộ A, sửa nguyên nhân báo nhầm; đo bộ B, sửa; đóng băng luật; đo bộ C. Chỉ số của bộ C là con số không bị ảnh hưởng bởi việc chỉnh.",
+ "verdicts": {
+  "weakness": "điểm yếu do chính mã đó chọn",
+  "by_design": "mô tả đúng sự thật, nhưng giao thức, định dạng tệp hoặc API bên ngoài buộc như vậy; người dùng cần duyệt chấp nhận rủi ro",
+  "false_alarm": "điều tool nói không đúng"
+ },
+ "first_run": {
+  "A": {
+   "findings_reviewed": 67,
+   "weakness": 13,
+   "by_design": 33,
+   "false_alarm": 21,
+   "factually_correct": 0.687,
+   "ci95_wilson": [
+    0.568,
+    0.785
+   ],
+   "packages": 30,
+   "note": "9 gói từng dùng để chỉnh analyzer trước đây không tính"
+  },
+  "B": {
+   "findings_reviewed": 76,
+   "weakness": 3,
+   "by_design": 46,
+   "false_alarm": 27,
+   "factually_correct": 0.645,
+   "ci95_wilson": [
+    0.533,
+    0.743
+   ],
+   "packages": 44,
+   "note": "4 gói chưa quét xong ở lần đầu (quá 60 giây) không tính"
+  },
+  "C": {
+   "findings_reviewed": 42,
+   "weakness": 3,
+   "by_design": 31,
+   "false_alarm": 8,
+   "factually_correct": 0.81,
+   "ci95_wilson": [
+    0.667,
+    0.9
+   ],
+   "packages": 52,
+   "note": "asyncua và django quét xong sau khi sửa tốc độ; luật không đổi, 50 gói còn lại cho kết quả y hệt"
+  }
+ },
+ "false_alarm_causes_fixed": {
+  "A": [
+   "CBC/CTR/CFB bị coi là bỏ qua tag AEAD",
+   "`return decrypt()` trong try và cờ `found = True` bị coi là đi tiếp sau lỗi",
+   "None bị coi là khóa cố định",
+   "bytearray(n) làm bộ đệm bị coi là khóa cố định",
+   "open()/gzip.open bị coi là lời gọi giải mã"
+  ],
+  "B": [
+   "biến module tên Key là kiểu dữ liệu hoặc handle của key vault",
+   "ValueError khi không dùng PyCryptodome",
+   "băm mật khẩu có vòng lặp (sha512-crypt)",
+   "tham số mặc định rỗng iv=\"\"",
+   "import dự phòng trong except ImportError"
+  ]
+ },
+ "known_vulnerabilities_seen": [
+  {
+   "where": "impacket-0.12.0 impacket/dcerpc/v5/nrpc.py:1649 và scapy-2.6.1 scapy/layers/msrpce/msnrpc.py:151",
+   "what": "IV toàn 0 với AES-CFB8 trong ComputeNetlogonCredential, nguyên nhân của CVE-2020-1472 (Zerologon). Đây là mã phía client làm theo MS-NRPC, không phải lỗi mới"
+  }
+ ],
+ "speed": {
+  "before": "9/39 gói bộ A quá 14 giây mỗi gói, một số quá 2 phút",
+  "after_total_seconds": {
+   "A": 147,
+   "B": 274,
+   "C": 339
+  },
+  "after": "cả 139 gói quét xong trong bộ nhớ và thời gian giới hạn",
+  "causes": [
+   "tra giá trị bùng nổ khi các hàm gọi chồng nhau",
+   "dò toàn bộ bảng hàm ở mỗi lời gọi",
+   "chuỗi tên API dài vô hạn với lớp bọc chuyển tiếp"
+  ],
+  "old_limit": "27/139 gói vượt giới hạn cũ 200 tệp nguồn; giới hạn mới 2.000 tệp và 3 triệu nút cú pháp"
+ },
+ "new_rule_KN036": "0 phát hiện trên 139 gói: không báo nhầm, và cũng chưa có ca dương tính thật nào. Mới được chứng minh bằng test và bản mẫu 1.4.0.",
+ "not_measured": [
+  "recall trên các gói này: không ai biết danh sách lỗi đầy đủ",
+  "141 phát hiện dùng thuật toán cũ (KN013, KN031, KN032) ở bộ C không đọc tay"
+ ],
+ "limits": [
+  "Người viết tool tự phân loại, không blind",
+  "Ranh giới giữa weakness và by_design là phán đoán"
+ ],
+ "reproduce": "Tải sdist đúng phiên bản và sha256 bên dưới từ PyPI, giải nén mỗi gói vào một thư mục dưới SRC; python -I scripts/repo_benchmark_scan.py SRC",
+ "reviewed_findings_C": [
+  {
+   "package": "asyncua-3.0.0",
+   "rule": "KN005",
+   "path": "asyncua/common/connection.py",
+   "line": 486,
+   "verdict": "false_alarm",
+   "why": "handler thử lại bằng khóa trước rồi vẫn xác minh"
+  },
+  {
+   "package": "django-6.1.4",
+   "rule": "KN033",
+   "path": "django/contrib/auth/hashers.py",
+   "line": 665,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "django-6.1.4",
+   "rule": "KN033",
+   "path": "django/contrib/auth/hashers.py",
+   "line": 514,
+   "verdict": "false_alarm",
+   "why": "băm trước khi đưa vào bcrypt"
+  },
+  {
+   "package": "django-6.1.4",
+   "rule": "KN033",
+   "path": "django/contrib/auth/hashers.py",
+   "line": 514,
+   "verdict": "false_alarm",
+   "why": "băm trước khi đưa vào bcrypt"
+  },
+  {
+   "package": "djangorestframework-simplejwt-5.5.1",
+   "rule": "KN033",
+   "path": "rest_framework_simplejwt/utils.py",
+   "line": 15,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "flask-jwt-extended-4.7.4",
+   "rule": "KN035",
+   "path": "flask_jwt_extended/jwt_manager.py",
+   "line": 535,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "gallery-dl-1.32.22",
+   "rule": "KN033",
+   "path": "gallery_dl/cookies.py",
+   "line": 1094,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "gallery-dl-1.32.22",
+   "rule": "KN033",
+   "path": "gallery_dl/cookies.py",
+   "line": 1094,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "gallery-dl-1.32.22",
+   "rule": "KN001",
+   "path": "gallery_dl/cookies.py",
+   "line": 1094,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "gallery-dl-1.32.22",
+   "rule": "KN033",
+   "path": "gallery_dl/extractor/gofile.py",
+   "line": 103,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "withheld",
+   "rule": "KN002",
+   "path": "withheld",
+   "line": null,
+   "verdict": "weakness",
+   "why": "giá trị bảo mật lấy từ bộ sinh ngẫu nhiên không mật mã"
+  },
+  {
+   "package": "miservice-3.0.1",
+   "rule": "KN033",
+   "path": "miservice/miaccount.py",
+   "line": 117,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "mnemonic-0.21",
+   "rule": "KN001",
+   "path": "src/mnemonic/mnemonic.py",
+   "line": 264,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "pgpy-0.6.0",
+   "rule": "KN003",
+   "path": "pgpy/symenc.py",
+   "line": 29,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "pgpy-0.6.0",
+   "rule": "KN003",
+   "path": "pgpy/symenc.py",
+   "line": 50,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "pykeepass-4.2.0",
+   "rule": "KN005",
+   "path": "pykeepass/kdbx_parsing/common.py",
+   "line": 277,
+   "verdict": "false_alarm",
+   "why": "ValueError khi giải mã văn bản, không phải tag"
+  },
+  {
+   "package": "pykeepass-4.2.0",
+   "rule": "KN003",
+   "path": "pykeepass/kdbx_parsing/common.py",
+   "line": 306,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "pykeepass-4.2.0",
+   "rule": "KN033",
+   "path": "pykeepass/kdbx_parsing/common.py",
+   "line": 178,
+   "verdict": "false_alarm",
+   "why": "băm trước khi đưa vào Argon2/AES-KDF"
+  },
+  {
+   "package": "pykeepass-4.2.0",
+   "rule": "KN033",
+   "path": "pykeepass/kdbx_parsing/common.py",
+   "line": 126,
+   "verdict": "false_alarm",
+   "why": "băm trước khi đưa vào Argon2/AES-KDF"
+  },
+  {
+   "package": "withheld",
+   "rule": "KN002",
+   "path": "withheld",
+   "line": null,
+   "verdict": "weakness",
+   "why": "giá trị bảo mật lấy từ bộ sinh ngẫu nhiên không mật mã"
+  },
+  {
+   "package": "simple-crypt-4.1.7",
+   "rule": "KN033",
+   "path": "src/simplecrypt/__init__.py",
+   "line": 120,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "spake2-0.9",
+   "rule": "KN033",
+   "path": "src/spake2/spake2.py",
+   "line": 47,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "spake2-0.9",
+   "rule": "KN033",
+   "path": "src/spake2/spake2.py",
+   "line": 56,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "streamlink-8.6.3",
+   "rule": "KN033",
+   "path": "src/streamlink/plugins/twitcasting.py",
+   "line": 123,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "streamlink-8.6.3",
+   "rule": "KN001",
+   "path": "src/streamlink/plugins/vidio.py",
+   "line": 114,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "streamlink-8.6.3",
+   "rule": "KN003",
+   "path": "src/streamlink/plugins/vidio.py",
+   "line": 114,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "withheld",
+   "rule": "KN002",
+   "path": "withheld",
+   "line": null,
+   "verdict": "weakness",
+   "why": "giá trị bảo mật lấy từ bộ sinh ngẫu nhiên không mật mã"
+  },
+  {
+   "package": "volatility3-2.28.2",
+   "rule": "KN003",
+   "path": "volatility3/framework/plugins/windows/registry/lsadump.py",
+   "line": 61,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN033",
+   "path": "yt_dlp/cookies.py",
+   "line": 1041,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN033",
+   "path": "yt_dlp/cookies.py",
+   "line": 1041,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/cookies.py",
+   "line": 1041,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/dependencies/Cryptodome.py",
+   "line": 36,
+   "verdict": "false_alarm",
+   "why": "gọi thử để nhận ra thư viện"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/extractor/abc.py",
+   "line": 303,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/extractor/abematv.py",
+   "line": 105,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/extractor/cda.py",
+   "line": 162,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN033",
+   "path": "yt_dlp/extractor/cda.py",
+   "line": 165,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/extractor/hotstar.py",
+   "line": 60,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN002",
+   "path": "yt_dlp/extractor/loco.py",
+   "line": 100,
+   "verdict": "false_alarm",
+   "why": "chữ access_token nằm ở vế trái, random chỉ sinh device id"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/extractor/naver.py",
+   "line": 119,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN003",
+   "path": "yt_dlp/extractor/tarangplus.py",
+   "line": 102,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN033",
+   "path": "yt_dlp/extractor/twitcasting.py",
+   "line": 177,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  },
+  {
+   "package": "yt-dlp-2026.12.12",
+   "rule": "KN001",
+   "path": "yt_dlp/extractor/zingmp3.py",
+   "line": 66,
+   "verdict": "by_design",
+   "why": "đúng sự thật; giao thức, định dạng hoặc API bên ngoài buộc như vậy"
+  }
+ ],
+ "packages": {
+  "A": [
+   {
+    "package": "paramiko==3.5.0",
+    "python_files": 83,
+    "sdist_sha256": "ad11e540da4f55cedda52931f1a3f812a8238a7af7f62a60de538cd80bb28124"
+   },
+   {
+    "package": "python-jose==3.3.0",
+    "python_files": 38,
+    "sdist_sha256": "55779b5e6ad599c6336191246e95eb2293a9ddebd555f796a65f838f07e5d78a"
+   },
+   {
+    "package": "authlib==1.3.2",
+    "python_files": 191,
+    "sdist_sha256": "4b16130117f9eb82aa6eec97f6dd4673c3f960ac0283ccdae2897ee4bc030ba2"
+   },
+   {
+    "package": "secretstorage==3.3.3",
+    "python_files": 18,
+    "sdist_sha256": "2403533ef369eca6d2ba81718576c5e0f564d5cca1b58f73a8b23e7d4eeebd77"
+   },
+   {
+    "package": "jwcrypto==1.5.6",
+    "python_files": 10,
+    "sdist_sha256": "771a87762a0c081ae6166958a954f80848820b2ab066937dc8b8379d65b1b039"
+   },
+   {
+    "package": "pynacl==1.5.0",
+    "python_files": 54,
+    "sdist_sha256": "8ac7448f09ab85811607bdd21ec2464495ac8b7c66d146bf545b0f08fb9220ba"
+   },
+   {
+    "package": "aws-encryption-sdk==3.3.0",
+    "python_files": 133,
+    "sdist_sha256": "eb2adba14f481cd83d7169ab8e642994896d39a4a64e1796904a6b49256613b0"
+   },
+   {
+    "package": "cryptography==43.0.3",
+    "python_files": 217,
+    "sdist_sha256": "315b9001266a492a6ff443b61238f956b214dbec9910a081ba5b6646a055a805"
+   },
+   {
+    "package": "josepy==1.14.0",
+    "python_files": 23,
+    "sdist_sha256": "308b3bf9ce825ad4d4bba76372cf19b5dc1c2ce96a9d298f9642975e64bd13dd"
+   },
+   {
+    "package": "asyncssh==2.18.0",
+    "python_files": 146,
+    "sdist_sha256": "1a322161c01f60b9719dc8f39f80db71e61f3f5e04abbc3420ce503126d87123"
+   },
+   {
+    "package": "aioquic==1.2.0",
+    "python_files": 61,
+    "sdist_sha256": "f91263bb3f71948c5c8915b4d50ee370004f20a416f67fab3dcc90556c7e7199"
+   },
+   {
+    "package": "noiseprotocol==0.3.1",
+    "python_files": 26,
+    "sdist_sha256": "b092a871b60f6a8f07f17950dc9f7098c8fe7d715b049bd4c24ee3752b90d645"
+   },
+   {
+    "package": "dissononce==0.34.3",
+    "python_files": 117,
+    "sdist_sha256": "1b204e97acfdb043ebbf3c0288f2402394209aa7d8d094a28b820ae2415b7e64"
+   },
+   {
+    "package": "scapy==2.6.1",
+    "python_files": 363,
+    "sdist_sha256": "7600d7e2383c853e5c3a6e05d37e17643beebf2b3e10d7914dffcc3bc3c6e6c5"
+   },
+   {
+    "package": "pyOpenSSL==24.2.1",
+    "python_files": 18,
+    "sdist_sha256": "4247f0dbe3748d560dcbb2ff3ea01af0f9a1a001ef5f7c4c647956ed8cbf0e95"
+   },
+   {
+    "package": "tlslite-ng==0.8.2",
+    "python_files": 163,
+    "sdist_sha256": "9ac377526c60a7d6e7625bd49e7a5ae551b12b0465b07d691342c64a0b3e8440"
+   },
+   {
+    "package": "python-telegram-bot==21.6",
+    "python_files": 201,
+    "sdist_sha256": "8b2b37836c3ff9c2924e990474a1c4731df21b1668acebff5099f475666426c6"
+   },
+   {
+    "package": "pyrogram==2.0.106",
+    "python_files": 412,
+    "sdist_sha256": "30202995758fcb6e0f91224704ab7fedefea454297724bd70a6a71a23748c16f"
+   },
+   {
+    "package": "telethon==1.36.0",
+    "python_files": 151,
+    "sdist_sha256": "11db5c7ed7e37f1272d443fb7eea0f1db580d56c6949165233946fb323aaf3a7"
+   },
+   {
+    "package": "aiohomekit==3.2.7",
+    "python_files": 70,
+    "sdist_sha256": "d5c783b36eedead697c7ca9d7019551837e4ad611b5eb9cc24a04e473925498e"
+   },
+   {
+    "package": "HAP-python==4.9.2",
+    "python_files": 37,
+    "sdist_sha256": "5218a38f576f9b8f55aa3ffd93b9415e3429902bb340dcde74044b2f40f47c0d"
+   },
+   {
+    "package": "python-miio==0.5.12",
+    "python_files": 184,
+    "sdist_sha256": "049c351a0dc53b647a5962a392ba710cde1f4cc4ee8390088f448dab58046c16"
+   },
+   {
+    "package": "pyatv==0.15.1",
+    "python_files": 272,
+    "sdist_sha256": "409aadca9828a2dc5828d32c1065d62b8f5185257ed780c92ee822af7bbfe2f8"
+   },
+   {
+    "package": "itsdangerous==2.2.0",
+    "python_files": 15,
+    "sdist_sha256": "e0050c0b7da1eea53ffaf149c0cfbb5c6e2e2b69c4bef22c81fa6eb73e5f6173"
+   },
+   {
+    "package": "borgbackup==1.4.0",
+    "python_files": 82,
+    "sdist_sha256": "c54c45155643fa66fed7f9ff2d134ea0a58d0ac197c18781ddc2fb236bf6ed29"
+   },
+   {
+    "package": "python-kasa==0.7.7",
+    "python_files": 185,
+    "sdist_sha256": "702e79e29f0ff0776ef20032b16bf78f485ebfa010af68ea327b7e66921872db"
+   },
+   {
+    "package": "pycryptodomex==3.21.0",
+    "python_files": 219,
+    "sdist_sha256": "222d0bd05381dd25c32dd6065c071ebf084212ab79bab4599ba9e6a3e0009e6c"
+   },
+   {
+    "package": "aioesphomeapi==27.0.0",
+    "python_files": 32,
+    "sdist_sha256": "940e55f91b54fbfa1aa9cc0add9cd4fc27a92b4188ae9a39c8738ccfd4b591c1"
+   },
+   {
+    "package": "zigpy==0.71.0",
+    "python_files": 84,
+    "sdist_sha256": "7bfa34f503cdab6f4290778e4d0df650bcb1d2535c564f6bfdbe483918bd2e25"
+   },
+   {
+    "package": "bleak-retry-connector==3.6.0",
+    "python_files": 6,
+    "sdist_sha256": "2be9f2eaf2e83fd1f87170caefbf0e992b192df8634df81d937d626ed0ec5148"
+   },
+   {
+    "package": "chacha20poly1305-reuseable==0.13.2",
+    "python_files": 2,
+    "sdist_sha256": "dd8be876e25dfc51909eb35602b77a76e0d01a364584756ab3fa848e2407e4ec"
+   },
+   {
+    "package": "plyer==2.1.0",
+    "python_files": 148,
+    "sdist_sha256": "65b7dfb7e11e07af37a8487eb2aa69524276ef70dad500b07228ce64736baa61"
+   },
+   {
+    "package": "msoffcrypto-tool==5.4.2",
+    "python_files": 19,
+    "sdist_sha256": "44b545adba0407564a0cc3d6dde6ca36b7c0fdf352b85bca51618fa1d4817370"
+   },
+   {
+    "package": "pyzipper==0.3.6",
+    "python_files": 5,
+    "sdist_sha256": "0adca90a00c36a93fbe49bfa8c5add452bfe4ef85a1b8e3638739dd1c7b26bfc"
+   },
+   {
+    "package": "keyring==25.5.0",
+    "python_files": 45,
+    "sdist_sha256": "4c753b3ec91717fe713c4edd522d625889d8973a349b0e582622f49766de58e6"
+   },
+   {
+    "package": "matrix-nio==0.25.2",
+    "python_files": 42,
+    "sdist_sha256": "8ef8180c374e12368e5c83a692abfb3bab8d71efcd17c5560b5c40c9b6f2f600"
+   },
+   {
+    "package": "pyrad==2.4",
+    "python_files": 14,
+    "sdist_sha256": "057de4b7e89d8da57ba782c1bde45c63ebee720ae2c0b0a69beaff15c47e30d9"
+   },
+   {
+    "package": "impacket==0.12.0",
+    "python_files": 299,
+    "sdist_sha256": "89587d1b836a5220d74848c934757962b382886dca8b1b4a0c44d693f2600643"
+   },
+   {
+    "package": "smbprotocol==1.14.0",
+    "python_files": 46,
+    "sdist_sha256": "4918ba10a0b0b344308e7a043c1c6741bf7282c3937059a5852de702d3b684da"
+   }
+  ],
+  "B": [
+   {
+    "package": "certbot==5.12.1",
+    "python_files": 186,
+    "sdist_sha256": "d67de28e1016ccdcd050d5fda8e95718d5692db6171509936dcd01e10ee83693"
+   },
+   {
+    "package": "acme==5.12.1",
+    "python_files": 27,
+    "sdist_sha256": "d237d423c546f3de27c39e6d7aa941fd26c3ad58f5cd4d93c03c0d9bff05a924"
+   },
+   {
+    "package": "matrix-synapse==1.167.1",
+    "python_files": 1030,
+    "sdist_sha256": "32cee1ea957308e41df22b7f874cd59aab47584d41fd8ee431437563fb66d038"
+   },
+   {
+    "package": "ansible-core==2.22.1",
+    "python_files": 1844,
+    "sdist_sha256": "6e6d1a811f23e811b3279ffc18d856a885647402f60d342276885ba9d5e70475"
+   },
+   {
+    "package": "salt==3008.7",
+    "python_files": 3252,
+    "sdist_sha256": "c8f5dc0ac5d94b69370b1c0ee1a4af13cc73bb9f5f42799d67dfb7d79566b566"
+   },
+   {
+    "package": "passlib==1.9.6",
+    "python_files": 91,
+    "sdist_sha256": "f9d440ac69d82781df69bc231b1f48b09f8578766c3baed45d2eb734ae320b46"
+   },
+   {
+    "package": "social-auth-core==7.4.0",
+    "python_files": 386,
+    "sdist_sha256": "6c0d0f7bc86d77ff45f3510c09e900d720ca4409665092d7a7677e3c4bed16de"
+   },
+   {
+    "package": "oauthlib==4.0.1",
+    "python_files": 153,
+    "sdist_sha256": "3d73febdb6faa00f277c81fb04be7b7586fb96fc3b7f0b9c772dada69a25ede7"
+   },
+   {
+    "package": "pywebpush==2.5.0",
+    "python_files": 4,
+    "sdist_sha256": "8260f8e42d70ed95a3bd00527ffcb43b5b3df8983a4a48b059fe29b06dc3d92c"
+   },
+   {
+    "package": "eth-account==0.14.0",
+    "python_files": 52,
+    "sdist_sha256": "2c8291b1a8fcbd29a55b07f75f0a0aaffd04704d3ec28d1396587f18a5541c6d"
+   },
+   {
+    "package": "eth-keyfile==0.10.0",
+    "python_files": 10,
+    "sdist_sha256": "3003b20000d68203e8fbf45456851a524f859a7432d2fae73be4a9aebeb4b8e1"
+   },
+   {
+    "package": "bit==0.8.0",
+    "python_files": 34,
+    "sdist_sha256": "6590d7cebcc684b276b86aeb8b28986d78f81355a2edfa4eba96368e76bd6501"
+   },
+   {
+    "package": "cryptojwt==1.11.0",
+    "python_files": 65,
+    "sdist_sha256": "515a345d3fb091606f293834736d9a72cff932a021a1962f8a8bc6dc0358cfb0"
+   },
+   {
+    "package": "joserfc==1.8.0",
+    "python_files": 91,
+    "sdist_sha256": "cbf03cb2c6db8cc5289f1ef8718842e53dba244b4c0de5fefa0c0eaee4bde8db"
+   },
+   {
+    "package": "pyjwt==2.15.1",
+    "python_files": 26,
+    "sdist_sha256": "4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8"
+   },
+   {
+    "package": "pysaml2==7.5.5",
+    "python_files": 124,
+    "sdist_sha256": "bd1c3f3667807de61d70d8e5cf32618719d9dc1b91a6d16a291ef7a1eaa52fff"
+   },
+   {
+    "package": "msal==1.40.0",
+    "python_files": 54,
+    "sdist_sha256": "333d1bd95a4cf81034b187b96077db46d7e501a2e4eb3ccad10e3d842ea92b8b"
+   },
+   {
+    "package": "google-auth==2.63.7",
+    "python_files": 148,
+    "sdist_sha256": "98b2b03bdd951e643512e34d3da528c1a7af85d4d2fead61512c3f5a89a3b944"
+   },
+   {
+    "package": "azure-identity==1.27.1",
+    "python_files": 191,
+    "sdist_sha256": "27f2bab0b12b159128ea9d8c3b4afeb4b15254f042d8935f031f953b27454e23"
+   },
+   {
+    "package": "azure-storage-blob==12.31.1",
+    "python_files": 199,
+    "sdist_sha256": "0d6e5b860a1357efc602db04cfa7c9950ac86126edcf7db89320cde281555fe5"
+   },
+   {
+    "package": "azure-keyvault-keys==4.12.0",
+    "python_files": 127,
+    "sdist_sha256": "23c046c4c8df6a1edfdaac6e0752aec2f883eae49e98405e8bf648e886247b0a"
+   },
+   {
+    "package": "dynamodb-encryption-sdk==3.3.0",
+    "python_files": 105,
+    "sdist_sha256": "242183b146cd04b40e2c91aa9d2da02b6797c389a7d7c618d6db84563e8c55ce"
+   },
+   {
+    "package": "snowflake-connector-python==5.4.0",
+    "python_files": 99,
+    "sdist_sha256": "66358cb2daf4e0c57ebdf8817796c69ce80df432a30a5506889e4e5cbcd01e8f"
+   },
+   {
+    "package": "pymysql==1.2.4",
+    "python_files": 19,
+    "sdist_sha256": "491558165b8e11f3644c5f9cfb30cc9c9111ffd54e53d3aa91b9a0a20be2294f"
+   },
+   {
+    "package": "asyncpg==0.32.0",
+    "python_files": 52,
+    "sdist_sha256": "45e64e56714d888330b884aad1dfb363d0bf43fb343e3d1a8968525f3bade478"
+   },
+   {
+    "package": "ldap3==2.9.1",
+    "python_files": 161,
+    "sdist_sha256": "f3e7fc4718e3f09dda568b57100095e0ce58633bcabbed8667ce3f8fbaa4229f"
+   },
+   {
+    "package": "pyspnego==0.13.0",
+    "python_files": 59,
+    "sdist_sha256": "3ceefba404f1e861d0bc5b1c4ab650a02d05c74fddcdc260d424eabf2e351ffa"
+   },
+   {
+    "package": "minikerberos==0.4.13",
+    "python_files": 86,
+    "sdist_sha256": "05b9a6b8a7aaad8c3655dcff4d9f731ea2ef1faeee279c5a39787183a0f3e97f"
+   },
+   {
+    "package": "pypykatz==0.6.13",
+    "python_files": 230,
+    "sdist_sha256": "f93d44fc393839c5daf2f061b29b81ffc576dd3391b175deb59a72956db94893"
+   },
+   {
+    "package": "certipy-ad==5.1.0",
+    "python_files": 49,
+    "sdist_sha256": "2b10b3a4e91f8aa1c7e403fef2ec5aa89d84a69e09e7e6e0602af3e036f4271e"
+   },
+   {
+    "package": "tinytuya==1.22.0",
+    "python_files": 39,
+    "sdist_sha256": "8152f462a2cec2be27e652ef1579277449535edffbf340383134a88ca51ceebe"
+   },
+   {
+    "package": "broadlink==0.19.0",
+    "python_files": 15,
+    "sdist_sha256": "203e58a548e2a3af310a1b3a6614d0056f7de64a9b9b0b0049124a4356b93365"
+   },
+   {
+    "package": "meross-iot==0.4.10.4",
+    "python_files": 84,
+    "sdist_sha256": "5c9b95c5417ce231e72d340792acdc2aad20090a2c007786e14a2dfe36e9404c"
+   },
+   {
+    "package": "samsungtvws==3.0.7",
+    "python_files": 38,
+    "sdist_sha256": "979a61f64221f7ddf8cb3b254a41cabfc6eae1331182aaee941948b3b7d0b918"
+   },
+   {
+    "package": "pychromecast==14.1.1",
+    "python_files": 37,
+    "sdist_sha256": "9b75553770c8007bc146ca7b5ad30dd165c71bb1335a0ea6659a514087a63c67"
+   },
+   {
+    "package": "androidtvremote2==0.3.3",
+    "python_files": 18,
+    "sdist_sha256": "f7622dd7a990ffcf6a2ded488cd4446975c70cb1b6ccc62f8f4d921929b01c65"
+   },
+   {
+    "package": "xknx==4.1.1",
+    "python_files": 238,
+    "sdist_sha256": "8e1e5e084adca05a0008f6dcf9b4ba6ab966616d4ecf343288a5a3c50662b619"
+   },
+   {
+    "package": "python-otbr-api==3.2.0",
+    "python_files": 14,
+    "sdist_sha256": "6c1f24551f7e8ceaf03dfb867efd9d162610c6b54ce5ccd09a799ac4b5181704"
+   },
+   {
+    "package": "bellows==1.3.0",
+    "python_files": 108,
+    "sdist_sha256": "055884e67eed0b908b3739bd2f4f0abade7669a7e905a0155b1bcd4222340c0f"
+   },
+   {
+    "package": "python-roborock==7.41.0",
+    "python_files": 151,
+    "sdist_sha256": "f7c6a770738ab43a8f880ffa7f5d8c1c6ec5b35737a6fc188e3fe4c5ee7ac59d"
+   },
+   {
+    "package": "msmart-ng==2026.11.1",
+    "python_files": 28,
+    "sdist_sha256": "3f8eb0f56c41413ccfd7821a6919f9d1ba4c3f7e1bde8e2a2b63393aa7bcc130"
+   },
+   {
+    "package": "greeclimate==4.3.7",
+    "python_files": 181,
+    "sdist_sha256": "ad757bf56a007f70a53bb4c5f1906395231a8950b4161c67a35ecb9249d18ecf"
+   },
+   {
+    "package": "pyswitchbot==3.15.1",
+    "python_files": 84,
+    "sdist_sha256": "858f2e2a46dc2c53dfcf31dc3d652fe727f17382202f5eedee8be4649eed9758"
+   },
+   {
+    "package": "yalexs==9.2.14",
+    "python_files": 34,
+    "sdist_sha256": "f9bf8bb28cf2f5cf03b25b6aef7f8cdd7a0dbb20cce714f385e994a5cc343af1"
+   },
+   {
+    "package": "securesystemslib==1.6.0",
+    "python_files": 57,
+    "sdist_sha256": "b16e07c32bb41174c2ee2fb18f478ebe0d52e0e7c1fb085ce89c990452a35977"
+   },
+   {
+    "package": "tuf==7.0.1",
+    "python_files": 48,
+    "sdist_sha256": "5ada1db78da3518fa851e28588f4b2249b8662a28ae528f54afa2a1de541fb31"
+   },
+   {
+    "package": "sigstore==4.6.0",
+    "python_files": 30,
+    "sdist_sha256": "dc9a7bd0e35ee381a6f70281f520f858d12b34a997c023f7dec835c0095a5067"
+   },
+   {
+    "package": "in-toto==3.1.0",
+    "python_files": 52,
+    "sdist_sha256": "56b02363e0eb74be3365faf98a60f6d2c3c6a06419be7fcb4dd59e0d1b86fb09"
+   }
+  ],
+  "C": [
+   {
+    "package": "paho-mqtt==2.2.0",
+    "python_files": 121,
+    "sdist_sha256": "bcf706f03f1f49e0fc3ae166dc7b67ee35463496f8bdfd7c9c36181f6ba635c9"
+   },
+   {
+    "package": "kafka-python==3.0.13",
+    "python_files": 267,
+    "sdist_sha256": "27161a9f5e0620eb6ec88324e0b3bd16e86d85d204bd29f8b5e8da351f6d11d0"
+   },
+   {
+    "package": "requests-oauthlib==2.0.0",
+    "python_files": 27,
+    "sdist_sha256": "b3dffaebd884d8cd778494369603a9e7b58d29111bf6b41bdc2dcd87203af4e9"
+   },
+   {
+    "package": "django==6.1.4",
+    "python_files": 2912,
+    "sdist_sha256": "15426d60693e8d1cdeb73cbbb776a2222a6953cf9e16de32e303bd9581e3cbef"
+   },
+   {
+    "package": "tornado==6.6.2",
+    "python_files": 78,
+    "sdist_sha256": "1e33a35c0c4add27f741305ba03a8730db5d15d2198c7bb85101843822bd1595"
+   },
+   {
+    "package": "asyncua==3.0.0",
+    "python_files": 124,
+    "sdist_sha256": "3d4d85cf68d2a412c1bf434d7d5ae9e280a29fab44eb295591b509a2517d1cf0"
+   },
+   {
+    "package": "ncclient==0.7.2",
+    "python_files": 163,
+    "sdist_sha256": "fe1d9b419852b4d2d2f8c42febae78d445c835a119d509b48d10d5016121bc6a"
+   },
+   {
+    "package": "pysnmp==7.1.38",
+    "python_files": 153,
+    "sdist_sha256": "ff70ec2f264bf267607cb041b548d1f9fa5f762a2192f73fa7dac00ddab9c081"
+   },
+   {
+    "package": "netmiko==4.8.0",
+    "python_files": 350,
+    "sdist_sha256": "6264cf8afcbd9c10efb832bacabb9a89370452d522f6c20532d2ad0fefcbdd69"
+   },
+   {
+    "package": "napalm==5.2.0",
+    "python_files": 60,
+    "sdist_sha256": "9d1250d61e9412542263aa14d20e507fd9f34b0483e9e2719aaa00e2fc6c04da"
+   },
+   {
+    "package": "bip-utils==2.14.1",
+    "python_files": 550,
+    "sdist_sha256": "b459f06aa8d17ec47324864e5100a951f0b508936e553331774ecad0fea8a75a"
+   },
+   {
+    "package": "hdwallet==3.7.1",
+    "python_files": 533,
+    "sdist_sha256": "1617db537ab8b62f6d13bedd5f45501301302562e64e7150e4f254b4821e4fc6"
+   },
+   {
+    "package": "mnemonic==0.21",
+    "python_files": 4,
+    "sdist_sha256": "1fe496356820984f45559b1540c80ff10de448368929b9c60a2b55744cc88acf"
+   },
+   {
+    "package": "pgpy==0.6.0",
+    "python_files": 31,
+    "sdist_sha256": "279c2e353f4c3a319f00bd9bd582456e420f8a3ac6de2b4e9731444746828383"
+   },
+   {
+    "package": "pykeepass==4.2.0",
+    "python_files": 18,
+    "sdist_sha256": "0e40eabdac19a511a2be4e550984cbf01f1fd8ec9d9055456136fab266e5cc66"
+   },
+   {
+    "package": "ccxt==4.5.98",
+    "python_files": 727,
+    "sdist_sha256": "9cb94956072852c22fc823f03c487587a8a0443c0eab43a64284edcb77dced86"
+   },
+   {
+    "package": "web3==8.0.0",
+    "python_files": 338,
+    "sdist_sha256": "8d898fe1909037d6269c998d27c1806ce201cf6d7e49514ad6f3e4dcc64e6e9a"
+   },
+   {
+    "package": "yt-dlp==2026.12.12",
+    "python_files": 1124,
+    "sdist_sha256": "972667be758bdcecc53a45bd8cadd16b90f36acc8d8e3678bda3edbb7fe44b0a"
+   },
+   {
+    "package": "streamlink==8.6.3",
+    "python_files": 520,
+    "sdist_sha256": "d3602a2629b62d935a7ddc2f31dcea7797b3780654dcccbd5c3dd5b5f7e380c8"
+   },
+   {
+    "package": "gallery-dl==1.32.22",
+    "python_files": 372,
+    "sdist_sha256": "4f5aa4ce08a192783bae93c97107faf93541a39b5780a979ea6a2e4793f4bc91"
+   },
+   {
+    "package": "gmssl==3.2.2",
+    "python_files": 5,
+    "sdist_sha256": "f3d8c8c75dd34cd169f129c017f67fdd80cce2c67a13f9a0e3b1c58f8de6351e"
+   },
+   {
+    "package": "aioapns==4.0",
+    "python_files": 7,
+    "sdist_sha256": "3715faabf3fa6c0240e7637f4427d88d08afdcceb0dcfb956c6d09b6f49427f8"
+   },
+   {
+    "package": "firebase-admin==7.8.0",
+    "python_files": 59,
+    "sdist_sha256": "3560733698619f1d77e2e0babc20fc24d9dcedbb96823d0f03cf1f2d21a30868"
+   },
+   {
+    "package": "botocore==1.45.6",
+    "python_files": 293,
+    "sdist_sha256": "9f5d6e7e005b4823eecaf7473332bcf6807c7894f76a69d5c022719c21d7718d"
+   },
+   {
+    "package": "b2sdk==2.13.6",
+    "python_files": 170,
+    "sdist_sha256": "e355f8b32a8c64ceda42fb251b94ee3a1f0d3c4d2732df54782fadbe408e4e04"
+   },
+   {
+    "package": "magic-wormhole==0.25.0",
+    "python_files": 96,
+    "sdist_sha256": "c610dcbe72ae8934461c88d66d7dd24bfe8ccdd2094dee9857f491de23481a5a"
+   },
+   {
+    "package": "spake2==0.9",
+    "python_files": 23,
+    "sdist_sha256": "421fc4a8d5ac395af7af0206ffd9e6cdf188c105cb1b883d9d683312bb5a9334"
+   },
+   {
+    "package": "python-axolotl==0.2.3",
+    "python_files": 91,
+    "sdist_sha256": "fe0e8147423f8dc4ec1077ea18ca5a54091366d22faa903a772ee6ea88b88daf"
+   },
+   {
+    "package": "omemo==2.1.0",
+    "python_files": 12,
+    "sdist_sha256": "578864904c27a6b260c8eb461b6c478aa208453c147672c8479f9a5ea4b5aad0"
+   },
+   {
+    "package": "twomemo==2.1.0",
+    "python_files": 5,
+    "sdist_sha256": "1f585b959eb1a9aef411dca954153604df66d3c233b161e22a6895316821c827"
+   },
+   {
+    "package": "doubleratchet==1.3.0",
+    "python_files": 26,
+    "sdist_sha256": "54b895315fbabb4a9a078c3310fdc7e81579826bbfafccf80abdf6335a95962c"
+   },
+   {
+    "package": "x3dh==1.3.0",
+    "python_files": 13,
+    "sdist_sha256": "3bb822024b80d1388fa05764a5fdcbb4e804b15f04c7b398cee9114af9013236"
+   },
+   {
+    "package": "pywidevine==1.9.0",
+    "python_files": 12,
+    "sdist_sha256": "6742daf5fd797c5a4813eb1300efb3181ffcddd0c8c478ee28c7c536aa0e51b2"
+   },
+   {
+    "package": "pyplayready==0.8.5",
+    "python_files": 26,
+    "sdist_sha256": "138bc6271e52ab664ae6f47cb3cbdf7ab5b26a0440a3ab5d1a5cb3f06019b6f9"
+   },
+   {
+    "package": "dfvfs==20260924",
+    "python_files": 581,
+    "sdist_sha256": "8b1749802e85ab644155c213ac074ef9e74a7555692905721e1357b7b980ceae"
+   },
+   {
+    "package": "volatility3==2.28.2",
+    "python_files": 320,
+    "sdist_sha256": "3c54d44100e4a0f222f2e47e4fb2266669d354a55782844ddbfd3f5d9856706e"
+   },
+   {
+    "package": "pyhomematic==0.1.78",
+    "python_files": 15,
+    "sdist_sha256": "b81f5a0dad6eac8c0bd8305d0703e2d2c1d63d6ed2519dc46808ee30b48eb9d7"
+   },
+   {
+    "package": "plexapi==4.18.3",
+    "python_files": 34,
+    "sdist_sha256": "6c34977ccf7057b204aa5d904f15ff41ea8831df05fedf51432adaa3124d7551"
+   },
+   {
+    "package": "spotipy==2.26.0",
+    "python_files": 7,
+    "sdist_sha256": "df6a25d8209072efa8cea165608ee644884e3804f8762b6d8e06ca1a5c7f8a63"
+   },
+   {
+    "package": "aiosmtplib==5.1.3",
+    "python_files": 38,
+    "sdist_sha256": "ac2b418d3260ba62d9cfd0fe7359726e9dc009a4e8e8d9909fdfae332f522a7c"
+   },
+   {
+    "package": "dnspython==2.9.2",
+    "python_files": 258,
+    "sdist_sha256": "8d4d39a513e649d634004ce4d39ade2352efcea472a0247535a5c2d18a9d7ba9"
+   },
+   {
+    "package": "httpx-auth==0.23.1",
+    "python_files": 93,
+    "sdist_sha256": "27b5a6022ad1b41a303b8737fa2e3e4bce6bbbe7ab67fed0b261359be62e0434"
+   },
+   {
+    "package": "flask-jwt-extended==4.7.4",
+    "python_files": 31,
+    "sdist_sha256": "78fd0f460317facf3a0084a6457ffaf2f1dda9eefbd576f94cea35b0eadd5531"
+   },
+   {
+    "package": "django-rest-knox==6.0.0",
+    "python_files": 25,
+    "sdist_sha256": "f1d7f389752b44037553bf42f748f626a2413ad7e3c02c0891c773c0be230fcd"
+   },
+   {
+    "package": "djangorestframework-simplejwt==5.5.1",
+    "python_files": 52,
+    "sdist_sha256": "e72c5572f51d7803021288e2057afcbd03f17fe11d484096f40a460abc76e87f"
+   },
+   {
+    "package": "cryptg==0.6.1",
+    "python_files": 2,
+    "sdist_sha256": "f11c256e02a31a8e1f843de309e8e08b522cfc504f18206200c50d048f7ebb38"
+   },
+   {
+    "package": "pyotp==2.12.5",
+    "python_files": 11,
+    "sdist_sha256": "523736bbde58bfed2dc08876dbd58fceca051bf8f48ca553063b73f033cda54c"
+   },
+   {
+    "package": "rncryptor==3.3.0",
+    "python_files": 2,
+    "sdist_sha256": "efdd61d56627e645dcbb1b9cfe22806decf676c0089b6f993f280de82d66e70e"
+   },
+   {
+    "package": "simple-crypt==4.1.7",
+    "python_files": 5,
+    "sdist_sha256": "49462ab7ea4b080a8c10e362abfe35ecfa6dbe1e1c454ea36de7d2a71dce992f"
+   },
+   {
+    "package": "aes-everywhere==1.2.10",
+    "python_files": 3,
+    "sdist_sha256": "e96932faef18cd8c63fc800e6df6a5a336979d626d2041c2396fa294054b602f"
+   },
+   {
+    "package": "pysodium==0.7.19",
+    "python_files": 4,
+    "sdist_sha256": "520ae4a16786a8d2262d97fdd1399facc94f10f2f67cb73e6fa474a0e25bed03"
+   },
+   {
+    "package": "miservice==3.0.1",
+    "python_files": 7,
+    "sdist_sha256": "45394bd2439a846d207091b85759378a6ea7dcd73dd3c2d31c6ee54913e4ddc2"
+   }
+  ]
+ },
+ "disclosure": "Vị trí của điểm yếu chưa có công bố được che (withheld) cho tới khi báo cho dự án liên quan."
+}

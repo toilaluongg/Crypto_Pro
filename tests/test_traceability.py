@@ -90,3 +90,15 @@ def test_baseline_comparison_evidence_is_internally_consistent() -> None:
     bench = data["third_party_benchmark"]
     assert bench["files"] == 543 and bench["keynonce_guard_findings"] == 0
     assert bench["bandit_mapped_hits"] == sum(bench["by_class"].values())
+
+
+def test_requirement_codes_are_those_of_the_topic() -> None:
+    """One numbering everywhere: the rule table, the topic matrix and the release checks."""
+    from keynonce_guard.assessment import CONTROLS
+    from keynonce_guard.report import load_traceability
+
+    trace = load_traceability()
+    assert list(trace["requirements"]) == [r["sr"] for r in trace["topic_matrix"]]
+    for rule_id, row in trace["rules"].items():
+        assert row["requirement"] in {c.sr for c in CONTROLS if rule_id in c.rules}, rule_id
+    assert {c["requirement"] for c in trace["controls"]} <= set(trace["requirements"])

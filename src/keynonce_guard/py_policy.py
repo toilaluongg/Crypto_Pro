@@ -16,6 +16,8 @@ from collections.abc import Callable, Iterator
 MIN_ITERATIONS = 1000  # SP 800-132; the recommendation text asks for far more
 MAX_VALUES = 12
 MAX_DEPTH = 8
+MAX_NAMES = 64
+MAX_STEPS = 4000  # per question; helpers that call each other would otherwise grow exponentially
 
 Report = Callable[..., None]
 _Function = ast.FunctionDef | ast.AsyncFunctionDef
@@ -38,6 +40,7 @@ class ValueIndex:
                 self.parent[child] = node
         self.tree = tree
         self._scopes: dict[ast.AST, ast.AST] = {}
+        self._steps = 0
         self._entered: list[tuple[ast.AST, ast.Call]] = []  # functions being evaluated, by call
         for node in ast.walk(tree):
             if isinstance(node, _Function):
@@ -89,7 +92,10 @@ class ValueIndex:
             self.assigned[home, target.id].append((stmt.lineno, branch, value))
 
     def values(self, node: ast.expr | None, depth: int = 0) -> list[ast.expr]:
-        if node is None or depth > MAX_DEPTH:
+        if depth == 0:
+            self._steps = 0
+        self._steps += 1
+        if node is None or depth > MAX_DEPTH or self._steps > MAX_STEPS:
             return []
         found: list[ast.expr] = []
         if isinstance(node, ast.Name):
@@ -182,6 +188,8 @@ class ValueIndex:
             if value is None:
                 value = _default(function, name)
             out += self.values(value, depth + 1)
+            if len(out) >= MAX_VALUES:  # callers keep no more than this
+                break
         return out or self.values(_default(function, name), depth + 1)
 
 
@@ -239,16 +247,33 @@ class PolicyChecks:
         self.index = ValueIndex(tree)
         self.qualname = qualname
         self._open: set[ast.expr] = set()
+        self._known: dict[ast.expr, set[str]] = {}
+        self._cuts = self._asked = 0
+        self._loops: dict[ast.AST, bool] = {}
 
     def _names(self, node: ast.expr | None) -> set[str]:
         """Dotted names an expression may refer to, e.g. {'hashlib.md5'}."""
-        if node is None or node in self._open:  # `x = x.next()` refers to itself
+        if node is None:
             return set()
+        if node in self._known:
+            return self._known[node]
+        if not self._open:
+            self._asked = 0
+        self._asked += 1
+        if node in self._open or self._asked > MAX_STEPS:  # `x = x.next()` refers to itself
+            self._cuts += 1
+            return set()
+        cuts = self._cuts
         self._open.add(node)
         try:
-            return self._resolve_names(node)
+            # wrappers that forward to a same-named method build ever longer names; no real API
+            # name is this long
+            found = set(sorted(n for n in self._resolve_names(node) if len(n) <= 200)[:MAX_NAMES])
         finally:
             self._open.discard(node)
+        if cuts == self._cuts or not self._open:  # complete, so valid for any later question
+            self._known[node] = found
+        return found
 
     def _resolve_names(self, node: ast.expr) -> set[str]:
         out: set[str] = set()
@@ -379,8 +404,20 @@ class PolicyChecks:
         if names & fast and data is not None and any(
                 isinstance(n, (ast.Name, ast.Attribute)) and _words(
                     n.id if isinstance(n, ast.Name) else n.attr)
-                & {"password", "passwd", "pwd", "pw", "passphrase"} for n in ast.walk(data)):
+                & {"password", "passwd", "pwd", "pw", "passphrase"} for n in ast.walk(data)) \
+                and not self._iterated(node):
             flag("KN033", "PASSWORD_FAST_HASH")
+
+    def _iterated(self, node: ast.Call) -> bool:
+        """The function goes on hashing in a loop: a password scheme such as sha512-crypt."""
+        home = self.index.scope(node)
+        if home not in self._loops:
+            self._loops[home] = isinstance(home, _Function) and any(
+                isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute)
+                and c.func.attr in ("digest", "update")
+                for loop in ast.walk(home) if isinstance(loop, (ast.For, ast.While))
+                for c in ast.walk(loop))
+        return self._loops[home]
 
     def _derivation(self, node: ast.Call, salt: ast.expr | None, rounds: ast.expr | None,
                     flag: Callable[[str, str], None]) -> None:
@@ -408,7 +445,11 @@ class PolicyChecks:
         elif api == "Crypto.PublicKey.ECC.generate" and any(str(v).lower() in WEAK_CURVES
                for v in self._constants(_argument(node, None, "curve"))):
             flag("KN034", "KEY_TOO_SHORT")
-        if size is not None and self._below(size, 2048):
+        # `try: generate(512); SUPPORTED = True`: the result is dropped, a capability test
+        dropped = self.index.parent.get(node)
+        probe = (isinstance(dropped, ast.Expr)
+                 and isinstance(self.index.parent.get(dropped), ast.Try))
+        if size is not None and not probe and self._below(size, 2048):
             flag("KN034", "KEY_TOO_SHORT")
 
     def _token(self, api: str, node: ast.Call, flag: Callable[[str, str], None],

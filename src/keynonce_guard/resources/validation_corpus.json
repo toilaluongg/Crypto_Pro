@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:e7056b62eda4e02b7d39b97a3b3502eea4204e56d011054595c95b3727cc33a2",
+  "corpus_digest": "sha256:12c7f6633e782d9baa89b69d69edecce53d17105ed3207c258cbeeb9d7d8a64e",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
@@ -43,7 +43,8 @@
     "prompt-injection-evaluation.json": "sha256:f21432d04b871a46cea195b9a40dcb0710ce6db4bcd0dc10715208f355453d0c",
     "python-benchmark.json": "sha256:f5773dffebbaa953f5f062e59bfae021d46247cc222d39762f1bb5268c821c7c",
     "repo-benchmark.json": "sha256:abbeb49029ffc01b1266ffddcbb020a0d026a7ceb7a3f44dc5484c45aa1835cc",
-    "rng-evaluation.json": "sha256:968df12e265c375ae28785235bd109c42193aad798ab26cf11ab28c276997059"
+    "rng-evaluation.json": "sha256:968df12e265c375ae28785235bd109c42193aad798ab26cf11ab28c276997059",
+    "unseen-packages.json": "sha256:eb483ade6251841c675c198bc762a6da39030f0a1a2eeaaa48b01cf2bae56f0a"
   },
   "note": "Digest của corpus kiểm thử và kết quả đánh giá đã công bố; không phải độ chính xác trên input đang quét."
 }

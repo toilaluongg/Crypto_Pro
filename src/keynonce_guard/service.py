@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass
 from uuid import uuid4
 
-from .analyzer import CryptoAnalyzer, ModuleExports, digest_source, import_index
+from .analyzer import CryptoAnalyzer, ModuleExports, digest_source, import_index, parse_module
 from .config import Settings
 from .ingest import SourceFile, load_upload
 from .java.analyzer import TOOL_ID as JAVA_TOOL_ID
@@ -33,6 +33,12 @@ class ScanService:
         return self.scan_sources(sources)
 
     def scan_sources(self, sources: list[SourceFile]) -> ScanResult:
+        try:
+            return self._scan_sources(sources)
+        finally:
+            parse_module.cache_clear()  # do not keep uploaded source in memory after the scan
+
+    def _scan_sources(self, sources: list[SourceFile]) -> ScanResult:
         started = time.perf_counter()
         scan_id = f"S-{uuid4().hex[:12]}"
         findings: list[Finding] = []
@@ -57,7 +63,7 @@ class ScanService:
         purposes: dict[str, set[str]] = {}
         for source in sources:
             try:
-                tree = ast.parse(source.text, filename=source.path)
+                tree = parse_module(source.text, source.path)
                 total_nodes += sum(1 for _ in ast.walk(tree))
                 if total_nodes > self.settings.max_ast_nodes:
                     raise ValueError("AST node budget exceeded")

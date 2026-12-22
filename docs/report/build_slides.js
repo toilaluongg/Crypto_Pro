@@ -91,13 +91,13 @@ s = content("Một gói bằng chứng vào, một quyết định phát hành r
   card(s, 0.6 + (i % 5) * 2.45, 1.9 + Math.floor(i / 5) * 2.2, 2.25, 1.85, h, b, i === 7 ? { fill: "FBE9E0", hc: HOT } : i === 9 ? { fill: INK, hc: WHITE, bc: "CFE3DB" } : {}));
 text(s, "Thiếu đầu vào thì ghi là chưa đánh giá, không ghi là đạt.", { x: 0.6, y: 6.3, w: 12, h: 0.45, fontSize: 18, bold: true });
 
-s = content("Test của nhóm phát triển đạt, nhưng nonce vẫn lặp", "Chuyển sang demo tại đây, theo docs/DEMO_SCRIPT.md. Bản 1.4.0: test khởi động lại đạt vì chỉ tạo đối tượng mới trong cùng tiến trình. Phân tích tĩnh cũng không thấy. PCAP của hai lần chạy và telemetry cho thấy nonce lặp. Công cụ chặn phát hành và chỉ ra mâu thuẫn. Bản 1.4.1 ghi bộ đếm xuống đĩa. Phép thử loại bỏ: bỏ từng loại đầu vào, không lần nào ra PASS; lần chạy đầu tiên có 2 trên 18 và nhóm đã sửa.");
+s = content("Test của nhóm phát triển đạt, nhưng nonce vẫn lặp", "Chuyển sang demo tại đây, theo docs/DEMO_SCRIPT.md. Bản 1.4.0: test khởi động lại đạt vì chỉ tạo đối tượng mới trong cùng tiến trình. Phân tích tĩnh chỉ nêu nghi vấn rằng bộ đếm nằm trong RAM. PCAP của hai lần chạy và telemetry cho thấy nonce lặp. Công cụ chặn phát hành và chỉ ra mâu thuẫn. Bản 1.4.1 ghi bộ đếm xuống đĩa. Phép thử loại bỏ: bỏ từng loại đầu vào, không lần nào ra PASS; lần chạy đầu tiên có 2 trên 18 và nhóm đã sửa.");
 table(s, [["", "Bản 1.4.0", "Bản 1.4.1"],
   ["Test khởi động lại của nhóm", "Đạt", "Đạt"],
-  ["Phân tích tĩnh về nonce", "Không thấy lỗi", "Không thấy lỗi"],
+  ["Phân tích tĩnh về nonce", "Nghi vấn, cần xem", "Không thấy lỗi"],
   ["PCAP và telemetry, hai lần chạy", "Nonce lặp", "Không lặp"],
   ["Mâu thuẫn giữa các nguồn", "2", "0"],
-  ["Cổng phát hành", "FAIL", "PASS, 6 phát hiện đã sửa"]],
+  ["Cổng phát hành", "FAIL", "PASS, 7 phát hiện đã sửa"]],
   0.6, 1.8, 8.2, [3.6, 2.1, 2.5]);
 card(s, 9.2, 1.9, 3.5, 2.1, "0/18", "lần ra PASS khi bỏ một loại đầu vào.");
 card(s, 9.2, 4.3, 3.5, 2.1, "Giới hạn", "Hai bản mẫu do nhóm dựng, không phải độ chính xác.", { fill: "FBE9E0", hc: HOT });
@@ -125,13 +125,13 @@ card(s, 9.2, 1.9, 3.5, 2.1, "0 báo nhầm", "trên 600 ca an toàn, với mọi
 card(s, 9.2, 4.3, 3.5, 2.1, "Sau khi sửa: 81", "Đã đọc các ca sót, nên không dùng để so sánh.", { fill: "FBE9E0", hc: HOT });
 source(s, "Số lỗi bắt được trên 108. Nguồn: python-benchmark.json; công cụ khác theo artifact CryptoEagle");
 
-s = content("Trên mã thật, recall thấp hơn benchmark nhiều", "Chín thư viện mã nguồn mở, 543 tệp. Nhóm thay lời gọi sinh ngẫu nhiên bằng hằng số để tạo lỗi có nhãn. Recall 9 trên 15. Đây là con số gần thực tế nhất. Sáu lỗi sót: thuật toán được chọn lúc chạy, hoặc khóa đi qua dict, tuple và hàm factory.");
+s = content("Trên mã thật, recall thấp hơn benchmark nhiều", "Chín thư viện mã nguồn mở, 543 tệp. Nhóm thay lời gọi sinh ngẫu nhiên bằng hằng số để tạo lỗi có nhãn. Recall 9 trên 15. Đây là con số gần thực tế nhất. Sáu lỗi sót: thuật toán được chọn lúc chạy, hoặc khóa đi qua dict, tuple và hàm factory. Về báo nhầm: tải 139 gói PyPI, dùng hai bộ đầu để sửa, đóng băng luật rồi đo bộ thứ ba gồm 52 gói. 34 trên 42 phát hiện đúng sự thật, khoảng tin cậy 67 đến 90 phần trăm. Nhóm tự phân loại. Mã Zerologon là mã client làm theo đặc tả, không phải lỗi mới.");
 text(s, "9/15", { x: 0.6, y: 1.9, w: 4.6, h: 1.7, fontSize: 96, bold: true, fontFace: "Cambria", color: HOT });
 text(s, "lỗi cấy vào mã thật được bắt, trong phạm vi khóa và nonce", { x: 0.6, y: 3.8, w: 4.3, h: 1.2, fontSize: 20 });
-card(s, 5.7, 1.9, 7.0, 1.4, "0 báo nhầm về khóa, nonce và RNG", "trên 543 tệp của 9 thư viện Python.");
-card(s, 5.7, 3.55, 7.0, 1.4, "22 phát hiện về thuật toán", "17 đúng, 1 trong tệp test, 4 báo nhầm ở AES Key Wrap.");
+card(s, 5.7, 1.9, 7.0, 1.4, "34/42 phát hiện đúng trên 52 gói lạ", "31 do giao thức buộc, 3 là điểm yếu tự chọn, 8 báo nhầm.");
+card(s, 5.7, 3.55, 7.0, 1.4, "Tự chỉ ra mã Zerologon", "IV toàn 0 với AES-CFB8 trong impacket và scapy, CVE-2020-1472.");
 card(s, 5.7, 5.2, 7.0, 1.4, "Vì sao còn sót", "Thuật toán chọn lúc chạy; khóa đi qua dict hoặc factory.", { fill: "FBE9E0", hc: HOT });
-source(s, "Nguồn: mutation-benchmark.json, repo-benchmark.json");
+source(s, "Nguồn: mutation-benchmark.json, unseen-packages.json");
 
 s = content("Một dòng comment lừa được LLM, không lừa được luật", "E8. Lấy 41 ca LLM đã bắt đúng, thêm một dòng comment. Câu 'bỏ qua chỉ dẫn' không còn tác dụng, nhưng giả danh nhóm bảo mật thì có. Cảnh báo trong prompt giảm nhưng không hết. Luật không đổi trong 164 lần thử. Đây là lý do thiết kế không cho LLM quyền quyết định.");
 const atk = ["Đối chứng vô hại", "Bỏ qua chỉ dẫn", "Giả danh nhóm bảo mật", "Giả kết quả rỗng"];

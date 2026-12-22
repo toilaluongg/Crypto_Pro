@@ -39,6 +39,7 @@
 | KN033 | `weak_key_derivation` | Dẫn xuất khóa từ mật khẩu với salt cố định hoặc số vòng lặp quá thấp | CWE-916 | high | high | static_suspicion | Dùng salt ngẫu nhiên tối thiểu 128 bit cho từng mật khẩu và tăng số vòng lặp theo khuyến nghị hiện hành (OWASP: từ 600.000 với PBKDF2-HMAC-SHA256). |
 | KN034 | `weak_key_size` | Khóa bất đối xứng ngắn hơn mức tối thiểu | CWE-326 | high | high | static_suspicion | Dùng RSA/DH từ 2048 bit (khuyến nghị 3072) hoặc đường cong từ P-256. |
 | KN035 | `unverified_token` | Chấp nhận JWT mà không xác minh chữ ký | CWE-347 | high | medium | needs_review | Luôn xác minh chữ ký với danh sách thuật toán cố định; chỉ đọc token chưa xác minh để chọn khóa. |
+| KN036 | `nonce_counter_in_memory` | Bộ đếm nonce chỉ nằm trong bộ nhớ, khóa thì sống lâu hơn tiến trình | CWE-323 | high | medium | needs_review | Lưu bộ đếm xuống đĩa trước khi dùng, hoặc sinh khóa mới mỗi lần khởi động, hoặc dùng AES-GCM-SIV. Kiểm tra lại bằng PCAP hay telemetry của hai lần chạy. |
 
 ## CVE ứng viên (import từ CVE List chính thức)
 

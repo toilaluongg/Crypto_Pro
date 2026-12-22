@@ -41,7 +41,7 @@ from .storage import EvidenceStore
 VERSION = "1.0.0"
 SIGNOFF_TOOL = "human-release-gate"
 ENVIRONMENTS = ("lab", "staging", "pre-production")
-NONCE_RULES = frozenset({"KN003", "KN004", "KN007", "KN008", "KN026"})
+NONCE_RULES = frozenset({"KN003", "KN004", "KN007", "KN008", "KN026", "KN036"})
 HUNT_RULES = frozenset({"KN021", "KN022", "KN023", "KN024", "KN025"})
 
 
@@ -581,10 +581,11 @@ def _evaluate(payload: dict[str, Any], reports: dict[str, Any], findings: list[d
 
 def _requirements(controls: list[dict[str, Any]]) -> list[dict[str, Any]]:
     rows = []
-    for row in load_traceability()["topic_matrix"]:
+    trace = load_traceability()
+    for row in trace["topic_matrix"]:
         mine = [c for c in controls if c["sr"] == row["sr"]]
         worst = min((c["status"] for c in mine), key=CHECK_ORDER.index)
-        rows.append({"sr": row["sr"], "text": row["sr_text"], "cr": row["cr"],
+        rows.append({"sr": row["sr"], "text": trace["requirements"][row["sr"]], "cr": row["cr"],
                      "threat": row["threat"], "verdict": SR_VERDICT[worst],
                      "controls": [c["control_id"] for c in mine]})
     return rows

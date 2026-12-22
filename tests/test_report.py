@@ -80,7 +80,7 @@ def test_report_is_reproducible_and_traceable(tmp_path: Path) -> None:
     assert first["integrity"]["verdict"] == "verified"
     finding = first["findings"][0]
     assert finding["rule_id"] == "KN016" and finding["evidence_ids"]
-    assert finding["traceability"]["requirement"] == "SR-05"
+    assert finding["traceability"]["requirement"] == "SR-04"
     cves = {c["id"] for f in first["findings"] for c in f["enrichment"]["candidate_cves"]}
     assert {"CVE-2008-5161", "CVE-2015-4000", "CVE-2016-2183"} <= cves
     assert first["scan"]["kind"] == "capture" and first["scan"]["bundle_digest"]

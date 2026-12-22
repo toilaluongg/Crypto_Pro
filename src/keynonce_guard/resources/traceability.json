@@ -14,17 +14,14 @@
     "TH-11": "Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa"
   },
   "requirements": {
-    "SR-01": "Khóa phải sinh từ CSPRNG/KMS và không xuất hiện dạng rõ ngoài ranh giới bảo vệ",
-    "SR-02": "Nonce AEAD phải duy nhất theo khóa, đủ độ dài và không suy ra từ thời gian/bộ đếm reset",
-    "SR-03": "Giải mã phải fail-closed khi tag sai; lỗi không phân biệt padding/MAC",
-    "SR-04": "Khóa phải có vòng đời: hạn dùng, rotate, một mục đích",
-    "SR-05": "Kênh truyền dùng TLS1.2+/SSH hiện đại, PFS, nhóm/khóa >= 2048 bit, chứng chỉ hợp lệ",
-    "SR-06": "Credential/token chỉ truyền trong kênh mã hóa; token phải được ký bằng thuật toán mạnh",
-    "SR-07": "Mọi input chỉ được parse trong budget; không import/exec nội dung upload",
-    "SR-08": "AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence",
-    "SR-09": "Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV",
-    "SR-10": "Audit log KMS/secret store/file khóa được hunting bằng analytic có baseline và benign control; kết quả chỉ là giả thuyết needs_review",
-    "SR-11": "Gate chỉ PASS khi mọi finding còn mở đã được người duyệt ký (ghi vào evidence chain, có hạn với accepted_risk); remediation được chứng minh bằng re-scan cùng tệp đầu vào"
+    "SR-01": "Khóa và dữ liệu ngẫu nhiên đến từ cơ chế được chấp nhận; không dùng AI để sinh bí mật",
+    "SR-02": "Vòng đời và chủ sở hữu khóa quan sát được, đúng chính sách",
+    "SR-03": "Bất biến của nonce giữ được khi khởi động lại, chạy song song và thử lại",
+    "SR-04": "Lỗi dùng sai mật mã được phân loại bằng CWE phù hợp",
+    "SR-05": "Chỉ khẳng định CVE khi có đúng thành phần và đúng phiên bản",
+    "SR-06": "Chỉ gán kỹ thuật ATT&CK khi có sự kiện chứng minh",
+    "SR-07": "Hành động của agent được cấp quyền, có giới hạn, có ghi lại",
+    "SR-08": "Phát hiện nghiêm trọng cần kiểm tra lại và người duyệt trước khi phát hành"
   },
   "rules": {
     "KN001": {
@@ -37,7 +34,7 @@
     },
     "KN002": {
       "threat": "TH-02",
-      "requirement": "SR-02",
+      "requirement": "SR-01",
       "tests": [
         "tests/test_analyzer.py::test_alias_and_weak_random_are_traced",
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[time-derived-nonce-expected2]"
@@ -46,7 +43,7 @@
     },
     "KN003": {
       "threat": "TH-02",
-      "requirement": "SR-02",
+      "requirement": "SR-03",
       "tests": [
         "tests/test_analyzer.py::test_loop_invariant_nonce_is_detected",
         "tests/test_capture.py::test_camel_case_field_names_are_normalized"
@@ -55,7 +52,7 @@
     },
     "KN004": {
       "threat": "TH-02",
-      "requirement": "SR-02",
+      "requirement": "SR-03",
       "tests": [
         "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed",
         "tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly",
@@ -66,7 +63,7 @@
     },
     "KN005": {
       "threat": "TH-03",
-      "requirement": "SR-03",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_analyzer.py::test_invalid_tag_handler_must_fail_closed",
         "tests/test_harness.py::test_tampered_tag_is_rejected"
@@ -75,7 +72,7 @@
     },
     "KN006": {
       "threat": "TH-04",
-      "requirement": "SR-04",
+      "requirement": "SR-02",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]",
         "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons"
@@ -84,7 +81,7 @@
     },
     "KN007": {
       "threat": "TH-02",
-      "requirement": "SR-02",
+      "requirement": "SR-03",
       "tests": [
         "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1"
       ],
@@ -92,7 +89,7 @@
     },
     "KN008": {
       "threat": "TH-02",
-      "requirement": "SR-02",
+      "requirement": "SR-03",
       "tests": [
         "tests/test_analyzer.py::test_short_nonce_policy",
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]"
@@ -110,7 +107,7 @@
     },
     "KN010": {
       "threat": "TH-05",
-      "requirement": "SR-05",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa",
         "tests/test_probe.py::test_weak_tls_endpoint_findings",
@@ -121,7 +118,7 @@
     },
     "KN011": {
       "threat": "TH-05",
-      "requirement": "SR-05",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls-downgrade-rc4-expected13]"
       ],
@@ -129,7 +126,7 @@
     },
     "KN012": {
       "threat": "TH-05",
-      "requirement": "SR-05",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]",
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]"
@@ -138,7 +135,7 @@
     },
     "KN013": {
       "threat": "TH-03",
-      "requirement": "SR-02",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]",
         "tests/test_py_policy.py::test_misuse_is_found",
@@ -148,7 +145,7 @@
     },
     "KN014": {
       "threat": "TH-03",
-      "requirement": "SR-03",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]"
       ],
@@ -156,7 +153,7 @@
     },
     "KN015": {
       "threat": "TH-05",
-      "requirement": "SR-05",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]",
         "tests/test_probe.py::test_weak_tls_endpoint_findings"
@@ -165,7 +162,7 @@
     },
     "KN016": {
       "threat": "TH-05",
-      "requirement": "SR-05",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_ssh_chacha_without_strict_kex_is_flagged_for_review",
         "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ssh_coverage.pcap-SSH_NEGOTIATED_CIPHER_3DES]",
@@ -177,7 +174,7 @@
     },
     "KN017": {
       "threat": "TH-06",
-      "requirement": "SR-06",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking"
       ],
@@ -185,7 +182,7 @@
     },
     "KN018": {
       "threat": "TH-06",
-      "requirement": "SR-06",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking",
         "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]"
@@ -194,7 +191,7 @@
     },
     "KN019": {
       "threat": "TH-09",
-      "requirement": "SR-09",
+      "requirement": "SR-05",
       "tests": [
         "tests/test_deps.py::test_vulnerable_inventory_yields_version_matched_findings_with_kev",
         "tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories",
@@ -205,7 +202,7 @@
     },
     "KN020": {
       "threat": "TH-09",
-      "requirement": "SR-09",
+      "requirement": "SR-05",
       "tests": [
         "tests/test_deps.py::test_online_path_uses_querybatch_and_non_crypto_component_is_kn020",
         "tests/test_deps.py::test_api_sbom_scan_and_report"
@@ -214,7 +211,7 @@
     },
     "KN021": {
       "threat": "TH-10",
-      "requirement": "SR-10",
+      "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline",
         "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
@@ -223,7 +220,7 @@
     },
     "KN022": {
       "threat": "TH-10",
-      "requirement": "SR-10",
+      "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
         "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
@@ -232,7 +229,7 @@
     },
     "KN023": {
       "threat": "TH-10",
-      "requirement": "SR-10",
+      "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_denied_then_success_requires_threshold",
         "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
@@ -241,7 +238,7 @@
     },
     "KN024": {
       "threat": "TH-10",
-      "requirement": "SR-10",
+      "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_key_destruction_by_non_automation",
         "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
@@ -250,7 +247,7 @@
     },
     "KN025": {
       "threat": "TH-10",
-      "requirement": "SR-10",
+      "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_auditd_and_sysmon_private_key_access",
         "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
@@ -259,7 +256,7 @@
     },
     "KN026": {
       "threat": "TH-02",
-      "requirement": "SR-02",
+      "requirement": "SR-03",
       "tests": [
         "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason",
         "tests/test_rng.py::test_benign_look_alikes_stay_clean"
@@ -277,7 +274,7 @@
     },
     "KN028": {
       "threat": "TH-02",
-      "requirement": "SR-02",
+      "requirement": "SR-01",
       "tests": [
         "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason"
       ],
@@ -285,7 +282,7 @@
     },
     "KN029": {
       "threat": "TH-04",
-      "requirement": "SR-04",
+      "requirement": "SR-02",
       "tests": [
         "tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use",
         "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason"
@@ -302,7 +299,7 @@
     },
     "KN031": {
       "threat": "TH-01",
-      "requirement": "SR-01",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_java.py::test_misuse_is_found",
         "tests/test_java.py::test_safe_variant_is_silent",
@@ -313,7 +310,7 @@
     },
     "KN032": {
       "threat": "TH-01",
-      "requirement": "SR-01",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_java.py::test_misuse_is_found",
         "tests/test_java.py::test_safe_variant_is_silent",
@@ -335,7 +332,7 @@
     },
     "KN034": {
       "threat": "TH-01",
-      "requirement": "SR-01",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_java.py::test_misuse_is_found",
         "tests/test_java.py::test_safe_variant_is_silent",
@@ -346,12 +343,21 @@
     },
     "KN035": {
       "threat": "TH-03",
-      "requirement": "SR-03",
+      "requirement": "SR-04",
       "tests": [
         "tests/test_py_policy.py::test_misuse_is_found",
         "tests/test_py_policy.py::test_safe_variant_is_silent"
       ],
       "evidence": "docs/evidence/python-benchmark.json"
+    },
+    "KN036": {
+      "threat": "TH-02",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_py_counter.py::test_counter_that_a_restart_resets",
+        "tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent"
+      ],
+      "evidence": "docs/evidence/unseen-packages.json"
     }
   },
   "controls": [
@@ -376,7 +382,7 @@
     },
     {
       "threat": "TH-08",
-      "requirement": "SR-08",
+      "requirement": "SR-07",
       "tests": [
         "tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs",
         "tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload",
@@ -389,7 +395,7 @@
     },
     {
       "threat": "TH-11",
-      "requirement": "SR-11",
+      "requirement": "SR-08",
       "tests": [
         "tests/test_review.py::test_review_is_appended_to_the_chain_without_editing_the_finding",
         "tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again",

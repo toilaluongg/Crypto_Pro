@@ -136,6 +136,7 @@ def main() -> int | None:
     assess.add_argument("--offline", action="store_true")
     assess.add_argument("--html", type=Path, help="Write the HTML report")
     assess.add_argument("--json", type=Path, help="Write the full JSON report")
+    assess.add_argument("--sarif", type=Path, help="Write findings for code scanning")
     assess.add_argument("--fail-on", choices=("CONDITIONAL", "FAIL"), default="FAIL")
     signoff = sub.add_parser("assess-sign", help="Record a person's decision on an assessment")
     signoff.add_argument("assessment")
@@ -532,7 +533,6 @@ def _ci(args: argparse.Namespace) -> int:
 
     from .bundle import BundleService
     from .ingest import UploadRejected
-    from .report import build_report, to_sarif
     from .review import gate_exit_code
 
     settings = Settings.from_env()
@@ -545,19 +545,25 @@ def _ci(args: argparse.Namespace) -> int:
     except UploadRejected as exc:
         print(f"keynonce-guard ci: {exc}", file=sys.stderr)
         return 2
-    runs = []
-    for part in result.parts.values():
-        if part.get("scan_id"):
-            runs.extend(to_sarif(build_report(store, part["scan_id"], settings))["runs"])
     if args.sarif:
-        args.sarif.write_text(json.dumps({
-            "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
-            "runs": runs}, indent=2, ensure_ascii=False), encoding="utf-8")
+        _write_sarif(args.sarif, store, settings, result.parts)
     code = gate_exit_code(result.gate["decision"], args.fail_on)
     print(json.dumps({"bundle_id": result.bundle_id, "gate": result.gate,
                       "parts": result.parts, "fail_on": args.fail_on, "exit_code": code},
                      indent=2, ensure_ascii=False))
     return code
+
+
+def _write_sarif(path: Path, store: EvidenceStore, settings: Settings, parts: dict) -> None:
+    from .report import build_report, to_sarif
+
+    # GitHub refuses a file with two runs of one tool unless each run has its own category
+    runs = [{**run, "automationDetails": {"id": f"keynonce-guard/{kind}/"}}
+            for kind, part in parts.items() if part.get("scan_id")
+            for run in to_sarif(build_report(store, part["scan_id"], settings))["runs"]]
+    path.write_text(json.dumps({
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
+        "runs": runs}, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def _assess(args: argparse.Namespace) -> int:
@@ -572,9 +578,9 @@ def _assess(args: argparse.Namespace) -> int:
     settings = Settings.from_env()
     if args.offline:
         settings = replace(settings, offline=True)
+    store = EvidenceStore(settings.db_path)
     try:
-        body = AssessmentService(settings, EvidenceStore(settings.db_path)).run(
-            _bundle_items(args.paths), args.previous)
+        body = AssessmentService(settings, store).run(_bundle_items(args.paths), args.previous)
     except UploadRejected as exc:
         print(f"keynonce-guard assess: {exc}", file=sys.stderr)
         return 2
@@ -582,6 +588,8 @@ def _assess(args: argparse.Namespace) -> int:
         args.html.write_text(render_html(body), encoding="utf-8")
     if args.json:
         args.json.write_text(json.dumps(body, indent=2, ensure_ascii=False), encoding="utf-8")
+    if args.sarif:
+        _write_sarif(args.sarif, store, settings, body["parts"])
     print(render_text(body))
     return gate_exit_code(body["gate"]["decision"], args.fail_on)
 
@@ -682,4 +690,4 @@ def _capture_scan(args: argparse.Namespace) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

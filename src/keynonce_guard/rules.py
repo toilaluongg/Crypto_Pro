@@ -380,6 +380,17 @@ RULES: dict[str, RuleDefinition] = {
         FindingStatus.NEEDS_REVIEW,
         "Luôn xác minh chữ ký với danh sách thuật toán cố định; chỉ đọc token chưa xác minh để chọn khóa.",
     ),
+    "KN036": RuleDefinition(
+        "KN036",
+        "nonce_counter_in_memory",
+        "Bộ đếm nonce chỉ nằm trong bộ nhớ, khóa thì sống lâu hơn tiến trình",
+        "CWE-323",
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.NEEDS_REVIEW,
+        "Lưu bộ đếm xuống đĩa trước khi dùng, hoặc sinh khóa mới mỗi lần khởi động, hoặc dùng "
+        "AES-GCM-SIV. Kiểm tra lại bằng PCAP hay telemetry của hai lần chạy.",
+    ),
 }
 
 

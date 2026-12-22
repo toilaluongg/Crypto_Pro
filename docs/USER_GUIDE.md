@@ -166,7 +166,7 @@ Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
    - `topology.json` để gán vai trò máy (ví dụ `{"10.0.0.5": "kms"}`).
 
    Giới hạn: 200 file, tổng 50 MiB, 1 triệu gói.
-3. **Quét mã nguồn** — một `.py`, `.java` hoặc `.zip` (≤ 5 MiB, ≤ 200 file nguồn). Thử với
+3. **Quét mã nguồn** — một `.py`, `.java` hoặc `.zip` (≤ 5 MiB, ≤ 2.000 file nguồn; đổi bằng `KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`). Thử với
    `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031.
 4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,
    key_fingerprint, nonce_fingerprint, source_id`; fingerprint dạng `hmac-sha256:<64 hex>`.
@@ -509,12 +509,14 @@ Tool từ chối so sánh hai scan khác loại, và cảnh báo khi hai scan kh
 **Trong CI.**
 
 ```bash
-keynonce-guard ci evidence/ --fail-on FAIL --sarif keynonce-guard.sarif
+keynonce-guard assess evidence/ --fail-on FAIL --html assessment.html --sarif keynonce-guard.sarif
 ```
 
-Lệnh nhận thư mục hoặc ZIP giống `bundle-scan` (PCAP, log, SBOM). Mã thoát: 0 khi gate dưới ngưỡng,
-1 khi gate đạt hoặc vượt ngưỡng, 2 khi không đọc được tệp nào. Ví dụ GitHub Actions có upload SARIF:
-`examples/ci/keynonce-guard.yml`. File cấu hình (`sshd_config`, nginx, Apache, `openssl.cnf`) đặt
+`examples/ci/keynonce-guard.yml` chạy lệnh này trên GitHub Actions: đánh giá 10 bước, lưu báo cáo cho người
+duyệt và upload SARIF. Khi chưa có `target.yaml`, dùng `keynonce-guard ci evidence/` với cùng mã thoát.
+
+Lệnh `ci` nhận thư mục hoặc ZIP giống `bundle-scan` (PCAP, log, SBOM). Mã thoát: 0 khi gate dưới ngưỡng,
+1 khi gate đạt hoặc vượt ngưỡng, 2 khi không đọc được tệp nào. File cấu hình (`sshd_config`, nginx, Apache, `openssl.cnf`) đặt
 chung trong thư mục cũng được quét, như `config-scan`.
 
 ## 5.7. Quy trình dùng trên hệ thống thật, từ đầu đến cuối
@@ -544,7 +546,7 @@ Chỉ làm trên hệ thống bạn sở hữu hoặc có văn bản cho phép k
 7. **Người duyệt ký** từng finding (mục 5.6). Accepted risk phải có hạn.
 8. **Sửa → quét lại cùng loại dữ liệu → So sánh**. Chỉ "đã sửa" mới là bằng chứng remediation;
    "chưa kiểm tra lại" nghĩa là thiếu tệp.
-9. **Đưa vào CI**: `keynonce-guard ci evidence/ --fail-on FAIL --sarif …` (ví dụ
+9. **Đưa vào CI**: `keynonce-guard assess evidence/ --fail-on FAIL --sarif …` (ví dụ
    `examples/ci/keynonce-guard.yml`).
 10. **Nộp báo cáo** HTML/JSON/SARIF. Báo cáo có digest đầu vào, config fingerprint, evidence ID và
     tên người duyệt.
@@ -665,6 +667,22 @@ cùng một khóa HMAC giám sát, nếu không thì giá trị lặp sẽ khôn
 | KN029 | Mã hóa/ký sau khi khóa hết hạn hoặc bị thu hồi (giải mã dữ liệu cũ thì hợp lệ) | Log không có `expires_at`/`lifecycle_state` |
 | KN030 | Provider khai báo là bộ sinh không mật mã hoặc seed bằng thời gian (`needs_review`) | Hệ thống không khai báo provider |
 
+### Ghi telemetry từ dịch vụ thật
+
+`keynonce_guard/recorder.py` chỉ dùng thư viện chuẩn, có thể chép riêng tệp này vào dịch vụ:
+
+```python
+recorder = NonceRecorder("telemetry.jsonl", component="payment-api")
+aead = recorder.wrap(AESGCM(key), key_id="kms-key-2026")
+aead.encrypt(nonce, data, aad)   # như cũ, và ghi thêm một dòng JSON
+```
+
+- Đặt `KNG_TELEMETRY_KEY` (ít nhất 32 byte, khác khóa mã hóa), dùng chung cho mọi worker và mọi lần chạy.
+- Chạy dịch vụ, khởi động lại rồi chạy tiếp; nộp `telemetry.jsonl` trong gói đánh giá.
+- Tệp chỉ có HMAC của nonce và SHA-256 của mã khóa, không có khóa, nonce thô hay dữ liệu. Nonce dạng bộ đếm
+  đoán được nếu lộ `KNG_TELEMETRY_KEY`, nên giữ khóa này như một bí mật.
+- Lỗi ghi tệp không làm dừng dịch vụ; số sự kiện mất nằm ở `recorder.dropped`.
+
 ## Phân tích Java (JCA)
 
 Mã Java được đọc bằng `tree-sitter` rồi diễn giải trừu tượng; không biên dịch, không chạy. Hằng số được
@@ -700,8 +718,9 @@ Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB)
 | KN032 | MD2/MD4/MD5/SHA-1 qua `hashlib`, pycryptodome, `cryptography` (`needs_review`) | `usedforsecurity=False`; HMAC-SHA1 |
 | KN033 | Thêm: băm mật khẩu bằng SHA-2 trực tiếp | — |
 | KN035 | `jwt.decode` tắt xác minh chữ ký hoặc cho phép `none` (`needs_review`) | — |
+| KN036 | Nonce AEAD lấy từ bộ đếm chỉ có trong RAM, trong khi khóa sống lâu hơn tiến trình (`needs_review`) | Giao thức phiên có khóa mới mỗi phiên |
 
-Số đo: `docs/evidence/python-benchmark.json`. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
+Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật). Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
 
 ## Bật giải thích bằng LLM
 

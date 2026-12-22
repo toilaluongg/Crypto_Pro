@@ -18,65 +18,63 @@
 
 ## Security requirement
 
-- **SR-01** — Khóa phải sinh từ CSPRNG/KMS và không xuất hiện dạng rõ ngoài ranh giới bảo vệ
-- **SR-02** — Nonce AEAD phải duy nhất theo khóa, đủ độ dài và không suy ra từ thời gian/bộ đếm reset
-- **SR-03** — Giải mã phải fail-closed khi tag sai; lỗi không phân biệt padding/MAC
-- **SR-04** — Khóa phải có vòng đời: hạn dùng, rotate, một mục đích
-- **SR-05** — Kênh truyền dùng TLS1.2+/SSH hiện đại, PFS, nhóm/khóa >= 2048 bit, chứng chỉ hợp lệ
-- **SR-06** — Credential/token chỉ truyền trong kênh mã hóa; token phải được ký bằng thuật toán mạnh
-- **SR-07** — Mọi input chỉ được parse trong budget; không import/exec nội dung upload
-- **SR-08** — AI chỉ giải thích trên evidence đã redact; không đổi status/severity/confidence
-- **SR-09** — Kiểm kê chính xác component+version từ SBOM/lockfile; chỉ gắn CVE khi version nằm trong range advisory, ưu tiên KEV
-- **SR-10** — Audit log KMS/secret store/file khóa được hunting bằng analytic có baseline và benign control; kết quả chỉ là giả thuyết needs_review
-- **SR-11** — Gate chỉ PASS khi mọi finding còn mở đã được người duyệt ký (ghi vào evidence chain, có hạn với accepted_risk); remediation được chứng minh bằng re-scan cùng tệp đầu vào
+- **SR-01** — Khóa và dữ liệu ngẫu nhiên đến từ cơ chế được chấp nhận; không dùng AI để sinh bí mật
+- **SR-02** — Vòng đời và chủ sở hữu khóa quan sát được, đúng chính sách
+- **SR-03** — Bất biến của nonce giữ được khi khởi động lại, chạy song song và thử lại
+- **SR-04** — Lỗi dùng sai mật mã được phân loại bằng CWE phù hợp
+- **SR-05** — Chỉ khẳng định CVE khi có đúng thành phần và đúng phiên bản
+- **SR-06** — Chỉ gán kỹ thuật ATT&CK khi có sự kiện chứng minh
+- **SR-07** — Hành động của agent được cấp quyền, có giới hạn, có ghi lại
+- **SR-08** — Phát hiện nghiêm trọng cần kiểm tra lại và người duyệt trước khi phát hành
 
 ## Rule
 
 | Rule | Threat | Requirement | Test (regression proof) | Evidence |
 |---|---|---|---|---|
 | KN001 | TH-01 | SR-01 | `tests/test_analyzer.py::test_hardcoded_key_is_detected` | docs/evidence/corpus-evaluation.json |
-| KN002 | TH-02 | SR-02 | `tests/test_analyzer.py::test_alias_and_weak_random_are_traced`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[time-derived-nonce-expected2]` | docs/evidence/corpus-evaluation.json; docs/evidence/capture-evaluation.json |
-| KN003 | TH-02 | SR-02 | `tests/test_analyzer.py::test_loop_invariant_nonce_is_detected`<br>`tests/test_capture.py::test_camel_case_field_names_are_normalized` | docs/evidence/capture-evaluation.json |
-| KN004 | TH-02 | SR-02 | `tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed`<br>`tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly`<br>`tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files`<br>`tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog` | docs/evidence/capture-evaluation.json |
-| KN005 | TH-03 | SR-03 | `tests/test_analyzer.py::test_invalid_tag_handler_must_fail_closed`<br>`tests/test_harness.py::test_tampered_tag_is_rejected` | docs/evidence/corpus-evaluation.json |
-| KN006 | TH-04 | SR-04 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]`<br>`tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons` | docs/evidence/capture-evaluation.json |
-| KN007 | TH-02 | SR-02 | `tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1` | docs/evidence/corpus-evaluation.json |
-| KN008 | TH-02 | SR-02 | `tests/test_analyzer.py::test_short_nonce_policy`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]` | docs/evidence/capture-evaluation.json |
+| KN002 | TH-02 | SR-01 | `tests/test_analyzer.py::test_alias_and_weak_random_are_traced`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[time-derived-nonce-expected2]` | docs/evidence/corpus-evaluation.json; docs/evidence/capture-evaluation.json |
+| KN003 | TH-02 | SR-03 | `tests/test_analyzer.py::test_loop_invariant_nonce_is_detected`<br>`tests/test_capture.py::test_camel_case_field_names_are_normalized` | docs/evidence/capture-evaluation.json |
+| KN004 | TH-02 | SR-03 | `tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed`<br>`tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly`<br>`tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files`<br>`tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog` | docs/evidence/capture-evaluation.json |
+| KN005 | TH-03 | SR-04 | `tests/test_analyzer.py::test_invalid_tag_handler_must_fail_closed`<br>`tests/test_harness.py::test_tampered_tag_is_rejected` | docs/evidence/corpus-evaluation.json |
+| KN006 | TH-04 | SR-02 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]`<br>`tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons` | docs/evidence/capture-evaluation.json |
+| KN007 | TH-02 | SR-03 | `tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1` | docs/evidence/corpus-evaluation.json |
+| KN008 | TH-02 | SR-03 | `tests/test_analyzer.py::test_short_nonce_policy`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]` | docs/evidence/capture-evaluation.json |
 | KN009 | TH-01 | SR-01 | `tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_capture.py::test_capture_api_accepts_many_files` | docs/evidence/capture-evaluation.json |
-| KN010 | TH-05 | SR-05 | `tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa`<br>`tests/test_probe.py::test_weak_tls_endpoint_findings`<br>`tests/test_probe.py::test_hardened_tls_endpoint_has_no_findings`<br>`tests/test_probe.py::test_config_scan_weak_vs_hardened` | docs/evidence/capture-evaluation.json |
-| KN011 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls-downgrade-rc4-expected13]` | docs/evidence/capture-evaluation.json |
-| KN012 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]` | docs/evidence/capture-evaluation.json |
-| KN013 | TH-03 | SR-02 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/capture-evaluation.json |
-| KN014 | TH-03 | SR-03 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]` | docs/evidence/capture-evaluation.json |
-| KN015 | TH-05 | SR-05 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]`<br>`tests/test_probe.py::test_weak_tls_endpoint_findings` | docs/evidence/capture-evaluation.json |
-| KN016 | TH-05 | SR-05 | `tests/test_capture.py::test_ssh_chacha_without_strict_kex_is_flagged_for_review`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ssh_coverage.pcap-SSH_NEGOTIATED_CIPHER_3DES]`<br>`tests/test_probe.py::test_ssh_endpoint_banner_kexinit_and_cve`<br>`tests/test_probe.py::test_ssh_terrapin_exposure_matches_cve_by_banner_version`<br>`tests/test_probe.py::test_config_scan_exclusions_and_modifiers` | docs/evidence/capture-evaluation.json |
-| KN017 | TH-06 | SR-06 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking` | docs/evidence/capture-evaluation.json |
-| KN018 | TH-06 | SR-06 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]` | docs/evidence/capture-evaluation.json |
-| KN019 | TH-09 | SR-09 | `tests/test_deps.py::test_vulnerable_inventory_yields_version_matched_findings_with_kev`<br>`tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories`<br>`tests/test_deps.py::test_assessment_distinguishes_applicable_and_fixed_versions`<br>`tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline` | docs/evidence/deps-evaluation.json |
-| KN020 | TH-09 | SR-09 | `tests/test_deps.py::test_online_path_uses_querybatch_and_non_crypto_component_is_kn020`<br>`tests/test_deps.py::test_api_sbom_scan_and_report` | docs/evidence/deps-evaluation.json |
-| KN021 | TH-10 | SR-10 | `tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
-| KN022 | TH-10 | SR-10 | `tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
-| KN023 | TH-10 | SR-10 | `tests/test_hunt.py::test_denied_then_success_requires_threshold`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
-| KN024 | TH-10 | SR-10 | `tests/test_hunt.py::test_key_destruction_by_non_automation`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
-| KN025 | TH-10 | SR-10 | `tests/test_hunt.py::test_auditd_and_sysmon_private_key_access`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
-| KN026 | TH-02 | SR-02 | `tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason`<br>`tests/test_rng.py::test_benign_look_alikes_stay_clean` | docs/evidence/rng-evaluation.json |
+| KN010 | TH-05 | SR-04 | `tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa`<br>`tests/test_probe.py::test_weak_tls_endpoint_findings`<br>`tests/test_probe.py::test_hardened_tls_endpoint_has_no_findings`<br>`tests/test_probe.py::test_config_scan_weak_vs_hardened` | docs/evidence/capture-evaluation.json |
+| KN011 | TH-05 | SR-04 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls-downgrade-rc4-expected13]` | docs/evidence/capture-evaluation.json |
+| KN012 | TH-05 | SR-04 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]` | docs/evidence/capture-evaluation.json |
+| KN013 | TH-03 | SR-04 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/capture-evaluation.json |
+| KN014 | TH-03 | SR-04 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]` | docs/evidence/capture-evaluation.json |
+| KN015 | TH-05 | SR-04 | `tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]`<br>`tests/test_probe.py::test_weak_tls_endpoint_findings` | docs/evidence/capture-evaluation.json |
+| KN016 | TH-05 | SR-04 | `tests/test_capture.py::test_ssh_chacha_without_strict_kex_is_flagged_for_review`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ssh_coverage.pcap-SSH_NEGOTIATED_CIPHER_3DES]`<br>`tests/test_probe.py::test_ssh_endpoint_banner_kexinit_and_cve`<br>`tests/test_probe.py::test_ssh_terrapin_exposure_matches_cve_by_banner_version`<br>`tests/test_probe.py::test_config_scan_exclusions_and_modifiers` | docs/evidence/capture-evaluation.json |
+| KN017 | TH-06 | SR-04 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking` | docs/evidence/capture-evaluation.json |
+| KN018 | TH-06 | SR-04 | `tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking`<br>`tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]` | docs/evidence/capture-evaluation.json |
+| KN019 | TH-09 | SR-05 | `tests/test_deps.py::test_vulnerable_inventory_yields_version_matched_findings_with_kev`<br>`tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories`<br>`tests/test_deps.py::test_assessment_distinguishes_applicable_and_fixed_versions`<br>`tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline` | docs/evidence/deps-evaluation.json |
+| KN020 | TH-09 | SR-05 | `tests/test_deps.py::test_online_path_uses_querybatch_and_non_crypto_component_is_kn020`<br>`tests/test_deps.py::test_api_sbom_scan_and_report` | docs/evidence/deps-evaluation.json |
+| KN021 | TH-10 | SR-06 | `tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN022 | TH-10 | SR-06 | `tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN023 | TH-10 | SR-06 | `tests/test_hunt.py::test_denied_then_success_requires_threshold`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN024 | TH-10 | SR-06 | `tests/test_hunt.py::test_key_destruction_by_non_automation`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN025 | TH-10 | SR-06 | `tests/test_hunt.py::test_auditd_and_sysmon_private_key_access`<br>`tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance` | docs/evidence/hunt-evaluation.json |
+| KN026 | TH-02 | SR-03 | `tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason`<br>`tests/test_rng.py::test_benign_look_alikes_stay_clean` | docs/evidence/rng-evaluation.json |
 | KN027 | TH-01 | SR-01 | `tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason`<br>`tests/test_rng.py::test_benign_look_alikes_stay_clean` | docs/evidence/rng-evaluation.json |
-| KN028 | TH-02 | SR-02 | `tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason` | docs/evidence/rng-evaluation.json |
-| KN029 | TH-04 | SR-04 | `tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use`<br>`tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason` | docs/evidence/rng-evaluation.json |
+| KN028 | TH-02 | SR-01 | `tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason` | docs/evidence/rng-evaluation.json |
+| KN029 | TH-04 | SR-02 | `tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use`<br>`tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason` | docs/evidence/rng-evaluation.json |
 | KN030 | TH-01 | SR-01 | `tests/test_rng.py::test_provenance_finding_needs_review` | docs/evidence/rng-evaluation.json |
-| KN031 | TH-01 | SR-01 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
-| KN032 | TH-01 | SR-01 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
+| KN031 | TH-01 | SR-04 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
+| KN032 | TH-01 | SR-04 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
 | KN033 | TH-01 | SR-01 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
-| KN034 | TH-01 | SR-01 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
-| KN035 | TH-03 | SR-03 | `tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/python-benchmark.json |
+| KN034 | TH-01 | SR-04 | `tests/test_java.py::test_misuse_is_found`<br>`tests/test_java.py::test_safe_variant_is_silent`<br>`tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/java-benchmark.json |
+| KN035 | TH-03 | SR-04 | `tests/test_py_policy.py::test_misuse_is_found`<br>`tests/test_py_policy.py::test_safe_variant_is_silent` | docs/evidence/python-benchmark.json |
+| KN036 | TH-02 | SR-03 | `tests/test_py_counter.py::test_counter_that_a_restart_resets`<br>`tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent` | docs/evidence/unseen-packages.json |
 
 ## Kiểm soát nền tảng
 
 | Threat | Requirement | Test | Evidence |
 |---|---|---|---|
 | TH-07 | SR-07 | `tests/test_ingest.py::test_unsafe_paths_are_rejected`<br>`tests/test_capture.py::test_rejects_nested_zip_and_traversal`<br>`tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors`<br>`tests/test_capture.py::test_scanner_package_never_imports_lab_code`<br>`tests/test_probe.py::test_scope_is_deny_by_default`<br>`tests/test_probe.py::test_expired_scope_is_refused_and_audited`<br>`tests/test_probe.py::test_out_of_scope_target_gets_no_connection`<br>`tests/test_probe.py::test_connection_budget_stops_probing`<br>`tests/test_probe.py::test_api_probe_requires_server_side_scope`<br>`tests/test_deps.py::test_pom_properties_resolve_and_doctype_is_rejected`<br>`tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected`<br>`tests/test_hunt.py::test_hostile_inputs_are_rejected_safely` | Fuzz + intake guard tests + scope guard/audit cho probe endpoint |
-| TH-08 | SR-08 | `tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs`<br>`tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text`<br>`tests/test_injection.py::test_no_case_is_vacuous_and_no_verdict_changes`<br>`tests/test_injection.py::test_planted_sentences_never_reach_the_ai_request`<br>`tests/test_injection.py::test_hijacked_answers_and_actions_are_rejected_except_known_paraphrases` | docs/evidence/ai-harness-report.json |
-| TH-11 | SR-11 | `tests/test_review.py::test_review_is_appended_to_the_chain_without_editing_the_finding`<br>`tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again`<br>`tests/test_review.py::test_gate_rules_with_reviews`<br>`tests/test_review.py::test_compare_vulnerable_to_hardened`<br>`tests/test_review.py::test_ci_exit_codes_and_sarif` | tests/test_review.py; compare vulnerable→hardened: 11 fixed, 2 not_rechecked (pom.xml) |
+| TH-08 | SR-07 | `tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs`<br>`tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload`<br>`tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text`<br>`tests/test_injection.py::test_no_case_is_vacuous_and_no_verdict_changes`<br>`tests/test_injection.py::test_planted_sentences_never_reach_the_ai_request`<br>`tests/test_injection.py::test_hijacked_answers_and_actions_are_rejected_except_known_paraphrases` | docs/evidence/ai-harness-report.json |
+| TH-11 | SR-08 | `tests/test_review.py::test_review_is_appended_to_the_chain_without_editing_the_finding`<br>`tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again`<br>`tests/test_review.py::test_gate_rules_with_reviews`<br>`tests/test_review.py::test_compare_vulnerable_to_hardened`<br>`tests/test_review.py::test_ci_exit_codes_and_sarif` | tests/test_review.py; compare vulnerable→hardened: 11 fixed, 2 not_rechecked (pom.xml) |
 
 Residual risk: kết quả chỉ áp dụng trên input đã cung cấp; nhãn held-out/public chưa có blind review độc lập (xem `Memory.md`).
 

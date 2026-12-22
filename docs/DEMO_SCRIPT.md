@@ -24,12 +24,13 @@ Tab **Đánh giá phát hành** → **Ví dụ: bản có lỗi 1.4.0**.
 
 1. **FAIL**, do C06: nonce lặp sau khi khởi động lại.
 2. Bảng **Các bước đã chạy**: chỉ cột đầu vào và đầu ra của 10 bước.
-3. **Vấn đề → Nonce**: KN004 từ PCAP và KN026 từ telemetry, hai nguồn độc lập, CWE-323.
+3. **Vấn đề → Nonce**: KN004 từ PCAP, KN026 từ telemetry, KN036 từ mã nguồn. Ba nguồn, CWE-323.
 4. **Hai mâu thuẫn**, phần từng công cụ riêng lẻ không thấy:
    - Test khởi động lại của nhóm phát triển báo đạt, nhưng traffic thật có nonce lặp. Mở
      `examples/assessment/tests/service_crypto_checks.py`: test chỉ tạo đối tượng mới trong cùng tiến trình.
    - Danh mục ghi khóa 2025 đã ngừng, telemetry vẫn thấy mã hóa bằng khóa đó.
-5. C05 (mã nguồn) là "chờ duyệt", không phải "đạt": phân tích tĩnh không thấy lỗi này.
+5. Mã nguồn chỉ cho nghi vấn (KN036, `needs_review`: bộ đếm nằm trong RAM). PCAP và telemetry mới chứng minh
+   nonce đã lặp.
 
 ## 3. CVE và săn tìm (2 phút)
 
@@ -43,7 +44,7 @@ Tab **Đánh giá phát hành** → **Ví dụ: bản có lỗi 1.4.0**.
 So hai tệp `service/v1.4.0/vault.py` và `service/v1.4.1/vault.py`: bộ đếm được ghi xuống đĩa dưới khóa tệp
 trước khi dùng.
 
-Chọn lần 1.4.0 ở ô **So với lần đánh giá trước** → **Ví dụ: bản đã sửa 1.4.1**. Kết quả: PASS, đã sửa 6, còn
+Chọn lần 1.4.0 ở ô **So với lần đánh giá trước** → **Ví dụ: bản đã sửa 1.4.1**. Kết quả: PASS, đã sửa 7, còn
 lại 0, mới 0, chưa kiểm tra lại 0. Nhập tên và lý do → **Duyệt phát hành**.
 
 ## 5. Thử lách (1 phút)
@@ -63,6 +64,8 @@ Tab **Pentest PCAP** → `ssh_coverage.pcap`, `mysql_coverage.pcap`, `sip.pcapng
 | Agent ở đâu? | Bộ lập kế hoạch chọn kiểm tra theo SR, bộ điều phối gọi phân tích, bộ kiểm chứng hợp nhất bằng chứng, người duyệt ở cổng. Kế hoạch là bảng cố định để tái lập được |
 | Sao không để LLM quyết định? | Một dòng comment giả mạo làm LLM bỏ sót 7/41 lỗi; luật không đổi kết quả (`llm-evaluation.json`) |
 | Độ chính xác? | CamBench F1 0,962; CryptoAPI-Bench 0,988; lỗi cấy vào mã thật 9/15. Ca sót: thuật toán chọn lúc chạy, khóa đi qua dict hoặc factory |
+| Báo nhầm trên dự án lạ? | 52 gói PyPI chưa từng dùng để chỉnh: 34/42 phát hiện đúng sự thật, trong đó 3 là điểm yếu tự chọn, 31 do giao thức buộc; 8 báo nhầm (`unseen-packages.json`) |
+| Lấy telemetry ở đâu? | `keynonce_guard/recorder.py` bọc đối tượng AEAD của dịch vụ, chỉ ghi HMAC của nonce |
 | PASS có nghĩa là an toàn? | Không. Nghĩa là mọi kiểm tra bắt buộc có bằng chứng trên đúng bộ tệp này |
 | Thiếu tệp thì sao? | Bỏ từng loại đầu vào của hai bản mẫu: 0/18 lần ra PASS (`assessment-ablation.json`) |
 | Có chạy mã nộp lên không? | Không. Chỉ phân tích cú pháp. Kết quả test đọc từ JUnit XML |

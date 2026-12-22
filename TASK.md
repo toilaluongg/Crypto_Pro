@@ -37,7 +37,7 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     trùng CVE; có version nâng cấp khuyến nghị. Scan prefix `SB-`.
   - CLI `sbom-scan`, `evaluate-deps`; API `POST /api/v1/sbom/scans`; card UI trong tab "Quét hệ
     thống"; report có mục phụ thuộc + giới hạn (unpinned/unchecked/offline).
-  - Traceability TH-09/SR-09. Ví dụ `examples/sbom/{vulnerable,hardened}`.
+  - Traceability TH-09/SR-05. Ví dụ `examples/sbom/{vulnerable,hardened}`.
   - Evidence:
     - `tests/test_deps.py`: 19 test, offline, fake fetcher chặn mạng.
     - `docs/evidence/deps-evaluation.json`: E4 1291 cặp, nhãn từ OSV, hard negative = bản đã vá
@@ -112,7 +112,7 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     thì không tính là đã sửa); từ chối khác loại, cảnh báo khi không trùng tệp nào.
   - `ci`: dùng bundle; mã thoát 0/1/2; SARIF gộp; ví dụ `examples/ci/keynonce-guard.yml`.
   - API `POST /findings/{id}/review`, `GET /compare`; UI form ký duyệt trong chi tiết finding và
-    nút "So sánh với scan trước". Traceability TH-11/SR-11.
+    nút "So sánh với scan trước". Traceability TH-11/SR-08.
   - Evidence: `tests/test_review.py` (10 test). Playwright: thiếu hạn bị từ chối, review hiện
     trong gate, compare vulnerable→hardened = 11 đã sửa / 2 chưa kiểm tra lại (Log4j, Bouncy
     Castle), 0 lỗi JS.
@@ -185,6 +185,14 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Gói mẫu `examples/assessment/release-1.4.{0,1}.zip`, dựng bằng `scripts/build_assessment_example.py`.
   - Ablation bỏ từng loại đầu vào (`assessment-ablation.json`): 0/18 PASS khi thiếu bằng chứng. Lần chạy đầu là 2/18.
   - Sửa lỗi: cache OSV và KEV trước đây không bao giờ làm mới khi có mạng; advisory tải lỗi bị bỏ qua im lặng.
+- [x] **G9 — Dùng được trên dự án thật, chưa từng thấy** (2026-12-22).
+  - Quét 139 gói PyPI (`docs/evidence/unseen-packages.json`). Bộ giữ lại C: 34/42 phát hiện đúng sự thật, 8 báo nhầm.
+    A và B là bộ phát triển. Không chỉnh luật theo bộ C rồi báo lại nó là số giữ lại.
+  - Analyzer không còn treo ở dự án lớn; giới hạn mới 2.000 tệp, 3 triệu nút (`KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`).
+  - KN036: nonce từ bộ đếm chỉ có trong RAM (`py_counter.py`). Chưa có ca dương tính thật.
+  - `recorder.py`: dịch vụ thật tự ghi telemetry. `assess --sarif`; ví dụ CI dùng `assess`.
+  - `python -m keynonce_guard.cli` trước đây luôn trả mã thoát 0; đã sửa. Lệnh `keynonce-guard` không bị ảnh hưởng.
+  - `traceability.json` dùng đúng SR-01–SR-08 của đề.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

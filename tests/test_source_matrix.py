@@ -159,9 +159,9 @@ SINGLE_FILE = {
     "fresh_nonce_per_iteration": (AEAD + "def f(k, items):\n    for d in items:\n"
                                          "        n = os.urandom(12)\n"
                                          "        AESGCM(k).encrypt(n, d, None)\n", set()),
-    "counter_nonce_needs_runtime_evidence": (
+    "global_counter_nonce_needs_review": (
         AEAD + "COUNTER = 0\ndef f(k, d):\n    global COUNTER\n    COUNTER += 1\n"
-               "    return AESGCM(k).encrypt(COUNTER.to_bytes(12, 'big'), d, None)\n", set()),
+               "    return AESGCM(k).encrypt(COUNTER.to_bytes(12, 'big'), d, None)\n", {("KN036", "NONCE_COUNTER_NOT_PERSISTED")}),
     # ---- KN005 handler: only crypto failures (found on real libraries, see repo benchmark)
     "valueerror_around_non_crypto_code_is_not_kn005": (
         ("import json\ndef enc(p):\n    try:\n        p = json.dumps(p).encode()\n"

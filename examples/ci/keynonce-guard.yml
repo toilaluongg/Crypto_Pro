@@ -1,6 +1,6 @@
 # Example GitHub Actions job: copy to .github/workflows/ in the project you want to check.
-# It runs KeyNonce Guard on the evidence you commit or produce in CI (PCAPs, audit-log exports,
-# SBOMs/lockfiles), uploads SARIF to code scanning and fails the job when the gate reaches FAIL.
+# It runs the ten-step release assessment on your source and evidence package, keeps the report for
+# the person who signs, uploads SARIF to code scanning and fails the job when the gate is FAIL.
 name: keynonce-guard
 on:
   pull_request:
@@ -24,10 +24,25 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/anchore/syft/main/install.sh | sh -s -- -b /usr/local/bin
           syft dir:. -o cyclonedx-json > evidence/sbom.cdx.json
-      - name: Scan
-        # evidence/ holds run1/, run2/ … with PCAPs and audit logs, plus the SBOM at the top.
-        # Exit code: 0 below --fail-on, 1 at or above it, 2 when no input could be read.
-        run: keynonce-guard ci evidence/ --fail-on FAIL --sarif keynonce-guard.sarif
+      - name: Collect the package
+        # evidence/ holds target.yaml, keys/, config/, telemetry/, logs/, run1/, run2/ and the
+        # JUnit report of your crypto tests (see USER_GUIDE, section 2).
+        run: |
+          cp -r src evidence/src
+          sed -i "s/^commit:.*/commit: ${GITHUB_SHA}/" evidence/target.yaml
+      - name: Assess the release
+        # Exit code: 0 below --fail-on, 1 at or above it, 2 when nothing could run.
+        run: >
+          keynonce-guard assess evidence/ --fail-on FAIL
+          --html assessment.html --json assessment.json --sarif keynonce-guard.sarif
+      - name: Keep the report for the reviewer
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keynonce-guard-assessment
+          path: |
+            assessment.html
+            assessment.json
       - name: Upload SARIF
         if: always()
         uses: github/codeql-action/upload-sarif@v3
