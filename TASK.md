@@ -223,8 +223,11 @@ lưu khóa.
   6/15); còn lại là salt/padding/ID/cookie, số mũ DH, object khóa bất đối xứng. Nhãn phạm vi không blind.
   Thêm theo dõi dict, base64/hex/slice, Fernet, nacl.bindings, IV xét tại `Cipher(...)`, heuristic
   khóa literal (medium, bỏ qua file test). Vẫn 0 FP trên 543 file.
+  2026-12-22: thêm tuple return/unpacking (`k, w = factory()`) và tham số constructor lưu vào
+  `self.<attr>` rồi làm key/nonce ở method khác (kể cả method của lớp base cùng file); kiểm tại
+  chỗ `Box(...)`. Benchmark sạch vẫn 0/543, lỗi chèn 6/7, mutation 8/15 (không hồi quy).
 - [x] Thêm test matrix đầy đủ cho KN004/KN006 và cross-file/interprocedural edge cases.
-  Evidence: `tests/test_source_matrix.py` (83 case một file + 5 test + 2 giới hạn xfail
+  Evidence: `tests/test_source_matrix.py` (92 case một file + 5 test + 2 giới hạn xfail
   strict). Matrix phát hiện và đã sửa: method trong class trước đây không được phân tích; false
   positive KN006 KEY_MULTI_PURPOSE khi hai tham số khóa khác nhau (identity cũ là `argument`); nonce
   hằng ở default argument, helper trả hằng, wrapper nhận nonce hằng, cùng khóa module mã hóa ở hàm

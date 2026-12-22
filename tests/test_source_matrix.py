@@ -21,6 +21,54 @@ PYCRYPTO = "import os\nfrom Crypto.Cipher import AES\n"
 ZERO = "b'\\x00' * 12"
 
 SINGLE_FILE = {
+    # ---- constructor parameter stored in self.<attr>, used as key/nonce in another method
+    "constructor_key_attr_used_in_method": (
+        AEAD + "class Box:\n    def __init__(self, key):\n        self._key = key\n"
+               "    def seal(self, d):\n        return AESGCM(self._key).encrypt(os.urandom(12), d, None)\n"
+               "def main(d):\n    return Box(b'\\x00' * 32).seal(d)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "constructor_nonce_attr_keyword_argument": (
+        AEAD + "class Ctr:\n    def __init__(self, key, nonce):\n        self.key = key\n"
+               "        self.nonce = nonce\n"
+               "    def seal(self, d):\n        return AESGCM(self.key).encrypt(self.nonce, d, None)\n"
+               "def main(d):\n    return Ctr(os.urandom(32), nonce=b'\\x00' * 12).seal(d)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "constructor_attr_in_base_class_method": (
+        AEAD + "class Base:\n    def seal(self, d):\n"
+               "        return AESGCM(self._key).encrypt(os.urandom(12), d, None)\n"
+               "class Sub(Base):\n    def __init__(self, key):\n        self._key = key\n"
+               "def main(d):\n    return Sub(b'\\x00' * 32).seal(d)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "constructor_random_key_is_clean": (
+        AEAD + "class Box:\n    def __init__(self, key):\n        self._key = key\n"
+               "    def seal(self, d):\n        return AESGCM(self._key).encrypt(os.urandom(12), d, None)\n"
+               "def main(d):\n    return Box(AESGCM.generate_key(bit_length=256)).seal(d)\n",
+        set()),
+    "constructor_attr_never_reaches_a_sink": (
+        AEAD + "import hashlib\nclass Tag:\n    def __init__(self, label):\n        self.label = label\n"
+               "    def digest(self):\n        return hashlib.sha256(self.label).digest()\n"
+               "def main():\n    return Tag(b'\\x00' * 32).digest()\n",
+        set()),
+    # ---- tuple returns / unpacking
+    "key_returned_in_tuple_from_factory": (
+        AEAD + "def get_cek():\n    return b'\\x00' * 32, b'wrapped'\n"
+               "def seal(d):\n    cek, wrapped = get_cek()\n"
+               "    return AESGCM(cek).encrypt(os.urandom(12), d, None)\n",
+        {("KN001", "KEY_STATIC_VALUE")}),
+    "tuple_literal_unpacking_constant_nonce": (
+        AEAD + "def f(k, d):\n    nonce, aad = b'\\x00' * 12, b'h'\n"
+               "    return AESGCM(k).encrypt(nonce, d, aad)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "unknown_unpacking_resets_stale_constant": (
+        AEAD + "def f(k, d, src):\n    nonce = b'\\x00' * 12\n    nonce, aad = src()\n"
+               "    return AESGCM(k).encrypt(nonce, d, aad)\n",
+        set()),
+    "tuple_returns_of_different_length_are_not_joined": (
+        AEAD + "def g(x):\n    if x:\n        return b'\\x00' * 12, b'a'\n"
+               "    return b'\\x00' * 12, b'a', b'b'\n"
+               "def f(k, d, x):\n    nonce, *rest = g(x)\n"
+               "    return AESGCM(k).encrypt(nonce, d, None)\n",
+        set()),
     # ---- KN006 lifecycle / purpose
     "module_literal_key": (AEAD + "KEY = b'0123456789abcdef0123456789abcdef'\n",
                            {("KN006", "MODULE_LEVEL_KEY")}),
@@ -385,11 +433,11 @@ KNOWN_LIMITS = {
         "    c = Cipher(algorithm.encryption_algorithm(k), algorithm.encryption_mode(b'\\x00' * 12))\n"
         "    return c.encryptor().update(d)\n"),
         {("KN003", "NONCE_CONSTANT")}, "algorithm/mode objects chosen at runtime have no static sink"),
-    "key_returned_in_tuple_from_factory": (
-        AEAD + "def get_cek():\n    return b'\\x00' * 32, b'wrapped'\n"
-               "def seal(d):\n    cek, wrapped = get_cek()\n"
-               "    return AESGCM(cek).encrypt(os.urandom(12), d, None)\n",
-        {("KN001", "KEY_STATIC_VALUE")}, "tuple unpacking of returned values is not tracked"),
+    "key_through_functools_partial": (
+        AEAD + "import functools\n"
+               "def f(d):\n    enc = functools.partial(AESGCM(b'\\x00' * 32).encrypt, b'\\x00' * 12)\n"
+               "    return enc(d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}, "arguments bound through functools.partial are not modelled"),
 }
 
 

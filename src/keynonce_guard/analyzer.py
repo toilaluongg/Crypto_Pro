@@ -4,7 +4,7 @@ import ast
 import hashlib
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import PurePosixPath
 from typing import ClassVar
@@ -59,6 +59,7 @@ class FunctionSummary:
     returns: AbstractValue = UNKNOWN
     nonce_params: frozenset[str] = frozenset()
     key_params: frozenset[str] = frozenset()
+    returns_items: tuple[AbstractValue, ...] | None = None  # `return a, b`, element-wise
     dispatch: str = ""  # "class_hierarchy" when resolved over every implementation
     abstract: bool = False  # body is only a docstring / pass / ... / raise NotImplementedError
 
@@ -304,17 +305,73 @@ class CryptoAnalyzer:
                 child = state.child_scope(scope=name, silent=True)
                 params = self._seed_params(node, child, state, for_summary=True)
                 child.returns = []
+                child.return_items = []
                 child.sinks = {"nonce": set(), "key": set()}
                 self._walk_statements(node.body, child, in_loop=False, module_level=False)
                 summary = FunctionSummary(
                     name=name, params=params, returns=self._join_returns(name, child.returns),
+                    returns_items=self._join_items(name, child.return_items),
                     nonce_params=frozenset(child.sinks["nonce"]),
                     key_params=frozenset(child.sinks["key"]), abstract=_is_abstract(node))
                 if state.summaries.get(name) != summary:
                     state.summaries[name] = summary
                     changed = True
+            changed = self._constructor_sinks(functions, state) or changed
             if not changed:
                 break
+
+    @staticmethod
+    def _constructor_sinks(functions: list[tuple[str, ast.AST]], state: _AnalysisState) -> bool:
+        """`def __init__(self, key): self._key = key` and `AESGCM(self._key)` in any method of the
+        class (or a base defined here): `key` becomes a key parameter of the constructor, so
+        `Box(b'\\x00' * 32)` is checked at the construction site. May-analysis over the methods."""
+        changed = False
+        for name, node in functions:
+            if name.count(".") != 1 or not name.endswith(".__init__"):
+                continue
+            cls = name.split(".")[0]
+            init = state.summaries.get(name)
+            if init is None:
+                continue
+            classes, todo = set(), [cls]
+            while todo:
+                current = todo.pop()
+                if current in classes or current not in state.class_bases:
+                    continue
+                classes.add(current)
+                todo.extend(state.class_bases[current])
+            attr_sinks: dict[str, set[str]] = {"key": set(), "nonce": set()}
+            for summary_name, summary in state.summaries.items():
+                if summary_name.split(".")[0] not in classes or summary_name.count(".") != 1:
+                    continue
+                for kind, params in (("key", summary.key_params),
+                                     ("nonce", summary.nonce_params)):
+                    attr_sinks[kind].update(p.removeprefix("self.") for p in params
+                                            if p.startswith("self."))
+            stored: dict[str, str] = {}
+            for item in ast.walk(node):
+                if (isinstance(item, ast.Assign) and isinstance(item.value, ast.Name)
+                        and item.value.id in init.params):
+                    for target in item.targets:
+                        if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
+                                and target.value.id == "self"):
+                            stored[target.attr] = item.value.id
+            extra = {kind: {param for attr, param in stored.items() if attr in attr_sinks[kind]}
+                     for kind in attr_sinks}
+            updated = replace(init, key_params=init.key_params | extra["key"],
+                              nonce_params=init.nonce_params | extra["nonce"])
+            if updated != init:
+                state.summaries[name] = updated
+                changed = True
+        return changed
+
+    @classmethod
+    def _join_items(cls, name: str, items: list[tuple[AbstractValue, ...] | None]
+                    ) -> tuple[AbstractValue, ...] | None:
+        if not items or any(i is None for i in items) or len({len(i) for i in items}) != 1:
+            return None
+        return tuple(cls._join_returns(name, [i[k] for i in items])  # type: ignore[index]
+                     for k in range(len(items[0])))  # type: ignore[arg-type]
 
     @staticmethod
     def _join_returns(name: str, returns: list[AbstractValue]) -> AbstractValue:
@@ -390,6 +447,9 @@ class CryptoAnalyzer:
             if isinstance(node, ast.Return):
                 if state.returns is not None:
                     state.returns.append(self._eval(node.value, state))
+                    state.return_items.append(
+                        tuple(self._eval(e, state) for e in node.value.elts)
+                        if isinstance(node.value, ast.Tuple) else None)
                 if node.value is not None:
                     self._inspect_expr(node.value, state, in_loop=in_loop)
                 continue
@@ -420,6 +480,9 @@ class CryptoAnalyzer:
                 value = self._eval(value_node, state)
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]
                 for target in targets:
+                    if isinstance(target, (ast.Tuple, ast.List)):
+                        self._assign_unpacked(target, value_node, state, in_loop=in_loop)
+                        continue
                     item = state.item_key(target)
                     if item is not None:
                         state.values[item] = value
@@ -561,6 +624,31 @@ class CryptoAnalyzer:
         return (isinstance(value, ast.Constant) and isinstance(value.value, bytes)
                 and len(value.value) in self.KEY_SIZES and bool(self.KEY_NAME.match(lowered))
                 and "pub" not in lowered)
+
+    def _assign_unpacked(self, target: ast.Tuple | ast.List, value_node: ast.expr,
+                         state: _AnalysisState, *, in_loop: bool) -> None:
+        """`a, b = f()` / `a, b = x, y`: element-wise when known, otherwise every name is reset
+        (a stale constant must not survive the reassignment)."""
+        values: tuple[AbstractValue, ...] | None = None
+        if isinstance(value_node, (ast.Tuple, ast.List)) and len(value_node.elts) == len(
+                target.elts):
+            values = tuple(self._eval(e, state) for e in value_node.elts)
+        elif isinstance(value_node, ast.Call):
+            summary = state.summary_for(value_node.func, state.qualname(value_node.func),
+                                        value_node)
+            if summary is not None and summary.returns_items is not None and len(
+                    summary.returns_items) == len(target.elts):
+                values = tuple(AbstractValue(v.provenance, v.byte_length, f"{summary.name}()")
+                               if v.provenance in STATIC_KINDS else v
+                               for v in summary.returns_items)
+        for index, element in enumerate(target.elts):
+            if isinstance(element, ast.Name):
+                state.forget_items(element.id)
+                state.literal_keys.pop(element.id, None)
+                state.values[element.id] = values[index] if values else UNKNOWN
+                state.assignment_loop[element.id] = in_loop
+                if element.id not in state.globals:
+                    state.local_names.add(element.id)
 
     def _track_dict(self, name: str, node: ast.Dict, state: _AnalysisState) -> None:
         for key, value in zip(node.keys, node.values, strict=True):
@@ -721,13 +809,21 @@ class CryptoAnalyzer:
                             },
                         )
 
+    @staticmethod
+    def _record_sink(value: AbstractValue, kind: str, state: _AnalysisState) -> None:
+        if state.sinks is None or not value.origin:
+            return
+        if value.origin.startswith("param:"):
+            state.sinks[kind].add(value.origin.removeprefix("param:"))
+        elif value.origin.startswith("selfattr:"):
+            state.sinks[kind].add("self." + value.origin.removeprefix("selfattr:"))
+
     def _check_key(
         self, value_node: ast.expr, node: ast.AST, api: str, state: _AnalysisState,
         *, via: str | None = None, dispatch: str = "",
     ) -> None:
         value = self._eval(value_node, state)
-        if value.origin and value.origin.startswith("param:") and state.sinks is not None:
-            state.sinks["key"].add(value.origin.removeprefix("param:"))
+        self._record_sink(value, "key", state)
         context = _context(value, via, dispatch)
         if value.provenance in {Provenance.LITERAL, Provenance.CONSTANT}:
             state.literal_keys.pop(value.origin or "", None)
@@ -767,8 +863,7 @@ class CryptoAnalyzer:
         dispatch: str = "",
     ) -> None:
         value = self._eval(value_node, state)
-        if value.origin and value.origin.startswith("param:") and state.sinks is not None:
-            state.sinks["nonce"].add(value.origin.removeprefix("param:"))
+        self._record_sink(value, "nonce", state)
         context = _context(value, via, dispatch)
         reason: list[str] = []
         if value.provenance in {Provenance.LITERAL, Provenance.CONSTANT}:
@@ -866,7 +961,13 @@ class CryptoAnalyzer:
                 return AbstractValue(Provenance.CONSTANT, value.byte_length, node.id)
             return value
         if isinstance(node, ast.Attribute):
-            return state.attribute_value(node)
+            value = state.attribute_value(node)
+            if (value.provenance not in STATIC_KINDS and state.sinks is not None
+                    and isinstance(node.value, ast.Name) and node.value.id == "self"):
+                # summaries only: lets `self._key` reaching a sink be traced back to the
+                # constructor parameter stored in it (see _constructor_sinks)
+                return AbstractValue(Provenance.EXTERNAL, origin=f"selfattr:{node.attr}")
+            return value
         if isinstance(node, ast.Subscript):
             item = state.item_key(node)
             if item is not None:
@@ -1061,6 +1162,7 @@ class _AnalysisState:
         self.local_names: set[str] = set()
         self.globals: set[str] = set()
         self.returns: list[AbstractValue] | None = None
+        self.return_items: list[tuple[AbstractValue, ...] | None] = []
         self.sinks: dict[str, set[str]] | None = None
         self.findings: list[Finding] = []
         self._dedupe: set[tuple[str, int, str]] = set()
@@ -1127,6 +1229,8 @@ class _AnalysisState:
         direct = self.summaries.get(api)
         if direct is not None or call is None:
             return direct
+        if isinstance(func, ast.Name) and self.is_class(api):
+            return self.resolve_method(api, "__init__")  # Box(key): constructor summary
         if (isinstance(receiver, ast.Name) and isinstance(func, ast.Attribute)
                 and receiver.id not in self.aliases and receiver.id not in self.objects):
             return self.dispatch(func.attr, call)
