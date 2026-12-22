@@ -156,6 +156,15 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     100/100 → 0/100. API/UI hiện kết luận của rule cạnh văn bản AI.
   - Giới hạn: câu bác bỏ được diễn đạt khác vẫn qua (2/2 mẫu); chưa thử LLM thật; payload tự viết.
   - Evidence: `tests/test_injection.py`, `docs/evidence/prompt-injection-evaluation.json`.
+- [x] **G3 — E4 xếp hạng truy hồi, E5 theo thời gian** (2026-12-22).
+  - `deps/retrieval.py`, `keynonce-guard evaluate-cve`, `corpus/cve/` (1.306 CVE từ NVD API, ghim sha256).
+  - nDCG@10: chỉ text (BM25) 0,51; theo tên component 0,85; theo component + phiên bản 1,0. Với 8 truy
+    vấn không có CVE đúng: hai cách đầu vẫn đề xuất 8/8, cách có phiên bản 0/8.
+  - Snapshot cũ 90/180/365 ngày bỏ sót 25% / 43% / 69% cặp advisory áp dụng được.
+  - Gán CWE từ mô tả (893 CVE): k-NN 0,59 khi chia ngẫu nhiên, 0,42 khi chia theo thời gian; luật từ
+    khóa 0,52 và 0,51. Finding luôn lấy CWE từ rule, không từ bộ phân loại này.
+  - Lần chạy đầu bị lệch chọn mẫu (222/257 bản ghi test đến từ truy vấn cụm từ), đã bỏ và ghi lại.
+  - Khác kế hoạch: cvelistV5 bị chặn mạng (403) nên dùng NVD API 2.0.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

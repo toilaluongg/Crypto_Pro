@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "source": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+  "retrieved_at": "2026-12-22T02:57:57.610995+00:00",
+  "queries": {
+    "CWE-321": 4,
+    "CWE-323": 0,
+    "CWE-324": 0,
+    "CWE-326": 337,
+    "CWE-327": 399,
+    "CWE-331": 65,
+    "CWE-338": 90,
+    "CWE-340": 1,
+    "\"nonce reuse\"": 17,
+    "\"hard-coded cryptographic key\"": 267,
+    "\"hardcoded encryption key\"": 26,
+    "\"initialization vector\"": 67,
+    "\"insufficient entropy\"": 63,
+    "\"predictable token\"": 10
+  },
+  "records": 1306,
+  "sha256_uncompressed": "e4db928fcf1a021c5c7a4c4d545a24678881e03e6ebaaa1ae7292b70fbbda59a",
+  "license": "NVD data is a U.S. government work, public domain; this product uses the NVD API but is not endorsed or certified by the NVD.",
+  "labels": "CWEs as published in the NVD record; not relabelled"
+}

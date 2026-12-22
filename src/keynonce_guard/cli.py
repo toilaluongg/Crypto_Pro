@@ -99,6 +99,11 @@ def main() -> None:
     sbom_scan.add_argument("paths", type=Path, nargs="+")
     sbom_scan.add_argument("--offline", action="store_true",
                            help="use only the local cache and the pinned snapshot")
+    eval_cve = sub.add_parser("evaluate-cve", help="E4/E5: retrieval ranking, knowledge staleness, "
+                              "temporal vs random split")
+    eval_cve.add_argument("--deps-corpus", type=Path, default=Path("corpus/deps"))
+    eval_cve.add_argument("--nvd-corpus", type=Path, default=Path("corpus/cve"))
+    eval_cve.add_argument("--output", type=Path)
     eval_deps = sub.add_parser("evaluate-deps",
                                help="E4: version-aware vs name-only dependency linkage")
     eval_deps.add_argument("--corpus", type=Path, default=Path("corpus/deps"))
@@ -224,6 +229,13 @@ def main() -> None:
         raise SystemExit(_ci(args))
     if args.command == "bundle-scan":
         _bundle_scan(args)
+        return
+    if args.command == "evaluate-cve":
+        from .deps.retrieval import evaluate as evaluate_cve
+        text = json.dumps(evaluate_cve(args.deps_corpus, args.nvd_corpus), indent=2)
+        if args.output:
+            args.output.write_text(text + "\n", encoding="utf-8")
+        print(text)
         return
     if args.command == "evaluate-deps":
         from .deps.evaluate import evaluate_dependencies

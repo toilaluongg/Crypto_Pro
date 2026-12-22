@@ -477,14 +477,18 @@
       "tests": [
         "tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline",
         "tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories",
-        "tests/test_deps.py::test_partial_coverage_is_reported_and_blocks_pass"
+        "tests/test_deps.py::test_partial_coverage_is_reported_and_blocks_pass",
+        "tests/test_retrieval.py::test_version_check_beats_name_and_text_retrieval",
+        "tests/test_retrieval.py::test_older_snapshots_miss_more",
+        "tests/test_retrieval.py::test_temporal_split_has_no_leak_and_excludes_phrase_selected_records"
       ],
       "evidence": [
         "docs/evidence/deps-evaluation.json",
-        "docs/evidence/cosign-sbom-coverage.json"
+        "docs/evidence/cosign-sbom-coverage.json",
+        "docs/evidence/cve-temporal-evaluation.json"
       ],
-      "result": "1291 component–advisory pairs: version-aware precision 1.0 / false linkage 0.0 vs name-only precision 0.529 / false linkage 0.471",
-      "residual": "No reachability analysis; offline mode uses a pinned snapshot that can miss newer advisories."
+      "result": "1291 component–advisory pairs: version-aware precision 1.0 / false linkage 0.0 vs name-only precision 0.529 / false linkage 0.471; ranking over 44 queries: nDCG@10 text-only 0.51, component name 0.85, component+version 1.0",
+      "residual": "No reachability analysis; offline mode uses a pinned snapshot that can miss newer advisories. On the corpus versions a snapshot 90 days old would miss 25% of applicable advisory pairs."
     },
     {
       "sr": "SR-06",

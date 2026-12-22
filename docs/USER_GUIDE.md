@@ -128,6 +128,7 @@ keynonce-guard probe --scope scope.yaml [--target host:port] [--save-captures di
 keynonce-guard config-scan sshd_config nginx.conf ssl.conf    # quét file cấu hình (hoặc một .zip)
 keynonce-guard audit [--limit 50]                             # nhật ký mọi kết nối được phép / bị từ chối
 keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộc có CVE (OSV + CISA KEV)
+keynonce-guard evaluate-cve [--output docs/evidence/cve-temporal-evaluation.json]  # E4/E5: xếp hạng, độ cũ của snapshot, chia theo thời gian
 keynonce-guard evaluate-deps [--output docs/evidence/deps-evaluation.json]  # E4: version-aware vs name-only
 keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting CloudTrail/Key Vault/GCP/auditd/Sysmon
 keynonce-guard telemetry-scan events.jsonl       # nonce/khóa/token: restart, fork, entropy boot, hết hạn
