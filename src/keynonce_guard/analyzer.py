@@ -64,8 +64,58 @@ class FunctionSummary:
     nonce_params: frozenset[str] = frozenset()
     key_params: frozenset[str] = frozenset()
     returns_items: tuple[AbstractValue, ...] | None = None  # `return a, b`, element-wise
+    raises: bool = False  # ends by raising, e.g. a shared error handler
+    returns_param: str = ""  # hands back this parameter, perhaps cut or re-encoded
+    returns_map: tuple[tuple[object, AbstractValue], ...] = ()  # `return {"cek": ...}`
+    var_kw: bool = False
     dispatch: str = ""  # "class_hierarchy" when resolved over every implementation
     abstract: bool = False  # body is only a docstring / pass / ... / raise NotImplementedError
+
+
+FAILURE = re.compile(r"(?:^|_)(?:fail|failed|failure|invalid|error|bad|tampered)(?:$|_)",
+                     re.IGNORECASE)
+
+
+def _predictable(value: AbstractValue) -> bool:
+    return value.byte_length != 0 and value.provenance in {
+        Provenance.LITERAL, Provenance.CONSTANT, Provenance.WEAK_RANDOM, Provenance.TIME_DERIVED}
+
+
+def _either(values: list[AbstractValue]) -> AbstractValue:
+    """What one of several alternatives may be (`iv or X`, `A if c else B`, if/else branches). A
+    predictable alternative is a flaw on its own path; a parameter keeps its identity next to a
+    secure fallback, so that callers which do pass it are checked."""
+    hit = next((v for v in values if _predictable(v)), None)
+    if hit is not None:
+        kind = (Provenance.CONSTANT if hit.provenance == Provenance.LITERAL else hit.provenance)
+        weak = kind in {Provenance.WEAK_RANDOM, Provenance.TIME_DERIVED}
+        return AbstractValue(kind, hit.byte_length, "fallback" if weak else hit.origin)
+    outer = {v for v in values if v.provenance == Provenance.EXTERNAL}
+    rest = [v for v in values if v.provenance != Provenance.EXTERNAL]
+    if len(outer) == 1 and all(v.provenance == Provenance.SECURE_RANDOM or v.origin == "none"
+                               or v.byte_length == 0 for v in rest):
+        return outer.pop()
+    return UNKNOWN
+
+
+def _missing(statements: list[ast.stmt]) -> bool:
+    """`if key is None: self.ready["key"] = False; key = zeros`: a placeholder marked as missing."""
+    return any(isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant)
+               and s.value.value is False for s in statements)
+
+
+def _targets(statements: list[ast.stmt], deep: bool = False) -> set[str]:
+    """`x` and `self.x` assigned by these statements."""
+    found: set[str] = set()
+    for stmt in statements:
+        for node in ast.walk(stmt) if deep else (stmt,):
+            for target in (node.targets if isinstance(node, ast.Assign) else ()):
+                if isinstance(target, ast.Name):
+                    found.add(target.id)
+                elif (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
+                      and target.value.id == "self"):
+                    found.add(f"self.{target.attr}")
+    return found
 
 
 def _is_abstract(node: ast.AST) -> bool:
@@ -136,7 +186,8 @@ def import_index(exports: Iterable[ModuleExports]) -> dict[str, tuple[str, objec
     # class-hierarchy analysis over the uploaded code (closed world): every implementation of a
     # method name, and short class names that are unique (re-exported base classes)
     for method, summaries in by_method.items():
-        distinct = {(s.params, s.returns, s.nonce_params, s.key_params): s
+        distinct = {(s.params, s.returns, s.nonce_params, s.key_params, s.returns_param,
+                     s.returns_map, s.raises): s
                     for s in summaries if not s.abstract}  # hundreds of `to_dict` say the same
         index[f"@method.{method}"] = ("class_hierarchy", tuple(distinct.values()))
     for short, names in by_class.items():
@@ -266,6 +317,7 @@ class CryptoAnalyzer:
         objects: dict[str, set[str]] = {}
         items: dict[tuple[str, object], list[AbstractValue]] = {}
         opaque: set[str] = set()  # containers assigned something other than a dict literal
+        choices: dict[str, list[AbstractValue]] = {}  # set in both branches of one if/else
 
         def self_attr(target: ast.expr) -> str | None:
             if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
@@ -284,6 +336,18 @@ class CryptoAnalyzer:
             scope = state.child_scope(scope=f"{node.name}.{_}", prefix=f"{node.name}.",
                                       silent=True)
             self._seed_params(fn, scope, state, for_summary=True)
+            names = {t.id for a in _nodes(fn, ast.Assign) for t in a.targets
+                     if isinstance(t, ast.Name)}
+            if any(isinstance(a.value, ast.Name) and a.value.id in names
+                   and any(self_attr(t) for t in a.targets) for a in _nodes(fn, ast.Assign)):
+                self._walk_statements(fn.body, scope, in_loop=False, module_level=False)
+            both = {name.removeprefix("self.") for branch in _nodes(fn, ast.If) if branch.orelse
+                    for name in _targets(branch.body) & _targets(branch.orelse, deep=True)
+                    if name.startswith("self.")}
+            # `if not self._key: self._key = FIXED`
+            fallback = {id(s) for branch in _nodes(fn, ast.If) for s in branch.body
+                        if isinstance(s, ast.Assign) and {self_attr(t) for t in s.targets}
+                        & {self_attr(x) for x in _nodes(branch.test, ast.Attribute)} - {None}}
             for item in _nodes(fn, ast.Call, ast.Assign, ast.AnnAssign, ast.AugAssign):
                 if (isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute)
                         and item.func.attr in self.MUTATORS and self_attr(item.func.value)):
@@ -320,6 +384,8 @@ class CryptoAnalyzer:
                         evaluated = (UNKNOWN if isinstance(item, ast.AugAssign)
                                      else self._eval(value, scope))
                         seen.setdefault(target.attr, []).append(evaluated)
+                        if target.attr in both or id(item) in fallback:
+                            choices.setdefault(target.attr, []).append(evaluated)
                         if isinstance(value, ast.Call) and self._is_key_constructor(
                                 scope.qualname(value.func)):
                             objects.setdefault(target.attr, set()).add(
@@ -328,6 +394,8 @@ class CryptoAnalyzer:
                             objects.setdefault(target.attr, set()).add("")
         for attr, values in seen.items():
             joined = self._join_returns(f"{node.name}.{attr}", values)
+            if joined.provenance not in STATIC_KINDS and attr in choices:
+                joined = _either(choices[attr])
             if joined.provenance in STATIC_KINDS:
                 state.attr_values[f"{node.name}.{attr}"] = AbstractValue(
                     joined.provenance, joined.byte_length, f"attr:{node.name}.{attr}")
@@ -352,10 +420,15 @@ class CryptoAnalyzer:
                 params = self._seed_params(node, child, state, for_summary=True)
                 child.returns = []
                 child.return_items = []
+                child.return_maps = []
                 child.sinks = {"nonce": set(), "key": set()}
                 self._walk_statements(node.body, child, in_loop=False, module_level=False)
                 summary = FunctionSummary(
-                    name=name, params=params, returns=self._join_returns(name, child.returns),
+                    name=name, params=params, returns=self._function_returns(name, child.returns),
+                    returns_param=self._returned_param(child.returns, params),
+                    returns_map=self._returned_map(name, child.return_maps),
+                    var_kw=node.args.kwarg is not None,
+                    raises=isinstance(node.body[-1], ast.Raise),
                     returns_items=self._join_items(name, child.return_items),
                     nonce_params=frozenset(child.sinks["nonce"]),
                     key_params=frozenset(child.sinks["key"]), abstract=_is_abstract(node))
@@ -365,6 +438,34 @@ class CryptoAnalyzer:
             changed = self._constructor_sinks(functions, state) or changed
             if not changed:
                 break
+
+    @classmethod
+    def _function_returns(cls, name: str, returns: list[AbstractValue]) -> AbstractValue:
+        """`if iv: return iv` followed by `return CONSTANT` is constant for callers without one."""
+        joined = cls._join_returns(name, returns)
+        fixed = [r for r in returns if _predictable(r) and (r.byte_length or 8) >= 8]
+        if (joined.provenance not in STATIC_KINDS and fixed and all(
+                r in fixed or r.provenance == Provenance.EXTERNAL or r.origin == "none"
+                for r in returns)):
+            return replace(_either(fixed), origin=f"{name}()")
+        return joined
+
+    @staticmethod
+    def _returned_param(returns: list[AbstractValue], params: tuple[str, ...]) -> str:
+        found = _either(returns) if returns else UNKNOWN
+        name = (found.origin or "").removeprefix("param:")
+        return name if found.provenance == Provenance.EXTERNAL and name in params else ""
+
+    @staticmethod
+    def _returned_map(name: str, maps: list[dict[object, AbstractValue] | None]
+                      ) -> tuple[tuple[object, AbstractValue], ...]:
+        """Entries that are predictable in some returned dict, e.g. `{"cek": cek, "ek": ek}`."""
+        found: dict[object, AbstractValue] = {}
+        for entries in maps:
+            for key, value in (entries or {}).items():
+                if _predictable(value):
+                    found.setdefault(key, replace(_either([value]), origin=f"{name}()"))
+        return tuple(sorted(found.items(), key=lambda kv: repr(kv[0])))
 
     @staticmethod
     def _constructor_sinks(functions: list[tuple[str, ast.AST]], state: _AnalysisState) -> bool:
@@ -451,6 +552,9 @@ class CryptoAnalyzer:
                                                                         (bytes, str)):
                     continue
                 value = self._eval(default, state)
+                if value.provenance == Provenance.SECURE_RANDOM and isinstance(default, ast.Call):
+                    # evaluated once, when the function is defined: every call shares the value
+                    child.values[arg.arg] = replace(value, origin=f"once:{arg.arg}")
                 if value.provenance in {Provenance.LITERAL, Provenance.CONSTANT} \
                         and value.byte_length != 0:  # `iv=""` means "not given"
                     child.values[arg.arg] = AbstractValue(Provenance.CONSTANT, value.byte_length,
@@ -472,6 +576,35 @@ class CryptoAnalyzer:
                 for item in node.names:
                     aliases[item.asname or item.name] = f"{node.module}.{item.name}"
         return aliases
+
+    def _walk_branches(self, node: ast.If, state: _AnalysisState, *, in_loop: bool) -> None:
+        """Each branch starts from the values before the `if`; afterwards a value that is fixed on
+        one path stays fixed, since that path is a flaw of its own."""
+        before = dict(state.values)
+        self._walk_statements(node.body, state, in_loop=in_loop, module_level=False)
+        if _missing(node.body):
+            for name in _targets(node.body):
+                state.values.pop(name, None)
+        then, state.values = state.values, dict(before)
+        self._walk_statements(node.orelse, state, in_loop=in_loop, module_level=False)
+        other, state.values = state.values, then
+        for name, value in other.items():
+            old = before.get(name)
+            if value is old:
+                continue
+            first = then.get(name)
+            if first is None or first is old or not _predictable(first):
+                then[name] = value
+        for name, value in list(then.items()):
+            old = before.get(name)
+            if old is None or value is old or other.get(name) is not old:
+                continue
+            if old.provenance == Provenance.EXTERNAL and value.provenance == \
+                    Provenance.SECURE_RANDOM:
+                then[name] = old  # `if iv is None: iv = os.urandom(12)`: callers may pass one
+            elif (value.provenance == Provenance.EXTERNAL and _predictable(old)
+                    and (old.byte_length or 8) >= 8):
+                then[name] = _either([old])  # `iv = FIXED; if given: iv = given`
 
     def _walk_statements(
         self,
@@ -502,6 +635,7 @@ class CryptoAnalyzer:
                     state.return_items.append(
                         tuple(self._eval(e, state) for e in node.value.elts)
                         if isinstance(node.value, ast.Tuple) else None)
+                    state.return_maps.append(self._entries(node.value, state))
                 if node.value is not None:
                     self._inspect_expr(node.value, state, in_loop=in_loop)
                 continue
@@ -510,18 +644,25 @@ class CryptoAnalyzer:
                 state.globals.update(node.names)
                 continue
             if isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
+                state.loop_tails.add(id(node.body[-1]))
                 self._walk_statements(node.body, state, in_loop=True, module_level=False)
                 self._walk_statements(node.orelse, state, in_loop=in_loop, module_level=False)
                 continue
             if isinstance(node, ast.If):
-                self._walk_statements(node.body, state, in_loop=in_loop, module_level=False)
-                self._walk_statements(node.orelse, state, in_loop=in_loop, module_level=False)
+                self._walk_branches(node, state, in_loop=in_loop)
                 continue
             if isinstance(node, ast.Try):
                 self._check_invalid_tag_handler(node, state, statements)
+                before = dict(state.values)
+                state.try_bodies.add(id(node.body))
                 self._walk_statements(node.body, state, in_loop=in_loop, module_level=False)
+                tried = {k: v for k, v in state.values.items()
+                         if v is not before.get(k) and _predictable(v)}
                 for handler in node.handlers:
                     self._walk_statements(handler.body, state, in_loop=in_loop, module_level=False)
+                for name, value in tried.items():
+                    if not _predictable(state.values.get(name, UNKNOWN)):
+                        state.values[name] = value
                 self._walk_statements(node.orelse, state, in_loop=in_loop, module_level=False)
                 self._walk_statements(node.finalbody, state, in_loop=in_loop, module_level=False)
                 continue
@@ -532,9 +673,18 @@ class CryptoAnalyzer:
                 value = self._eval(value_node, state)
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]
                 for target in targets:
+                    self._session_key(target, value_node, state)
                     if isinstance(target, (ast.Tuple, ast.List)):
                         self._assign_unpacked(target, value_node, state, in_loop=in_loop)
                         continue
+                    if (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
+                            and target.value.id not in state.boxes
+                            and state.values.get(target.value.id, UNKNOWN).byte_length
+                            and not _predictable(value)):
+                        state.values[target.value.id] = UNKNOWN  # out[i] = key[i] >> 1
+                    if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
+                            and target.value.id == "self"):
+                        state.values[f"self.{target.attr}"] = value
                     item = state.item_key(target)
                     if item is not None:
                         state.values[item] = value
@@ -547,6 +697,18 @@ class CryptoAnalyzer:
                         state.forget_items(target.id)
                         if isinstance(value_node, ast.Dict):
                             self._track_dict(target.id, value_node, state)
+                        elif isinstance(value_node, ast.Call):
+                            called = state.summary_for(value_node.func,
+                                                       state.qualname(value_node.func), value_node)
+                            for key, entry in called.returns_map if called else ():
+                                state.values[f"{target.id}[{key!r}]"] = entry
+                                state.boxes.add(target.id)
+                        chosen = (state.qualname(value_node)
+                                  if isinstance(value_node, (ast.Name, ast.Attribute)) else "")
+                        if chosen and self._is_key_constructor(chosen):
+                            state.chosen_classes[target.id] = chosen  # `cipher = aead.AESGCM`
+                        else:
+                            state.chosen_classes.pop(target.id, None)
                         if (not module_level and self._literal_key(target.id, value_node)
                                 and not state.silent):
                             state.literal_keys[target.id] = node
@@ -561,6 +723,8 @@ class CryptoAnalyzer:
                         if (
                             module_level
                             and self._looks_like_key(target.id)
+                            and not (isinstance(node, ast.AnnAssign) and state.qualname(
+                                node.annotation).endswith("TypeAlias"))
                             and self._long_lived(value, value_node)
                             and (value.byte_length is None or value.byte_length >= 8)
                         ):
@@ -571,7 +735,8 @@ class CryptoAnalyzer:
                             )
                         if isinstance(value_node, ast.Call):
                             if ".".join(state.qualname(value_node.func).split(".")[-2:]) in \
-                                    self.HAZMAT_MODES:
+                                    self.HAZMAT_MODES or state.qualname(
+                                        value_node.func).endswith("Counter.new"):
                                 state.mode_calls[target.id] = value_node
                             self._track_object(target.id, value_node, state)
                             constructed = state.qualname(value_node.func)
@@ -589,11 +754,24 @@ class CryptoAnalyzer:
                 continue
             if isinstance(node, ast.Expr):
                 call = node.value
+                if isinstance(call, ast.Call) and (
+                        self._pycryptodome(state.qualname(call.func))
+                        or (id(statements) in state.try_bodies
+                            and self._aead_spec(state.qualname(call.func)) is not None)):
+                    continue  # the cipher is dropped: a test of what the library supports
+                if (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                        and call.func.attr in {"encryptor", "decryptor"}
+                        and isinstance(call.func.value, ast.Call) and not call.args):
+                    continue  # `Cipher(...).encryptor()` dropped: nothing is encrypted
                 if (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
                         and isinstance(call.func.value, ast.Name)
                         and call.func.attr in self.MUTATORS):
                     state.forget_items(call.func.value.id)
                 self._inspect_expr(node.value, state, in_loop=in_loop)
+                if (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                        and isinstance(call.func.value, ast.Name) and call.func.value.id == "self"):
+                    for name in [k for k in state.values if k.startswith("self.")]:
+                        del state.values[name]  # self.load() may have replaced them
             else:
                 for child in ast.iter_child_nodes(node):
                     if isinstance(child, ast.expr):
@@ -713,6 +891,28 @@ class CryptoAnalyzer:
                 if element.id not in state.globals:
                     state.local_names.add(element.id)
 
+    def _session_key(self, target: ast.expr, value: ast.expr, state: _AnalysisState) -> None:
+        """Flask signs sessions with `app.secret_key` / `app.config["SECRET_KEY"]`."""
+        named = (isinstance(target, ast.Attribute) and target.attr == "secret_key") or (
+            isinstance(target, ast.Subscript) and isinstance(target.slice, ast.Constant)
+            and target.slice.value == "SECRET_KEY" and isinstance(target.value, ast.Attribute)
+            and target.value.attr == "config")
+        if (named and not state.is_test_file() and self._eval(value, state).byte_length != 0
+                and any(v == "flask" or v.startswith("flask.") for v in state.aliases.values())):
+            self._check_key(value, target, "flask.Flask.secret_key", state)
+
+    def _entries(self, node: ast.expr | None, state: _AnalysisState
+                 ) -> dict[object, AbstractValue] | None:
+        if isinstance(node, ast.Dict):
+            return {k.value: self._eval(v, state)
+                    for k, v in zip(node.keys, node.values, strict=True)
+                    if isinstance(k, ast.Constant) and isinstance(k.value, (str, int))}
+        if isinstance(node, ast.Name) and node.id in state.boxes:
+            start = f"{node.id}["
+            return {ast.literal_eval(k[len(start):-1]): v for k, v in state.values.items()
+                    if k.startswith(start)}
+        return None
+
     def _track_dict(self, name: str, node: ast.Dict, state: _AnalysisState) -> None:
         for key, value in zip(node.keys, node.values, strict=True):
             if isinstance(key, ast.Constant) and isinstance(key.value, (str, int)):
@@ -761,6 +961,19 @@ class CryptoAnalyzer:
             # the IV matters where the mode is used to encrypt, not where a mode object is built
             # (backends build CBC(b"\x00" * n) only to ask whether CBC is supported)
             mode = self._positional(node, 1) or self._keyword(node, "mode")
+            chosen = self._positional(node, 0) or self._keyword(node, "algorithm")
+            for part, check in ((chosen, "key"), (mode, "nonce")):
+                part = part.body if isinstance(part, ast.IfExp) else part
+                # Cipher(self.algorithm(key), spec.mode(iv)): whichever is picked at run time, the
+                # first argument is the key or the IV
+                if (isinstance(part, ast.Call) and part.args and not isinstance(
+                        part.args[0], ast.Starred) and not state.qualname(part.func).startswith(
+                            ("cryptography.", "algorithms.", "modes."))):
+                    if check == "key":
+                        self._check_key(part.args[0], part, "Cipher(algorithm)", state)
+                    else:
+                        self._check_nonce(part.args[0], part, "Cipher(mode)", state,
+                                          in_loop=in_loop)
             if isinstance(mode, ast.Name):
                 mode = state.mode_calls.get(mode.id)
             if isinstance(mode, ast.Call):
@@ -806,6 +1019,14 @@ class CryptoAnalyzer:
                     nonce_node = self._keyword(node, "initial_value")  # CTR with the whole block
                 nonce_node = nonce_node or (
                     self._positional(node, 2) if api.endswith("AES.new") else None)
+                counter = self._keyword(node, "counter")
+                if isinstance(counter, ast.Name):
+                    counter = state.mode_calls.get(counter.id)
+                if isinstance(counter, ast.Call) and state.qualname(counter.func).endswith(
+                        "Counter.new"):
+                    start = self._keyword(counter, "initial_value")
+                    if start is not None and self._eval(start, state).origin != "integer":
+                        nonce_node = start
                 if nonce_node:
                     self._check_nonce(nonce_node, node, api, state, in_loop=in_loop)
 
@@ -894,6 +1115,8 @@ class CryptoAnalyzer:
         value = self._eval(value_node, state)
         self._record_sink(value, "key", state)
         context = _context(value, via, dispatch)
+        if value.byte_length == 0:
+            return  # `self.key = b""`: not set yet
         if value.provenance in {Provenance.LITERAL, Provenance.CONSTANT}:
             state.literal_keys.pop(value.origin or "", None)
             reason = ("KEY_STATIC_DEFAULT_ARGUMENT" if (value.origin or "").startswith("default:")
@@ -935,12 +1158,16 @@ class CryptoAnalyzer:
         self._record_sink(value, "nonce", state)
         context = _context(value, via, dispatch)
         reason: list[str] = []
-        if value.provenance in {Provenance.LITERAL, Provenance.CONSTANT}:
+        if value.byte_length != 0 and value.provenance in {
+                Provenance.LITERAL, Provenance.CONSTANT}:  # b"": the cipher takes no IV
             reason.append("NONCE_CONSTANT_DEFAULT_ARGUMENT"
                           if (value.origin or "").startswith("default:") else "NONCE_CONSTANT")
+        if (value.origin or "").startswith("once:"):
+            reason.append("NONCE_DEFAULT_EVALUATED_ONCE")
         if (
             isinstance(value_node, ast.Name)
             and in_loop
+            and not re.search(r"decrypt|decode|open|unseal", state.scope.rsplit(".", 1)[-1])
             and not state.assignment_loop.get(value_node.id, False)
         ):
             reason.append("NONCE_LOOP_INVARIANT")
@@ -1019,6 +1246,7 @@ class CryptoAnalyzer:
             last = node.body[-2]
         skips = not accepts and (
             (isinstance(last, ast.Return) and self._calls_auth([last]))
+            or (refuses and isinstance(last, ast.Return))
             or (refuses and any(isinstance(x, ast.Return) for s in node.orelse
                                 for x in ast.walk(s)))
             or (len(node.body) > 1 and isinstance(last, ast.Assign)
@@ -1032,6 +1260,26 @@ class CryptoAnalyzer:
                     v.startswith(("Crypto.", "Cryptodome.")) for v in state.aliases.values())
                                        and self._calls_auth(node.body)):
                 continue
+            tried = {state.qualname(c.func) for s in node.body for c in _nodes(s, ast.Call)}
+            if any(isinstance(s, (ast.Assign, ast.Return)) and isinstance(s.value, ast.Call)
+                   and state.qualname(s.value.func) in tried for s in handler.body):
+                continue  # the same call again, e.g. with the previous key: it still verifies
+            if "UnicodeDecodeError" in name and not any("verify" in t for t in tried):
+                continue  # text decoding after a cipher without a tag
+            handled = [s.value for s in handler.body if isinstance(s, ast.Expr)
+                       and isinstance(s.value, ast.Call)]
+            if any(found is not None and found.raises for found in (
+                    state.summary_for(c.func, state.qualname(c.func), c) for c in handled)):
+                continue  # self._handle_error(...) raises for this handler
+            if any(isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant)
+                   and s.value.value is True and any(
+                       isinstance(t, ast.Name) and FAILURE.search(t.id) for t in s.targets)
+                   for s in handler.body):
+                continue  # `failed = True`
+            done = handler.body[-1]
+            if isinstance(done, ast.Continue) or (
+                    id(node) in state.loop_tails and isinstance(done, ast.Pass)):
+                continue  # this item is dropped, the next key or record is tried
             signals_failure = all(isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant)
                                   and (s.value.value is False or s.value.value is None)
                                   for s in handler.body)
@@ -1050,15 +1298,29 @@ class CryptoAnalyzer:
         if isinstance(node, ast.Constant):
             if node.value is None:
                 return AbstractValue(Provenance.UNKNOWN, origin="none")  # "not set", never a key
+            if isinstance(node.value, int):
+                return AbstractValue(Provenance.LITERAL, None, "integer")
             length = len(node.value) if isinstance(node.value, (bytes, str)) else None
             return AbstractValue(Provenance.LITERAL, length, "literal")
+        if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+            return _either([self._eval(v, state) for v in node.values])
+        if isinstance(node, ast.IfExp):
+            return _either([self._eval(node.body, state), self._eval(node.orelse, state)])
         if isinstance(node, ast.Name):
             value = state.values.get(node.id, UNKNOWN)
             if value.provenance == Provenance.LITERAL:
-                return AbstractValue(Provenance.CONSTANT, value.byte_length, node.id)
+                return AbstractValue(Provenance.CONSTANT, value.byte_length,
+                                     "integer" if value.origin == "integer" else node.id)
             return value
         if isinstance(node, ast.Attribute):
             value = state.attribute_value(node)
+            if isinstance(node.value, ast.Name) and node.value.id == "self":
+                here = state.values.get(f"self.{node.attr}", UNKNOWN)  # assigned just above
+                if here.provenance in STATIC_KINDS:
+                    return replace(here, origin=here.origin if here.origin == "integer"
+                                   else f"self.{node.attr}")
+                if self._cuttable(here):
+                    return here
             if (value.provenance not in STATIC_KINDS and state.sinks is not None
                     and isinstance(node.value, ast.Name) and node.value.id == "self"):
                 # summaries only: lets `self._key` reaching a sink be traced back to the
@@ -1080,6 +1342,8 @@ class CryptoAnalyzer:
                     kind = (Provenance.CONSTANT if inner.provenance == Provenance.LITERAL
                             else inner.provenance)
                     return AbstractValue(kind, None, inner.origin)
+                if self._cuttable(inner):
+                    return inner
             return UNKNOWN
         if isinstance(node, ast.Call):
             api = state.qualname(node.func)
@@ -1099,11 +1363,21 @@ class CryptoAnalyzer:
                 if size is not None or isinstance(node.args[0], ast.Constant):
                     return AbstractValue(Provenance.LITERAL, size, api)
                 inner = self._eval(node.args[0], state)  # bytes(x) copies x
-                return inner if inner.provenance in STATIC_KINDS else AbstractValue(
-                    Provenance.DERIVED, None, api)
+                return inner if inner.provenance in STATIC_KINDS or self._cuttable(
+                    inner) else AbstractValue(Provenance.DERIVED, None, api)
+            if api in self.ENVIRONMENT and self._positional(node, 1) is not None:
+                fallback = self._eval(node.args[1], state)
+                if _predictable(fallback):  # os.environ.get("SECRET_KEY", "changeme")
+                    return AbstractValue(Provenance.CONSTANT, fallback.byte_length,
+                                         "default:environment")
             summary = state.summary_for(node.func, api, node)
             if summary is not None and summary.returns.provenance in STATIC_KINDS:
                 return summary.returns
+            if summary is not None and summary.returns_param:
+                given = self._eval(self._argument(node, summary.params, summary.returns_param),
+                                   state)
+                if given.provenance in STATIC_KINDS or self._cuttable(given):
+                    return replace(given, byte_length=None)
             return AbstractValue(Provenance.DERIVED, None, api)
         if isinstance(node, ast.BinOp):
             if isinstance(node.op, ast.Mult):
@@ -1117,6 +1391,10 @@ class CryptoAnalyzer:
                             "constant_expression")
             left, right = self._eval(node.left, state), self._eval(node.right, state)
             weak = {Provenance.WEAK_RANDOM, Provenance.TIME_DERIVED}
+            for side, other in ((left, right), (right, left)):
+                if (isinstance(node.op, ast.Add) and side.origin == "fallback"
+                        and other.provenance == Provenance.UNKNOWN):
+                    return UNKNOWN  # `tag or random_tag` next to a counter that varies
             if left.provenance in weak or right.provenance in weak:
                 return AbstractValue(Provenance.WEAK_RANDOM, origin="expression")
             if left.provenance in {
@@ -1137,6 +1415,22 @@ class CryptoAnalyzer:
                         length = right.byte_length * (self._constant_int(node.left) or 0)
                 return AbstractValue(Provenance.CONSTANT, length, "constant_expression")
         return UNKNOWN
+
+    ENVIRONMENT: ClassVar[set[str]] = {"os.environ.get", "os.getenv", "environ.get", "getenv"}
+    # a parameter that holds a whole message: the IV cut from it was chosen by the sender
+    MESSAGE = re.compile(r"^(?:[bds]|.*(?:data|cipher|ct|msg|message|payload|blob|buf|buffer|enc|"
+                         r"encrypted|raw|token|content|body|text|packet|frame|value|input|bytes|"
+                         r"stream|file|header))$", re.IGNORECASE)
+    CONVERSION = re.compile(
+        r"^(?:big_endian_to_int|int_to_big_endian|bytes_to_(?:int|long|hex|bytes)|long_to_bytes|"
+        r"int_to_bytes|int_from_bytes|from_bytes|force_bytes|as_bytes|ensure_bytes|to_bytes|"
+        r"hex_to_bytes|to_hex|encode_hex|decode_hex|\w*b64(?:en|de)code|\w*hexlify)$")
+
+    @classmethod
+    def _cuttable(cls, value: AbstractValue) -> bool:
+        origin = value.origin or ""
+        return (value.provenance == Provenance.EXTERNAL and origin.startswith("param:")
+                and not cls.MESSAGE.match(origin.removeprefix("param:")))
 
     # re-encoding keeps what the bytes are made of: a constant stays constant, a weak value weak
     ENCODINGS: ClassVar[set[str]] = {
@@ -1174,6 +1468,12 @@ class CryptoAnalyzer:
                 kind = (Provenance.CONSTANT if inner.provenance == Provenance.LITERAL
                         else inner.provenance)
                 return AbstractValue(kind, None, inner.origin)
+            return inner if self._cuttable(inner) else None
+        if (len(node.args) >= 1 and self.CONVERSION.match(api.rsplit(".", 1)[-1])
+                and state.summary_for(node.func, api, node) is None):
+            inner = self._eval(node.args[0], state)
+            if _predictable(inner) or self._cuttable(inner):
+                return replace(_either([inner]), byte_length=None)
             return None
         if api == "struct.pack" and len(node.args) > 1:
             kinds = [self._eval(a, state).provenance for a in node.args[1:]]
@@ -1261,9 +1561,13 @@ class _AnalysisState:
         self.method_index: dict[str, list[str]] = {}  # method name -> "Class.method" summaries
         self.module_assigned: set[str] = set()
         self.local_names: set[str] = set()
+        self.try_bodies: set[int] = set()  # `try: AESCCM(b"x" * 16)` asks what is supported
+        self.loop_tails: set[int] = set()  # last statement of each loop body, by id()
         self.globals: set[str] = set()
         self.returns: list[AbstractValue] | None = None
         self.return_items: list[tuple[AbstractValue, ...] | None] = []
+        self.return_maps: list[dict[object, AbstractValue] | None] = []
+        self.chosen_classes: dict[str, str] = {}
         self.sinks: dict[str, set[str]] | None = None
         self.findings: list[Finding] = []
         self._dedupe: set[tuple[str, int, str]] = set()
@@ -1290,6 +1594,7 @@ class _AnalysisState:
         child.attr_objects = self.attr_objects
         child.instance_types = dict(self.instance_types)
         child.mode_calls = dict(self.mode_calls)
+        child.chosen_classes = dict(self.chosen_classes)
         child.scope = scope or self.scope
         child.scope_prefix = prefix or self.scope_prefix
         child.local_names = set(self.local_names) if prefix else set()
@@ -1380,15 +1685,34 @@ class _AnalysisState:
             candidates.extend(hit[1])
         candidates = [s for s in candidates if not s.abstract]
         arity = len(call.args) + len(call.keywords)
+        named = {k.arg for k in call.keywords if k.arg}
+        accepting = [s for s in candidates if len(call.args) <= len(s.params)
+                     and (s.var_kw or named <= set(s.params))]
+        if named and any(len(s.params) != arity or s.params != candidates[0].params
+                         for s in candidates):
+            # signatures differ, but an argument passed by name lands on that name everywhere
+            return FunctionSummary(
+                name=method, params=(), dispatch="class_hierarchy",
+                nonce_params=frozenset(p for s in accepting for p in s.nonce_params & named),
+                key_params=frozenset(p for s in accepting for p in s.key_params & named))
         if (not candidates or any(isinstance(a, ast.Starred) for a in call.args)
                 or any(len(s.params) != arity or s.params != candidates[0].params
                        for s in candidates)):
             return None
-        returns = CryptoAnalyzer._join_returns(method, [s.returns for s in candidates])
+        returned = [s.returns for s in candidates]
+        returns = CryptoAnalyzer._join_returns(method, returned)
+        if returns.provenance not in STATIC_KINDS and all(
+                r.provenance == Provenance.SECURE_RANDOM
+                or (_predictable(r) and (r.byte_length or 8) >= 8) for r in returned):
+            returns = _either(returned)  # every implementation generates, one of them badly
         return FunctionSummary(
             name=method, params=candidates[0].params, dispatch="class_hierarchy",
             returns=AbstractValue(returns.provenance, returns.byte_length,
                                   f"{method}()") if returns.provenance in STATIC_KINDS else UNKNOWN,
+            returns_param=(candidates[0].returns_param
+                           if len({s.returns_param for s in candidates}) == 1 else ""),
+            returns_map=tuple({k: (k, v) for s in candidates
+                               for k, v in s.returns_map}.values()),
             # may-analysis: a constant reaching a nonce/key parameter of any implementation the
             # receiver can be is a flaw on that path; return values must agree across all
             nonce_params=frozenset.union(*(s.nonce_params for s in candidates)),
@@ -1466,7 +1790,7 @@ class _AnalysisState:
 
     def qualname(self, node: ast.AST) -> str:
         if isinstance(node, ast.Name):
-            return self.aliases.get(node.id, node.id)
+            return self.chosen_classes.get(node.id) or self.aliases.get(node.id, node.id)
         if isinstance(node, ast.Attribute):
             base = self.qualname(node.value)
             return f"{base}.{node.attr}" if base else node.attr

@@ -7,7 +7,7 @@
   "labelling": "Nhãn phạm vi do người viết tool gán sau khi đọc call site (không blind); lý do ghi ở từng mutant",
   "totals": {
     "mutants": 44,
-    "detected": 10,
+    "detected": 12,
     "by_category": {
       "in_scope": 15,
       "dh_private_value_no_sink": 5,
@@ -19,15 +19,17 @@
   "in_scope": {
     "definition": "giá trị là khóa hoặc nonce/IV đối xứng và được dùng để mã hóa trong phần mã đã quét",
     "total": 15,
-    "detected": 9,
-    "recall": 0.6,
-    "detected_before_this_change": 8
+    "detected": 11,
+    "recall": 0.733,
+    "detected_before_this_change": 9
   },
   "false_positives_on_unmutated_projects": 0,
   "limits": [
     "Recall chỉ đo trên lỗi kiểu 'nguồn ngẫu nhiên thành hằng'; không đo các kiểu lỗi khác",
     "Nhãn phạm vi không blind; 15 mutant trong phạm vi là mẫu nhỏ",
-    "Miss còn lại: mode/khóa chọn lúc chạy (algorithm suite), giá trị trong tuple/dict trả về từ factory, sink của SDK chưa mô hình hóa, số mũ riêng DH dùng trong pow()"
+    "Miss còn lại: mode/khóa chọn lúc chạy (algorithm suite), giá trị trong tuple/dict trả về từ factory, sink của SDK chưa mô hình hóa, số mũ riêng DH dùng trong pow()",
+    "Chín thư viện này đã dùng để phát triển analyzer; con số trên gói chưa từng đọc ở held-out-benchmark.json",
+    "Chín thư viện này đã dùng để phát triển analyzer; con số trên gói chưa từng đọc ở held-out-benchmark.json"
   ],
   "mutants": [
     {
@@ -84,10 +86,12 @@
       "file": "authlib/jose/rfc7516/models.py",
       "line": 60,
       "code": "return os.urandom(self.CEK_SIZE // 8)",
-      "detected": false,
-      "findings": [],
+      "detected": true,
+      "findings": [
+        "KN001@authlib/jose/rfc7516/jwe.py:355 KEY_STATIC_VALUE"
+      ],
       "category": "in_scope",
-      "note": "CEK trả về qua dict từ alg.wrap(...) đa hình rồi vào enc.encrypt"
+      "note": "Bắt được từ 2026-12-22 (theo dõi lựa chọn khác nhau của cùng một giá trị)"
     },
     {
       "project": "authlib-1.3.2",
@@ -181,10 +185,12 @@
       "file": "src/aws_encryption_sdk/internal/crypto/wrapping_keys.py",
       "line": 70,
       "code": "iv = os.urandom(self.wrapping_algorithm.algorithm.iv_len)",
-      "detected": false,
-      "findings": [],
+      "detected": true,
+      "findings": [
+        "KN003@src/aws_encryption_sdk/internal/crypto/wrapping_keys.py:71 NONCE_CONSTANT"
+      ],
       "category": "in_scope",
-      "note": "mode chọn lúc chạy qua algorithm suite"
+      "note": "Bắt được từ 2026-12-22 (theo dõi lựa chọn khác nhau của cùng một giá trị)"
     },
     {
       "project": "aws-encryption-sdk-3.3.0",

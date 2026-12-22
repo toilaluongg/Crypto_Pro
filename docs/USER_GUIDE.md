@@ -713,14 +713,14 @@ Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB)
 
 | Rule | Bắt gì | Không báo |
 |---|---|---|
-| KN001 | Khóa JWT, khóa HMAC, mật khẩu PBKDF2 cố định; số mũ riêng DH giải mã từ byte cố định | Khóa trong file test; salt toàn byte 0 của HKDF |
+| KN001 | Khóa JWT, khóa HMAC, `secret_key` của Flask, mật khẩu PBKDF2 cố định, kể cả khi chỉ là giá trị dự phòng (`os.environ.get("K", "...")`); số mũ riêng DH giải mã từ byte cố định | Khóa trong file test; salt toàn byte 0 của HKDF |
 | KN002 | `random.*` gán vào tên bảo mật (token, otp, password, salt, session key…) | `random` dùng cho việc khác; `SystemRandom` |
 | KN032 | MD2/MD4/MD5/SHA-1 qua `hashlib`, pycryptodome, `cryptography` (`needs_review`) | `usedforsecurity=False`; HMAC-SHA1 |
 | KN033 | Thêm: băm mật khẩu bằng SHA-2 trực tiếp | — |
 | KN035 | `jwt.decode` tắt xác minh chữ ký hoặc cho phép `none` (`needs_review`) | — |
 | KN036 | Nonce AEAD lấy từ bộ đếm chỉ có trong RAM, trong khi khóa sống lâu hơn tiến trình (`needs_review`) | Giao thức phiên có khóa mới mỗi phiên |
 
-Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật). Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
+Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật) và `docs/evidence/held-out-benchmark.json` (696 gói, có recall trên lỗi cấy: 16/63, 17/31, 19/32). Nghĩa là trên mã lạ analyzer có thể bỏ sót khoảng một nửa số lỗi; hãy nộp thêm telemetry, PCAP và kết quả test. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
 
 ## Bật giải thích bằng LLM
 

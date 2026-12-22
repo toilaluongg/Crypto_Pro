@@ -8,15 +8,19 @@ have. Misses are listed with their call site so they can be classified by hand (
 salt, token or padding that is not a key or nonce is out of scope for KN001/KN003).
 
 Parses only (AST); never imports or runs the scanned code.
-Usage: python -I scripts/mutation_benchmark.py SRC [OUT.json]
+Usage: python -I scripts/mutation_benchmark.py SRC [OUT.json] [--jobs 4]
+With --list it prints the sites only, so scope can be labelled before any result is known.
 """
 from __future__ import annotations
 
+import argparse
 import ast
 import json
-import sys
 import tempfile
+import warnings
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 
 from keynonce_guard.config import Settings
@@ -72,40 +76,74 @@ def scan(sources: list[SourceFile]) -> set[tuple]:
             if f.rule_id in KEY_NONCE_RULES}
 
 
-def main() -> None:
-    root = Path(sys.argv[1])
-    report: dict[str, object] = {"projects": {}, "mutants": []}
-    for project in sorted(p for p in root.iterdir() if p.is_dir()):
-        files = [p for p in sorted(project.rglob("*.py")) if "__pycache__" not in p.parts]
-        texts = {p.relative_to(project).as_posix(): p.read_text("utf-8", "replace") for p in files}
-        base = scan([SourceFile(k, v) for k, v in texts.items()])
-        count = 0
-        for path, text in texts.items():
-            if is_test(path):
-                continue
+def load(project: Path) -> dict[str, str]:
+    files = [p for p in sorted(project.rglob("*.py")) if p.is_file() and "__pycache__" not in p.parts]
+    return {p.relative_to(project).as_posix(): p.read_text("utf-8", "replace") for p in files}
+
+
+def project_sites(texts: dict[str, str]) -> list[tuple[str, ast.Call]]:
+    found = []
+    for path, text in texts.items():
+        if not is_test(path):
             try:
-                calls = sites(text)
-            except SyntaxError:
+                found.extend((path, call) for call in sites(text))
+            except (SyntaxError, ValueError):
                 continue
-            for call in calls:
-                mutated = dict(texts)
-                mutated[path] = mutate(text, call)
-                new = scan([SourceFile(k, v) for k, v in mutated.items()]) - base
-                count += 1
-                line = text.splitlines()[call.lineno - 1].strip()
-                report["mutants"].append({
-                    "project": project.name, "file": path, "line": call.lineno,
-                    "code": line[:160], "detected": bool(new),
-                    "findings": sorted({f"{r}@{p}:{n} {','.join(c)}" for r, p, n, c in new})})
-        report["projects"][project.name] = {"files": len(texts), "mutants": count,
-                                            "baseline_findings": len(base)}
-    mutants = report["mutants"]
-    report["detected"] = sum(m["detected"] for m in mutants)
-    report["total"] = len(mutants)
+    return found
+
+
+def context(text: str, line: int, around: int = 9) -> str:
+    return "\n".join(text.splitlines()[max(0, line - around - 1):line + around])
+
+
+@lru_cache(maxsize=1)
+def baseline(folder: str) -> tuple[dict[str, str], frozenset]:
+    texts = load(Path(folder))
+    return texts, frozenset(scan([SourceFile(k, v) for k, v in texts.items()]))
+
+
+def run_one(job: tuple[str, str, int, int]) -> dict[str, object]:
+    folder, path, line, column = job
+    texts, base = baseline(folder)
+    call = next(c for c in sites(texts[path]) if (c.lineno, c.col_offset) == (line, column))
+    mutated = {**texts, path: mutate(texts[path], call)}
+    new = scan([SourceFile(k, v) for k, v in mutated.items()]) - base
+    return {"project": Path(folder).name, "file": path, "line": line, "column": column,
+            "code": texts[path].splitlines()[line - 1].strip()[:160], "detected": bool(new),
+            "findings": sorted({f"{r}@{p}:{n} {','.join(c)}" for r, p, n, c in new})}
+
+
+def main() -> None:
+    warnings.simplefilter("ignore", SyntaxWarning)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("src", type=Path, help="folder with one sub-folder per project")
+    parser.add_argument("out", type=Path, nargs="?")
+    parser.add_argument("--jobs", type=int, default=1)
+    parser.add_argument("--max-files", type=int, default=2000, help="skip larger projects")
+    parser.add_argument("--list", action="store_true",
+                        help="only list the sites with their code, to label scope before scanning")
+    args = parser.parse_args()
+    jobs, projects, listed = [], {}, []
+    for project in sorted(p for p in args.src.iterdir() if p.is_dir()):
+        texts = load(project)
+        found = project_sites(texts) if len(texts) <= args.max_files else []
+        projects[project.name] = {"files": len(texts), "mutants": len(found)}
+        jobs.extend((str(project), path, c.lineno, c.col_offset) for path, c in found)
+        listed.extend({"project": project.name, "file": path, "line": c.lineno,
+                       "column": c.col_offset, "context": context(texts[path], c.lineno)}
+                      for path, c in found)
+    if args.list:
+        report: dict[str, object] = {"projects": projects, "sites": listed}
+    else:
+        with ProcessPoolExecutor(args.jobs) as pool:  # neighbours share a cached baseline scan
+            mutants = list(pool.map(run_one, jobs, chunksize=4))
+        report = {"projects": projects, "mutants": mutants,
+                  "detected": sum(bool(m["detected"]) for m in mutants), "total": len(mutants)}
     text = json.dumps(report, indent=2, ensure_ascii=False)
-    if len(sys.argv) > 2:
-        Path(sys.argv[2]).write_text(text + "\n", encoding="utf-8")
-    print(text)
+    if args.out:
+        args.out.write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
 
 
 if __name__ == "__main__":

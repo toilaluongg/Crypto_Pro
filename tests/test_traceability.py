@@ -102,3 +102,19 @@ def test_requirement_codes_are_those_of_the_topic() -> None:
     for rule_id, row in trace["rules"].items():
         assert row["requirement"] in {c.sr for c in CONTROLS if rule_id in c.rules}, rule_id
     assert {c["requirement"] for c in trace["controls"]} <= set(trace["requirements"])
+
+
+def test_held_out_benchmark_evidence_is_internally_consistent() -> None:
+    data = json.loads((ROOT / "docs/evidence/held-out-benchmark.json").read_text("utf-8"))
+    for name, held in data["sets"].items():
+        hits = [m["detected"] for m in held["mutants"] if m["category"] == "in_scope"]
+        recall = held["mutation_in_scope"]["frozen_analyzer"]
+        assert (recall["detected"], recall["total"]) == (sum(hits), len(hits)), name
+        verdicts = [f["verdict"] for f in held["reviewed_findings"]]
+        first = held["findings_first_run"]["frozen_analyzer"]
+        for verdict in ("weakness", "by_design", "false_alarm"):
+            assert verdicts.count(verdict) == first[verdict], name
+        assert first["findings_reviewed"] == len(verdicts)
+        # a weakness that is not public yet keeps its place out of the evidence
+        assert all("known" in f or (f["package"], f["line"]) == ("withheld", None)
+                   for f in held["reviewed_findings"] if f["verdict"] == "weakness")

@@ -252,7 +252,7 @@ Trên CamBench, tập duy nhất giữ lại với luật, hai cách không khá
 
 Hai khác biệt vận hành đáng kể hơn F1. Chạy lại LLM với cùng đầu vào cho kết quả khác ở 25 trong 786 ca, dù temperature bằng 0. LLM mất trung vị 1,5 giây mỗi ca; luật xử lý toàn bộ 726 ca Java trong khoảng 6 giây.
 
-**Trên mã thật.** Chín thư viện Python (543 tệp) cho 0 báo nhầm ở nhóm khóa, nonce và RNG. Nhóm luật thuật toán mới báo 22 lần: 17 lần đúng là có dùng SHA-1, MD5 hoặc DSA 1024 bit, 1 lần trong tệp test và 4 lần báo nhầm ECB trong AES Key Wrap. Khi thay từng lời gọi sinh ngẫu nhiên của các thư viện này bằng hằng số, công cụ bắt 9/15 lỗi trong phạm vi. Sáu lỗi sót có thuật toán được chọn lúc chạy, hoặc khóa đi qua dict, tuple và hàm factory. Đây là con số gần thực tế nhất về recall, và nó thấp hơn nhiều so với benchmark tổng hợp.
+**Trên mã thật.** Chín thư viện Python (543 tệp) cho 0 báo nhầm ở nhóm khóa, nonce và RNG. Nhóm luật thuật toán mới báo 22 lần: 17 lần đúng là có dùng SHA-1, MD5 hoặc DSA 1024 bit, 1 lần trong tệp test và 4 lần báo nhầm ECB trong AES Key Wrap. Khi thay từng lời gọi sinh ngẫu nhiên của các thư viện này bằng hằng số, công cụ bắt 11/15 lỗi trong phạm vi. Chín thư viện này đã dùng để phát triển, nên con số đó là lạc quan; phép đo trên gói lạ ở dưới đáng tin hơn. Ngoài 0 báo nhầm, công cụ nêu hai chỗ dùng IV cố định trong `aws-encryption-sdk`. Đó là thiết kế có chủ đích, vì mỗi thông điệp có khóa mới.
 
 **Trên dự án chưa từng thấy.** Nhóm tải 139 gói PyPI có dùng mật mã, chia ba bộ. Bộ A và B dùng để tìm và sửa nguyên nhân báo nhầm; sau đó đóng băng luật và đo bộ C. Mọi phát hiện về khóa, nonce, ngẫu nhiên, xác thực và dẫn xuất khóa ngoài mã test đều được đọc tay.
 
@@ -262,7 +262,27 @@ Hai khác biệt vận hành đáng kể hơn F1. Chạy lại LLM với cùng �
 | B (phát triển) | 44 | 76 | 3 | 46 | 27 | 64% |
 | C (giữ lại) | 52 | 42 | 3 | 31 | 8 | 81% (KTC 67–90%) |
 
-Ở bộ A, công cụ tự chỉ ra IV toàn 0 với AES-CFB8 trong mã Netlogon của `impacket` và `scapy`. Đây là nguyên nhân của CVE-2020-1472 (Zerologon); mã này chỉ làm theo đặc tả của Microsoft, không phải lỗi mới. Phần lớn phát hiện đúng là do giao thức buộc, nên người duyệt cần chức năng chấp nhận rủi ro. Người viết công cụ tự phân loại, và recall trên các gói này không đo được.
+Ở bộ A, công cụ tự chỉ ra IV toàn 0 với AES-CFB8 trong mã Netlogon của `impacket` và `scapy`. Đây là nguyên nhân của CVE-2020-1472 (Zerologon); mã này chỉ làm theo đặc tả của Microsoft, không phải lỗi mới. Phần lớn phát hiện đúng là do giao thức buộc, nên người duyệt cần chức năng chấp nhận rủi ro. Người viết công cụ tự phân loại.
+
+**Recall trên gói lạ.** Để đo recall, nhóm cấy lỗi có nhãn: thay từng lời gọi sinh ngẫu nhiên an toàn bằng byte 0, rồi quét lại cả gói. Quy trình lặp ba vòng: đóng băng analyzer, tải bộ gói mới, gán nhãn trước khi có kết quả, chạy một lần. Sau đó mới đọc ca sai, sửa, và chuyển sang bộ kế tiếp. "Bản cũ" là analyzer trước đợt cải tiến, chạy trên cùng gói và cùng nhãn.
+
+| Bộ, lần đo đầu | Gói | Lỗi cấy | Bản cũ bắt | Bản mới bắt | Phát hiện đúng sự thật, cũ → mới |
+|---|---|---|---|---|---|
+| D | 122 | 63 | 16 (25%) | 16 (25%; KTC 16–37%) | 81% → 82% (39 phát hiện) |
+| E | 233 | 31 | 15 (48%) | 17 (55%; KTC 38–71%) | 77% → 80% (69 phát hiện) |
+| F | 341 | 32 | 14 (44%) | 19 (59%; KTC 42–75%) | 88% → 90% (141 phát hiện) |
+
+Ba điều rút ra từ bảng:
+
+- Đợt sửa đầu không giúp gì trên mã lạ. Ở bộ D, 32 trong 63 vị trí là các bản gần giống nhau của một gói; bỏ gói đó thì recall là 15/31.
+- Đợt sau có ích ở bộ F: bắt thêm 5 lỗi, không mất lỗi nào. Khoảng tin cậy của hai bản vẫn chồng nhau, nên chưa có ý nghĩa thống kê.
+- Tỉ lệ đúng gần như không đổi giữa hai bản trên cùng một bộ. Bộ F cao hơn một phần vì có nhiều khóa cố định trong ứng dụng mẫu; bỏ nhóm này còn 87%.
+
+Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc luồng, khóa ở biến module, hoặc giá trị đi qua hàm bọc của thư viện khác.
+
+**Tìm lại một lỗ hổng thật.** Trong bộ F, công cụ báo `SECRET_KEY` cố định ở `superset/config.py` của Superset 0.30.1. Đây là CVE‑2023‑27524, nằm trong danh mục lỗ hổng đang bị khai thác (KEV) của CISA từ 08/01/2024. Gói được chọn theo tên trước khi quét, và analyzer không dùng dữ liệu CVE. Bản cũ cũng báo ca này.
+
+Ở bộ E, bản sau khi sửa còn tìm ra một ca lặp nonce thật: nonce là tham số mặc định nên chỉ được sinh một lần. Vị trí của các điểm yếu chưa công bố được che trong bằng chứng cho tới khi báo cho dự án.
 
 ## 11.3. E3: gán CWE từ mô tả lỗ hổng
 
@@ -332,7 +352,7 @@ Phép thử loại bỏ: lần lượt bỏ từng loại trong 9 loại đầu 
 - **Nhãn chưa được người ngoài duyệt.** Corpus Python, D1 và log săn tìm do nhóm tự gắn nhãn.
 - **Kết quả test do nhóm phát triển nộp chưa được xác thực.** Công cụ chỉ đối chiếu với dữ liệu chạy thật.
 - **Luật KN036 chưa có ca dương tính thật.** Trên 139 gói nó không báo lần nào, nên chỉ mới được chứng minh bằng test và bản mẫu.
-- **Benchmark là ca ngắn.** Recall 9/15 trên mã thật cho thấy khoảng cách với hệ thống lớn, nhất là khi thuật toán được chọn lúc chạy.
+- **Benchmark là ca ngắn.** Trên gói lạ, recall lần đo đầu chỉ từ 25% đến 59%. Không có cảnh báo từ analyzer không thay được telemetry và test lúc chạy.
 - **LLM có thể đã thấy benchmark công khai** khi huấn luyện, nên kết quả LLM có thể cao hơn thực lực. Chỉ thử một mô hình.
 - **Câu bác bỏ viết khéo của LLM vẫn qua được bộ lọc.** Giao diện luôn đặt kết luận của luật cạnh lời LLM.
 - **Không có cảnh báo không có nghĩa là an toàn.** Reflection, cấu hình ngoài tệp và thư viện thiếu mã nguồn cho giá trị "không biết".
@@ -364,7 +384,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 
 | Mối đe dọa | SR | CR | Công cụ | Kết quả | Bằng chứng | Rủi ro còn lại |
 |---|---|---|---|---|---|---|
-| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java, PCAP, telemetry | CamBench 200/3/13/353; mã thật 9/15 | python-benchmark, java-benchmark | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
+| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 19/32 (bộ F) | python-benchmark, java-benchmark, held-out-benchmark | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
 | TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
 | TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 9/9 lỗi, 0/4 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
 | TH‑01, TH‑02, TH‑03, TH‑05, TH‑06 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |

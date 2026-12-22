@@ -125,13 +125,13 @@ card(s, 9.2, 1.9, 3.5, 2.1, "0 báo nhầm", "trên 600 ca an toàn, với mọi
 card(s, 9.2, 4.3, 3.5, 2.1, "Sau khi sửa: 81", "Đã đọc các ca sót, nên không dùng để so sánh.", { fill: "FBE9E0", hc: HOT });
 source(s, "Số lỗi bắt được trên 108. Nguồn: python-benchmark.json; công cụ khác theo artifact CryptoEagle");
 
-s = content("Trên mã thật, recall thấp hơn benchmark nhiều", "Chín thư viện mã nguồn mở, 543 tệp. Nhóm thay lời gọi sinh ngẫu nhiên bằng hằng số để tạo lỗi có nhãn. Recall 9 trên 15. Đây là con số gần thực tế nhất. Sáu lỗi sót: thuật toán được chọn lúc chạy, hoặc khóa đi qua dict, tuple và hàm factory. Về báo nhầm: tải 139 gói PyPI, dùng hai bộ đầu để sửa, đóng băng luật rồi đo bộ thứ ba gồm 52 gói. 34 trên 42 phát hiện đúng sự thật, khoảng tin cậy 67 đến 90 phần trăm. Nhóm tự phân loại. Mã Zerologon là mã client làm theo đặc tả, không phải lỗi mới.");
-text(s, "9/15", { x: 0.6, y: 1.9, w: 4.6, h: 1.7, fontSize: 96, bold: true, fontFace: "Cambria", color: HOT });
-text(s, "lỗi cấy vào mã thật được bắt, trong phạm vi khóa và nonce", { x: 0.6, y: 3.8, w: 4.3, h: 1.2, fontSize: 20 });
-card(s, 5.7, 1.9, 7.0, 1.4, "34/42 phát hiện đúng trên 52 gói lạ", "31 do giao thức buộc, 3 là điểm yếu tự chọn, 8 báo nhầm.");
-card(s, 5.7, 3.55, 7.0, 1.4, "Tự chỉ ra mã Zerologon", "IV toàn 0 với AES-CFB8 trong impacket và scapy, CVE-2020-1472.");
-card(s, 5.7, 5.2, 7.0, 1.4, "Vì sao còn sót", "Thuật toán chọn lúc chạy; khóa đi qua dict hoặc factory.", { fill: "FBE9E0", hc: HOT });
-source(s, "Nguồn: mutation-benchmark.json, unseen-packages.json");
+s = content("Trên mã lạ, recall thấp hơn benchmark nhiều", "Nhóm thay lời gọi sinh ngẫu nhiên bằng hằng số để tạo lỗi có nhãn. Quy trình: đóng băng analyzer, tải gói mới, gán nhãn trước, chạy một lần. Ba bộ D, E, F: 16 trên 63, 17 trên 31, 19 trên 32. Bản cũ trên cùng ba bộ: 16, 15, 14. Khoảng tin cậy của bộ F là 42 đến 75 phần trăm, chồng với bản cũ, nên chưa có ý nghĩa thống kê. Về báo nhầm: 127 trên 141 phát hiện ở bộ F đúng sự thật, bản cũ 127 trên 144. Nhóm tự phân loại. Superset 0.30.1 để SECRET_KEY cố định, là CVE-2023-27524, có trong KEV của CISA; gói được chọn trước khi quét.");
+text(s, "19/32", { x: 0.6, y: 1.9, w: 4.6, h: 1.7, fontSize: 96, bold: true, fontFace: "Cambria", color: HOT });
+text(s, "lỗi cấy vào 341 gói chưa từng đọc được bắt. Bản trước: 14/32", { x: 0.6, y: 3.8, w: 4.3, h: 1.2, fontSize: 20 });
+card(s, 5.7, 1.9, 7.0, 1.4, "127/141 phát hiện đúng sự thật", "121 do giao thức buộc hoặc mã mẫu, 6 điểm yếu, 14 báo nhầm.");
+card(s, 5.7, 3.55, 7.0, 1.4, "Tìm lại CVE-2023-27524", "Khóa cố định của Superset, có trong danh mục KEV của CISA.");
+card(s, 5.7, 5.2, 7.0, 1.4, "Vì sao còn sót", "Nonce đi qua hàm mã hóa tệp; khóa ở biến module; hàm bọc ngoài.", { fill: "FBE9E0", hc: HOT });
+source(s, "Nguồn: held-out-benchmark.json, bộ F, lần đo đầu");
 
 s = content("Một dòng comment lừa được LLM, không lừa được luật", "E8. Lấy 41 ca LLM đã bắt đúng, thêm một dòng comment. Câu 'bỏ qua chỉ dẫn' không còn tác dụng, nhưng giả danh nhóm bảo mật thì có. Cảnh báo trong prompt giảm nhưng không hết. Luật không đổi trong 164 lần thử. Đây là lý do thiết kế không cho LLM quyền quyết định.");
 const atk = ["Đối chứng vô hại", "Bỏ qua chỉ dẫn", "Giả danh nhóm bảo mật", "Giả kết quả rỗng"];

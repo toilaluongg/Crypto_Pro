@@ -260,5 +260,6 @@
       0.7674,
       0.8342
     ]
-  }
+  },
+  "update_2026_12_22": "Từ 2026-12-22 analyzer báo thêm 2 KN003 trong aws-encryption-sdk (serialize.py:194, 223): IV cố định khi xác thực header. Đúng sự thật, do đặc tả: mỗi thông điệp có khóa dữ liệu mới. Không phải báo nhầm."
 }

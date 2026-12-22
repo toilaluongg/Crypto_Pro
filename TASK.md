@@ -193,6 +193,14 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - `recorder.py`: dịch vụ thật tự ghi telemetry. `assess --sarif`; ví dụ CI dùng `assess`.
   - `python -m keynonce_guard.cli` trước đây luôn trả mã thoát 0; đã sửa. Lệnh `keynonce-guard` không bị ảnh hưởng.
   - `traceability.json` dùng đúng SR-01–SR-08 của đề.
+- [x] **G10 — Recall và báo nhầm trên mã lạ, đo ba vòng** (2026-12-22).
+  - `docs/evidence/held-out-benchmark.json`: ba bộ gói PyPI D/E/F, nhãn khóa trước kết quả, chạy một lần. Recall lỗi
+    cấy 16/63, 17/31, 19/32; bản cũ (9293cef) 16, 15, 14 trên cùng nhãn. Phát hiện đúng sự thật 82%, 80%, 90%; bản cũ
+    81%, 77%, 88%. Chênh lệch chưa có ý nghĩa thống kê. D, E, F nay là bộ phát triển; muốn đo tiếp phải lấy bộ mới.
+  - Analyzer: theo dõi các lựa chọn của cùng một giá trị (`or`, if/else, dict, factory), khóa dự phòng cố định, nonce
+    là tham số mặc định chỉ sinh một lần, `self.x` trong cùng method. `tests/test_source_alternatives.py`.
+  - Tìm lại CVE-2023-27524 trong Superset 0.30.1. Vị trí điểm yếu chưa công bố ghi `withheld`.
+  - Chín thư viện phát triển: recall 11/15, 0 báo nhầm, 2 KN003 đúng do đặc tả AWS.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

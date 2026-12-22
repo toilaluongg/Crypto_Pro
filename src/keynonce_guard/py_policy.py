@@ -12,6 +12,7 @@ import ast
 import re
 from collections import defaultdict
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 MIN_ITERATIONS = 1000  # SP 800-132; the recommendation text asks for far more
 MAX_VALUES = 12
@@ -119,11 +120,8 @@ class ValueIndex:
                 if result is not None:
                     return [ast.copy_location(ast.Constant(result), node)]
         elif isinstance(node, ast.Call):
-            name = node.func.attr if isinstance(node.func, ast.Attribute) else (
-                node.func.id if isinstance(node.func, ast.Name) else "")
-            local = self.functions.get(name, [])
-            if local and len(local) <= 4 and (isinstance(node.func, ast.Name)
-                                              or self._own_object(node.func.value)):
+            local = self._local(node)
+            if local:
                 for function in local:
                     self._entered.append((function, node))
                     for item in ast.walk(function):
@@ -132,6 +130,26 @@ class ValueIndex:
                     self._entered.pop()
                 return found[:MAX_VALUES]
         return (found or [node])[:MAX_VALUES]
+
+    def _local(self, node: ast.Call) -> list[_Function]:
+        """The functions of this file that a call may run."""
+        func = node.func
+        name = func.attr if isinstance(func, ast.Attribute) else (
+            func.id if isinstance(func, ast.Name) else "")
+        found = self.functions.get(name, [])
+        known = isinstance(func, ast.Name) or (isinstance(func, ast.Attribute)
+                                               and self._own_object(func.value))
+        return found if known and len(found) <= 4 else []
+
+    @contextmanager
+    def entering(self, node: ast.expr) -> Iterator[None]:
+        """While looking into what a call returned, its parameters are this call's arguments."""
+        frames = [(f, node) for f in self._local(node)] if isinstance(node, ast.Call) else []
+        self._entered += frames
+        try:
+            yield
+        finally:
+            del self._entered[len(self._entered) - len(frames):]
 
     def _own_object(self, node: ast.expr | None) -> bool:
         """`self`, `cls`, a class of this file or an instance of one."""
@@ -216,6 +234,11 @@ def _item(box: ast.expr, key: object) -> ast.expr | None:
 
 BROKEN_CIPHERS = {"DES", "DES3", "ARC2", "ARC4", "Blowfish", "CAST", "TripleDES", "RC2", "IDEA",
                   "CAST5"}
+SLOW_HASH = re.compile(r"(?:^|\.)(?:hashpw|kdf|pbkdf2_hmac|scrypt|hash_secret(?:_raw)?|argon2\w*)$",
+                       re.IGNORECASE)
+CRYPTO_CALL = re.compile(r"(?:^|\.)(?:new|update|digest|encrypt\w*|decrypt\w*|seal|sign|hmac\w*|"
+                         r"sha\w*|md5|blake\w*|GCM|CTR|CBC|CFB|OFB|ChaCha20\w*|\w*hash\w*)$",
+                         re.IGNORECASE)
 BROKEN_HASHES = {"md2", "md4", "md5", "sha", "sha1", "sha-1"}
 WEAK_CURVES = {"secp192r1", "sect163k1", "sect163r2", "p-192", "p192", "prime192v1", "nist p-192"}
 SECRET_WORDS = {"token", "otp", "totp", "password", "passwd", "passwords", "pwd", "secret", "salt",
@@ -304,12 +327,14 @@ class PolicyChecks:
             return False
         self._open.add(node)
         try:
-            return self._is_constant(node)
+            values = self.index.values(node)
+            with self.index.entering(node):
+                return self._is_constant(values)
         finally:
             self._open.discard(node)
 
-    def _is_constant(self, node: ast.expr) -> bool:
-        for value in self.index.values(node):
+    def _is_constant(self, values: list[ast.expr]) -> bool:
+        for value in values:
             if isinstance(value, ast.Constant) and isinstance(value.value, (str, bytes)):
                 if value.value:
                     return True
@@ -320,7 +345,7 @@ class PolicyChecks:
                                                  _argument(value, 0))):
                     return True
                 if self.qualname(func) == "bytes" and value.args and (
-                        self._constants(value.args[0]) or self.constant_bytes(value.args[0])):
+                        any(c != "" for c in self._constants(value.args[0])) or self.constant_bytes(value.args[0])):
                     return True
             elif (isinstance(value, ast.BinOp) and isinstance(value.op, ast.Mult)
                   and self.constant_bytes(value.left)):
@@ -404,8 +429,9 @@ class PolicyChecks:
         if names & fast and data is not None and any(
                 isinstance(n, (ast.Name, ast.Attribute)) and _words(
                     n.id if isinstance(n, ast.Name) else n.attr)
-                & {"password", "passwd", "pwd", "pw", "passphrase"} for n in ast.walk(data)) \
-                and not self._iterated(node):
+                & {"password", "passwd", "pwd", "pw", "passphrase"}
+                and not (n.id if isinstance(n, ast.Name) else n.attr).endswith("_PADDING") for n in ast.walk(data)) \
+                and not self._iterated(node) and not self._stretched(node):
             flag("KN033", "PASSWORD_FAST_HASH")
 
     def _iterated(self, node: ast.Call) -> bool:
@@ -418,6 +444,25 @@ class PolicyChecks:
                 for loop in ast.walk(home) if isinstance(loop, (ast.For, ast.While))
                 for c in ast.walk(loop))
         return self._loops[home]
+
+    def _stretched(self, node: ast.Call) -> bool:
+        """The digest goes into a slow password hash in the same function, e.g. to get past
+        bcrypt's 72-byte limit: `password = sha256(password); bcrypt.hashpw(password, salt)`."""
+        home = self.index.scope(node)
+        if not isinstance(home, _Function):
+            return False
+        if "key" in _words(home.name) and any(SLOW_HASH.search(name.replace("_", "."))
+                                              for name in self.index.functions):
+            return True  # `compute_key_composite` feeds the KDF that the same file defines
+        statement = node
+        while not isinstance(statement, (ast.stmt, *_Function.__args__)):
+            statement = self.index.parent[statement]
+        bound = {t.id for t in statement.targets if isinstance(t, ast.Name)} if isinstance(
+            statement, ast.Assign) else set()
+        return any(
+            isinstance(c, ast.Call) and c is not node and SLOW_HASH.search(self.qualname(c.func))
+            and any(x is node or (isinstance(x, ast.Name) and x.id in bound)
+                    for a in c.args for x in ast.walk(a)) for c in ast.walk(home))
 
     def _derivation(self, node: ast.Call, salt: ast.expr | None, rounds: ast.expr | None,
                     flag: Callable[[str, str], None]) -> None:
@@ -468,13 +513,44 @@ class PolicyChecks:
         elif api in ("hmac.new", "hmac.digest"):
             key = _argument(node, 0, "key")
             # HKDF-Extract uses a string of zero bytes as its default salt, passed as the HMAC key
-            if not any(isinstance(v, ast.BinOp) for v in self.index.values(key)):
+            if isinstance(key, ast.Attribute) or not any(
+                    isinstance(v, ast.BinOp) for v in self.index.values(key)):
                 check_key(key, api)
+
+    def _public_random(self, node: ast.AST, names: list[str]) -> bool:
+        """A protocol nonce that only has to differ (transaction, version message) and never meets
+        a hash, MAC or cipher here, or the separator of a MIME message."""
+        home = self.index.scope(node)
+        if "boundary" in getattr(home, "name", ""):
+            return True
+        if any(_words(n) & (SECRET_WORDS - {"nonce"}) or "key" in _words(n) for n in names):
+            return False
+        if isinstance(node, ast.keyword):
+            call = self.index.parent.get(node)
+            return not (isinstance(call, ast.Call) and CRYPTO_CALL.search(self.qualname(call.func)))
+        if not isinstance(node, ast.Assign):
+            return False
+        bound = {ast.unparse(t) for t in node.targets}
+        area = home if all(isinstance(t, ast.Name) for t in node.targets) else self.index.tree
+        return not any(
+            isinstance(c, ast.Call) and CRYPTO_CALL.search(self.qualname(c.func))
+            and any(isinstance(x, (ast.Name, ast.Attribute)) and ast.unparse(x) in bound
+                    for a in (*c.args, *(k.value for k in c.keywords)) for x in ast.walk(a))
+            for c in ast.walk(area))
 
     def weak_secrets(self) -> Iterator[tuple[ast.AST, str]]:
         """`token = random.choice(...)`: general-purpose randomness bound to a security name."""
+        def parts(value: ast.AST) -> Iterator[ast.AST]:
+            yield value
+            for child in ast.iter_child_nodes(value):
+                if isinstance(value, ast.Dict) and child in value.values:
+                    key = value.keys[value.values.index(child)]
+                    if isinstance(key, ast.Constant) and not _secret_name(str(key.value)):
+                        continue  # {"device_id": random...} inside a call that returns the token
+                yield from parts(child)
+
         def weak(value: ast.expr) -> str | None:
-            for item in ast.walk(value):
+            for item in parts(value):
                 if isinstance(item, ast.Call):
                     api = self.qualname(item.func)
                     if api.startswith(("random.", "numpy.random.")) and "SystemRandom" not in api \
@@ -496,5 +572,5 @@ class PolicyChecks:
                 names, value = [node.arg], node.value
             if value is not None and any(_secret_name(n) for n in names):
                 api = weak(value)
-                if api:
+                if api and not self._public_random(node, names):
                     yield value, api

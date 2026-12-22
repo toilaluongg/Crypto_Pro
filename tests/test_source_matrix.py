@@ -269,9 +269,14 @@ SINGLE_FILE = {
         AEAD + "class Vault:\n    def wrap(self, k, nonce, d):\n"
                "        return AESGCM(k).encrypt(nonce, d, None)\n"
                f"def use(v, k, d):\n    return v.wrap(k, {ZERO})\n", set()),
-    "dispatch_needs_agreeing_returns": (
+    "dispatch_one_generator_of_several_is_fixed": (
         AEAD + f"class A:\n    def iv(self):\n        return {ZERO}\n"
                "class B:\n    def iv(self):\n        return os.urandom(12)\n"
+               "def use(x, k, d):\n    return AESGCM(k).encrypt(x.iv(), d, None)\n",
+        {("KN003", "NONCE_CONSTANT")}),
+    "dispatch_with_an_unknown_implementation": (
+        AEAD + f"class A:\n    def iv(self):\n        return {ZERO}\n"
+               "class B:\n    def iv(self):\n        return self.stream.read(12)\n"
                "def use(x, k, d):\n    return AESGCM(k).encrypt(x.iv(), d, None)\n", set()),
     # ---- AEAD/stream APIs beyond AESGCM (lengths from each library's documentation)
     "aesccm_fixed_nonce": (
@@ -427,12 +432,6 @@ SINGLE_FILE = {
 }
 
 KNOWN_LIMITS = {
-    "mode_chosen_at_runtime": (
-        ("from cryptography.hazmat.primitives.ciphers import Cipher\n"
-        "def f(algorithm, k, d):\n"
-        "    c = Cipher(algorithm.encryption_algorithm(k), algorithm.encryption_mode(b'\\x00' * 12))\n"
-        "    return c.encryptor().update(d)\n"),
-        {("KN003", "NONCE_CONSTANT")}, "algorithm/mode objects chosen at runtime have no static sink"),
     "key_through_functools_partial": (
         AEAD + "import functools\n"
                "def f(d):\n    enc = functools.partial(AESGCM(b'\\x00' * 32).encrypt, b'\\x00' * 12)\n"
