@@ -86,9 +86,22 @@ table(s, [["Phương án", "Điều kiện", "Khi nonce lặp", "Đánh đổi"]
 text(s, "Bằng chứng của công cụ được ký bằng ML-DSA-87, vì hồ sơ kiểm toán cần giữ giá trị lâu dài.", { x: 0.6, y: 6.0, w: 12, h: 0.6, fontSize: 18 });
 source(s, "Nguồn: NIST SP 800-38D, RFC 8452, FIPS 204");
 
-s = content("Demo: từ gói tin bắt được đến phát hành bị chặn", "Chuyển sang demo tại đây. Thứ tự theo docs/DEMO_SCRIPT.md: tải bốn PCAP và key log, mở KN004, xem hai tệp nguồn, sửa, so sánh hai lần quét, rồi cho xem một kịch bản săn tìm KMS.");
-[["1. Tải lên", "PCAP nhiều lần chạy và TLS key log"], ["2. Phát hiện", "KN004: cặp khóa, nonce lặp ở hai tệp"], ["3. Phân loại", "CWE-323, vị trí gói tin, ID bằng chứng"], ["4. Sửa, quét lại", "So sánh: đã sửa, mới, còn lại, chưa kiểm tra lại"], ["5. Cổng phát hành", "FAIL, CONDITIONAL hoặc PASS"], ["6. Săn tìm", "Log KMS: giải mã hàng loạt so với baseline"]].forEach(([h, b], i) =>
-  card(s, 0.6 + (i % 3) * 4.15, 1.9 + Math.floor(i / 3) * 2.45, 3.8, 2.05, h, b));
+s = content("Một gói bằng chứng vào, một quyết định phát hành ra", "Đây là trục chính của công cụ, theo mục 9 và 17 của đề. Kế hoạch là bảng cố định 15 kiểm tra gắn với 8 yêu cầu bảo mật. Thiếu tệp nào thì kiểm tra đó là chưa đánh giá, không phải đạt. Bước 8 so các nguồn với nhau và báo mâu thuẫn. AI không có mặt trong mười bước này.");
+[["1. Phạm vi", "Người cho phép, hạn, commit"], ["2. Kiểm kê", "Loại tệp, thư viện mật mã"], ["3. Kế hoạch", "8 yêu cầu, 15 kiểm tra"], ["4. Tĩnh", "Mã nguồn, cấu hình, khóa"], ["5. Lúc chạy", "PCAP, telemetry, test"], ["6. CVE", "SBOM, OSV, CISA KEV"], ["7. Săn tìm", "Log KMS, ATT&CK"], ["8. Hợp nhất", "Vấn đề, mâu thuẫn"], ["9. Kiểm tra lại", "So với lần trước"], ["10. Cổng", "Kết luận, người ký"]].forEach(([h, b], i) =>
+  card(s, 0.6 + (i % 5) * 2.45, 1.9 + Math.floor(i / 5) * 2.2, 2.25, 1.85, h, b, i === 7 ? { fill: "FBE9E0", hc: HOT } : i === 9 ? { fill: INK, hc: WHITE, bc: "CFE3DB" } : {}));
+text(s, "Thiếu đầu vào thì ghi là chưa đánh giá, không ghi là đạt.", { x: 0.6, y: 6.3, w: 12, h: 0.45, fontSize: 18, bold: true });
+
+s = content("Test của nhóm phát triển đạt, nhưng nonce vẫn lặp", "Chuyển sang demo tại đây, theo docs/DEMO_SCRIPT.md. Bản 1.4.0: test khởi động lại đạt vì chỉ tạo đối tượng mới trong cùng tiến trình. Phân tích tĩnh cũng không thấy. PCAP của hai lần chạy và telemetry cho thấy nonce lặp. Công cụ chặn phát hành và chỉ ra mâu thuẫn. Bản 1.4.1 ghi bộ đếm xuống đĩa. Phép thử loại bỏ: bỏ từng loại đầu vào, không lần nào ra PASS; lần chạy đầu tiên có 2 trên 18 và nhóm đã sửa.");
+table(s, [["", "Bản 1.4.0", "Bản 1.4.1"],
+  ["Test khởi động lại của nhóm", "Đạt", "Đạt"],
+  ["Phân tích tĩnh về nonce", "Không thấy lỗi", "Không thấy lỗi"],
+  ["PCAP và telemetry, hai lần chạy", "Nonce lặp", "Không lặp"],
+  ["Mâu thuẫn giữa các nguồn", "2", "0"],
+  ["Cổng phát hành", "FAIL", "PASS, 6 phát hiện đã sửa"]],
+  0.6, 1.8, 8.2, [3.6, 2.1, 2.5]);
+card(s, 9.2, 1.9, 3.5, 2.1, "0/18", "lần ra PASS khi bỏ một loại đầu vào.");
+card(s, 9.2, 4.3, 3.5, 2.1, "Giới hạn", "Hai bản mẫu do nhóm dựng, không phải độ chính xác.", { fill: "FBE9E0", hc: HOT });
+source(s, "Nguồn: assessment-ablation.json, examples/assessment");
 
 s = content("Lỗi trạng thái cần luật, kiểm định thống kê không thấy", "E1, tập giữ lại 13 kịch bản: 9 lỗi, 4 đối chứng. Một chuỗi trông ngẫu nhiên vẫn có thể lặp nguyên vẹn sau khởi động lại, nên kiểm định SP 800-90B không thấy. Random Forest chỉ tốt khi nhận đúng đặc trưng mà luật dùng. Bộ dữ liệu do nhóm tự sinh, nên đây là kiểm chứng thiết kế.");
 s.addChart(pres.charts.BAR, [{ name: "Bắt được trên 9 kịch bản lỗi", labels: ["Luật", "RF, trạng thái", "RF, thống kê", "SP 800-90B"], values: [9, 9, 7, 1] }, { name: "Báo nhầm trên 4 đối chứng", labels: ["Luật", "RF, trạng thái", "RF, thống kê", "SP 800-90B"], values: [0, 0, 4, 2] }],

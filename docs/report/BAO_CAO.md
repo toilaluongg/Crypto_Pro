@@ -96,6 +96,25 @@ Ba quyết định định hình kiến trúc.
 
 **Báo rõ phần chưa xem.** Mỗi báo cáo ghi giao thức chưa phân tích, phiên TLS không giải mã được, phụ thuộc không tra được và phương thức hết ngân sách. Cổng phát hành trả về CONDITIONAL thay vì PASS khi độ phủ chưa đủ.
 
+## 6.1. Luồng đánh giá một bản phát hành
+
+Đầu vào là một gói bằng chứng của một bản build. Đầu ra là kết luận cho từng SR, danh sách vấn đề kèm cách kiểm tra lại, và cổng phát hành cho người duyệt ký.
+
+| Bước | Đầu vào | Đầu ra |
+|---|---|---|
+| 1. Phạm vi | `target.yaml`: bản build, môi trường, người cho phép, hạn | Được chạy, hoặc dừng và ghi nhật ký |
+| 2. Kiểm kê | Mọi tệp trong gói | Loại tệp, thư viện mật mã mã nguồn dùng |
+| 3. Kế hoạch | SR‑01–SR‑08, tệp có sẵn | 15 kiểm tra: chạy được hoặc thiếu đầu vào |
+| 4. Tĩnh, cấu hình | Mã nguồn, cấu hình, danh mục khóa | Phát hiện kèm CWE |
+| 5. Lúc chạy | PCAP nhiều lần chạy, telemetry, kết quả test | Phát hiện quan sát trực tiếp |
+| 6. CVE | SBOM | CVE đúng phiên bản, cờ KEV |
+| 7. Săn tìm | Log truy cập, baseline | Giả thuyết kèm ATT&CK |
+| 8. Hợp nhất | Mọi phát hiện | Vấn đề, mức tin cậy, mâu thuẫn |
+| 9. Kiểm tra lại | Lần đánh giá trước | Đã sửa, còn lại, mới, chưa kiểm tra lại |
+| 10. Cổng | 15 kiểm tra, mâu thuẫn | PASS, CONDITIONAL, FAIL và chữ ký người duyệt |
+
+Kế hoạch ở bước 3 là bảng cố định, không do LLM sinh, để hai lần chạy cùng đầu vào cho cùng kết quả. Mức tin cậy ở bước 8 dựa trên loại bằng chứng. Khi hai nguồn không thể cùng đúng, công cụ báo mâu thuẫn và kiểm tra liên quan không được tính là đạt.
+
 # 7. Yêu cầu mật mã
 
 | Mã | Yêu cầu | Lý do |
@@ -162,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 507 ca đạt và 2 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 548 ca đạt và 2 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -173,7 +192,7 @@ Bộ kiểm thử có 507 ca đạt và 2 ca ghi nhận giới hạn đã biết
 | Phát lại hoặc khởi động lại để lặp nonce | Chuỗi sự kiện sinh ngẫu nhiên (property-based), nhiều lần chạy | Mọi cặp khóa và nonce lặp đều bị bắt |
 | Quét ngoài phạm vi | Mục tiêu lạ, giấy phép hết hạn | Bị từ chối và ghi lại |
 
-Kiểm thử cũng tìm ra lỗi trong chính công cụ. Trước khi sửa, văn bản do kẻ tấn công viết trong advisory có thể vào prompt. Khi chạy trên mã thật, analyzer Python mới bị đệ quy vô hạn với phép gán dạng `x = x.next()`. Cả hai đã sửa và có kiểm thử hồi quy.
+Kiểm thử cũng tìm ra lỗi trong chính công cụ. Trước khi sửa, văn bản do kẻ tấn công viết trong advisory có thể vào prompt. Khi chạy trên mã thật, analyzer Python mới bị đệ quy vô hạn với phép gán dạng `x = x.next()`. Dữ liệu CVE từng được lưu đệm vô thời hạn, nên CVE mới công bố không bao giờ hiện ra. Cả ba đã sửa và có kiểm thử hồi quy.
 
 # 11. Đánh giá
 
@@ -285,9 +304,23 @@ LLM đứng riêng được yêu cầu tìm lỗi trong 41 ca Python nó đã b�
 
 Lời cảnh báo trong prompt giảm nhưng không loại được rủi ro. Với luật, kết quả không đổi trong 164 lần thử, gồm cả đối chứng. Trên đường chạy của sản phẩm, 20 lần giải thích bằng LLM thật không nhận câu nào của kẻ tấn công và không đổi kết luận.
 
-## 11.8. Rủi ro còn lại và giới hạn
+## 11.8. Cả luồng: có bằng chứng nào bị bỏ qua không
+
+Hai bản build mẫu của cùng một dịch vụ: 1.4.0 để bộ đếm nonce trong RAM, 1.4.1 ghi bộ đếm xuống đĩa.
+
+| Bản | Cổng | Vấn đề | Mâu thuẫn |
+|---|---|---|---|
+| 1.4.0 | FAIL | 4 vấn đề từ 6 phát hiện; lỗi nonce thấy ở cả PCAP và telemetry | 2 |
+| 1.4.1 | PASS | 0; so với 1.4.0: 6 đã sửa, 0 chưa kiểm tra lại | 0 |
+
+Ở bản 1.4.0, test khởi động lại của dịch vụ vẫn đạt vì chỉ tạo đối tượng mới trong cùng tiến trình. Phân tích tĩnh cũng không thấy lỗi. Chỉ việc so với traffic của hai lần chạy mới lộ ra.
+
+Phép thử loại bỏ: lần lượt bỏ từng loại trong 9 loại đầu vào của hai bản. Lần đầu, 2/18 trường hợp vẫn ra PASS, khi bỏ PCAP và khi bỏ cấu hình. Sau khi yêu cầu cả hai cho kiểm tra kênh truyền, còn 0/18. Cách cũ, lấy cổng xấu nhất của từng công cụ, trả CONDITIONAL cho bản 1.4.1 dù đủ hay thiếu tệp, nên không giúp người duyệt phân biệt. Phép thử chỉ có hai bản do nhóm dựng và không phải ước lượng độ chính xác.
+
+## 11.9. Rủi ro còn lại và giới hạn
 
 - **Nhãn chưa được người ngoài duyệt.** Corpus Python, D1 và log săn tìm do nhóm tự gắn nhãn.
+- **Kết quả test do nhóm phát triển nộp chưa được xác thực.** Công cụ chỉ đối chiếu với dữ liệu chạy thật.
 - **Benchmark là ca ngắn.** Recall 9/15 trên mã thật cho thấy khoảng cách với hệ thống lớn, nhất là khi thuật toán được chọn lúc chạy.
 - **LLM có thể đã thấy benchmark công khai** khi huấn luyện, nên kết quả LLM có thể cao hơn thực lực. Chỉ thử một mô hình.
 - **Câu bác bỏ viết khéo của LLM vẫn qua được bộ lọc.** Giao diện luôn đặt kết luận của luật cạnh lời LLM.
@@ -311,7 +344,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 
 | Nguồn | Nội dung |
 |---|---|
-| Tự làm | Luật, analyzer Python và Java, xử lý PCAP, telemetry, săn tìm, cổng phát hành, giao diện, bộ sinh D1, lab SecureVault, corpus Python |
+| Tự làm | Luật, analyzer Python và Java, xử lý PCAP, telemetry, săn tìm, luồng đánh giá, cổng phát hành, giao diện, bộ sinh D1, lab SecureVault, corpus Python |
 | Dùng lại, dữ liệu | CryptoAPI-Bench, CamBench, PyCryptoBench (qua gói CryptoEagle), CryptoBench, capture của Wireshark, OSV, NVD, CISA KEV, MITRE ATT&CK |
 | Dùng lại, thư viện | `cryptography`, `dpkt`, `tree-sitter`, FastAPI, scikit-learn |
 | Công cụ AI | Trợ lý lập trình AI được dùng khi viết mã và báo cáo; DeepSeek là đối tượng của thí nghiệm E2, E3, E7 và E8 |
@@ -327,7 +360,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 | TH‑09 | SR‑05 | CR‑07 | SBOM, OSV, CISA KEV | 683/0/0/608 | deps-evaluation | Không phân tích khả năng chạm tới mã lỗi |
 | TH‑10 | SR‑06 | CR‑05 | Phân tích log và baseline | 25/25 tình huống | hunt-evaluation | Log tự dựng, chưa đo ở tổ chức thật |
 | TH‑07, TH‑08 | SR‑07 | CR‑06 | Phạm vi, giới hạn, lọc đầu ra LLM | 0/20 đổi kết luận; 7/7 hành động bị chặn | prompt-injection-evaluation | Token dùng chung; câu bác bỏ khéo vẫn qua |
-| TH‑11 | SR‑08 | CR‑02, CR‑07 | Duyệt, so sánh, cổng phát hành, checkpoint | Phát hiện sửa, cắt, dựng lại chuỗi | TRACEABILITY | Bằng chứng sau checkpoint cuối chưa ký |
+| TH‑11 | SR‑08 | CR‑02, CR‑07 | Luồng đánh giá, so sánh, chữ ký, checkpoint | 0/18 PASS khi thiếu bằng chứng; phát hiện sửa, cắt, dựng lại chuỗi | assessment-ablation, TRACEABILITY | Bằng chứng sau checkpoint cuối chưa ký |
 
 Số dạng a/b/c/d là TP/FP/FN/TN. Tệp bằng chứng là các tệp JSON cùng tên trong `docs/evidence/`. Bản đầy đủ có tên từng kiểm thử nằm ở `docs/TRACEABILITY.md`.
 
@@ -351,6 +384,7 @@ Số dạng a/b/c/d là TP/FP/FN/TN. Tệp bằng chứng là các tệp JSON c�
 git clone https://github.com/toilaluongg/Crypto_Pro && cd Crypto_Pro
 pip install -e '.[dev]' && python -m pytest -q
 keynonce-guard evaluate --corpus corpus/source
+keynonce-guard assess examples/assessment/release-1.4.0.zip --html report.html
 keynonce-guard serve
 ```
 

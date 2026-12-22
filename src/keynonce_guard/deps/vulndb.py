@@ -16,7 +16,7 @@ import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -95,15 +95,30 @@ def _now() -> str:
     return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
+MAX_AGE = timedelta(days=1)
+
+
+def _fresh(retrieved_at: object) -> bool:
+    try:
+        return datetime.now(UTC) - datetime.fromisoformat(str(retrieved_at)) < MAX_AGE
+    except (ValueError, TypeError):
+        return False
+
+
 @dataclass
 class VulnStore:
-    """On-disk cache of OSV records and the KEV catalog with provenance."""
+    """On-disk cache of OSV records and the KEV catalog with provenance.
+
+    Online, the advisory list of a version and the KEV catalog are asked for again after a day, and
+    a cached record is replaced once OSV reports a newer ``modified`` time for it.
+    """
 
     root: Path
     fetch: Fetcher = http_fetch
     offline: bool = False
     seeds: tuple[Path, ...] = ()
     stats: dict[str, int] = field(default_factory=lambda: {"fetched": 0, "cached": 0})
+    _modified: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         (self.root / "osv").mkdir(parents=True, exist_ok=True)
@@ -125,10 +140,14 @@ class VulnStore:
         path = self._record_path(vuln_id)
         cached = self._cached(f"osv/{path.name}")
         if cached is not None:
-            self.stats["cached"] += 1
-            return json.loads(cached.read_text(encoding="utf-8"))
+            wrapped = json.loads(cached.read_text(encoding="utf-8"))
+            if self.offline or self._modified.get(vuln_id, "") <= str(
+                    wrapped["record"].get("modified") or ""):
+                self.stats["cached"] += 1
+                return wrapped
         if self.offline:
             return None
+        # A failed refresh raises: the caller reports it instead of judging by the old range.
         raw = self.fetch(f"{OSV_API}/vulns/{vuln_id}", None)
         data = json.loads(raw)
         provenance = {"url": f"{OSV_API}/vulns/{vuln_id}", "sha256": _sha(raw),
@@ -143,9 +162,12 @@ class VulnStore:
     def query_ids(self, components: list[Component]) -> dict[str, list[str]]:
         """Map component purl -> OSV ids (remote retrieval only; applicability is local)."""
         index_path = self.root / "query-index.json"
-        index: dict[str, list[str]] = (json.loads(index_path.read_text(encoding="utf-8"))
-                                       if index_path.is_file() else {})
-        missing = [c for c in components if c.version and c.purl not in index]
+        # purl -> {"ids": {advisory id: modified}, "retrieved_at": ...}
+        stored: dict[str, Any] = (json.loads(index_path.read_text(encoding="utf-8"))
+                                  if index_path.is_file() else {})
+        stored = {k: v for k, v in stored.items() if isinstance(v, dict)}  # drop the old format
+        missing = [c for c in components
+                   if c.version and not _fresh(stored.get(c.purl, {}).get("retrieved_at"))]
         if missing and not self.offline:
             for start in range(0, len(missing), 500):
                 chunk = missing[start:start + 500]
@@ -153,8 +175,12 @@ class VulnStore:
                 raw = self.fetch(f"{OSV_API}/querybatch", body.encode())
                 results = json.loads(raw).get("results", [])
                 for component, result in zip(chunk, results, strict=False):
-                    index[component.purl] = sorted(v["id"] for v in result.get("vulns", []) or [])
-            index_path.write_text(json.dumps(index, sort_keys=True, indent=0), encoding="utf-8")
+                    stored[component.purl] = {"retrieved_at": _now(), "ids": {
+                        v["id"]: v.get("modified") or "" for v in result.get("vulns", []) or []}}
+            index_path.write_text(json.dumps(stored, sort_keys=True, indent=0), encoding="utf-8")
+        index = {purl: sorted(entry["ids"]) for purl, entry in stored.items()}
+        for entry in stored.values():
+            self._modified.update(entry["ids"])
         if self.offline:
             by_name = self._offline_index()
             for component in components:
@@ -179,22 +205,23 @@ class VulnStore:
     # -- KEV --------------------------------------------------------------------------
     def kev(self) -> dict[str, Any]:
         path = self.root / "kev.json"
-        if not path.is_file():
-            seeded = self._cached("kev.json")
-            if seeded is not None:
-                return json.loads(seeded.read_text(encoding="utf-8"))
-            if self.offline:
-                return {"catalog": {}, "provenance": None}
-            raw = self.fetch(KEV_URL, None)
-            doc = json.loads(raw)
-            catalog = {v["cveID"]: {"date_added": v.get("dateAdded"),
-                                    "ransomware": v.get("knownRansomwareCampaignUse"),
-                                    "due_date": v.get("dueDate")}
-                       for v in doc.get("vulnerabilities", [])}
-            path.write_text(json.dumps({"catalog": catalog, "provenance": {
-                "url": KEV_URL, "sha256": _sha(raw), "retrieved_at": _now(),
-                "catalog_version": doc.get("catalogVersion"), "count": len(catalog)}},
-                sort_keys=True), encoding="utf-8")
+        cached = self._cached("kev.json")
+        if cached is not None:
+            wrapped = json.loads(cached.read_text(encoding="utf-8"))
+            if self.offline or _fresh((wrapped.get("provenance") or {}).get("retrieved_at")):
+                return wrapped
+        elif self.offline:
+            return {"catalog": {}, "provenance": None}
+        raw = self.fetch(KEV_URL, None)
+        doc = json.loads(raw)
+        catalog = {v["cveID"]: {"date_added": v.get("dateAdded"),
+                                "ransomware": v.get("knownRansomwareCampaignUse"),
+                                "due_date": v.get("dueDate")}
+                   for v in doc.get("vulnerabilities", [])}
+        path.write_text(json.dumps({"catalog": catalog, "provenance": {
+            "url": KEV_URL, "sha256": _sha(raw), "retrieved_at": _now(),
+            "catalog_version": doc.get("catalogVersion"), "count": len(catalog)}},
+            sort_keys=True), encoding="utf-8")
         return json.loads(path.read_text(encoding="utf-8"))
 
 

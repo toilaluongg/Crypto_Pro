@@ -25,9 +25,10 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:9b116c09e331bd05ce9cd322e3bdb1a58b4d889834972fac4a104cc0c808f39e",
+  "corpus_digest": "sha256:e7056b62eda4e02b7d39b97a3b3502eea4204e56d011054595c95b3727cc33a2",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
+    "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
     "baseline-comparison.json": "sha256:1886e7700a64402fd4c00ff037089291438a24863734f6ba126dd03a6aa33c0f",
     "capture-evaluation.json": "sha256:a7524728bdf50973dad2d43d527ab8907e58bf3d63c60dd3a03aa37ed78c8195",
     "corpus-evaluation.json": "sha256:a0b7454e4732f754a3b87bb135c7924798fef55047793fcfbe6fd9cc67a30539",

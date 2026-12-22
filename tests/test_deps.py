@@ -239,6 +239,54 @@ def test_online_path_uses_querybatch_and_non_crypto_component_is_kn020(tmp_path:
     assert result.info["assessment_counts"]["applicable"] == 1  # webthing2 is another package
 
 
+def test_online_scan_refreshes_old_advisories_and_kev(tmp_path: Path) -> None:
+    """A cache must not hide an advisory, a changed range or a KEV entry published later."""
+    state = {"ids": [], "kev": [], "modified": "2026-01-01T00:00:00Z", "fixed": "1.0", "fail": False}
+
+    def fake(url: str, body: bytes | None) -> bytes:
+        if url.endswith("/querybatch"):
+            return json.dumps({"results": [{"vulns": [
+                {"id": i, "modified": state["modified"]} for i in state["ids"]]}]}).encode()
+        if "kev" in url:
+            return json.dumps({"vulnerabilities": [{"cveID": c} for c in state["kev"]]}).encode()
+        if state["fail"]:
+            raise OSError("down")
+        return json.dumps({"id": "GHSA-test-0000-0003", "aliases": ["CVE-2099-0003"],
+                           "modified": state["modified"], "affected": [
+            {"package": {"ecosystem": "PyPI", "name": "webthing"}, "ranges": [
+                {"type": "ECOSYSTEM", "events": [{"introduced": "0"},
+                                                 {"fixed": state["fixed"]}]}]}]}).encode()
+
+    def scan():
+        vulns = VulnStore(tmp_path / "cache", fetch=fake, seeds=(SNAPSHOT,))
+        service = DependencyScanService(replace(_settings(tmp_path), offline=False), None, vulns)
+        return service.scan_uploads([("requirements.txt", b"webthing==1.5\n")])
+
+    def age() -> None:
+        path = tmp_path / "cache" / "query-index.json"
+        index = json.loads(path.read_text())
+        for entry in index.values():
+            entry["retrieved_at"] = "2020-01-01T00:00:00+00:00"
+        path.write_text(json.dumps(index))
+        kev = tmp_path / "cache" / "kev.json"
+        doc = json.loads(kev.read_text())
+        doc["provenance"]["retrieved_at"] = "2020-01-01T00:00:00+00:00"
+        kev.write_text(json.dumps(doc))
+
+    assert scan().findings == []
+    state["ids"] = ["GHSA-test-0000-0003"]
+    assert scan().findings == []  # still within a day
+    age()
+    assert scan().findings == []  # published, but 1.5 is outside its range
+    age()
+    state |= {"modified": "2026-02-01T00:00:00Z", "fixed": "2.0", "kev": ["CVE-2099-0003"]}
+    finding = scan().findings[0]
+    assert "CISA_KEV_KNOWN_EXPLOITED" in finding.evidence["reason_codes"]
+    age()
+    state |= {"modified": "2026-03-01T00:00:00Z", "fail": True}
+    assert "không tải được" in scan().info["online_error"]
+
+
 def test_cached_advisories_never_store_private_key_blocks(tmp_path: Path) -> None:
     pem = "-----BEGIN EC PRIVATE KEY-----\nAAAA\n-----END EC PRIVATE KEY-----"
     record = {"id": "GHSA-test-0000-0002", "details": f"PoC:\n{pem}\nend", "affected": []}

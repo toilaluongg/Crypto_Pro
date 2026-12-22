@@ -62,6 +62,7 @@ class CaptureStats:
     protocols: dict[str, int] = field(default_factory=dict)
     analysis_coverage: dict[str, str] = field(default_factory=dict)
     keylog_provided: bool = False
+    aead_files: list[str] = field(default_factory=list)
     stream_gaps: int = 0
     topology_roles: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
@@ -142,6 +143,7 @@ class CaptureScanService:
         detect_tls(sessions, fingerprinter, builder)
         detect_ssh(ssh_sessions, builder)
         detect_application(extractor.result, builder)
+        stats.aead_files = sorted({m.ctx.file for m in extractor.result.aead})
         findings = builder.findings(scan_id)
         runs, methods = assign_runs([c.path for c in bundle.files], bundle.run_manifest)
         stats.runs = summarize_runs(runs, methods, stats.file_packets, findings,

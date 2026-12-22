@@ -6,6 +6,7 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
 COPY corpus ./corpus
+COPY examples/assessment ./examples/assessment
 COPY docs/evidence ./docs/evidence
 RUN pip install --no-cache-dir .
 

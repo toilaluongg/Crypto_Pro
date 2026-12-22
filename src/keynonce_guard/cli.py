@@ -50,7 +50,7 @@ def evaluate_corpus(path: Path) -> dict:
     }
 
 
-def main() -> None:
+def main() -> int | None:
     parser = argparse.ArgumentParser(prog="keynonce-guard")
     sub = parser.add_subparsers(dest="command", required=True)
     scan = sub.add_parser("scan")
@@ -127,6 +127,21 @@ def main() -> None:
     ci.add_argument("--sarif", type=Path)
     ci.add_argument("--offline", action="store_true")
     ci.add_argument("--baseline", type=Path, help="baseline.yaml for audit-log hunting")
+    assess = sub.add_parser("assess", help="Assess one release package (target.yaml + evidence "
+                            "files) against SR-01..SR-08 and print the release gate")
+    assess.add_argument("paths", type=Path, nargs="+",
+                        help="Folder, ZIP or files of the package")
+    assess.add_argument("--previous", metavar="AS-ID",
+                        help="Earlier assessment of the same system, for the retest comparison")
+    assess.add_argument("--offline", action="store_true")
+    assess.add_argument("--html", type=Path, help="Write the HTML report")
+    assess.add_argument("--json", type=Path, help="Write the full JSON report")
+    assess.add_argument("--fail-on", choices=("CONDITIONAL", "FAIL"), default="FAIL")
+    signoff = sub.add_parser("assess-sign", help="Record a person's decision on an assessment")
+    signoff.add_argument("assessment")
+    signoff.add_argument("--decision", choices=("approve", "reject"), required=True)
+    signoff.add_argument("--reviewer", required=True)
+    signoff.add_argument("--reason", required=True)
     bundle = sub.add_parser("bundle-scan", help="PCAP + audit log + SBOM from the same runs in "
                                                 "one go; joins the parts by run id")
     bundle.add_argument("paths", type=Path, nargs="+",
@@ -227,6 +242,10 @@ def main() -> None:
         return
     if args.command == "ci":
         raise SystemExit(_ci(args))
+    if args.command == "assess":
+        return _assess(args)
+    if args.command == "assess-sign":
+        return _assess_sign(args)
     if args.command == "bundle-scan":
         _bundle_scan(args)
         return
@@ -539,6 +558,50 @@ def _ci(args: argparse.Namespace) -> int:
                       "parts": result.parts, "fail_on": args.fail_on, "exit_code": code},
                      indent=2, ensure_ascii=False))
     return code
+
+
+def _assess(args: argparse.Namespace) -> int:
+    """Exit code as in ``ci``: 0 below the threshold, 1 at or above it, 2 when nothing ran."""
+    from dataclasses import replace
+
+    from .assessment import AssessmentService
+    from .assessment_html import render_html, render_text
+    from .ingest import UploadRejected
+    from .review import gate_exit_code
+
+    settings = Settings.from_env()
+    if args.offline:
+        settings = replace(settings, offline=True)
+    try:
+        body = AssessmentService(settings, EvidenceStore(settings.db_path)).run(
+            _bundle_items(args.paths), args.previous)
+    except UploadRejected as exc:
+        print(f"keynonce-guard assess: {exc}", file=sys.stderr)
+        return 2
+    if args.html:
+        args.html.write_text(render_html(body), encoding="utf-8")
+    if args.json:
+        args.json.write_text(json.dumps(body, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(render_text(body))
+    return gate_exit_code(body["gate"]["decision"], args.fail_on)
+
+
+def _assess_sign(args: argparse.Namespace) -> int:
+    from .assessment import AssessmentService
+    from .ingest import UploadRejected
+
+    settings = Settings.from_env()
+    try:
+        body = AssessmentService(settings, EvidenceStore(settings.db_path)).sign(
+            args.assessment, args.decision, args.reviewer, args.reason)
+    except KeyError:
+        print(f"Không tìm thấy {args.assessment}", file=sys.stderr)
+        return 2
+    except UploadRejected as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(json.dumps(body["signoff"], indent=2, ensure_ascii=False))
+    return 0
 
 
 def _bundle_scan(args: argparse.Namespace) -> None:

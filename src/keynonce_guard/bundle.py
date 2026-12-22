@@ -1,4 +1,4 @@
-"""Mixed evidence bundle: PCAPs, audit logs and an SBOM from the same runs, in one upload.
+"""Mixed evidence bundle: source, PCAPs, telemetry, audit logs, SBOM, config, keys in one upload.
 
 The bundle is only a router plus a join. Each part goes to the analyser that already owns it
 (capture, hunt, dependencies), is stored as its own scan with its own evidence chain and report,
@@ -24,17 +24,25 @@ from .config_scan import ConfigScanService, scan_text
 from .deps.inventory import InventoryError, parse_inventory
 from .deps.service import DependencyScanService
 from .hunt.service import HuntScanService
-from .ingest import UploadRejected, _safe_path
+from .ingest import SOURCE_SUFFIXES, SourceFile, UploadRejected, _decode, _safe_path
 from .keylifecycle import KeyInventoryRejected, KeyLifecycleService
 from .keylifecycle import parse_inventory as parse_key_inventory
 from .report import build_report
+from .service import ScanService
 from .storage import EvidenceStore
+from .telemetry import TelemetryRejected, TelemetryScanService
 
 MAX_FILES = 300
 GATE_ORDER = {"PASS": 0, "CONDITIONAL": 1, "FAIL": 2}
 TIME_TOLERANCE_S = 600  # clocks of the capture host and the log source may drift a little
 PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile",
-               "config": "Cấu hình", "keys": "Inventory khóa"}
+               "config": "Cấu hình", "keys": "Inventory khóa", "source": "Mã nguồn",
+               "telemetry": "Telemetry khóa/nonce"}
+# read by the release assessment, never by an analyser
+ASSESSMENT_FILES = {"target.yaml": "target", "target.yml": "target", "target.json": "target",
+                    "baseline.yaml": "baseline", "baseline.yml": "baseline"}
+IGNORED_SUFFIXES = (".md", ".rst", ".html", ".css", ".js", ".ts", ".png", ".jpg", ".svg", ".sh",
+                    ".ps1", ".toml", ".gitignore", ".pyc", ".class", ".jar")
 LOCKFILE_NAMES = ("poetry.lock", "pipfile.lock", "package-lock.json", "go.mod", "pom.xml")
 
 
@@ -91,8 +99,19 @@ def _expand(items: list[tuple[str, bytes]], max_bytes: int) -> list[tuple[str, b
 
 
 def route(path: str, data: bytes) -> str:
-    """Return capture | inventory | keys | config | log | manifest (by name, then by content)."""
+    """Name the analyser for a file (by name, then by content); ``ignored`` has none."""
     base = path.rsplit("/", 1)[-1].lower()
+    if base in ASSESSMENT_FILES:
+        return ASSESSMENT_FILES[base]
+    if base.endswith(SOURCE_SUFFIXES):
+        return "source"
+    if base.endswith(IGNORED_SUFFIXES) or base in ("license", "dockerfile"):
+        return "ignored"
+    if base.endswith(".xml") and b"<testsuite" in data[:2000]:
+        return "tests"  # JUnit results of the team's own crypto tests
+    if base.endswith(".jsonl") and (b'"value_fingerprint"' in data[:4096]
+                                    or b'"nonce_fingerprint"' in data[:4096]):
+        return "telemetry"
     if base == RUNS_MANIFEST:
         return "manifest"
     if classify_capture(path) is not None:
@@ -163,24 +182,42 @@ class BundleService:
         self.captures = captures or CaptureScanService(settings, store)
         self.deps = deps
 
+    def _scan_source(self, group: list[tuple[str, bytes]]):
+        if len(group) > self.settings.max_python_files:
+            raise BundleRejected("Số tệp nguồn vượt giới hạn")
+        if sum(len(data) for _, data in group) > self.settings.max_unpacked_bytes:
+            raise BundleRejected("Dung lượng mã nguồn vượt giới hạn")
+        return ScanService(self.settings, self.store).scan_sources(
+            [SourceFile(path, _decode(data)) for path, data in group])
+
     def scan_uploads(self, items: list[tuple[str, bytes]],
                      baseline_data: bytes | None = None) -> BundleResult:
         if not items:
             raise BundleRejected("Cần ít nhất một tệp")
-        files = _expand(items, self.settings.max_capture_bytes + 70 * 1024 * 1024)
+        return self.scan_files(self.expand(items), baseline_data)
+
+    def expand(self, items: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
+        return _expand(items, self.settings.max_capture_bytes + 70 * 1024 * 1024)
+
+    def scan_files(self, files: list[tuple[str, bytes]],
+                   baseline_data: bytes | None = None) -> BundleResult:
         result = BundleResult(bundle_id=f"BD-{uuid4().hex[:12]}")
         groups: dict[str, list[tuple[str, bytes]]] = {"capture": [], "inventory": [], "log": [],
-                                                     "config": [], "keys": []}
+                                                     "config": [], "keys": [], "source": [],
+                                                     "telemetry": []}
         manifest: tuple[str, bytes] | None = None
         for path, data in files:
             kind = route(path, data)
             result.routing[path] = kind
             if kind == "manifest":
                 manifest = (path, data)
-            else:
+            elif kind == "baseline":
+                baseline_data = baseline_data or data
+            elif kind in groups:
                 groups[kind].append((path, data))
         if not any(groups.values()):
-            raise BundleRejected("Bundle không có PCAP, log, SBOM/lockfile, cấu hình hay inventory khóa nào")
+            raise BundleRejected("Bundle không có mã nguồn, PCAP, telemetry, log, SBOM/lockfile, "
+                                 "cấu hình hay inventory khóa nào")
         self._shared_runs(result, groups, manifest)
 
         runners = {
@@ -189,6 +226,8 @@ class BundleService:
             "inventory": lambda g: (self.deps or DependencyScanService(
                 self.settings, self.store)).scan_uploads(g),
             "config": lambda g: ConfigScanService(self.settings, self.store).scan_uploads(g),
+            "source": self._scan_source,
+            "telemetry": lambda g: TelemetryScanService(self.store).scan_files(g),
             "keys": lambda g: KeyLifecycleService(self.settings, self.store).scan_uploads(g),
         }
         run_tables: dict[str, dict[str, Any] | None] = {"capture": None, "log": None}
@@ -197,7 +236,7 @@ class BundleService:
                 continue
             try:
                 scan = runners[kind](group)
-            except UploadRejected as exc:
+            except (UploadRejected, TelemetryRejected) as exc:
                 result.parts[kind] = {"error": str(exc)[:300],
                                       "files": [p for p, _ in group if p != RUNS_MANIFEST]}
                 continue
@@ -216,6 +255,10 @@ class BundleService:
                 run_tables["log"] = scan.info.get("runs")
             elif kind == "inventory":
                 result.parts[kind]["coverage"] = scan.info.get("coverage")
+            elif kind == "telemetry":
+                meta = self.store.get_scan_metadata(scan.summary.scan_id)
+                result.parts[kind] |= {k: meta.get(k) for k in ("nonce_events",
+                                                                "restart_or_worker_seen")}
         result.runs = merge_runs(run_tables["capture"], run_tables["log"])
         result.runs["methods"] = result.runs_assignment.get("methods", [])
         result.gate = self._gate(result)

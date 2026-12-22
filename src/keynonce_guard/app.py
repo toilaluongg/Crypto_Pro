@@ -3,12 +3,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from . import auth
 from .ai import AIAdapter
+from .assessment import CONTROLS, AssessmentService
+from .assessment_html import render_html as render_assessment
 from .capture.ingest import CaptureRejected
 from .capture.service import CaptureScanService
 from .config import Settings
@@ -49,6 +51,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     telemetry = TelemetryScanService(store)
     retest = RetestService(store, service)
     captures = CaptureScanService(settings, store)
+    assessments = AssessmentService(settings, store)
+    example_dir = next((p for p in (Path.cwd() / "examples" / "assessment",
+                                    project_root / "examples" / "assessment") if p.is_dir()),
+                       project_root / "examples" / "assessment")
 
     app = FastAPI(title="KeyNonce Guard", version="0.1.0")
     app.state.settings = settings
@@ -93,7 +99,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return templates.TemplateResponse(
             request,
             "index.html",
-            {"rules": public_rule_catalog(), "ai_enabled": settings.ai_enabled},
+            {"rules": public_rule_catalog(), "ai_enabled": settings.ai_enabled,
+             "controls": [c for c in CONTROLS if c.provide]},
         )
 
     @app.post("/api/v1/scans", status_code=201)
@@ -220,13 +227,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "findings": [item.model_dump(mode="json") for item in result.findings],
         }
 
-    @app.post("/api/v1/bundles", status_code=201)
-    async def create_bundle(
-        files: list[UploadFile] = File(...),  # noqa: B008
-        baseline: UploadFile | None = File(None),  # noqa: B008
-    ) -> dict:
-        """PCAPs + audit logs + SBOM in one upload; each part becomes its own scan."""
-        from .bundle import MAX_FILES, BundleService
+    async def _read_package(files: list[UploadFile]) -> list[tuple[str, bytes]]:
+        from .bundle import MAX_FILES
 
         if len(files) > MAX_FILES:
             raise HTTPException(status_code=400, detail=f"Tối đa {MAX_FILES} tệp")
@@ -238,6 +240,71 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if remaining < 0:
                 raise HTTPException(status_code=400, detail="Tổng dung lượng bundle vượt giới hạn")
             items.append((upload.filename or "upload.bin", content))
+        return items
+
+    def _assess(items: list[tuple[str, bytes]], previous: str | None) -> dict:
+        try:
+            return assessments.run(items, previous or None)
+        except UploadRejected as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/assessments", status_code=201)
+    async def create_assessment(
+        files: list[UploadFile] = File(...),  # noqa: B008
+        previous: str | None = Form(None),
+    ) -> dict:
+        """One release package in, one gate with evidence per requirement out."""
+        return _assess(await _read_package(files), previous)
+
+    @app.get("/api/v1/assessments")
+    def list_assessments(limit: int = 50) -> list[dict]:
+        return store.list_assessments(limit)
+
+    @app.get("/api/v1/assessments/{assessment_id}")
+    def get_assessment(assessment_id: str, format: str = "json"):
+        if format not in ("json", "html"):
+            raise HTTPException(status_code=400, detail="format phải là json hoặc html")
+        try:
+            body = assessments.report(assessment_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Không tìm thấy lần đánh giá") from exc
+        if format == "html":
+            return HTMLResponse(render_assessment(body))
+        return JSONResponse(json.loads(json.dumps(body, default=str)))
+
+    @app.post("/api/v1/assessments/{assessment_id}/signoff", status_code=201)
+    async def sign_assessment(assessment_id: str, request: Request) -> dict:
+        try:
+            data = await request.json()
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="JSON không hợp lệ") from exc
+        if not isinstance(data, dict):
+            raise HTTPException(status_code=400, detail="JSON không hợp lệ")
+        try:
+            return assessments.sign(assessment_id, *(str(data.get(k) or "") for k in (
+                "decision", "reviewer", "reason")))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Không tìm thấy lần đánh giá") from exc
+        except UploadRejected as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/assessments/examples/{version}", status_code=201)
+    def run_example(version: str, previous: str | None = None) -> dict:
+        # Allowlisted, project-owned packages only: the client never supplies a path.
+        path = example_dir / f"release-{version}.zip"
+        if version not in ("1.4.0", "1.4.1") or not path.is_file():
+            raise HTTPException(status_code=404, detail="Không có gói ví dụ này")
+        return _assess([(path.name, path.read_bytes())], previous)
+
+    @app.post("/api/v1/bundles", status_code=201)
+    async def create_bundle(
+        files: list[UploadFile] = File(...),  # noqa: B008
+        baseline: UploadFile | None = File(None),  # noqa: B008
+    ) -> dict:
+        """PCAPs + audit logs + SBOM in one upload; each part becomes its own scan."""
+        from .bundle import BundleService
+
+        items = await _read_package(files)
         baseline_data = await baseline.read(1024 * 1024 + 1) if baseline else None
         try:
             result = BundleService(settings, store, captures).scan_uploads(

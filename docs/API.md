@@ -29,6 +29,16 @@ keylog_provided, stream_gaps, warnings, topology_roles, file_packets, runs`. `ru
 packets, finding_ids}}`, `unassigned_files`, `duplicate_files`, `findings_in_every_run`,
 `findings_in_some_runs`. Mỗi finding capture có `evidence.runs`. Bundle có thể kèm `runs.json`.
 
+## Đánh giá phát hành
+
+| Method | Path | Mô tả |
+|---|---|---|
+| POST | `/api/v1/assessments` | `files` (gói bằng chứng), `previous` (mã AS- lần trước, tùy chọn) |
+| GET | `/api/v1/assessments` | Danh sách |
+| GET | `/api/v1/assessments/{id}?format=json\|html` | `steps[]`, `requirements[]`, `controls[]`, `issues[]`, `contradictions[]`, `retest`, `gate`, `signoff` |
+| POST | `/api/v1/assessments/{id}/signoff` | JSON `decision` (approve, reject), `reviewer`, `reason` |
+| POST | `/api/v1/assessments/examples/{1.4.0\|1.4.1}` | Chạy gói mẫu |
+
 ## Kết quả và báo cáo
 
 | Method | Path | Mô tả |

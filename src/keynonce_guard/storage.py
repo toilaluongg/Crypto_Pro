@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS scan_metadata (
     scan_id TEXT PRIMARY KEY REFERENCES scans(scan_id),
     payload_json TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS assessments (
+    assessment_id TEXT PRIMARY KEY,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS bundles (
     bundle_id TEXT PRIMARY KEY,
     payload_json TEXT NOT NULL,
@@ -231,6 +236,35 @@ class EvidenceStore:
                         "run_count": data.get("runs", {}).get("run_count"),
                         "parts": {k: v.get("scan_id") for k, v in data.get("parts", {}).items()}})
         return out
+
+    def save_assessment(self, assessment_id: str, payload: dict) -> None:
+        with self.connect() as conn:
+            conn.execute("INSERT INTO assessments(assessment_id,payload_json) VALUES (?,?)",
+                         (assessment_id, json.dumps(payload, sort_keys=True, default=str)))
+
+    def get_assessment(self, assessment_id: str) -> dict | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT payload_json,created_at FROM assessments "
+                               "WHERE assessment_id=?", (assessment_id,)).fetchone()
+        return {**json.loads(row[0]), "created_at": row[1]} if row else None
+
+    def list_assessments(self, limit: int = 50) -> list[dict]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT assessment_id,payload_json,created_at FROM assessments "
+                                "ORDER BY created_at DESC, rowid DESC LIMIT ?",
+                                (max(1, min(limit, 500)),)).fetchall()
+        out = []
+        for assessment_id, payload, created in rows:
+            data = json.loads(payload)
+            out.append({"assessment_id": assessment_id, "created_at": created,
+                        "target": data.get("target"), "baseline_id": data.get("baseline_id")})
+        return out
+
+    def evidence_for_run(self, run_id: str) -> list[EvidenceRecord]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT payload_json FROM evidence WHERE run_id=? "
+                                "ORDER BY created_at,rowid", (run_id,)).fetchall()
+        return [EvidenceRecord.model_validate_json(row["payload_json"]) for row in rows]
 
     def get_scan_metadata(self, scan_id: str) -> dict:
         with self.connect() as conn:

@@ -221,6 +221,13 @@ SCOPE_DISCLAIMER = ("Kết luận chỉ áp dụng cho input đã cung cấp; kh
                     "accuracy.")
 
 
+# True of every scan of that kind, so they say nothing about this input. Any other limitation is a
+# gap in what was supplied or read; the release assessment treats it as missing evidence.
+STANDING_LIMITATIONS = ("File cấu hình chỉ cho biết", "Chỉ dựa trên metadata khóa",
+                        "Finding hunting là giả thuyết", "Chỉ đối chiếu component khai báo",
+                        SCOPE_DISCLAIMER)
+
+
 def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict[str, Any]:
     result = store.get_scan(scan_id)
     if result is None:

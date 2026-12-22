@@ -61,11 +61,104 @@ Cấu hình qua biến môi trường (xem `.env.example`):
 
 ---
 
-## 2. Dùng giao diện web
+## 2. Đánh giá một bản phát hành (luồng chính)
 
-Thanh menu có 6 tab:
+Câu hỏi được trả lời: **bản build này đã đủ bằng chứng để phát hành chưa?**
 
-1. **Bắt đầu** — nút **Demo hệ thống có lỗ hổng** / **Demo hệ thống đã gia cố** chạy ngay bộ capture
+```bash
+keynonce-guard assess goi-bang-chung/ --html bao-cao.html
+```
+
+Hoặc mở tab **Đánh giá phát hành**, kéo thả ZIP hay chọn cả thư mục. Thử ngay với hai gói mẫu trong
+`examples/assessment/`: `release-1.4.0.zip` (FAIL) và `release-1.4.1.zip` (PASS khi có mạng).
+
+### Đầu vào
+
+Một thư mục hoặc ZIP. Tool nhận loại tệp theo tên và nội dung, nên cách đặt thư mục là tùy bạn, trừ
+`run1/`, `run2/`: mỗi lần chạy dịch vụ để riêng một thư mục.
+
+```text
+target.yaml              hệ thống, phiên bản, commit, môi trường, người cho phép, hạn
+src/                     mã nguồn .py, .java
+requirements.txt         hoặc SBOM CycloneDX/SPDX, lockfile
+config/                  nginx.conf, ssl.conf, sshd_config
+keys/inventory.yaml      hoặc bản export KMS, chỉ metadata
+telemetry/*.jsonl        sự kiện khóa/nonce, chỉ có HMAC fingerprint
+run1/ run2/              PCAP và sslkeylog.txt trước và sau khi khởi động lại dịch vụ
+logs/                    CloudTrail, Key Vault, GCP, auditd, Sysmon, kèm baseline.yaml
+reports/*.xml            JUnit XML từ test mật mã của nhóm phát triển
+```
+
+`target.yaml`:
+
+```yaml
+name: payment-api
+version: 1.4.1
+commit: 9f2c1e7                      # hoặc image_digest: sha256:...
+environment: staging                 # lab, staging, pre-production
+authorized_by: Nguyễn Văn A
+expires_at: 2027-01-31
+tests:                               # tên test trong JUnit XML
+  known_answer: [test_gcm_known_answer]
+  tamper_rejected: [test_modified_tag_is_rejected]
+  restart: [test_nonce_after_restart]
+  concurrency: [test_nonce_across_workers]
+not_applicable:                      # tùy chọn, luôn hiện trong lý do của cổng phát hành
+  C13: dịch vụ không dùng KMS hay secret store
+```
+
+`target.yaml` sai, thiếu người cho phép hoặc hết hạn thì tool dừng trước khi phân tích và ghi nhật ký.
+Không có tệp này thì tool vẫn phân tích thụ động, nhưng kết luận tốt nhất là CONDITIONAL.
+
+### Mười bước
+
+| Bước | Vào | Ra |
+|---|---|---|
+| 1. Xác nhận phạm vi | `target.yaml` | Được phép chạy, hoặc dừng |
+| 2. Kiểm kê | Mọi tệp | Loại từng tệp, thư viện mật mã mã nguồn đang dùng |
+| 3. Lập kế hoạch | SR-01–SR-08, loại tệp có sẵn | 15 kiểm tra C01–C15: chạy được, thiếu đầu vào, không áp dụng |
+| 4. Phân tích tĩnh và cấu hình | Mã nguồn, cấu hình, danh mục khóa | Phát hiện kèm CWE |
+| 5. Phân tích hành vi lúc chạy | PCAP, telemetry, JUnit XML | Phát hiện quan sát trực tiếp, kết quả test |
+| 6. Đối chiếu CVE và KEV | SBOM hoặc lockfile | CVE đúng phiên bản |
+| 7. Săn tìm | Log truy cập, baseline | Giả thuyết kèm ATT&CK |
+| 8. Hợp nhất bằng chứng | Mọi phát hiện | Vấn đề gộp theo nhóm lỗi, mức tin cậy, mâu thuẫn |
+| 9. Sửa và kiểm tra lại | Lần đánh giá trước | Đã sửa, còn lại, mới, chưa kiểm tra lại |
+| 10. Cổng phát hành | 15 kiểm tra, mâu thuẫn | PASS, CONDITIONAL hoặc FAIL, rồi người duyệt ký |
+
+### Đọc kết quả
+
+- **FAIL**: một kiểm tra bị vi phạm. Có phát hiện high/critical quan sát trực tiếp hoặc được người duyệt
+  xác nhận, CVE thuộc CISA KEV, test khai báo bị trượt, hoặc lỗi chặn phát hành lần trước chưa được
+  kiểm tra lại.
+- **CONDITIONAL**: chưa vi phạm, nhưng còn thiếu tệp, còn phát hiện chờ duyệt, còn mâu thuẫn giữa các
+  nguồn, hoặc có rủi ro được chấp nhận. Mục "Cần làm để đạt PASS" ghi rõ phải nộp gì.
+- **PASS**: đủ bằng chứng cho mọi kiểm tra và không còn phát hiện mở. Chỉ đúng với bộ tệp đã nộp.
+
+Mức tin cậy dựa trên loại bằng chứng: quan sát trực tiếp, nhiều nguồn cùng chỉ ra, một nguồn, giả thuyết.
+
+Tool báo mâu thuẫn khi hai đầu vào không thể cùng đúng: cấu hình cấm giao thức yếu nhưng PCAP cho thấy đã
+dùng; khóa đã ngừng trong danh mục nhưng telemetry vẫn thấy dùng; mã nguồn dùng thư viện không có trong
+SBOM; test khởi động lại đạt nhưng nonce vẫn lặp. Để so khóa, `key_id_hash` trong telemetry phải là key ID
+hoặc `sha256:` kèm SHA-256 của key ID.
+
+### Sửa, đánh giá lại và ký
+
+```bash
+keynonce-guard assess goi-moi/ --previous AS-xxxxxxxxxxxx
+keynonce-guard assess-sign AS-yyyyyyyyyyyy --decision approve --reviewer "Tên" --reason "Lý do"
+```
+
+Không ký duyệt được khi gate là FAIL hoặc còn phát hiện high/critical chưa duyệt. Nếu kết quả đổi sau khi
+ký, chữ ký bị đánh dấu không còn khớp. Trong CI, `assess` trả mã 0 khi đạt, 1 khi FAIL (thêm
+`--fail-on CONDITIONAL` để chặt hơn), 2 khi không chạy được.
+
+---
+
+## Giao diện web: các tab quét lẻ
+
+Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
+
+1. **Quét lẻ** — nút **Demo hệ thống có lỗ hổng** / **Demo hệ thống đã gia cố** chạy ngay bộ capture
    mẫu (không cần file). Bên dưới là số liệu đánh giá trên corpus của dự án.
 2. **Pentest PCAP** — kéo thả nhiều `.pcap/.pcapng`, hoặc một `.zip`, cộng thêm (tùy chọn):
    - `sslkeylog.txt` (định dạng NSS: `CLIENT_RANDOM …`, `CLIENT_TRAFFIC_SECRET_0 …`) để giải mã TLS
@@ -115,6 +208,7 @@ Thanh menu có 6 tab:
 
 ```bash
 keynonce-guard serve [--host 127.0.0.1] [--port 8000]       # giao diện web + API
+keynonce-guard assess goi-bang-chung/ [--previous AS-xxxx] [--html r.html] [--json r.json]  # luồng chính
 keynonce-guard demo [--output-dir reports]                    # scan 2 bundle demo, ghi report HTML
 keynonce-guard capture-scan a.pcapng b.pcap bundle.zip [--keylog sslkeylog.txt] [--topology t.json] [--no-store]
 keynonce-guard scan app.py | App.java | project.zip           # quét mã Python/Java
@@ -443,7 +537,7 @@ Chỉ làm trên hệ thống bạn sở hữu hoặc có văn bản cho phép k
 3. **Cấu hình**: copy `sshd_config`, `nginx.conf`, `ssl.conf` vào `evidence/config/`; bundle tự quét.
 4. **Endpoint đang chạy** (tùy chọn): viết `scope.yaml` có người cấp quyền và hạn, rồi chạy `probe`
    (mục 5.1–5.2). Ngoài scope thì tool từ chối và ghi audit.
-5. **Phân tích**: thẻ **Tải cả bộ** hoặc `keynonce-guard bundle-scan evidence/`. Kiểm tra bảng
+5. **Phân tích**: thêm `target.yaml` rồi chạy `keynonce-guard assess evidence/` (mục 2). Kiểm tra bảng
    "Theo lần chạy": lần chạy thiếu nguồn hoặc lệch thời gian giữa PCAP và log nghĩa là dữ liệu chưa
    đủ để kết luận.
 6. **Đọc giới hạn trước khi đọc số 0**: độ phủ SBOM, phiên TLS không giải mã, log không nhận dạng.

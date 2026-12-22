@@ -83,6 +83,39 @@ Gate: KEV hoặc high/critical đã xác nhận (động hoặc bởi người d
 phủ chưa đủ, giới hạn phạm vi, lần chạy thiếu nguồn hoặc lệch thời gian → CONDITIONAL. Review
 không bao giờ sửa finding gốc.
 
+## Đánh giá phát hành (luồng 10 bước, Topic 03 §9 và §17)
+
+```text
+target.yaml ─> 1 Scope guard ──(sai/hết hạn)──> dừng, ghi audit
+                    │
+gói bằng chứng ─> 2 Kiểm kê (route theo loại) ─> 3 Kế hoạch: SR-01..08 → C01..C15
+                    │
+   4 mã nguồn, cấu hình, khóa │ 5 PCAP, telemetry, JUnit │ 6 SBOM→CVE/KEV │ 7 log→ATT&CK
+                    └──────────────┬──────────────┘
+                 8 Hợp nhất: vấn đề, mức tin cậy, mâu thuẫn
+                                   │
+                 9 So với lần trước (fixed/persisting/new/not_rechecked)
+                                   │
+                10 Gate PASS/CONDITIONAL/FAIL ─> người duyệt ký (evidence chain)
+```
+
+| Thành phần trong đề | Module |
+|---|---|
+| Agent Planner | `assessment.py`: bảng `CONTROLS` cố định, không phải mô hình |
+| Scope & Policy Guard | `parse_target`, audit; `probe/scope.py` cho thử nghiệm chủ động |
+| Asset/SBOM Collector | `bundle.route`, `collect_facts`, `deps/inventory.py` |
+| Crypto Misuse Analyzer | `analyzer.py`, `java/`, `config_scan.py`, `capture/` |
+| RNG/Nonce Assurance | `rng/`, `telemetry.py`, nonce trong `capture/` |
+| Vulnerability Enricher | `deps/` |
+| Threat-Hunting Analyzer | `hunt/` |
+| Test Executor | JUnit XML do nhóm phát triển nộp; `harness.py` chỉ chạy fixture của dự án |
+| Evidence Store & Verifier | `storage.py`, `checkpoint.py`, `_fuse`, `_contradictions` |
+| Remediation/Re-test | `review.compare_scans`; không tự merge hay deploy |
+| Human Release Gate | `_gate`, `AssessmentService.sign` |
+
+Bước 1–7 lưu lại một lần. Bước 8–10 tính lại từ kho mỗi lần đọc, nên quyết định của người duyệt có hiệu lực
+ngay mà không cần quét lại. Payload được băm vào evidence chain; sửa payload trong DB thì gate thành FAIL.
+
 ## Trust boundaries
 
 | Boundary | Untrusted input | Control |

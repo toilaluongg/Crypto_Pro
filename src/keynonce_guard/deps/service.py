@@ -148,7 +148,11 @@ class DependencyScanService:
             ids = self.vulns.query_ids(components)
             kev_doc = self.vulns.kev()
         kev = kev_doc.get("catalog", {})
-        records = self._records(sorted({v for c in components for v in ids.get(c.purl, [])}))
+        wanted = sorted({v for c in components for v in ids.get(c.purl, [])})
+        records = self._records(wanted)
+        if len(records) < len(wanted):  # a dropped advisory must not read as "not affected"
+            online_error = online_error or (f"{len(wanted) - len(records)}/{len(wanted)} advisory "
+                                            "không tải được")
         assessments: list[Assessment] = []
         for component in components:
             for vuln_id in ids.get(component.purl, []):

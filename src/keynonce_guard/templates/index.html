@@ -43,6 +43,7 @@
     th { background:#eef3f8; font-weight:650; }
     tr.click { cursor:pointer; } tr.click:hover { background:#f6f9fc; }
     .pill { display:inline-block; border-radius:999px; padding:1px 9px; font-size:.8rem; background:#eef3f8; white-space:nowrap; }
+    .ok { background:var(--greenbg); color:var(--green); }
     .sev-critical,.sev-high { background:var(--redbg); color:var(--red); }
     .sev-medium { background:var(--amberbg); color:var(--amber); }
     .sev-low { background:#e0ecff; color:#1f4f7a; }
@@ -55,6 +56,11 @@
     details { border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0; background:#fbfcfe; }
     summary { cursor:pointer; font-weight:600; }
     pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:.82rem; max-height:360px; overflow:auto; }
+    #as-target { padding:10px 0; } #as-target label { display:block; font-size:.9rem; color:var(--muted); }
+    #as-target input, #as-target select { display:block; width:100%; box-sizing:border-box; }
+    #tab-assess label { max-width:100%; }
+    #tab-assess input:not([type=file]), #tab-assess select { font:inherit; padding:8px; border:1px solid #9fb3c8; border-radius:6px; max-width:100%; }
+    .scroll { overflow-x:auto; }
     .kv { display:grid; grid-template-columns:200px 1fr; gap:4px 12px; font-size:.9rem; }
     .kv dt { color:var(--muted); }
     .spinner { display:inline-block; width:14px; height:14px; border:2px solid #fff; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; }
@@ -65,7 +71,8 @@
 <header><div class="bar">
   <div class="brand">KeyNonce Guard<small>pentest key/nonce từ PCAP &amp; mã nguồn</small></div>
   <nav id="nav">
-    <button data-tab="home" class="active">Bắt đầu</button>
+    <button data-tab="assess" class="active">Đánh giá phát hành</button>
+    <button data-tab="home">Quét lẻ</button>
     <button data-tab="capture">Pentest PCAP</button>
     <button data-tab="system">Quét hệ thống</button>
     <button data-tab="source">Quét mã nguồn</button>
@@ -76,7 +83,44 @@
 </div></header>
 <main>
 
-<section id="tab-home">
+<section id="tab-assess">
+  <h1>Bản build này đã đủ an toàn để phát hành chưa?</h1>
+  <p class="lead">Nộp một gói gồm mọi bằng chứng của một bản build. Tool chạy 10 bước, đối chiếu với 8 yêu cầu
+    bảo mật rồi cho kết luận <b>PASS</b>, <b>CONDITIONAL</b> hoặc <b>FAIL</b> để người duyệt ký.</p>
+  <div class="card">
+    <h2>Gói bằng chứng</h2>
+    <label class="drop" id="as-drop">
+      <input id="as-files" type="file" multiple>
+      <b>Kéo thả ZIP hoặc nhiều tệp</b>
+      <div class="files" id="as-list"></div>
+    </label>
+    <div class="row"><label class="btn small secondary">Chọn cả thư mục<input id="as-dir" type="file" webkitdirectory hidden></label></div>
+    <details><summary>Gói cần những tệp nào?</summary>
+      <table><thead><tr><th>Tệp</th><th>Dùng để kiểm tra</th></tr></thead><tbody>
+        {% for row in controls %}<tr><td>{{ row.provide }}</td><td>{{ row.control_id }}. {{ row.title }}</td></tr>{% endfor %}
+      </tbody></table>
+      <p class="muted">Thiếu tệp nào thì phần đó ghi là chưa đánh giá, không ghi là đạt.</p>
+    </details>
+    <details><summary>Gói chưa có target.yaml? Điền ở đây</summary>
+      <div class="grid" id="as-target">
+        <label>Tên hệ thống<input name="name"></label>
+        <label>Phiên bản<input name="version"></label>
+        <label>Commit<input name="commit" placeholder="7–64 ký tự hex"></label>
+        <label>Môi trường<select name="environment"><option>staging</option><option>lab</option><option>pre-production</option></select></label>
+        <label>Người cho phép<input name="authorized_by"></label>
+        <label>Cho phép đến ngày<input name="expires_at" type="date"></label>
+      </div>
+    </details>
+    <div class="row"><label>So với lần đánh giá trước <select id="as-previous"><option value="">không so sánh</option></select></label></div>
+    <div class="row"><button class="btn" id="as-run">Đánh giá</button>
+      <button class="btn secondary" data-example="1.4.0">Ví dụ: bản có lỗi 1.4.0</button>
+      <button class="btn secondary" data-example="1.4.1">Ví dụ: bản đã sửa 1.4.1</button></div>
+    <div id="as-note"></div>
+  </div>
+  <div id="as-out"></div>
+</section>
+
+<section id="tab-home" class="hidden">
   <h1>Kiểm thử an toàn quản lý khóa và nonce</h1>
   <p class="lead">Tải lên nhiều file PCAP/PCAPNG bắt từ hệ thống (trao đổi khóa, mã hóa/giải mã, lưu khóa
     vào KMS…) hoặc mã nguồn Python. Hệ thống chỉ <b>phân tích</b> dữ liệu, không thực thi; mọi kết luận do
@@ -284,6 +328,7 @@ function show(tab) {
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + tab && !(tab === 'result' && s.id === 'result')));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   if (tab === 'history') loadHistory();
+  if (tab === 'assess') loadPrevious();
   if (tab === 'system') { loadScope(); loadAudit(); }
   window.scrollTo(0, 0);
 }
@@ -297,6 +342,7 @@ function bindDrop(dropId, inputId, listId) {
   ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
   drop.addEventListener('drop', ev => { input.files = ev.dataTransfer.files; render(); });
 }
+bindDrop('#as-drop', '#as-files', '#as-list');
 bindDrop('#cap-drop', '#cap-files', '#cap-list');
 bindDrop('#src-drop', '#src-file', '#src-list');
 bindDrop('#tel-drop', '#tel-file', '#tel-list');
@@ -447,6 +493,82 @@ document.querySelectorAll('[data-demo]').forEach(btn => btn.onclick = async () =
   catch (e) { error($('#demo-msg'), e); }
 });
 
+const AS_STATUS = {passed:['đạt','ok'], supported:['có bằng chứng đạt','ok'], resolved:['đã xử lý','ok'], done:['xong','ok'],
+  failed:['vi phạm','sev-high'], violated:['vi phạm','sev-high'], blocking:['chặn phát hành','sev-high'], error:['lỗi','sev-high'],
+  review:['chờ duyệt','sev-medium'], needs_review:['chờ duyệt','sev-medium'], open:['còn mở','sev-medium'],
+  missing_input:['thiếu đầu vào','sev-medium'], not_assessed:['chưa đánh giá','sev-medium'], partial:['chưa đủ phủ','sev-medium'],
+  partly_assessed:['đánh giá một phần','sev-medium'], not_applicable:['không áp dụng',''], skipped:['bỏ qua','']};
+const AS_CONF = {observed:'quan sát trực tiếp', corroborated:'nhiều nguồn cùng chỉ ra', single_source:'một nguồn', hypothesis:'giả thuyết, cần người xem'};
+const AS_SRC = {capture:'PCAP', log:'Log', inventory:'SBOM', config:'Cấu hình', keys:'Inventory khóa', source:'Mã nguồn', telemetry:'Telemetry'};
+const tag = k => `<span class="pill ${AS_STATUS[k]?.[1] || ''}">${esc(AS_STATUS[k]?.[0] || k)}</span>`;
+let currentAssessment = null;
+async function loadPrevious() {
+  const rows = await (await fetch('/api/v1/assessments')).json(), keep = $('#as-previous').value;
+  $('#as-previous').innerHTML = '<option value="">không so sánh</option>' + rows.filter(r => r.target).map(r =>
+    `<option value="${esc(r.assessment_id)}">${esc(r.target.name)} ${esc(r.target.version)} · ${esc(r.created_at)}</option>`).join('');
+  $('#as-previous').value = keep;
+  if (currentAssessment) openAssessment(currentAssessment, false);
+}
+async function openAssessment(id, scroll = true) {
+  const res = await fetch(`/api/v1/assessments/${encodeURIComponent(id)}`), a = await res.json();
+  if (!res.ok) return error($('#as-note'), a.detail);
+  renderAssessment(a); if (scroll) $('#as-out').scrollIntoView();
+}
+function renderAssessment(a) {
+  currentAssessment = a.assessment_id;
+  const g = a.gate, t = a.target, s = a.signoff, list = xs => `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const steps = a.steps.map(x => `<tr><td><b>${esc(x.step)}. ${esc(x.name)}</b></td><td>${esc(x.input)}</td><td>${esc(x.output)}</td><td>${tag(x.status)}</td></tr>`).join('');
+  const reqs = a.requirements.map(r => `<tr><td><b>${esc(r.sr)}</b> ${esc(r.text)}</td><td>${tag(r.verdict)}</td><td>${a.controls.filter(c => c.sr === r.sr).map(c =>
+    `<div>${esc(c.control_id)}. ${esc(c.title)} ${tag(c.status)}${c.notes.length ? `<br><small class="muted">${esc(c.notes.join('; '))}</small>` : ''}${c.provide ? `<br><small class="muted">Cần: ${esc(c.provide)}</small>` : ''}</div>`).join('')}</td></tr>`).join('');
+  const issues = a.issues.map(i => `<details${i.state === 'blocking' ? ' open' : ''}><summary>${esc(i.title)} ${tag(i.state)} <span class="pill sev-${esc(i.severity)}">${esc(i.severity)}</span>
+      <span class="muted">${esc(AS_CONF[i.confidence])} · ${i.sources.map(x => esc(AS_SRC[x])).join(', ')}</span></summary>
+    <p class="muted">${esc([...i.cwe, ...i.attack].join(', '))}${i.cve.length ? '<br>' + esc(i.cve.slice(0, 12).join(', ')) + (i.cve.length > 12 ? ' …' : '') : ''}</p>
+    <div class="scroll"><table><thead><tr><th>Phát hiện</th><th>Nguồn</th><th>Vị trí</th><th>Trạng thái</th><th></th></tr></thead><tbody>${i.findings.map(f =>
+      `<tr><td><span class="pill">${esc(f.rule_id)}</span> ${esc(f.title)}</td><td>${esc(AS_SRC[f.source])}</td><td>${esc(f.location.path)}:${esc(f.location.line)}</td>
+       <td>${esc(f.status)}${f.review ? `<br>duyệt: ${esc(f.review.decision)}` : ''}</td><td><button class="btn small secondary" data-scan="${esc(a.parts[f.source].scan_id)}">Xem và duyệt</button></td></tr>`).join('')}</tbody></table></div>
+    ${i.remediation.length ? `<h3>Cách sửa</h3>${list(i.remediation.map(r => `${r.rule_id}: ${r.action}`))}<h3>Kiểm tra lại</h3>${list(i.retest)}` : ''}</details>`).join('');
+  const d = a.retest?.summary;
+  $('#as-out').innerHTML = `<div class="card">
+      <div class="row" style="margin-top:0"><span class="gate gate-${esc(g.decision)}">${esc(g.decision)}</span>
+        <b>${t ? `${esc(t.name)} ${esc(t.version)}` : 'Chưa khai báo hệ thống'}</b><span class="muted">${esc(a.assessment_id)}</span>
+        <a href="/api/v1/assessments/${esc(a.assessment_id)}?format=html" target="_blank" rel="noopener">Báo cáo HTML</a>
+        <a href="/api/v1/assessments/${esc(a.assessment_id)}" target="_blank" rel="noopener">JSON</a></div>
+      ${list(g.reasons)}
+      ${g.to_pass.length ? `<h3>Cần làm để đạt PASS</h3>${list(g.to_pass)}` : ''}
+      ${d ? `<h3>So với ${esc(a.baseline_id)}</h3><p>Đã sửa <b>${esc(d.fixed)}</b> · còn lại <b>${esc(d.persisting)}</b> · mới <b>${esc(d.new)}</b> · chưa kiểm tra lại <b>${esc(d.not_rechecked)}</b></p>` : ''}</div>
+    <div class="card"><h2>Các bước đã chạy</h2><div class="scroll"><table><thead><tr><th>Bước</th><th>Đầu vào</th><th>Đầu ra</th><th></th></tr></thead><tbody>${steps}</tbody></table></div></div>
+    <div class="card"><h2>Yêu cầu bảo mật</h2><div class="scroll"><table><thead><tr><th>Yêu cầu</th><th>Kết luận</th><th>Kiểm tra</th></tr></thead><tbody>${reqs}</tbody></table></div></div>
+    <div class="card"><h2>Vấn đề</h2>${issues || '<p>Không có vấn đề nào.</p>'}</div>
+    <div class="card"><h2>Người duyệt</h2>
+      ${s ? `<p>${s.decision === 'approve' ? 'Đã duyệt' : 'Đã từ chối'} bởi <b>${esc(s.reviewer)}</b> lúc ${esc(s.signed_at.slice(0, 16))}: ${esc(s.reason)}${s.stale ? ' <span class="pill sev-high">kết quả đã đổi sau khi ký</span>' : ''}</p>` : '<p class="muted">Chưa có ai ký.</p>'}
+      <div class="row"><input id="as-who" placeholder="Tên người duyệt" aria-label="Tên người duyệt"><input id="as-why" placeholder="Lý do" aria-label="Lý do" size="40">
+        <button class="btn" data-sign="approve">Duyệt phát hành</button><button class="btn secondary" data-sign="reject">Từ chối</button></div><div id="as-sign"></div></div>`;
+  document.querySelectorAll('#as-out [data-scan]').forEach(x => x.onclick = () => openScan(x.dataset.scan));
+  document.querySelectorAll('#as-out [data-sign]').forEach(x => x.onclick = async () => {
+    try { renderAssessment(await call(x, `/api/v1/assessments/${encodeURIComponent(a.assessment_id)}/signoff`, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({decision: x.dataset.sign, reviewer: $('#as-who').value, reason: $('#as-why').value})})); }
+    catch (e) { error($('#as-sign'), e); }
+  });
+}
+$('#as-dir').onchange = () => { $('#as-files').value = ''; $('#as-list').textContent = `${$('#as-dir').files.length} tệp trong thư mục`; };
+$('#as-run').onclick = async ev => {
+  const dir = [...$('#as-dir').files], files = [...$('#as-files').files], fd = new FormData();
+  if (!dir.length && !files.length) return error($('#as-note'), 'Hãy chọn ZIP, các tệp hoặc một thư mục.');
+  if (files.length) files.forEach(f => fd.append('files', f));
+  else dir.forEach(f => fd.append('files', f, f.webkitRelativePath.split('/').slice(1).join('/') || f.name));
+  const form = Object.fromEntries([...document.querySelectorAll('#as-target [name]')].map(x => [x.name, x.value.trim()]));
+  if (form.name) { Object.keys(form).forEach(k => form[k] || delete form[k]); fd.append('files', new Blob([JSON.stringify(form)]), 'target.yaml'); }
+  if ($('#as-previous').value) fd.append('previous', $('#as-previous').value);
+  try { const a = await call(ev.target, '/api/v1/assessments', {method:'POST', body:fd}); $('#as-note').innerHTML = ''; renderAssessment(a); loadPrevious(); $('#as-out').scrollIntoView(); }
+  catch (e) { error($('#as-note'), e); }
+};
+document.querySelectorAll('[data-example]').forEach(x => x.onclick = async () => {
+  const p = $('#as-previous').value;
+  try { const a = await call(x, `/api/v1/assessments/examples/${x.dataset.example}${p ? '?previous=' + encodeURIComponent(p) : ''}`, {method:'POST'}); $('#as-note').innerHTML = ''; renderAssessment(a); loadPrevious(); $('#as-out').scrollIntoView(); }
+  catch (e) { error($('#as-note'), e); }
+});
+loadPrevious();
+
 async function openScan(scanId) {
   const res = await fetch(`/api/v1/scans/${encodeURIComponent(scanId)}/report?format=json`);
   const r = await res.json();
@@ -466,7 +588,7 @@ function renderReport(r) {
       <td>${esc(f.occurrence_count)}</td></tr>
     <tr class="hidden" id="fd-${i}"><td colspan="7">${detail(f)}</td></tr>`).join('');
   $('#result').innerHTML = `
-    <div class="row" style="margin-top:0"><button class="btn small secondary" onclick="show('history')">← Lịch sử scan</button></div>
+    <div class="row" style="margin-top:0"><button class="btn small secondary" onclick="show('history')">← Lịch sử scan</button>${currentAssessment ? '<button class="btn small secondary" onclick="show(\'assess\')">← Lần đánh giá</button>' : ''}</div>
     <h1>Kết quả ${esc(s.scan_id)} <span class="muted" style="font-size:1rem">${esc(kindOf(s.scan_id))}</span></h1>
     <div class="card">
       <div class="row" style="margin-top:0;justify-content:space-between">

@@ -46,6 +46,17 @@ python -m venv .venv
 
 Mở `http://127.0.0.1:8000`.
 
+## Đánh giá một bản phát hành
+
+Đưa vào một gói bằng chứng của bản build (mã nguồn, SBOM, cấu hình, danh mục khóa, PCAP, telemetry, log,
+kết quả test). Tool chạy 10 bước theo Topic 03 và trả PASS, CONDITIONAL hoặc FAIL theo SR-01–SR-08.
+
+```bash
+keynonce-guard assess examples/assessment/release-1.4.0.zip --html report.html
+```
+
+Đầu vào, từng bước và cách đọc kết quả: [USER_GUIDE, mục 2](docs/USER_GUIDE.md).
+
 ## Pentest từ capture mạng (PCAP)
 
 Upload nhiều `.pcap/.pcapng` (hoặc một ZIP) bắt từ hệ thống khi trao đổi khóa, encrypt/decrypt,

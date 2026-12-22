@@ -179,6 +179,12 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     CryptoBench 29/0/3/16, PyCryptoBench 59/0/49/600; hiện tại 32/0/0/16 và 81/0/27/600.
   - Nâng `cryptography` lên 50 và `pytest` lên 9 vì lỗ hổng đã công bố. 100+ cảnh báo Dependabot còn lại đều ở
     `examples/sbom/vulnerable` (mẫu cố ý).
+- [x] **G8 — Luồng đánh giá phát hành 10 bước** (2026-12-22).
+  - `assessment.py`, `assessment_html.py`, CLI `assess`/`assess-sign`, API `/api/v1/assessments`, tab mặc định của
+    giao diện. 15 kiểm tra C01–C15 phủ SR-01–SR-08, hợp nhất đa nguồn, 5 loại mâu thuẫn, re-test, người duyệt ký.
+  - Gói mẫu `examples/assessment/release-1.4.{0,1}.zip`, dựng bằng `scripts/build_assessment_example.py`.
+  - Ablation bỏ từng loại đầu vào (`assessment-ablation.json`): 0/18 PASS khi thiếu bằng chứng. Lần chạy đầu là 2/18.
+  - Sửa lỗi: cache OSV và KEV trước đây không bao giờ làm mới khi có mạng; advisory tải lỗi bị bỏ qua im lặng.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

@@ -24,6 +24,7 @@ Làm đúng thứ tự sau trước khi sửa code:
 
 - Repository: `https://github.com/luonglt20/Crypto_Pro.git`.
 - Default branch: `main`.
+- Luồng chính của sản phẩm: `keynonce-guard assess` (`assessment.py`, 10 bước, SR-01–SR-08); các lệnh scan lẻ là thành phần của nó. Xem USER_GUIDE mục 2, TASK.md G8.
 - Baseline implementation commit: `9bfe6bea0e780384f8ea3508369dad00db22ff99`.
 - Prototype version: `0.1.0`; Python `>=3.12`.
 - Phase: vertical slice + luồng capture pentest (PCAP/PCAPNG, P0-PCAP-01..06) đã chạy được; đang
@@ -216,7 +217,7 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 507 passed + 2 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 548 passed + 2 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; luồng đánh giá phát hành 10 bước; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |
