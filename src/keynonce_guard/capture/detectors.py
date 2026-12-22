@@ -18,7 +18,9 @@ from ..evidence import Fingerprinter
 from ..models import Finding, FindingStatus, Location
 from ..rules import RULES
 from .dtls import DTLS_NAMES
+from .keyexchange import WeakExchange
 from .observations import Context, ObservationSet
+from .reader import EARLIEST_CLOCK
 from .ssh import STRICT_KEX_CLIENT, STRICT_KEX_SERVER, SshSession, weak_reasons
 from .tls import EXT_RENEGOTIATION_INFO, VERSION_NAMES, suite_info
 from .tls_session import TlsSession, public_digest
@@ -300,13 +302,30 @@ def _expired_keys(obs: ObservationSet, builder: FindingBuilder) -> None:
             )
 
 
-def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBuilder) -> None:
+def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBuilder,
+               judge_clients: bool = True) -> None:
     server_keys: dict[str, list[TlsSession]] = defaultdict(list)
     randoms: dict[str, list[TlsSession]] = defaultdict(list)
     for session in sessions:
         conn = session.connection
         hello_c, hello_s = session.client_hello, session.server_hello
+        if session.sslv2_server:
+            group = builder.group("KN010", f"{conn.server[0]}:{conn.server[1]}:version")
+            group.reason_codes.add("SSLV2_VERSION_BELOW_1_2")
+            group.details.setdefault("server", f"{conn.server[0]}:{conn.server[1]}")
+            group.add(conn.file, session.server_hello_frame, conn.flow, protocol="SSLv2")
+            continue
         if hello_s is None:
+            # No answer in the capture, but the client itself says that it cannot do better.
+            if judge_clients and hello_c is not None and hello_c.max_version < 0x0303:
+                name = VERSION_NAMES.get(hello_c.max_version, "unknown")
+                group = builder.group("KN010", f"{conn.client[0]}:client-version",
+                                      FindingStatus.NEEDS_REVIEW)
+                group.reason_codes.add("CLIENT_SUPPORTS_ONLY_VERSIONS_BELOW_1_2")
+                group.details.setdefault("endpoints", set()).add(
+                    f"{conn.server[0]}:{conn.server[1]}")
+                group.add(conn.file, session.client_hello_frame, conn.flow,
+                          protocol=session.protocol, client_max_version=name)
             continue
         server = f"{conn.server[0]}:{conn.server[1]}"
         frame = session.server_hello_frame
@@ -419,10 +438,12 @@ def _certificate_checks(session: TlsSession, server: str, add) -> None:
     if hash_alg is not None and hash_alg.name in ("sha1", "md5"):
         add("KN015", f"cert:{digest}", f"CERT_SIGNED_WITH_{hash_alg.name.upper()}", frame,
             certificate_digest=digest)
-    if not_after_dt.timestamp() < observed_at:
+    if observed_at < EARLIEST_CLOCK:
+        pass  # the capture has no real clock (anonymised or a device without time)
+    elif not_after_dt.timestamp() < observed_at:
         add("KN015", f"cert:{digest}", "CERT_EXPIRED_AT_CAPTURE_TIME", frame,
             not_after=not_after_dt.isoformat(), certificate_digest=digest)
-    if not_before > observed_at:
+    if EARLIEST_CLOCK < observed_at < not_before:
         add("KN015", f"cert:{digest}", "CERT_NOT_YET_VALID_AT_CAPTURE_TIME", frame,
             certificate_digest=digest)
     sni = session.client_hello.sni if session.client_hello else None
@@ -463,6 +484,16 @@ def _name_matches(cert: x509.Certificate, host: str) -> bool:
         if name.startswith("*.") and "." in host and host.split(".", 1)[1] == name[2:]:
             return True
     return not names
+
+
+def detect_exchanges(found: list[WeakExchange], builder: FindingBuilder) -> None:
+    for item in found:
+        group = builder.group("KN038", f"{item.server}:{item.reason}",
+                              None if item.confirmed else FindingStatus.NEEDS_REVIEW)
+        group.reason_codes.add(item.reason)
+        group.details.setdefault("server", item.server)
+        group.details.setdefault("protocol", item.protocol)
+        group.add(item.file, item.frame, item.flow, **item.details)
 
 
 def detect_ssh(sessions: list[SshSession], builder: FindingBuilder) -> None:

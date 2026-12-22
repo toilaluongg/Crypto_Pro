@@ -187,7 +187,7 @@ Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
   AI (hoặc fallback xác định); AI không thể đổi status/severity/confidence.
 - **Threat hunting (ATT&CK)**: giả thuyết săn tìm và cách loại trừ trường hợp lành tính.
 - **Độ phủ giao thức** (PCAP): giao thức nào được phân tích sâu, giao thức nào **chỉ kiểm kê**
-  (QUIC, Kerberos, IKE, SMB3, SIP…). Không có finding ≠ an toàn.
+  (QUIC, SMB3, SIP…). Không có finding ≠ an toàn.
 - **Giới hạn**, **content digest**, **config fingerprint**: dùng để tái lập và kiểm toán.
 - Nút **Mở báo cáo HTML**, **JSON**, **SARIF**: tải báo cáo để nộp hoặc đưa vào CI (GitHub code
   scanning đọc được SARIF 2.1.0).
@@ -273,6 +273,15 @@ Khóa và thông tin xác thực trên đường truyền:
   (`STORED_SECRET_RETURNED_IN_CLEARTEXT`) kho bí mật: Vault (KV, cubbyhole, transit), Barbican, AWS Secrets Manager,
   Kubernetes Secret. Danh sách, phiên bản, cấu hình và bản mã không bị báo.
 - **KN009**: khóa đi dạng rõ, gồm khóa mà API khai là khóa và mọi giá trị trùng với khóa đó trong cùng lần nộp.
+- **KN018** còn đọc mật khẩu của FTP, POP3, IMAP, SMTP (SASL PLAIN và LOGIN), LDAP, MQTT, NNTP, IRC, XMPP, SQL Server,
+  proxy HTTP, Telnet và chuỗi community của SNMP v1/v2c. FTP ẩn danh không bị báo (RFC 1635).
+- **KN010** đọc cả TLS bắt đầu giữa kết nối (STARTTLS, PostgreSQL, HTTP CONNECT) và SSLv2. Khi chỉ thấy phía máy khách và
+  máy khách chỉ hỗ trợ dưới TLS 1.2, phát hiện ở mức cần duyệt.
+- **KN038**: VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu: IKEv1, aggressive mode với khóa chia sẻ, DES/3DES, MD5,
+  nhóm DH dưới 2048 bit; vé Kerberos mã hóa bằng RC4 hoặc DES, kể cả vé gửi trong SMB, LDAP và HTTP Negotiate. Với IKE,
+  câu trả lời của máy chủ quyết định; chỉ có lời đề nghị của máy khách thì ở mức cần duyệt.
+- Lưu lượng trong VXLAN, GRE, IP-in-IP và GTP-U được mở ra để đọc. Nếu tệp có gói mang giờ trước năm 2000, công cụ không
+  kết luận về hạn chứng chỉ của các gói đó và nêu cảnh báo.
 - **KN037**: khóa hoặc mật khẩu nằm trong URL, kể cả khi có TLS, vì URL bị ghi vào log và lịch sử trình duyệt.
 
 ### 4.1. Chạy chương trình nhiều lần: cho tool biết tệp nào thuộc lần chạy nào

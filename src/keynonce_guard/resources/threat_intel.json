@@ -1,8 +1,8 @@
 {
   "schema_version": "2.0",
-  "snapshot_id": "intel-2026-12-21-attack-20.1",
+  "snapshot_id": "intel-2026-12-22-attack-20.1",
   "generated_by": "keynonce-guard intel-sync",
-  "retrieved_at": "2026-12-21T02:35:02+00:00",
+  "retrieved_at": "2026-12-22T18:33:56+00:00",
   "nvd_used": true,
   "notes": [
     "CVE/ATT&CK facts are copied from primary-source records listed in provenance.",
@@ -43,14 +43,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2023/48xxx/CVE-2023-48795.json",
           "sha256": "sha256:c065697d43f2ddb94fabc26f9de1d1a41016fd86dbd733fa6ca74b6d9ec8684b",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-10-15T00:08:53.704Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2023-48795",
-          "sha256": "sha256:e514fb7cac58aba39b31178c71e7dc35c63f271365443461c71d43369d8a9986",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:6b56e6ceef3eb85d4ea6b75307864c681b1ec68edbd55af38e1dd7895d555f30",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -83,14 +83,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2008/5xxx/CVE-2008-5161.json",
           "sha256": "sha256:7a7c6ac377e2e9065a21148d38a79fa1477b1408f1731dd04d96317607e6f256",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-05-28T18:11:36.859Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2008-5161",
-          "sha256": "sha256:d2f63a39305378f4116b939931b396cc8b83148b756be4db045f838f2e70cca1",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:d8b29e0edb64658611036ce07578b390ffe0eae3b072904a99848677cbd84137",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -122,14 +122,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2016/2xxx/CVE-2016-2183.json",
           "sha256": "sha256:627b7616cbabecc1df0d8b343ae15b8294e15e5f548cbc38f63734ae616a9cb8",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-12-15T18:16:05.499Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2016-2183",
-          "sha256": "sha256:24274ec34ad9ba3fdc5278377ef5315d0abb6c66dce21ed277ce8492414cc4b0",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:7aa5a8db13eb8ad127a921882ff7ddba2c780e0c471f215b6bdadf26c5f29af3",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -160,14 +160,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2013/2xxx/CVE-2013-2566.json",
           "sha256": "sha256:edf8cd7d5a3d15f1d130187ab96b7694bba97d4fafb55cf49ad1430b950b9f3c",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-05-22T10:41:19.291Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2013-2566",
-          "sha256": "sha256:69f7d23f08ae26de68ae4dd06f9d984e5fff35658b2159ccf59f413d1a483d52",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:6fa22b5a2846e3e6c9a7d827d8399641a34bbc284e273b6b219b8ecc58047e8d",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -198,14 +198,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/2xxx/CVE-2015-2808.json",
           "sha256": "sha256:d01a9659b21bd6c88e54ea8e49712bebc6b90b612e41f1631eeabfe7ca72e837",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-05-28T12:53:51.914Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2015-2808",
-          "sha256": "sha256:6c78586397768c84865ff8876c57c5288d5303ba90e97febbfb38266f3f94492",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:fbce50bf6f10b158e2009c3331af9b105d48c754f03e90ee1ad0fb4597181111",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -235,14 +235,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2009/3xxx/CVE-2009-3555.json",
           "sha256": "sha256:2b0f8e57f5de0db89ce5216c8cb0d6a9abde28d4c6848f9fb0b5dfddefd6ecb8",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-05-27T15:38:56.729Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2009-3555",
-          "sha256": "sha256:1fdc90b722eaf24b1fa740c442bb0eae1c66768a07c050e44fbb7aba778890d6",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:87f998939c71489d0f7096ab0d7b4330c9b495b6bf5e0226cc640d40bf5c8370",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -274,14 +274,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/4xxx/CVE-2015-4000.json",
           "sha256": "sha256:a97eb6a57d734e2234c7645aba59d40f9785c9d4abe051c4099a29ac6c5e5462",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-05-27T16:22:20.395Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2015-4000",
-          "sha256": "sha256:fa158b63685e70d943795b241ed61bce6b41604fedde66f9f49c8943e2807a7f",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:7685a4df1c195b83ed98dec9d6a9c8e1a17f83e2709b4a12db82969423b08650",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -313,14 +313,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2014/3xxx/CVE-2014-3566.json",
           "sha256": "sha256:1d5959397ee519c48c29d91fe3cf844bcbe68e230c407d3791b6377d3abe3674",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-05-28T17:35:01.304Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2014-3566",
-          "sha256": "sha256:f9c3d2ad1193c1031157e8f8cfe0228a6fae37a8dbbc8302cec62724b87ab22b",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:a583dda2d113b51f5c833fef0fc665da1901e9cfc3c5701975bf498c21d70883",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     },
@@ -351,14 +351,14 @@
           "source": "CVE List (CVEProject/cvelistV5)",
           "url": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2011/3xxx/CVE-2011-3389.json",
           "sha256": "sha256:6d6fd111497d2bfa4a30a3e57cc05b4ade5e9c0bf9c6136282bb1e8dc8da3ed5",
-          "retrieved_at": "2026-12-21T02:35:02+00:00",
+          "retrieved_at": "2026-12-22T18:33:56+00:00",
           "record_updated": "2026-10-09T19:05:55.192Z"
         },
         {
           "source": "NVD CVE API 2.0",
           "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2011-3389",
-          "sha256": "sha256:b37cefdd3bf8a1541e2e560ffe3235d1238f7ef2db3ff05d9b783967f15d755c",
-          "retrieved_at": "2026-12-21T02:35:02+00:00"
+          "sha256": "sha256:ae1f44091a36efa65b13ed3e42e1c9736d93932311f97e0ff08633665785cc5f",
+          "retrieved_at": "2026-12-22T18:33:56+00:00"
         }
       ]
     }
@@ -427,6 +427,13 @@
       "modified": "2026-11-03T21:41:27.362Z",
       "stix_id": "attack-pattern--035bb001-ab69-4a0b-9f6c-2de8b09e1b9d"
     },
+    "T1558.003": {
+      "name": "Kerberoasting",
+      "tactic": "credential-access",
+      "url": "https://attack.mitre.org/techniques/T1558/003",
+      "modified": "2026-11-04T00:58:53.290Z",
+      "stix_id": "attack-pattern--f2877f7f-9a4c-4251-879f-1224e3006bee"
+    },
     "T1600.001": {
       "name": "Reduce Key Space",
       "tactic": "defense-impairment",
@@ -448,7 +455,7 @@
     "version": "20.1",
     "url": "https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack-20.1.json",
     "sha256": "sha256:539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5",
-    "retrieved_at": "2026-12-21T02:35:02+00:00",
+    "retrieved_at": "2026-12-22T18:33:56+00:00",
     "revoked_remapped": {}
   },
   "rule_attack": {
@@ -502,6 +509,10 @@
     ],
     "KN025": [
       "T1552.004"
+    ],
+    "KN038": [
+      "T1040",
+      "T1558.003"
     ]
   },
   "hunts": {
@@ -559,6 +570,12 @@
       "hypothesis": "Kẻ tấn công vô hiệu hóa hoặc xóa khóa KMS/secret để phá hủy khả năng giải mã dữ liệu (ransom/sabotage).",
       "evidence_needed": "DisableKey/ScheduleKeyDeletion/KeyPurge/DestroyCryptoKeyVersion bởi principal không phải automation.",
       "benign_control": "Quy trình rotation/decommission có change ticket, thực hiện bởi role automation."
+    },
+    "T1558.003": {
+      "hypothesis": "Vé Kerberos mã hóa bằng RC4 hoặc DES bị thu và dò mật khẩu tài khoản dịch vụ ngoại tuyến.",
+      "evidence_needed": "Vé dịch vụ có etype RC4/DES trong capture; log 4769 với cùng tài khoản dịch vụ.",
+      "benign_control": "Dịch vụ cũ chỉ hỗ trợ RC4 với mật khẩu ngẫu nhiên dài; có kế hoạch chuyển sang AES.",
+      "only_reasons_with": "KERBEROS"
     }
   }
 }

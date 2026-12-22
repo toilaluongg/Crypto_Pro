@@ -325,18 +325,18 @@
     },
     "public-regression": {
       "cases": 18,
-      "tp": 8,
+      "tp": 9,
       "fp": 0,
       "fn": 0,
       "tn": 13,
       "ci95": {
         "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
         "precision": [
-          0.6756,
+          0.7009,
           1.0
         ],
         "recall": [
-          0.6756,
+          0.7009,
           1.0
         ],
         "f1": [
@@ -371,7 +371,7 @@
           "f1": 1.0
         },
         "KN015": {
-          "tp": 3,
+          "tp": 4,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -382,18 +382,18 @@
     },
     "public-unseen": {
       "cases": 23,
-      "tp": 13,
+      "tp": 15,
       "fp": 0,
       "fn": 0,
-      "tn": 11,
+      "tn": 10,
       "ci95": {
         "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
         "precision": [
-          0.7719,
+          0.7961,
           1.0
         ],
         "recall": [
-          0.7719,
+          0.7961,
           1.0
         ],
         "f1": [
@@ -411,16 +411,16 @@
       "f1": 1.0,
       "macro_f1": 1.0,
       "case_level": {
-        "tp": 12,
+        "tp": 13,
         "fp": 0,
         "fn": 0,
-        "tn": 11,
+        "tn": 10,
         "mcc": 1.0,
         "mcc_note": null
       },
       "per_rule": {
         "KN010": {
-          "tp": 1,
+          "tp": 2,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -445,6 +445,14 @@
         },
         "KN018": {
           "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "KN038": {
+          "tp": 1,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -1294,13 +1302,15 @@
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
       "expected": [
-        "KN010"
+        "KN010",
+        "KN015"
       ],
       "observed": [
-        "KN010"
+        "KN010",
+        "KN015"
       ],
       "passed": true,
-      "tls_sessions": 1,
+      "tls_sessions": 2,
       "tls_decrypted": 0
     },
     {
@@ -1362,7 +1372,7 @@
         "KN015"
       ],
       "passed": true,
-      "tls_sessions": 15,
+      "tls_sessions": 22,
       "tls_decrypted": 0
     },
     {
@@ -1528,13 +1538,15 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
+        "KN010",
         "KN018"
       ],
       "observed": [
+        "KN010",
         "KN018"
       ],
       "passed": true,
-      "tls_sessions": 0,
+      "tls_sessions": 1,
       "tls_decrypted": 0
     },
     {
@@ -1729,8 +1741,12 @@
       "case_id": "wsu-ikev1-certs",
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "expected": [],
-      "observed": [],
+      "expected": [
+        "KN038"
+      ],
+      "observed": [
+        "KN038"
+      ],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0

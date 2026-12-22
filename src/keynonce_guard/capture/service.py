@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import uuid4
 
@@ -12,17 +12,24 @@ from ..config import Settings
 from ..evidence import Fingerprinter
 from ..models import EvidenceRecord, Finding, ScanSummary
 from ..storage import EvidenceStore
-from .cleartext import MAX_SCAN, scan_stream
-from .detectors import FindingBuilder, detect_application, detect_ssh, detect_tls
+from .cleartext import MAX_SCAN, scan_snmp, scan_stream
+from .detectors import FindingBuilder, detect_application, detect_exchanges, detect_ssh, detect_tls
 from .dtls import analyze_dtls
 from .http import looks_like_http, pair_exchanges, parse_http_stream
 from .ingest import CaptureBundle, load_capture_uploads
+from .keyexchange import (
+    WeakExchange,
+    analyze_ike,
+    analyze_kerberos_service,
+    analyze_kerberos_tcp,
+    analyze_kerberos_udp,
+)
 from .observations import Context, Extractor
-from .reader import ReadStats, UdpDatagram, read_packets
+from .reader import EARLIEST_CLOCK, ReadStats, UdpDatagram, read_packets
 from .reassembly import Connection, HalfStream, reassemble
 from .runs import assign_runs, summarize_runs
 from .ssh import SshSession, analyze_ssh, is_ssh_connection
-from .tls_session import KeyLog, TlsSession, analyze_tls, is_tls_connection
+from .tls_session import KeyLog, TlsSession, analyze_tls, is_tls_connection, upgraded_to_tls
 from .urls import UrlSecrets, stored_context
 
 # Port hints only label cleartext streams for coverage reporting; detection is content-based.
@@ -41,6 +48,9 @@ ANALYSIS_LEVEL = {
     "dtls": "handshake+certificate",
     "ssh": "banner+kexinit algorithm negotiation",
     "http": "full cleartext message analysis",
+    "ike": "negotiated algorithms, aggressive mode; no payload",
+    "kerberos": "encryption type of tickets and replies",
+    "snmp": "v1/v2c community",
 }
 CLEARTEXT_LEVEL = "cleartext secret/credential pattern scan"
 
@@ -105,6 +115,7 @@ class CaptureScanService:
         sessions: list[TlsSession] = []
         ssh_sessions: list[SshSession] = []
         datagrams: list[UdpDatagram] = []
+        exchanges: list[WeakExchange] = []
         file_digests = {
             item.path: "sha256:" + hashlib.sha256(item.data).hexdigest() for item in bundle.files
         }
@@ -121,9 +132,12 @@ class CaptureScanService:
                     stats.tcp_connections += 1
                     stats.stream_gaps += conn.to_server.gaps + conn.to_client.gaps
                     self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
+                    exchanges += analyze_kerberos_tcp(conn) + analyze_kerberos_service(conn)
             dtls = analyze_dtls(datagrams)
             sessions.extend(dtls)
             stats.dtls_sessions = len(dtls)
+            exchanges += analyze_ike(datagrams) + analyze_kerberos_udp(datagrams)
+            scan_snmp(datagrams, fingerprinter, extractor.result)
             self._udp_inventory(datagrams, stats)
         finally:
             keylog.wipe()
@@ -135,6 +149,10 @@ class CaptureScanService:
                                      if name.startswith("tcp/") else "inventory only")
             for name in stats.protocols
         }
+        unset = sum(first < EARLIEST_CLOCK for first, _ in read_stats.file_times.values())
+        if unset:
+            stats.warnings.append(f"{unset} tệp có gói mang giờ trước năm 2000: đồng hồ không "
+                                  "thật, không kết luận về hạn chứng chỉ của các gói đó")
         if read_stats.unsupported_linktype:
             stats.warnings.append(
                 f"{read_stats.unsupported_linktype} gói có link-type chưa hỗ trợ bị bỏ qua")
@@ -144,8 +162,10 @@ class CaptureScanService:
         extractor.finish()
         urls.resolve(extractor.result)
         builder = FindingBuilder()
-        detect_tls(sessions, fingerprinter, builder)
+        # In an active probe the client is this tool, which offers old versions on purpose.
+        detect_tls(sessions, fingerprinter, builder, judge_clients=scan_prefix != "PS")
         detect_ssh(ssh_sessions, builder)
+        detect_exchanges(exchanges, builder)
         detect_application(extractor.result, builder)
         stats.aead_files = sorted({m.ctx.file for m in extractor.result.aead})
         findings = builder.findings(scan_id)
@@ -177,6 +197,14 @@ class CaptureScanService:
         ssh_sessions: list[SshSession],
         stats: CaptureStats,
     ) -> None:
+        upgrade = None if is_tls_connection(conn) else upgraded_to_tls(conn)
+        if upgrade is not None:
+            # What was sent before the upgrade is cleartext; what follows is an ordinary session.
+            inner, sent, received = upgrade
+            before = replace(conn, to_server=conn.to_server.head(sent),
+                             to_client=conn.to_client.head(received))
+            self._dissect(before, keylog, extractor, urls, sessions, ssh_sessions, stats)
+            conn = inner
         if is_tls_connection(conn):
             self._count(stats, "tcp/tls")
             session = analyze_tls(conn, keylog)

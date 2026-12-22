@@ -34,7 +34,8 @@ WIRESHARK_RAW = f"https://gitlab.com/wireshark/wireshark/-/raw/{WIRESHARK_COMMIT
 
 # (case_id, capture, keylogs, expected_rules, note)
 PUBLIC_CASES = [
-    ("ws-rsasnakeoil2", "rsasnakeoil2.pcap", [], ["KN010"], "SSLv3, RSA key transport, 3DES"),
+    ("ws-rsasnakeoil2", "rsasnakeoil2.pcap", [], ["KN010", "KN015"],
+     "SSLv3, RSA key transport, 3DES, MD5-signed RSA certificate below 2048 bits"),
     ("ws-rsa-p-lt-q", "rsa-p-lt-q.pcap", [], ["KN010", "KN015"],
      "TLS1.2 RSA key transport, 1024-bit RSA certificate"),
     ("ws-dhe1", "dhe1.pcapng", ["dhe1_keylog.dat"], ["KN010"], "TLS1.0 resumed DHE session"),
@@ -74,7 +75,8 @@ UNSEEN_CASES = [
      "SSH sessions negotiating 3DES-CBC, none cipher, DSA host keys, HMAC-MD5"),
     ("wsu-ssh-robustness", "ssh_robustness.pcapng", True, ["KN016"],
      "SSH robustness set incl. none cipher/MAC and SHA-1 DH"),
-    ("wsu-ftp-coverage", "ftp_coverage.pcap", True, ["KN018"], "FTP USER/PASS in cleartext"),
+    ("wsu-ftp-coverage", "ftp_coverage.pcap", True, ["KN010", "KN018"],
+     "FTP USER/PASS in cleartext; AUTH TLS with RSA key transport"),
     ("wsu-pop-coverage", "pop_coverage.pcap", True, ["KN018"], "POP3 PASS in cleartext"),
     ("wsu-imap-coverage", "imap_coverage.pcap", True, ["KN018"], "IMAP LOGIN in cleartext"),
     ("wsu-smtp-coverage", "smtp_coverage.pcap", True, ["KN018"], "SMTP AUTH PLAIN in cleartext"),
@@ -96,7 +98,8 @@ UNSEEN_CASES = [
     ("wsu-smb311-aes128gcm", "smb311-aes-128-gcm.pcap", True, [], "SMB 3.1.1 encrypted"),
     ("wsu-kerberos-login-alias", "kerberos-login-alias.pcap", False, [],
      "Kerberos over UDP (inventory only)"),
-    ("wsu-ikev1-certs", "ikev1-certs.pcap", False, [], "IKEv1 (inventory only)"),
+    ("wsu-ikev1-certs", "ikev1-certs.pcap", False, ["KN038"],
+     "IKEv1 answered with 3DES, MD5 and DH group 2"),
     ("wsu-openvpn-coverage", "openvpn_coverage.pcap", True, [], "OpenVPN (inventory only)"),
     ("wsu-redis-cluster", "redis_cluster.pcap", False, [], "Redis cluster bus"),
     ("wsu-sip", "sip.pcapng", False, [], "SIP over UDP (inventory only)"),

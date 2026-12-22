@@ -32,6 +32,18 @@ class HalfStream:
         return self.times[index]
 
 
+    def head(self, end: int) -> HalfStream:
+        count = bisect.bisect_left(self.offsets, end)
+        return HalfStream(self.data[:end], self.offsets[:count], self.frames[:count],
+                          self.times[:count], self.gaps, self.truncated)
+
+    def tail(self, start: int) -> HalfStream:
+        """The stream from an offset on, with its own frame and time index."""
+        first = max(0, bisect.bisect_right(self.offsets, start) - 1)
+        return HalfStream(self.data[start:], [max(0, o - start) for o in self.offsets[first:]],
+                          self.frames[first:], self.times[first:], self.gaps, self.truncated)
+
+
 @dataclass
 class Connection:
     file: str
@@ -58,8 +70,7 @@ def reassemble(segments: list[TcpSegment], max_flow_bytes: int) -> list[Connecti
         grouped[key].append(segment)
 
     connections: list[Connection] = []
-    for index, key in enumerate(order, 1):
-        items = grouped[key]
+    for index, items in enumerate((part for key in order for part in _by_syn(grouped[key])), 1):
         syn = next((s for s in items if s.syn and not s.ack), None)
         first = syn or items[0]
         client = (first.src, first.sport)
@@ -73,6 +84,23 @@ def reassemble(segments: list[TcpSegment], max_flow_bytes: int) -> list[Connecti
             )
         connections.append(conn)
     return connections
+
+
+def _by_syn(items: list[TcpSegment]) -> list[list[TcpSegment]]:
+    """One list per connection: a port pair is used again in a long capture, and the bytes of the
+    second connection must not be sorted into the first."""
+    parts: list[list[TcpSegment]] = [[]]
+    opened: int | None = None
+    talked = False
+    for segment in items:
+        if segment.syn and not segment.ack:
+            if talked and segment.seq != opened:
+                parts.append([])
+                talked = False
+            opened = segment.seq
+        talked = talked or bool(segment.payload) or segment.syn and segment.ack
+        parts[-1].append(segment)
+    return parts
 
 
 def _assemble(segments: list[TcpSegment], half: HalfStream, max_bytes: int) -> None:

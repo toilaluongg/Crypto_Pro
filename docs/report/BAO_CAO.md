@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 698 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 755 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -327,6 +327,21 @@ Barbican và Vault không sai ở đây: Vault khuyến nghị TLS, còn `http` 
 Lượt đầu sót 32 khóa vì Barbican ghi khóa vào Vault dưới dạng `opaque`, không kèm độ dài. Nay công cụ chỉ gọi giá trị đó là khóa khi nó trùng với khóa đã khai ở chặng khác, nên không phải đoán. Trên 34 thao tác Vault khác, công cụ báo đúng 13 giá trị và im lặng với danh sách, phiên bản, cấu hình và bản mã.
 
 **Sửa rồi kiểm tra lại.** Nhóm bật TLS trên hai chặng nội bộ và chấm lại cùng hệ thống. Cổng chuyển từ FAIL sang CONDITIONAL: 5 phát hiện đã sửa, 0 mới, 1 còn lại là khóa chính chưa có hạn. Khi chưa nộp key log của dịch vụ, công cụ báo "chưa đủ bằng chứng" thay vì "đạt". Bước này cũng lộ một lỗi đếm của nhóm: 5 lỗi đã sửa ban đầu được báo là 3, vì hai chặng cùng loại lỗi bị gộp làm một; đã sửa và có test.
+
+**PCAP lạ, đáp án của công cụ khác.** Corpus PCAP trước đây do nhóm gắn nhãn. Lần này đáp án lấy từ kết quả mong đợi trong bộ test của ba công cụ mã nguồn mở. nDPI dùng để cải tiến; Suricata và Zeek là dữ liệu chưa từng thấy, mỗi bộ chạy một lần sau khi đóng băng mã.
+
+| Nguồn | Số tệp | Bản trước: bắt được | Bản mới, lần chạy đầu | Báo nhầm, trước và sau |
+|---|---|---|---|---|
+| Suricata | 65 | 34/43 | 37/43 | 0/22 và 0/22 |
+| Zeek | 63 | 18/25 | 23/25 | 6/78 và 0/78 |
+
+Mỗi lượt đếm là một cặp tệp và loại điểm yếu: mật khẩu dạng rõ, TLS cũ, cipher yếu, SSH, Kerberos, IKE. Sáu ca sót ở Suricata gồm ba ca FTP ẩn danh, nhóm cố ý không báo (RFC 1635), và ba ca SSLv2 đã sửa. Hai ca sót ở Zeek gồm một ca đáp án sai do test cắt ngắn tên `anonymous`, và một vé Kerberos RC4 gửi trong SMB, đã sửa.
+
+Với nDPI (695 tệp, chia nửa theo mã băm của tên), trên nửa không đọc trước, số kết nối TLS cũ bắt chung với nDPI tăng từ 19/28 lên 28/28. Đây là mức đồng thuận giữa hai công cụ, không phải độ chính xác.
+
+Việc này lộ chín lỗi mà corpus của nhóm không cho thấy. Nặng nhất là tệp pcapng có nhiều giao diện mạng bị đọc bằng một đồng hồ chung, nên công cụ báo nhầm chứng chỉ hết hạn. Công cụ cũng chưa đọc TLS sau STARTTLS, lưu lượng trong đường hầm, IKE và Kerberos. Còn một báo nhầm đã biết: header `X-Token` của phần mềm Gnutella.
+
+Giới hạn: PCAP kiểm thử có nhiều giao thức cũ và hiếm, nên các số này không mô tả lưu lượng của một tổ chức. Phần quy đổi từ log của mỗi công cụ sang loại điểm yếu do nhóm viết.
 
 ## 11.3. E3: gán CWE từ mô tả lỗ hổng
 

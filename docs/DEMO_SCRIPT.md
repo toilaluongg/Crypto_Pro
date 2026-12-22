@@ -55,7 +55,8 @@ lỗi nonce lần trước chưa được kiểm tra lại. Bỏ tệp không đ
 ## 6. PCAP lạ (1 phút, nếu còn giờ)
 
 Tab **Pentest PCAP** → `ssh_coverage.pcap`, `mysql_coverage.pcap`, `sip.pcapng` trong
-`corpus/pcap/public/wireshark-unseen/`: SSH dùng cipher yếu, MySQL gửi mật khẩu dạng rõ, SIP chỉ kiểm kê.
+`corpus/pcap/public/wireshark-unseen/`: SSH dùng cipher yếu, MySQL gửi mật khẩu dạng rõ, SIP chỉ kiểm kê. Thêm `ikev1-certs.pcap`: VPN IKEv1 với 3DES, MD5 và nhóm DH 2.
+Giáo viên có thể đưa một PCAP bất kỳ. Nếu không có phát hiện, mở mục "Độ phủ giao thức" để thấy phần nào chưa được đọc sâu.
 
 ## Câu hỏi thường gặp
 
@@ -66,6 +67,7 @@ Tab **Pentest PCAP** → `ssh_coverage.pcap`, `mysql_coverage.pcap`, `sip.pcapng
 | Độ chính xác? | CamBench F1 0,962; CryptoAPI-Bench 0,988; lỗi cấy vào gói lạ, lần đo đầu: 16/63, 17/31, 19/32 (`held-out-benchmark.json`). Ca sót: nonce đi qua hàm mã hóa tệp, khóa ở biến module, hàm bọc của thư viện khác |
 | Báo nhầm trên dự án lạ? | Bộ G gồm 803 gói PyPI rút ngẫu nhiên, đo sau khi sửa: 125/137 phát hiện đúng sự thật, 12 báo nhầm (bản cũ 15/126) |
 | Đã thử trên ứng dụng thật chưa? | Rồi, SnapPass 1.6.2 nguyên bản sau nginx và Redis (`realapp-snappass.json`). Gate FAIL: 80 mật khẩu dạng rõ ở chặng nội bộ, khóa Flask cố định. Nonce đạt: 80 IV khác nhau qua hai lần khởi động. Lần đầu bỏ sót khóa nằm trong URL, nay có luật KN037. Thứ hai là Barbican 23.0.0 với Vault (`realapp-barbican.json`): đủ dữ liệu cho cả 15 kiểm tra; lần đầu bỏ sót token Vault dạng rõ, đã sửa. Bật TLS nội bộ rồi chấm lại: FAIL thành CONDITIONAL, 5 lỗi đã sửa, 0 mới |
+| PCAP không phải của nhóm thì sao? | Chấm theo đáp án của Zeek và Suricata, chạy một lần: bắt 60/68, 0/100 báo nhầm; bản cũ 52/68 và 6/100 (`external-captures.json`) |
 | Có tìm được lỗ hổng thật không? | Có. Superset 0.30.1: `SECRET_KEY` cố định, CVE-2023-27524, có trong KEV. Tìm lại được từ mã nguồn, không dùng dữ liệu CVE |
 | Lấy telemetry ở đâu? | `keynonce_guard/recorder.py` bọc đối tượng AEAD của dịch vụ, chỉ ghi HMAC của nonce |
 | PASS có nghĩa là an toàn? | Không. Nghĩa là mọi kiểm tra bắt buộc có bằng chứng trên đúng bộ tệp này |

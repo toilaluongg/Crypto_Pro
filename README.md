@@ -72,7 +72,7 @@ Có cả PCAP lẫn log và SBOM của nhiều lần chạy thì dùng thẻ "T�
 Corpus: lab SecureVault tự dựng (`lab/securevault/`, ground truth = lỗi đã tiêm) và capture công
 khai từ Wireshark test suite (GPL-2.0-or-later, xem `corpus/pcap/manifest.json`), gồm split
 `public-unseen` 23 capture lạ (SSH, FTP, SMTP, POP3, IMAP, Telnet, LDAP, MySQL, PostgreSQL, MQTT,
-DTLS, QUIC, Kerberos…). Kết quả scan có `stats.protocols`/`stats.analysis_coverage` cho biết giao
+DTLS, IKE, Kerberos, SNMP, QUIC…). Kết quả scan có `stats.protocols`/`stats.analysis_coverage` cho biết giao
 thức nào được phân tích sâu và giao thức nào chỉ được kiểm kê.
 
 ## Chạy Docker

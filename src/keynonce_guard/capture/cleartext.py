@@ -13,16 +13,28 @@ import re
 from dataclasses import dataclass
 
 from ..evidence import Fingerprinter
+from .keyexchange import snmp_community
 from .observations import Context, KeyMaterial, ObservationSet
+from .reader import UdpDatagram
 from .reassembly import Connection, HalfStream
 
 PEM_PRIVATE = re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
 JWT = re.compile(rb"eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*")
-AUTH_HEADER = re.compile(rb"(?im)^authorization:\s*(basic|bearer|digest)\s+([^\r\n]+)")
+AUTH_HEADER = re.compile(rb"(?im)^(?:proxy-)?authorization:\s*(basic|bearer|digest)\s+([^\r\n]+)")
 LINE_CMDS = {
     b"PASS": "FTP_OR_POP3_PASS_COMMAND",
     b"AUTH PLAIN": "SASL_PLAIN_CLEARTEXT",
+    b"AUTHINFO PASS": "NNTP_PASSWORD_CLEARTEXT",
 }
+# The mechanism is named on one line and the base64 value follows on the next ones (RFC 4954,
+# RFC 3501, RFC 5034): user then password for LOGIN, one value for PLAIN.
+SASL_START = re.compile(rb"(?i)^(?:\S+ AUTHENTICATE|AUTH) (PLAIN|LOGIN)(?: (\S+))?$")
+BASE64_LINE = re.compile(rb"^[A-Za-z0-9+/]{2,}={0,2}$")
+IRC_SECRET = re.compile(
+    rb"(?i)^(?:PRIVMSG )?NICKSERV :?IDENTIFY +(\S.*)$|^OPER \S+ (\S+)$")
+XMPP_PLAIN = re.compile(rb"<auth [^>]*mechanism=['\"]PLAIN['\"][^>]*>([A-Za-z0-9+/=]{4,})</auth>")
+ANONYMOUS_FTP = (b"ANONYMOUS", b"FTP")  # RFC 1635: the password is a greeting, not a secret
+TELNET_NEGOTIATION = re.compile(rb"^(?:\xff[\xfb-\xfe].)+", re.DOTALL)
 IMAP_LOGIN = re.compile(rb"(?im)^[A-Za-z0-9.]+ LOGIN \S+ \S+")
 AWS_KEY_ID = re.compile(rb"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
 REDIS_AUTH = re.compile(rb"\*[23]\r\n\$4\r\nAUTH\r\n", re.IGNORECASE)
@@ -105,12 +117,53 @@ def scan_stream(
     _server_requested_cleartext(conn, to_server, to_client, protocol, transport, fp, out)
 
 
+def scan_snmp(datagrams: list[UdpDatagram], fp: Fingerprinter, out: ObservationSet) -> None:
+    for item in datagrams:
+        if not {item.sport, item.dport} & {161, 162}:
+            continue
+        community = snmp_community(item.payload)
+        if community is None:
+            continue
+        agent = item.dport in (161, 162)
+        client, server = (((item.src, item.sport), (item.dst, item.dport)) if agent
+                          else ((item.dst, item.dport), (item.src, item.sport)))
+        out.credentials.append(Credential(
+            Context(file=item.file, flow=f"{client[0]}:{client[1]}->{server[0]}:{server[1]}",
+                    server=f"{server[0]}:{server[1]}", transport="cleartext", frame=item.frame,
+                    ts=item.ts, path="<snmp>"),
+            "snmp", "SNMP_COMMUNITY_CLEARTEXT", fp.fingerprint("source", community)))
+
+
 def _line_credentials(conn, half, data, protocol, transport, fp, out) -> None:
     offset = 0
+    user = b""
+    awaited = 0  # base64 lines until the one that holds the secret
     for line in data.split(b"\n")[:20000]:
         stripped = line.strip(b"\r")
         upper = stripped.upper()
+
+        def add(kind: str, value: bytes, at: int = offset) -> None:
+            out.credentials.append(Credential(
+                _ctx(conn, half, at, transport, f"<{protocol}>"), protocol, kind,
+                fp.fingerprint("source", value)))
+
+        if upper.startswith(b"USER "):
+            user = upper[5:].strip()
+        if awaited:
+            awaited = awaited - 1 if BASE64_LINE.match(stripped) else 0
+            if awaited == 0 and BASE64_LINE.match(stripped):
+                add("SASL_PASSWORD_CLEARTEXT", stripped)
+        sasl = SASL_START.match(stripped)
+        if sasl and not (sasl[2] and sasl[1].upper() == b"PLAIN"):
+            awaited = 1 if sasl[1].upper() == b"PLAIN" or sasl[2] else 2
+        elif sasl and not upper.startswith(b"AUTH "):  # IMAP with an initial response, RFC 4959
+            add("SASL_PLAIN_CLEARTEXT", sasl[2])
+        irc = IRC_SECRET.match(stripped)
+        if irc:
+            add("IRC_PASSWORD_CLEARTEXT", irc[1] or irc[2])
         for command, kind in LINE_CMDS.items():
+            if command == b"PASS" and user in ANONYMOUS_FTP:
+                continue
             if upper.startswith(command + b" ") and len(stripped) > len(command) + 1:
                 value = stripped[len(command) + 1 :]
                 out.credentials.append(Credential(
@@ -123,6 +176,15 @@ def _line_credentials(conn, half, data, protocol, transport, fp, out) -> None:
                 "IMAP_LOGIN_CLEARTEXT", fp.fingerprint("source", stripped),
             ))
         offset += len(line) + 1
+    for match in XMPP_PLAIN.finditer(data):
+        out.credentials.append(Credential(
+            _ctx(conn, half, match.start(), transport, f"<{protocol}>"), protocol,
+            "XMPP_SASL_PLAIN_CLEARTEXT", fp.fingerprint("source", match[1])))
+    login = _tds_password(data)
+    if login is not None:
+        out.credentials.append(Credential(
+            _ctx(conn, half, login[0], transport, "<tds>"), "tds",
+            "MSSQL_LOGIN7_PASSWORD_CLEARTEXT", fp.fingerprint("source", login[1])))
     for match in REDIS_AUTH.finditer(data):
         out.credentials.append(Credential(
             _ctx(conn, half, match.start(), transport, f"<{protocol}>"), protocol,
@@ -147,7 +209,7 @@ def _server_requested_cleartext(conn, to_server, to_client, protocol, transport,
                 fp.fingerprint("source", client[answer: answer + 64]),
             ))
     prompt = re.search(rb"(?i)\bpassword:", server)
-    if protocol == "telnet" and prompt and to_server.data:
+    if (protocol == "telnet" or TELNET_NEGOTIATION.match(server)) and prompt and to_server.data:
         out.credentials.append(Credential(
             _ctx(conn, to_client, prompt.start(), transport, "<telnet>"), "telnet",
             "TELNET_PASSWORD_PROMPT_CLEARTEXT",
@@ -173,6 +235,26 @@ def _server_requested_cleartext(conn, to_server, to_client, protocol, transport,
         ))
 
 
+def _tds_password(data: bytes) -> tuple[int, bytes] | None:
+    """Password of a TDS LOGIN7 message (MS-TDS 2.2.6.4). Its encoding is a fixed XOR, no key."""
+    pos = 0
+    for _ in range(4):  # LOGIN7 follows the PRELOGIN message
+        if pos + 8 > len(data):
+            return None
+        kind, length = data[pos], int.from_bytes(data[pos + 2 : pos + 4], "big")
+        if kind not in (0x10, 0x12) or length < 8:
+            return None
+        body = data[pos + 8 : pos + length]
+        if kind == 0x10 and len(body) >= 94 and body[4:8][3] in (0x70, 0x71, 0x72, 0x73, 0x74):
+            start = int.from_bytes(body[44:46], "little")
+            size = 2 * int.from_bytes(body[46:48], "little")
+            if size and 94 <= start and start + size <= len(body):
+                return pos, body[start : start + size]
+            return None
+        pos += length
+    return None
+
+
 def _mqtt_connect_with_password(data: bytes) -> bytes | None:
     """MQTT CONNECT (any version) whose connect flags announce a password field."""
     if not data.startswith(b"\x10"):
@@ -185,12 +267,46 @@ def _mqtt_connect_with_password(data: bytes) -> bytes | None:
         shift += 7
         if not byte & 0x80:
             break
+    end = min(len(data), pos + length)
     for name in (b"\x00\x04MQTT", b"\x00\x06MQIsdp"):
         if data[pos : pos + len(name)] == name:
-            flags_at = pos + len(name) + 1
-            if flags_at < len(data) and data[flags_at] & 0x40:
-                return data[: min(len(data), pos + length)]
+            return _mqtt_password(data[:end], pos + len(name))
     return None
+
+
+def _mqtt_password(data: bytes, pos: int) -> bytes | None:
+    """The password field itself. The flag alone proves nothing: a broken client may set it."""
+    if pos + 4 > len(data) or not data[pos + 1] & 0x40:
+        return None
+    level, flags = data[pos], data[pos + 1]
+    pos += 4
+
+    def properties(at: int) -> int:
+        size, shift = 0, 0
+        while at < len(data):
+            size |= (data[at] & 0x7F) << shift
+            shift += 7
+            at += 1
+            if not data[at - 1] & 0x80:
+                break
+        return at + size
+
+    def text(at: int) -> tuple[bytes, int]:
+        size = int.from_bytes(data[at : at + 2], "big")
+        return data[at + 2 : at + 2 + size], at + 2 + size
+
+    if level == 5:
+        pos = properties(pos)
+    _, pos = text(pos)  # client identifier
+    if flags & 0x04:
+        if level == 5:
+            pos = properties(pos)
+        _, pos = text(pos)
+        _, pos = text(pos)
+    if flags & 0x80:
+        _, pos = text(pos)
+    password, end = text(pos)
+    return password if password and end <= len(data) else None
 
 
 def _ber_len(data: bytes, pos: int) -> tuple[int, int] | None:

@@ -41,10 +41,11 @@
 | KN035 | `unverified_token` | Chấp nhận JWT mà không xác minh chữ ký | CWE-347 | high | medium | needs_review | Luôn xác minh chữ ký với danh sách thuật toán cố định; chỉ đọc token chưa xác minh để chọn khóa. |
 | KN036 | `nonce_counter_in_memory` | Bộ đếm nonce chỉ nằm trong bộ nhớ, khóa thì sống lâu hơn tiến trình | CWE-323 | high | medium | needs_review | Lưu bộ đếm xuống đĩa trước khi dùng, hoặc sinh khóa mới mỗi lần khởi động, hoặc dùng AES-GCM-SIV. Kiểm tra lại bằng PCAP hay telemetry của hai lần chạy. |
 | KN037 | `secret_in_url` | Khóa hoặc mật khẩu nằm trong URL | CWE-598 | high | high | needs_review | Đưa khóa vào phần fragment (#) để trình duyệt không gửi đi, hoặc vào thân request POST; tắt ghi đường dẫn này trong access log và đặt Referrer-Policy: no-referrer. |
+| KN038 | `weak_ipsec_or_kerberos` | VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu | CWE-327 | high | high | dynamic_confirmed | IPsec: dùng IKEv2 với AES-GCM, SHA-256 trở lên và nhóm DH 14, 19, 20 hoặc 31; tắt aggressive mode. Kerberos: chỉ cho phép AES (etype 17-20), đổi mật khẩu tài khoản dịch vụ để sinh khóa AES. |
 
 ## CVE ứng viên (import từ CVE List chính thức)
 
-Snapshot `intel-2026-12-21-attack-20.1`, lấy lúc 2026-12-21T02:35:02+00:00 (có NVD).
+Snapshot `intel-2026-12-22-attack-20.1`, lấy lúc 2026-12-22T18:33:56+00:00 (có NVD).
 
 | CVE | CWE (từ bản ghi) | CVSS | Phiên bản bị ảnh hưởng | Reason code liên quan | Nguồn |
 |---|---|---|---|---|---|
@@ -85,5 +86,7 @@ Snapshot `intel-2026-12-21-attack-20.1`, lấy lúc 2026-12-21T02:35:02+00:00 (c
 | KN023 | [T1078.004](https://attack.mitre.org/techniques/T1078/004) Cloud Accounts | stealth, persistence, privilege-escalation, initial-access | Tài khoản cloud hợp lệ bị chiếm dụng được dùng để đọc secret/khóa. | Nhân sự mới/on-call được cấp quyền có ticket; region mới đã được phê duyệt cho DR. |
 | KN024 | [T1485](https://attack.mitre.org/techniques/T1485) Data Destruction | impact | Kẻ tấn công vô hiệu hóa hoặc xóa khóa KMS/secret để phá hủy khả năng giải mã dữ liệu (ransom/sabotage). | Quy trình rotation/decommission có change ticket, thực hiện bởi role automation. |
 | KN025 | [T1552.004](https://attack.mitre.org/techniques/T1552/004) Private Keys | credential-access | Private key/khóa đối xứng rời khỏi ranh giới bảo vệ (trong traffic, hoặc file khóa bị process lạ đọc/xuất). | Key là public test vector hoặc khóa lab dùng một lần. |
+| KN038 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
+| KN038 | [T1558.003](https://attack.mitre.org/techniques/T1558/003) Kerberoasting | credential-access | Vé Kerberos mã hóa bằng RC4 hoặc DES bị thu và dò mật khẩu tài khoản dịch vụ ngoại tuyến. | Dịch vụ cũ chỉ hỗ trợ RC4 với mật khẩu ngẫu nhiên dài; có kế hoạch chuyển sang AES. |
 
 Ánh xạ reason → CVE và rule → kỹ thuật là đánh giá phân tích của dự án; CVE chỉ là ứng viên trừ khi phiên bản sản phẩm quan sát được nằm trong dải phiên bản import từ bản ghi gốc. Enrichment không đổi status/severity/confidence.

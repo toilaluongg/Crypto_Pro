@@ -115,7 +115,9 @@
         "tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa",
         "tests/test_probe.py::test_weak_tls_endpoint_findings",
         "tests/test_probe.py::test_hardened_tls_endpoint_has_no_findings",
-        "tests/test_probe.py::test_config_scan_weak_vs_hardened"
+        "tests/test_probe.py::test_config_scan_weak_vs_hardened",
+        "tests/test_foreign_captures.py::test_tls_after_an_upgrade_is_read",
+        "tests/test_foreign_captures.py::test_sslv2_format_hello"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -159,7 +161,8 @@
       "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]",
-        "tests/test_probe.py::test_weak_tls_endpoint_findings"
+        "tests/test_probe.py::test_weak_tls_endpoint_findings",
+        "tests/test_foreign_captures.py::test_certificate_dates_need_a_real_clock"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -193,7 +196,9 @@
         "tests/test_capture_urls.py::test_harmless_tokens_and_names_are_silent",
         "tests/test_secret_stores.py::test_stored_values_are_reported_in_both_directions",
         "tests/test_secret_stores.py::test_names_versions_and_ciphertext_are_silent",
-        "tests/test_secret_stores.py::test_no_stored_value_reaches_a_result"
+        "tests/test_secret_stores.py::test_no_stored_value_reaches_a_result",
+        "tests/test_foreign_captures.py::test_password_forms",
+        "tests/test_foreign_captures.py::test_snmp_community"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -376,6 +381,17 @@
         "tests/test_capture_urls.py::test_ordinary_urls_are_silent"
       ],
       "evidence": "docs/evidence/realapp-snappass.json"
+    },
+    "KN038": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_foreign_captures.py::test_ikev2_answer_decides_and_an_offer_is_only_a_hint",
+        "tests/test_foreign_captures.py::test_ikev1_aggressive_mode_with_a_shared_key",
+        "tests/test_foreign_captures.py::test_kerberos_encryption_types_over_udp_and_tcp",
+        "tests/test_foreign_captures.py::test_ticket_shown_to_a_service"
+      ],
+      "evidence": "docs/evidence/external-captures.json"
     }
   },
   "controls": [

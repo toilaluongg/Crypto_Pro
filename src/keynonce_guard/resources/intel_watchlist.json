@@ -131,6 +131,10 @@
     ],
     "KN025": [
       "T1552.004"
+    ],
+    "KN038": [
+      "T1040",
+      "T1558.003"
     ]
   },
   "hunts": {
@@ -188,6 +192,12 @@
       "hypothesis": "Kẻ tấn công vô hiệu hóa hoặc xóa khóa KMS/secret để phá hủy khả năng giải mã dữ liệu (ransom/sabotage).",
       "evidence_needed": "DisableKey/ScheduleKeyDeletion/KeyPurge/DestroyCryptoKeyVersion bởi principal không phải automation.",
       "benign_control": "Quy trình rotation/decommission có change ticket, thực hiện bởi role automation."
+    },
+    "T1558.003": {
+      "hypothesis": "Vé Kerberos mã hóa bằng RC4 hoặc DES bị thu và dò mật khẩu tài khoản dịch vụ ngoại tuyến.",
+      "evidence_needed": "Vé dịch vụ có etype RC4/DES trong capture; log 4769 với cùng tài khoản dịch vụ.",
+      "benign_control": "Dịch vụ cũ chỉ hỗ trợ RC4 với mật khẩu ngẫu nhiên dài; có kế hoạch chuyển sang AES.",
+      "only_reasons_with": "KERBEROS"
     }
   }
 }

@@ -217,6 +217,12 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - `capture/secret_stores.py`: Vault, Barbican, AWS, Kubernetes theo định dạng API. Khớp số ghi trước: 576 secret,
     96 khóa, 200 token (32 khóa dạng `opaque` phải sửa luật mới thấy).
   - Lab `--tls`: FAIL → CONDITIONAL, 5 đã sửa, 0 mới. Sửa lỗi gộp hai phát hiện cùng luật khi so sánh.
+- [x] **G14 — PCAP lạ, chấm bằng đáp án của nDPI, Suricata và Zeek** (2026-12-22). `docs/evidence/external-captures.json`.
+  - Lần chạy đầu trên dữ liệu chưa thấy: Suricata 37/43, 0/22 báo nhầm (bản cũ 34/43, 0/22); Zeek 23/25, 0/78 (bản cũ
+    18/25, 6/78). Cả hai nay là dữ liệu phát triển; muốn đo mù tiếp phải lấy nguồn khác.
+  - Sửa 9 lỗi: đồng hồ pcapng nhiều giao diện, trùng cổng, STARTTLS/CONNECT, đường hầm, SSLv2, IKE/Kerberos/SNMP (KN038),
+    các dạng mật khẩu, FTP ẩn danh. `tests/test_foreign_captures.py`; 30 test trong đó hỏng trên bản cũ.
+  - Chạy lại: `scripts/evaluate_{ndpi,suricata,zeek}.py`. Báo nhầm còn lại: `X-Token` của Gnutella.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

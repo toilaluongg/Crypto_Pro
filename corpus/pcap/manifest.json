@@ -1324,10 +1324,11 @@
       ],
       "keylogs": [],
       "expected_rules": [
-        "KN010"
+        "KN010",
+        "KN015"
       ],
       "label_source": "protocol_facts_pending_independent_review",
-      "note": "SSLv3, RSA key transport, 3DES",
+      "note": "SSLv3, RSA key transport, 3DES, MD5-signed RSA certificate below 2048 bits",
       "source_url": [
         "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/rsasnakeoil2.pcap"
       ],
@@ -1764,10 +1765,11 @@
       ],
       "keylogs": [],
       "expected_rules": [
+        "KN010",
         "KN018"
       ],
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "note": "FTP USER/PASS in cleartext",
+      "note": "FTP USER/PASS in cleartext; AUTH TLS with RSA key transport",
       "source_url": [
         "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/ftp_coverage.pcap.gz"
       ],
@@ -2104,9 +2106,11 @@
         "public/wireshark-unseen/ikev1-certs.pcap"
       ],
       "keylogs": [],
-      "expected_rules": [],
+      "expected_rules": [
+        "KN038"
+      ],
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "note": "IKEv1 (inventory only)",
+      "note": "IKEv1 answered with 3DES, MD5 and DH group 2",
       "source_url": [
         "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/ikev1-certs.pcap"
       ],

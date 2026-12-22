@@ -402,6 +402,17 @@ RULES: dict[str, RuleDefinition] = {
         "Đưa khóa vào phần fragment (#) để trình duyệt không gửi đi, hoặc vào thân request POST; "
         "tắt ghi đường dẫn này trong access log và đặt Referrer-Policy: no-referrer.",
     ),
+    "KN038": RuleDefinition(
+        "KN038",
+        "weak_ipsec_or_kerberos",
+        "VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu",
+        "CWE-327",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "IPsec: dùng IKEv2 với AES-GCM, SHA-256 trở lên và nhóm DH 14, 19, 20 hoặc 31; tắt aggressive "
+        "mode. Kerberos: chỉ cho phép AES (etype 17-20), đổi mật khẩu tài khoản dịch vụ để sinh khóa AES.",
+    ),
 }
 
 

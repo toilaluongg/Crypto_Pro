@@ -1,0 +1,379 @@
+"""What real captures of other people showed to be missing: mixed clocks, tunnels, TLS upgrades,
+port reuse, IKE, Kerberos, SNMP and more password forms.
+
+The defects were found on the test captures of nDPI and Suricata (scripts/evaluate_ndpi.py and
+scripts/evaluate_suricata.py); the packets here are built from the specifications.
+"""
+
+from __future__ import annotations
+
+import base64
+import ssl
+import struct
+from datetime import UTC, datetime, timedelta
+
+import dpkt
+import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from test_capture import settings
+
+from keynonce_guard.capture.service import CaptureScanService
+from keynonce_guard.intel import enrich
+from lab.securevault.net import Capture, TcpConnection, TlsChannel, _ip
+
+NOW = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+A, B = "10.9.0.1", "10.9.0.2"
+
+
+@pytest.fixture(scope="module")
+def contexts(tmp_path_factory) -> tuple[ssl.SSLContext, ssl.SSLContext]:
+    """TLS 1.2 with RSA key transport and a certificate that ended in 2024."""
+    folder = tmp_path_factory.mktemp("tls")
+    key = rsa.generate_private_key(65537, 2048)
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "mail.example")])
+    end = datetime(2024, 1, 1, tzinfo=UTC)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
+            .public_key(key.public_key()).serial_number(7)
+            .not_valid_before(end - timedelta(days=90)).not_valid_after(end)
+            .sign(key, hashes.SHA256()))
+    (folder / "c.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    (folder / "k.pem").write_bytes(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()))
+    server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server.load_cert_chain(folder / "c.pem", folder / "k.pem")
+    client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    client.check_hostname, client.verify_mode = False, ssl.CERT_NONE
+    for ctx in (client, server):
+        ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+        ctx.set_ciphers("AES256-GCM-SHA384:@SECLEVEL=0")
+    return client, server
+
+
+def scan(tmp_path, data: bytes, name: str = "a.pcapng"):
+    return CaptureScanService(settings(tmp_path), None).scan_uploads([(name, data)])
+
+
+def reasons(result) -> set[str]:
+    return {r for f in result.findings for r in f.evidence["reason_codes"]}
+
+
+def talk(*parts, port: int, start: datetime = NOW) -> Capture:
+    out = Capture(start)
+    conn = TcpConnection(out, A, 40101, B, port, 11)
+    for side, data in parts:
+        conn.send(side, data)
+    conn.close()
+    return out
+
+
+def udp(src, sport, dst, dport, payload: bytes) -> bytes:
+    body = dpkt.udp.UDP(sport=sport, dport=dport, data=payload)
+    body.ulen = len(body)
+    ip = dpkt.ip.IP(src=_ip(src), dst=_ip(dst), p=17, ttl=64, data=body)
+    ip.len = len(ip)
+    return bytes(ip)
+
+
+def raw_pcap(packets: list[bytes], linktype: int = 101) -> bytes:
+    head = struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, linktype)
+    when = int(NOW.timestamp())
+    return head + b"".join(struct.pack("<IIII", when, i, len(p), len(p)) + p
+                           for i, p in enumerate(packets))
+
+
+# ------------------------------------------------------------------ reader
+def _block(kind: int, body: bytes) -> bytes:
+    body += b"\0" * (-len(body) % 4)
+    return struct.pack("<II", kind, len(body) + 12) + body + struct.pack("<I", len(body) + 12)
+
+
+def test_each_interface_has_its_own_clock_and_link_type(tmp_path, contexts) -> None:
+    out = Capture(datetime(2023, 12, 1, tzinfo=UTC))  # the certificate is valid here
+    TlsChannel(TcpConnection(out, A, 40101, B, 443, 11), *contexts).close()
+    data = _block(0x0A0D0D0A, b"\x4d\x3c\x2b\x1a" + struct.pack("<HHq", 1, 0, -1))
+    data += _block(1, struct.pack("<HHI", 101, 0, 0))  # raw IP, microseconds
+    data += _block(1, struct.pack("<HHI", 1, 0, 0) + struct.pack("<HHB3x", 9, 1, 9))  # Ethernet, ns
+    for index, (ts, frame) in enumerate(out.frames):
+        interface = index % 2
+        ticks = int(ts * (1e9 if interface else 1e6))
+        packet = frame if interface else frame[14:]
+        data += _block(6, struct.pack("<IIIII", interface, ticks >> 32, ticks & 0xFFFFFFFF,
+                                      len(packet), len(packet)) + packet)
+    result = scan(tmp_path, data)
+    assert result.stats.tls_sessions == 1 and result.stats.warnings == []
+    assert not [r for r in reasons(result) if "CAPTURE_TIME" in r]
+    late = scan(tmp_path, data[:-6])
+    assert any("bị cắt" in w for w in late.stats.warnings)
+
+
+@pytest.mark.parametrize("year", [1970, 2026])
+def test_certificate_dates_need_a_real_clock(tmp_path, contexts, year) -> None:
+    out = Capture(datetime(year, 1, 1, 1, tzinfo=UTC))
+    TlsChannel(TcpConnection(out, A, 40101, B, 443, 11), *contexts).close()
+    result = scan(tmp_path, out.write())
+    assert ("CERT_EXPIRED_AT_CAPTURE_TIME" in reasons(result)) is (year == 2026)
+    assert bool(result.stats.warnings) is (year == 1970)
+
+
+def _wrap(kind: str, frame: bytes) -> tuple[int, bytes]:
+    inner = frame[14:]
+    if kind == "sll2":
+        return 276, b"\x08\x00" + b"\0" * 18 + inner
+    if kind == "vxlan":
+        return 101, udp("172.16.0.1", 50000, "172.16.0.2", 4789,
+                        b"\x08\0\0\0\0\0\x01\0" + frame)
+    if kind == "gtp":
+        return 101, udp("172.16.0.1", 2152, "172.16.0.2", 2152,
+                        b"\x32\xff" + struct.pack(">HII", len(inner) + 4, 1, 0) + inner)
+    gre = b"\0\0\x08\0" + inner
+    ip = dpkt.ip.IP(src=_ip("172.16.0.1"), dst=_ip("172.16.0.2"), p=47, ttl=64, data=gre)
+    ip.len = len(ip)
+    return 101, bytes(ip)
+
+
+@pytest.mark.parametrize("kind", ["sll2", "vxlan", "gtp", "gre"])
+def test_traffic_inside_tunnels_is_read(tmp_path, kind) -> None:
+    frames = [_wrap(kind, f) for _, f in talk(("c", b"USER bob\r\nPASS Canary-1\r\n"),
+                                              port=21).frames]
+    result = scan(tmp_path, raw_pcap([p for _, p in frames], frames[0][0]), "a.pcap")
+    assert reasons(result) == {"FTP_OR_POP3_PASS_COMMAND"}
+    assert result.findings[0].evidence["endpoints"] == [f"{B}:21<ftp>"]
+
+
+def test_second_connection_on_the_same_ports_is_kept_apart(tmp_path) -> None:
+    out = Capture(NOW)
+    for isn, user in ((900_000, b"one"), (11, b"two")):
+        conn = TcpConnection(out, A, 40101, B, 21, isn)
+        conn.send("c", b"USER " + user + b"\r\nPASS Canary-" + user + b"\r\n")
+        conn.close()
+    result = scan(tmp_path, out.write())
+    assert result.stats.tcp_connections == 2 and result.stats.stream_gaps == 0
+    assert result.findings[0].evidence["occurrence_count"] == 2
+
+
+# ------------------------------------------------------------------ TLS
+@pytest.mark.parametrize(("port", "before"), [
+    (25, (("s", b"220 mx\r\n"), ("c", b"EHLO a\r\nSTARTTLS\r\n"), ("s", b"220 go\r\n"))),
+    (143, (("s", b"* OK\r\n"), ("c", b"a1 STARTTLS\r\n"), ("s", b"a1 OK\r\n"))),
+    (5432, (("c", b"\0\0\0\x08\x04\xd2\x16\x2f"), ("s", b"S"))),
+    (3128, (("c", b"CONNECT x:443 HTTP/1.1\r\nHost: x\r\n\r\n"), ("s", b"HTTP/1.1 200 OK\r\n\r\n"))),
+])
+def test_tls_after_an_upgrade_is_read(tmp_path, contexts, port, before) -> None:
+    out = Capture(NOW)
+    conn = TcpConnection(out, A, 40101, B, port, 11)
+    for side, data in before:
+        conn.send(side, data)
+    TlsChannel(conn, *contexts).close()
+    result = scan(tmp_path, out.write())
+    assert result.stats.tls_sessions == 1
+    assert {"NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT", "CERT_EXPIRED_AT_CAPTURE_TIME"} <= reasons(
+        result)
+
+
+def test_password_before_starttls_is_still_cleartext(tmp_path, contexts) -> None:
+    out = Capture(NOW)
+    conn = TcpConnection(out, A, 40101, B, 25, 11)
+    conn.send("c", b"AUTH PLAIN AGJvYgBDYW5hcnk=\r\nSTARTTLS\r\n")
+    conn.send("s", b"220 go\r\n")
+    TlsChannel(conn, *contexts).close()
+    assert "SASL_PLAIN_CLEARTEXT" in reasons(scan(tmp_path, out.write()))
+
+
+def _v2_hello(version: bytes) -> bytes:
+    body = b"\x01" + version + b"\0\x06\0\0\0\x10" + b"\0\0\x35\0\0\x05" + b"r" * 16
+    return bytes([0x80, len(body)]) + body
+
+
+SERVER_HELLO = (b"\x16\x03\x01\0\x2a\x02\0\0\x26\x03\x01" + b"s" * 32 + b"\0\0\x05\0")
+SSL2_SERVER = b"\x80\x1e\x04\0\x01\0\x02\0\0\0\x03\0\x10" + b"\x01\0\x80" + b"i" * 16
+
+
+@pytest.mark.parametrize(("sent", "received", "expected"), [
+    (_v2_hello(b"\x03\x01"), SERVER_HELLO, {"TLS_VERSION_BELOW_1_2", "WEAK_CIPHER_RC4"}),
+    (_v2_hello(b"\0\x02"), SSL2_SERVER, {"SSLV2_VERSION_BELOW_1_2"}),
+    (_v2_hello(b"\x03\x01"), b"", {"CLIENT_SUPPORTS_ONLY_VERSIONS_BELOW_1_2"}),
+    (b"\x80\x1c\x01 not a hello of any kind", b"", set()),
+])
+def test_sslv2_format_hello(tmp_path, sent, received, expected) -> None:
+    parts = [("c", sent)] + ([("s", received)] if received else [])
+    found = reasons(scan(tmp_path, talk(*parts, port=443).write()))
+    assert expected <= found and bool(expected) == bool(found)
+
+
+# ------------------------------------------------------------------ passwords
+def _login7(password: str) -> bytes:
+    secret = bytes(((b << 4 | b >> 4) & 0xFF) ^ 0xA5 for b in password.encode("utf-16-le"))
+    body = bytearray(94)
+    body[4:8] = b"\x04\0\0\x74"
+    body[44:48] = struct.pack("<HH", 94, len(password))
+    body = bytes(body) + secret
+    return b"\x10\x01" + struct.pack(">H", len(body) + 8) + b"\0\0\x01\0" + body
+
+
+def _mqtt(flags: int, payload: bytes) -> bytes:
+    body = b"\0\x04MQTT\x04" + bytes([flags]) + b"\0\x3c" + payload
+    return b"\x10" + bytes([len(body)]) + body
+
+
+@pytest.mark.parametrize(("port", "sent", "expected"), [
+    (25, b"AUTH LOGIN\r\nYm9i\r\nQ2FuYXJ5\r\n", "SASL_PASSWORD_CLEARTEXT"),
+    (25, b"AUTH LOGIN Ym9i\r\nQ2FuYXJ5\r\n", "SASL_PASSWORD_CLEARTEXT"),
+    (143, b"a AUTHENTICATE PLAIN\r\nAGJvYgBDYW5hcnk=\r\n", "SASL_PASSWORD_CLEARTEXT"),
+    (143, b"a AUTHENTICATE PLAIN AGJvYgBDYW5hcnk=\r\n", "SASL_PLAIN_CLEARTEXT"),
+    (119, b"AUTHINFO USER bob\r\nAUTHINFO PASS Canary\r\n", "NNTP_PASSWORD_CLEARTEXT"),
+    (6667, b"PRIVMSG NickServ :IDENTIFY Canary\r\n", "IRC_PASSWORD_CLEARTEXT"),
+    (5222, b"<auth xmlns='x' mechanism='PLAIN'>AGJvYgBDYW5hcnk=</auth>",
+     "XMPP_SASL_PLAIN_CLEARTEXT"),
+    (1433, _login7("Canary-1"), "MSSQL_LOGIN7_PASSWORD_CLEARTEXT"),
+    (1883, _mqtt(0xC2, b"\0\x01c\0\x03bob\0\x06Canary"), "MQTT_CONNECT_PASSWORD_CLEARTEXT"),
+    # a flag without the field, a cancelled login and an anonymous login hold no secret
+    (1883, _mqtt(0x42, b"\0\x01c"), None),
+    (25, b"AUTH LOGIN\r\n*\r\nQUIT\r\n", None),
+    (21, b"USER anonymous\r\nPASS me@example.org\r\n", None),
+    (1433, _login7(""), None),
+])
+def test_password_forms(tmp_path, port, sent, expected) -> None:
+    result = scan(tmp_path, talk(("c", sent), port=port).write())
+    assert reasons(result) == ({expected} if expected else set())
+    assert b"Canary" not in str([f.model_dump() for f in result.findings]).encode()
+
+
+@pytest.mark.parametrize(("version", "found"), [(0, True), (1, True), (3, False)])
+def test_snmp_community(tmp_path, version, found) -> None:
+    body = bytes([2, 1, version]) + b"\x04\x06Canary" + b"\xa0\x02\x30\x00"
+    packet = udp(A, 50000, B, 161, b"\x30" + bytes([len(body)]) + body)
+    result = scan(tmp_path, raw_pcap([packet]), "a.pcap")
+    assert reasons(result) == ({"SNMP_COMMUNITY_CLEARTEXT"} if found else set())
+
+
+# ------------------------------------------------------------------ IKE
+def _ike(version: int, exchange: int, flags: int, answer: bool, kind: int, sa: bytes) -> bytes:
+    payload = b"\0\0" + struct.pack(">H", len(sa) + 4) + sa
+    return (b"i" * 8 + (b"r" if answer else b"\0") * 8 + bytes([kind, version << 4, exchange, flags])
+            + b"\0" * 4 + struct.pack(">I", 28 + len(payload)) + payload)
+
+
+def _v1(cipher: int, digest: int, auth: int, group: int) -> bytes:
+    values = b"".join(struct.pack(">HH", 0x8000 | k, v)
+                      for k, v in ((1, cipher), (2, digest), (3, auth), (4, group)))
+    transform = b"\0\0" + struct.pack(">H", 8 + len(values)) + b"\x01\x01\0\0" + values
+    proposal = b"\0\0" + struct.pack(">H", 8 + len(transform)) + b"\x01\x01\0\x01" + transform
+    return struct.pack(">II", 1, 1) + proposal
+
+
+def _v2(*transforms: tuple[int, int]) -> bytes:
+    body = b"".join(bytes([0 if i == len(transforms) - 1 else 3, 0]) + struct.pack(">H", 8)
+                    + bytes([kind, 0]) + struct.pack(">H", number)
+                    for i, (kind, number) in enumerate(transforms))
+    return b"\0\0" + struct.pack(">H", 8 + len(body)) + bytes([1, 1, 0, len(transforms)]) + body
+
+
+STRONG = _v2((1, 20), (2, 5), (4, 19))
+WEAK = _v2((1, 3), (2, 1), (3, 1), (4, 2))
+
+
+def _ike_scan(tmp_path, *messages: tuple[bool, bytes], port: int = 500):
+    return scan(tmp_path, raw_pcap([
+        udp(B, port, A, 500, m) if answer else udp(A, 500, B, port, m)
+        for answer, m in messages]), "a.pcap")
+
+
+def test_ikev2_answer_decides_and_an_offer_is_only_a_hint(tmp_path) -> None:
+    offer = (False, _ike(2, 34, 0x08, False, 33, WEAK))
+    expected = {"IKE_CIPHER_3DES", "IKE_PRF_MD5", "IKE_INTEGRITY_MD5_OR_DES",
+                "IKE_DH_BELOW_2048_GROUP_2"}
+    result = _ike_scan(tmp_path, offer, (True, _ike(2, 34, 0x20, True, 33, WEAK)))
+    assert reasons(result) == expected
+    assert {(f.rule_id, f.status, f.evidence["server"]) for f in result.findings} == {
+        ("KN038", "dynamic_confirmed", f"{B}:500")}
+    assert _ike_scan(tmp_path, offer, (True, _ike(2, 34, 0x20, True, 33, STRONG))).findings == []
+    alone = _ike_scan(tmp_path, offer)
+    assert reasons(alone) == expected and {f.status for f in alone.findings} == {"needs_review"}
+    # behind NAT the message moves to port 4500 with four zero bytes in front
+    nat = _ike_scan(tmp_path, (True, b"\0" * 4 + _ike(2, 34, 0x20, True, 33, WEAK)), port=4500)
+    assert reasons(nat) == expected
+
+
+def test_ikev1_aggressive_mode_with_a_shared_key(tmp_path) -> None:
+    result = _ike_scan(tmp_path, (True, _ike(1, 4, 0, True, 1, _v1(5, 1, 1, 2))))
+    assert reasons(result) == {
+        "IKEV1_DEPRECATED_RFC9395", "IKE_CIPHER_3DES", "IKE_HASH_MD5",
+        "IKE_DH_BELOW_2048_GROUP_2", "IKEV1_AGGRESSIVE_MODE_PSK_HASH_EXPOSED"}
+    main = _ike_scan(tmp_path, (True, _ike(1, 2, 0, True, 1, _v1(7, 4, 1, 14))))
+    assert reasons(main) == {"IKEV1_DEPRECATED_RFC9395"}
+
+
+@pytest.mark.parametrize("cut", range(0, 76, 5))
+def test_damaged_ike_messages_do_not_crash(tmp_path, cut) -> None:
+    message = _ike(2, 34, 0x20, True, 33, WEAK)
+    damaged = message[:cut] + b"\xff" * 4 + message[cut + 4 :]
+    _ike_scan(tmp_path, (True, damaged), (True, message[:cut]))
+
+
+# ------------------------------------------------------------------ Kerberos
+def der(tag: int, *parts: bytes) -> bytes:
+    body = b"".join(parts)
+    size = bytes([len(body)]) if len(body) < 128 else b"\x82" + struct.pack(">H", len(body))
+    return bytes([tag]) + size + body
+
+
+def _reply(ticket: int, enc: int, to_service: bool = False) -> bytes:
+    def number(tag, value):
+        return der(0xA0 + tag, der(2, bytes([value])))
+
+    def text(value):
+        return der(0x1B, value)
+
+    def sealed(etype):
+        return der(0x30, number(0, etype), der(0xA2, der(4, b"x" * 40)))
+
+    name = der(0x30, number(0, 2), der(0xA1, der(0x30, text(b"http"), text(b"web.example"))))
+    body = der(0x61, der(0x30, number(0, 5), der(0xA1, text(b"EXAMPLE")), der(0xA2, name),
+                         der(0xA3, sealed(ticket))))
+    if to_service:
+        return der(0x6E, der(0x30, number(0, 5), number(1, 14), der(0xA2, der(3, b"\0" * 5)),
+                             der(0xA3, body), der(0xA4, sealed(enc)), der(0xA5, b"\x05\0" * 80)))
+    return der(0x6D, der(0x30, number(0, 5), number(1, 13), der(0xA3, text(b"EXAMPLE")),
+                         der(0xA4, name), der(0xA5, body), der(0xA6, sealed(enc))))
+
+
+@pytest.mark.parametrize(("ticket", "reply", "expected"), [
+    (23, 18, {"KERBEROS_TICKET_ENCRYPTED_WITH_RC4"}),
+    (18, 3, {"KERBEROS_REPLY_ENCRYPTED_WITH_DES"}),
+    (18, 18, set()),
+])
+def test_kerberos_encryption_types_over_udp_and_tcp(tmp_path, ticket, reply, expected) -> None:
+    message = _reply(ticket, reply)
+    over_udp = scan(tmp_path, raw_pcap([udp(B, 88, A, 50000, message)]), "a.pcap")
+    framed = struct.pack(">I", len(message)) + message
+    over_tcp = scan(tmp_path, talk(("c", b"\0\0\0\x01x"), ("s", framed + framed), port=88).write())
+    assert reasons(over_udp) == reasons(over_tcp) == expected
+    if expected:
+        assert over_tcp.findings[0].evidence["occurrences"][0]["service"] == "http/web.example"
+    scan(tmp_path, raw_pcap([udp(B, 88, A, 50000, message[:n]) for n in range(0, 200, 7)]),
+         "a.pcap")
+
+
+@pytest.mark.parametrize("etype", [23, 18])
+def test_ticket_shown_to_a_service(tmp_path, etype) -> None:
+    ticket = _reply(etype, 18, to_service=True)
+    smb = talk(("c", b"\0\0\x02\0\xfeSMB" + b"\0" * 60 + ticket), port=445)
+    http = talk(("c", b"GET / HTTP/1.1\r\nHost: x\r\nAuthorization: Negotiate "
+                 + base64.b64encode(ticket) + b"\r\n\r\n"), port=80)
+    for capture in (smb, http):
+        result = scan(tmp_path, capture.write())
+        weak = [f for f in result.findings if f.rule_id == "KN038"]
+        assert bool(weak) is (etype == 23)
+        if weak:
+            assert reasons(result) >= {"KERBEROS_TICKET_ENCRYPTED_WITH_RC4"}
+
+
+def test_kerberoasting_is_linked_to_kerberos_findings_only(tmp_path) -> None:
+    ticket = scan(tmp_path, raw_pcap([udp(B, 88, A, 50000, _reply(23, 18))]), "a.pcap")
+    tunnel = _ike_scan(tmp_path, (True, _ike(2, 34, 0x20, True, 33, WEAK)))
+    linked = [{t["id"] for t in enrich(r.findings[0])["attack_techniques"]}
+              for r in (ticket, tunnel)]
+    assert linked == [{"T1040", "T1558.003"}, {"T1040"}]

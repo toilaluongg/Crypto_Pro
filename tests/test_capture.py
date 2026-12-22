@@ -308,7 +308,7 @@ def test_protocol_inventory_reports_what_was_not_analyzed(tmp_path: Path) -> Non
              for n in ("kerberos-login-alias.pcap", "snakeoil-dtls.pcap", "ssh_robustness.pcapng")]
     stats = CaptureScanService(settings(tmp_path), None).scan_uploads(items).stats
     assert stats.protocols["udp/kerberos"] == 1
-    assert stats.analysis_coverage["udp/kerberos"] == "inventory only"
+    assert stats.analysis_coverage["udp/kerberos"] == "encryption type of tickets and replies"
     assert stats.analysis_coverage["udp/dtls"].startswith("handshake")
     assert stats.dtls_sessions == 1 and stats.ssh_sessions >= 1
 

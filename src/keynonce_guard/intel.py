@@ -85,6 +85,8 @@ def enrich(finding: Finding) -> dict[str, Any]:
         {"id": tid, **intel["attack"][tid], "hunt": intel["hunts"].get(tid),
          "attack_version": intel["attack_provenance"]["version"]}
         for tid in intel["rule_attack"].get(finding.rule_id, [])
+        if any((intel["hunts"].get(tid) or {}).get("only_reasons_with", "") in r
+               for r in reasons or {""})
     ]
     return {
         "snapshot_id": intel["snapshot_id"],

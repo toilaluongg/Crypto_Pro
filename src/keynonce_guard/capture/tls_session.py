@@ -10,7 +10,7 @@ from __future__ import annotations
 import bisect
 import hashlib
 import hmac
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -41,6 +41,8 @@ from .tls import (
     suite_info,
 )
 
+MAX_UPGRADE_SEGMENTS = 200
+HS_SERVER_HELLO_V2 = 4
 TLS13_LABELS = (
     "CLIENT_HANDSHAKE_TRAFFIC_SECRET",
     "SERVER_HANDSHAKE_TRAFFIC_SECRET",
@@ -100,6 +102,7 @@ class TlsSession:
     plaintext_to_server: HalfStream | None = field(default=None, repr=False)
     plaintext_to_client: HalfStream | None = field(default=None, repr=False)
     protocol: str = "TLS"
+    sslv2_server: bool = False  # the server answered in SSLv2
     dtls_version: int | None = None
     # (direction, frame) of TLS 1.2 AES-GCM records whose explicit nonce repeats in-direction
     explicit_nonce_repeats: list[tuple[str, int]] = field(default_factory=list)
@@ -109,12 +112,86 @@ class TlsSession:
         return bool(self.server_hello and self.server_hello.version == 0x0304)
 
 
+def _sslv2_message(data: bytes | bytearray, kind: int) -> bytes | None:
+    """Body of a first SSLv2 record with a two-byte header (SSLv2 draft, RFC 5246 appendix E.2)."""
+    if len(data) < 11 or not data[0] & 0x80 or data[2] != kind:
+        return None
+    size = (data[0] & 0x7F) << 8 | data[1]
+    body = bytes(data[3 : 2 + size])
+    lengths = body[2:8] if kind == HS_CLIENT_HELLO else body[4:10]
+    version = body[:2] if kind == HS_CLIENT_HELLO else body[2:4]
+    if version != b"\0\2" and (kind == HS_SERVER_HELLO_V2 or version[:1] != b"\3"):
+        return None
+    head = 8 if kind == HS_CLIENT_HELLO else 10
+    total = head + sum(int.from_bytes(lengths[i : i + 2], "big") for i in (0, 2, 4))
+    return body if len(lengths) == 6 and total == size - 1 else None
+
+
+def _sslv2_client_hello(body: bytes) -> ClientHello:
+    """The fields of an SSLv3/TLS offer that is wrapped in the SSLv2 format."""
+    ciphers, session, challenge = (int.from_bytes(body[i : i + 2], "big") for i in (2, 4, 6))
+    specs = body[8 : 8 + ciphers]
+    start = 8 + ciphers + session
+    suites = [int.from_bytes(specs[i + 1 : i + 3], "big")
+              for i in range(0, len(specs) - 2, 3) if specs[i] == 0]
+    return ClientHello(legacy_version=int.from_bytes(body[:2], "big"), suites=suites,
+                       random=body[start : start + challenge][-32:].rjust(32, b"\0"),
+                       supported_versions=[], key_share_groups=[])
+
+
 def is_tls_connection(conn: Connection) -> bool:
+    if _sslv2_message(conn.to_server.data, HS_CLIENT_HELLO) is not None:
+        return (looks_like_tls(conn.to_client.data) or not conn.to_client.data
+                or _sslv2_message(conn.to_client.data, HS_SERVER_HELLO_V2) is not None)
     return looks_like_tls(conn.to_server.data) and conn.to_server.data[0] == CT_HANDSHAKE
+
+
+def upgraded_to_tls(conn: Connection) -> tuple[Connection, int, int] | None:
+    """The TLS part of a connection that starts in another protocol, and where it starts.
+
+    Works for every upgrade (SMTP/IMAP/POP3/FTP/LDAP STARTTLS, PostgreSQL SSLRequest, MySQL, RDP,
+    HTTP CONNECT) without a list of protocols: a ClientHello that starts a segment, and in the
+    other direction a ServerHello that starts one.
+    """
+    starts = [_hello_offset(half, kind) for half, kind in (
+        (conn.to_server, HS_CLIENT_HELLO), (conn.to_client, HS_SERVER_HELLO))]
+    if starts[0] is None or starts[1] is None:
+        return None
+    return replace(conn, to_server=conn.to_server.tail(starts[0]),
+                   to_client=conn.to_client.tail(starts[1])), starts[0], starts[1]
+
+
+def _hello_offset(half: HalfStream, kind: int) -> int | None:
+    for start in half.offsets[:MAX_UPGRADE_SEGMENTS]:
+        for at in (start, start + 1):  # PostgreSQL may send its "S" in the same segment
+            head = bytes(half.data[at : at + 9])
+            if len(head) == 9 and head[0] == CT_HANDSHAKE and head[1] == 3 and head[2] <= 4 \
+                    and head[5] == kind and _reads_as_hello(half, at, kind):
+                return at
+    return None
+
+
+def _reads_as_hello(half: HalfStream, at: int, kind: int) -> bool:
+    parse = parse_client_hello if kind == HS_CLIENT_HELLO else parse_server_hello
+    for msg_type, body, _ in _plain_handshake(parse_records(half.data[at:], max_records=20)):
+        try:
+            return msg_type == kind and bool(parse(body))
+        except Malformed:
+            return False
+    return False
 
 
 def analyze_tls(conn: Connection, keylog: KeyLog) -> TlsSession:
     session = TlsSession(conn)
+    old_hello = _sslv2_message(conn.to_server.data, HS_CLIENT_HELLO)
+    if old_hello is not None:
+        session.client_hello = _sslv2_client_hello(old_hello)
+        session.client_hello_frame = conn.to_server.frame_at(0)
+        session.sslv2_server = _sslv2_message(
+            conn.to_client.data, HS_SERVER_HELLO_V2) is not None
+        session.server_hello_frame = conn.to_client.frame_at(0)
+        conn = replace(conn, to_server=conn.to_server.tail(len(old_hello) + 3))
+        session.connection = conn
     client_records = parse_records(conn.to_server.data)
     server_records = parse_records(conn.to_client.data)
 

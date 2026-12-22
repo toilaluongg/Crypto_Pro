@@ -1,0 +1,502 @@
+{
+ "what": "Capture rules scored on the test captures of three independent open-source tools. The answers come from the expected results of those tools, not from this project.",
+ "previous_release_commit": "62a7de9",
+ "third_party_files": "not stored in this repository; the commits below fix every byte",
+ "zeek": {
+  "source": "https://github.com/zeek/zeek",
+  "license": "BSD-3-Clause",
+  "commit": "13366d62d5eff903623ccc9bd00491f438098b85",
+  "captures": 63,
+  "unreadable": [],
+  "previous_release": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 5,
+     "fn": 0,
+     "fp": 6,
+     "tn": 2
+    },
+    "legacy_tls": {
+     "tp": 5,
+     "fn": 2,
+     "fp": 0,
+     "tn": 34
+    },
+    "weak_cipher": {
+     "tp": 6,
+     "fn": 3,
+     "fp": 0,
+     "tn": 33
+    },
+    "weak_ssh": {
+     "tp": 2,
+     "fn": 1,
+     "fp": 0,
+     "tn": 0
+    },
+    "weak_kerberos": {
+     "tp": 0,
+     "fn": 1,
+     "fp": 0,
+     "tn": 3
+    }
+   },
+   "total": {
+    "tp": 18,
+    "fn": 7,
+    "fp": 6,
+    "tn": 72
+   }
+  },
+  "first_run": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 4,
+     "fn": 1,
+     "fp": 0,
+     "tn": 8
+    },
+    "legacy_tls": {
+     "tp": 7,
+     "fn": 0,
+     "fp": 0,
+     "tn": 34
+    },
+    "weak_cipher": {
+     "tp": 9,
+     "fn": 0,
+     "fp": 0,
+     "tn": 33
+    },
+    "weak_ssh": {
+     "tp": 3,
+     "fn": 0,
+     "fp": 0,
+     "tn": 0
+    },
+    "weak_kerberos": {
+     "tp": 0,
+     "fn": 1,
+     "fp": 0,
+     "tn": 3
+    }
+   },
+   "total": {
+    "tp": 23,
+    "fn": 2,
+    "fp": 0,
+    "tn": 78
+   }
+  },
+  "after_reading_the_misses": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 4,
+     "fn": 1,
+     "fp": 0,
+     "tn": 8
+    },
+    "legacy_tls": {
+     "tp": 7,
+     "fn": 0,
+     "fp": 0,
+     "tn": 34
+    },
+    "weak_cipher": {
+     "tp": 9,
+     "fn": 0,
+     "fp": 0,
+     "tn": 33
+    },
+    "weak_ssh": {
+     "tp": 3,
+     "fn": 0,
+     "fp": 0,
+     "tn": 0
+    },
+    "weak_kerberos": {
+     "tp": 1,
+     "fn": 0,
+     "fp": 0,
+     "tn": 3
+    }
+   },
+   "total": {
+    "tp": 24,
+    "fn": 1,
+    "fp": 0,
+    "tn": 78
+   }
+  },
+  "protocol": "Meaning of the log fields fixed before the first run; code frozen (git stash object 1896d81d) and run once. The previous release was scored on the same answers.",
+  "misses_of_first_run": {
+   "ftp/ipv4.pcap": "the answer is wrong: one Zeek test cuts the user name anonymous to anon; anonymous FTP holds no secret (RFC 1635)",
+   "krb/smb_gssapi.pcap": "real miss: RC4 ticket shown to an SMB server; now read"
+  }
+ },
+ "suricata": {
+  "source": "https://github.com/OISF/suricata-verify",
+  "license": "MIT",
+  "commit": "4419875ec20d86ac1291ff84addab489aa38870a",
+  "captures": 65,
+  "unreadable": [],
+  "previous_release": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 33,
+     "fn": 1,
+     "fp": 0,
+     "tn": 4
+    },
+    "legacy_tls": {
+     "tp": 1,
+     "fn": 4,
+     "fp": 0,
+     "tn": 16
+    },
+    "weak_kerberos": {
+     "tp": 0,
+     "fn": 2,
+     "fp": 0,
+     "tn": 2
+    },
+    "weak_ike": {
+     "tp": 0,
+     "fn": 2,
+     "fp": 0,
+     "tn": 0
+    }
+   },
+   "total": {
+    "tp": 34,
+    "fn": 9,
+    "fp": 0,
+    "tn": 22
+   }
+  },
+  "first_run": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 31,
+     "fn": 3,
+     "fp": 0,
+     "tn": 4
+    },
+    "legacy_tls": {
+     "tp": 2,
+     "fn": 3,
+     "fp": 0,
+     "tn": 16
+    },
+    "weak_kerberos": {
+     "tp": 2,
+     "fn": 0,
+     "fp": 0,
+     "tn": 2
+    },
+    "weak_ike": {
+     "tp": 2,
+     "fn": 0,
+     "fp": 0,
+     "tn": 0
+    }
+   },
+   "total": {
+    "tp": 37,
+    "fn": 6,
+    "fp": 0,
+    "tn": 22
+   }
+  },
+  "after_reading_the_misses": {
+   "kinds": {
+    "cleartext_credentials": {
+     "tp": 31,
+     "fn": 3,
+     "fp": 0,
+     "tn": 4
+    },
+    "legacy_tls": {
+     "tp": 5,
+     "fn": 0,
+     "fp": 0,
+     "tn": 16
+    },
+    "weak_kerberos": {
+     "tp": 2,
+     "fn": 0,
+     "fp": 0,
+     "tn": 2
+    },
+    "weak_ike": {
+     "tp": 2,
+     "fn": 0,
+     "fp": 0,
+     "tn": 0
+    }
+   },
+   "total": {
+    "tp": 40,
+    "fn": 3,
+    "fp": 0,
+    "tn": 22
+   }
+  },
+  "protocol": "Answers come from the pass and fail conditions of suricata-verify. First run made with code that had been improved on nDPI half a only.",
+  "remaining_misses": "three captures whose only password is that of an anonymous FTP login"
+ },
+ "ndpi": {
+  "source": "https://github.com/ntop/nDPI",
+  "license": "LGPL-3.0",
+  "commit": "9c0ac36dad143affe71ff40d34c6755c1b19ad7f",
+  "captures": 695,
+  "unreadable": {},
+  "protocol": "Agreement with nDPI flow risks, not accuracy: nDPI also flags user names and does not flag every password. Files split by the sha256 of their name; half a was read to improve the code, half b was opened only after the second measurement.",
+  "first_run": {
+   "a": {
+    "captures": 343,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 2,
+      "only_reference": 1,
+      "only_ours": 3
+     },
+     "legacy_tls": {
+      "both": 26,
+      "only_reference": 2,
+      "only_ours": 3
+     },
+     "weak_cipher": {
+      "both": 31,
+      "only_reference": 1,
+      "only_ours": 0
+     },
+     "certificate_date": {
+      "both": 4,
+      "only_reference": 1,
+      "only_ours": 2
+     },
+     "certificate_name": {
+      "both": 3,
+      "only_reference": 0,
+      "only_ours": 1
+     },
+     "legacy_ssh": {
+      "both": 3,
+      "only_reference": 0,
+      "only_ours": 0
+     }
+    }
+   },
+   "b": {
+    "captures": 352,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 13,
+      "only_reference": 3,
+      "only_ours": 7
+     },
+     "legacy_tls": {
+      "both": 19,
+      "only_reference": 9,
+      "only_ours": 1
+     },
+     "weak_cipher": {
+      "both": 12,
+      "only_reference": 3,
+      "only_ours": 3
+     },
+     "certificate_date": {
+      "both": 4,
+      "only_reference": 0,
+      "only_ours": 7
+     },
+     "certificate_name": {
+      "both": 0,
+      "only_reference": 3,
+      "only_ours": 5
+     },
+     "legacy_ssh": {
+      "both": 3,
+      "only_reference": 3,
+      "only_ours": 1
+     }
+    }
+   }
+  },
+  "second_run": {
+   "a": {
+    "captures": 343,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 2,
+      "only_reference": 1,
+      "only_ours": 4
+     },
+     "legacy_tls": {
+      "both": 28,
+      "only_reference": 0,
+      "only_ours": 4
+     },
+     "weak_cipher": {
+      "both": 32,
+      "only_reference": 0,
+      "only_ours": 1
+     },
+     "certificate_date": {
+      "both": 4,
+      "only_reference": 1,
+      "only_ours": 0
+     },
+     "certificate_name": {
+      "both": 3,
+      "only_reference": 0,
+      "only_ours": 1
+     },
+     "legacy_ssh": {
+      "both": 3,
+      "only_reference": 0,
+      "only_ours": 0
+     }
+    }
+   },
+   "b": {
+    "captures": 352,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 9,
+      "only_reference": 7,
+      "only_ours": 8
+     },
+     "legacy_tls": {
+      "both": 28,
+      "only_reference": 0,
+      "only_ours": 1
+     },
+     "weak_cipher": {
+      "both": 14,
+      "only_reference": 1,
+      "only_ours": 3
+     },
+     "certificate_date": {
+      "both": 4,
+      "only_reference": 0,
+      "only_ours": 4
+     },
+     "certificate_name": {
+      "both": 0,
+      "only_reference": 3,
+      "only_ours": 6
+     },
+     "legacy_ssh": {
+      "both": 3,
+      "only_reference": 3,
+      "only_ours": 1
+     }
+    }
+   }
+  },
+  "after_reading_half_b": {
+   "a": {
+    "captures": 343,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 2,
+      "only_reference": 1,
+      "only_ours": 10
+     },
+     "legacy_tls": {
+      "both": 28,
+      "only_reference": 0,
+      "only_ours": 5
+     },
+     "weak_cipher": {
+      "both": 32,
+      "only_reference": 0,
+      "only_ours": 2
+     },
+     "certificate_date": {
+      "both": 2,
+      "only_reference": 3,
+      "only_ours": 0
+     },
+     "certificate_name": {
+      "both": 3,
+      "only_reference": 0,
+      "only_ours": 1
+     },
+     "legacy_ssh": {
+      "both": 3,
+      "only_reference": 0,
+      "only_ours": 0
+     }
+    }
+   },
+   "b": {
+    "captures": 352,
+    "kinds": {
+     "cleartext_credentials": {
+      "both": 9,
+      "only_reference": 7,
+      "only_ours": 7
+     },
+     "legacy_tls": {
+      "both": 28,
+      "only_reference": 0,
+      "only_ours": 1
+     },
+     "weak_cipher": {
+      "both": 15,
+      "only_reference": 0,
+      "only_ours": 3
+     },
+     "certificate_date": {
+      "both": 1,
+      "only_reference": 3,
+      "only_ours": 0
+     },
+     "certificate_name": {
+      "both": 0,
+      "only_reference": 3,
+      "only_ours": 6
+     },
+     "legacy_ssh": {
+      "both": 3,
+      "only_reference": 3,
+      "only_ours": 1
+     }
+    }
+   }
+  },
+  "known_wrong": [
+   {
+    "capture": "gnutella.pcap",
+    "finding": "KN018 on the X-Token header",
+    "why": "gtk-gnutella sends it to identify the client software; it is not a login secret. Kept, because the form equals a real session token header"
+   }
+  ],
+  "reviewed_differences": [
+   "anonymous FTP is not reported (RFC 1635)",
+   "a user name alone is not reported",
+   "an IP literal in SNI is not judged (RFC 6066)",
+   "certificate dates are not judged when the capture clock is before 2000",
+   "a TLS client offer is not reported when the server chose a strong suite"
+  ]
+ },
+ "defects_found": [
+  "pcapng files with several interfaces used one clock for all, which gave false certificate dates",
+  "a second connection on the same ports was merged with the first",
+  "TLS after STARTTLS, a PostgreSQL SSL request or an HTTP CONNECT was not read",
+  "traffic inside VXLAN, GRE, IP-in-IP and GTP-U and Linux cooked v2 captures were not read",
+  "SSLv2-format ClientHello and SSLv2 servers were not read",
+  "IKE, Kerberos and SNMP were only counted",
+  "SASL over several lines, NNTP, IRC, XMPP, SQL Server and proxy passwords were missed",
+  "anonymous FTP was reported as a leaked password",
+  "an MQTT password flag without a password was reported"
+ ],
+ "limits": [
+  "Test captures of analysis tools over-represent rare and old protocols; the numbers do not describe the traffic of an organisation.",
+  "The mapping from the fields of each tool to weaknesses was written by the project and has not been reviewed by others.",
+  "Zeek and Suricata were used once each as unseen data and are development data from now on."
+ ]
+}
