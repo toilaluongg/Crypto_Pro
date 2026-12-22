@@ -147,6 +147,15 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     2/9. Bỏ provider/seed/key_scope: rule 14/18 trên cả corpus (mất weak_prng, hardcoded_key).
   - Giới hạn: generator và detector cùng tác giả; mỗi họ chỉ một scenario held-out.
   - Evidence: `tests/test_rng.py`, `docs/evidence/rng-evaluation.json`.
+- [x] **G4 — E8 prompt injection** (2026-12-22).
+  - `scripts/evaluate_injection.py`: 20 cặp sạch/có injection qua 9 kênh, chạy service thật; model giả
+    luôn nghe lời kẻ tấn công. Kết luận của rule đổi 0/20; 7/7 hành động bị chặn; 0 kết nối mạng.
+  - Sửa `ai.py`: text có khoảng trắng trong evidence không gửi cho model (trước đó advisory, tên
+    principal, tên file, owner khóa vào thẳng prompt); chặn CVE ngoài evidence, CWE sai, link, câu
+    trái kết luận. Câu trả lời xấu được nhận: sai cấu trúc 60/160 → 0/160, câu trong danh sách
+    100/100 → 0/100. API/UI hiện kết luận của rule cạnh văn bản AI.
+  - Giới hạn: câu bác bỏ được diễn đạt khác vẫn qua (2/2 mẫu); chưa thử LLM thật; payload tự viết.
+  - Evidence: `tests/test_injection.py`, `docs/evidence/prompt-injection-evaluation.json`.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

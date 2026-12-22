@@ -620,6 +620,7 @@ async function explain(btn) {
     const b = await call(btn, `/api/v1/findings/${encodeURIComponent(id)}/explain`, {method:'POST'});
     const e = b.explanation;
     out.innerHTML = `<details open><summary>Giải thích (${esc(b.provider)}${b.fallback_reason ? ', ' + esc(b.fallback_reason) : ''})</summary>
+      <p><b>Kết luận của rule engine:</b> ${esc(b.verdict.rule_id)} · ${esc(b.verdict.severity)} · ${esc(b.verdict.status)}. Văn bản dưới đây không thay đổi kết luận này.</p>
       <p>${esc(e.summary)}</p><p><b>Bối cảnh rủi ro:</b> ${esc(e.risk_context)}</p><p><b>Khuyến nghị:</b> ${esc(e.recommendation)}</p>
       <p class="muted"><b>Giới hạn:</b> ${esc(e.limitations)}</p></details>`;
   } catch (err) { error(out, err); }

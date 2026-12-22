@@ -121,6 +121,7 @@ keynonce-guard report --scan-id CS-xxxx --format html|json|sarif --output out.ht
 keynonce-guard evaluate --corpus corpus/source                # đánh giá corpus mã nguồn
 keynonce-guard evaluate-captures --corpus corpus/pcap         # đánh giá corpus PCAP
 keynonce-guard ai-harness                                     # kiểm thử hợp đồng AI
+python scripts/evaluate_injection.py --output docs/evidence/prompt-injection-evaluation.json  # E8: prompt injection
 keynonce-guard intel-sync [--nvd]                             # import CVE/ATT&CK từ nguồn chính
 keynonce-guard docs                                           # sinh lại docs/RULES.md, TRACEABILITY.md
 keynonce-guard probe --scope scope.yaml [--target host:port] [--save-captures dir] [--report html --output r.html]

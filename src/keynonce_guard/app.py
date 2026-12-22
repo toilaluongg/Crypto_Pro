@@ -495,6 +495,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "provider": result.provider,
             "validated": result.validated,
             "fallback_reason": result.fallback_reason,
+            "verdict": {"source": "rule_engine", "rule_id": finding.rule_id,
+                        "status": finding.status, "severity": finding.severity,
+                        "confidence": finding.confidence},
             "explanation": result.explanation,
         }
 
