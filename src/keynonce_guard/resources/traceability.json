@@ -447,6 +447,7 @@
         "docs/evidence/repo-benchmark.json",
         "docs/evidence/mutation-benchmark.json",
         "docs/evidence/held-out-benchmark.json",
+        "docs/evidence/realapp-snappass.json",
         "docs/evidence/rng-evaluation.json",
         "docs/evidence/java-benchmark.json",
         "docs/evidence/python-benchmark.json",

@@ -1,0 +1,107 @@
+{
+ "experiment": "Đánh giá trọn luồng 10 bước trên một ứng dụng mã nguồn mở thật, chạy nguyên bản trong lab",
+ "measured_on": "2026-12-22",
+ "application": {
+  "name": "SnapPass (Pinterest)",
+  "version": "1.6.2",
+  "sdist_sha256": "9f5057c416b35374d6c9ac32340cd05ea10e2b75c071211b5d12ebbd994adc03",
+  "note": "Cài từ wheel phát hành trên PyPI, không sửa mã; mã nguồn không nằm trong repo"
+ },
+ "deployment": "nginx (TLS 1.2/1.3) → gunicorn → Redis trên một máy lab; 40 bí mật mỗi lần chạy; dừng rồi khởi động lại toàn bộ giữa hai lần",
+ "script": "lab/realapp/snappass_run.py",
+ "package": {
+  "config/nginx.conf": "1ea641a1a164c112c2274067403fbeb25d14a8bab9064c319a0f184e7a5b212d",
+  "reports/snappass-tests.xml": "8fcf682db2b2b031857e8bd1a525bb990b4f12ce8671dbb5eaeb63518c335e3e",
+  "requirements.txt": "b8401559297ceb060d10de5ad50ee03c22fed4bd4dc27d3e9e083b8be3806ed5",
+  "run1/loopback.pcap": "691a7aef9e1e7a654deec3c765487f07709e7c3687f80ed722278c8e129194bd",
+  "run1/sslkeylog.txt": "438027bbdf2406bcf3df5d35b5ab68249a4e9b505cde50a8015ce0e5f687696c",
+  "run2/loopback.pcap": "999a8f39eadd0db4ab3e43ff3f096778d30defe5dc9d3f22fe33e1581006f5fe",
+  "run2/sslkeylog.txt": "6e251b473887d61ed42ffecb9a7cfa99a7bbb873ec6f8cd0d1f02a1339751eaa",
+  "target.yaml": "b66e70e475101b235f274f37af042e149209dccb0a38260fa79300f13fa32fad"
+ },
+ "traffic": {
+  "packets": 6752,
+  "http_connections_observed": 320,
+  "tls_sessions": 80,
+  "tls_decrypted_with_key_log": 80
+ },
+ "gate": "FAIL",
+ "checks": {
+  "failed": 1,
+  "review": 2,
+  "missing_input": 7,
+  "partial": 1,
+  "passed": 4,
+  "not_applicable": 0
+ },
+ "findings": [
+  {
+   "rule": "KN018",
+   "path": "run1/loopback.pcap",
+   "line": 18,
+   "status": "dynamic_confirmed",
+   "reasons": [
+    "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE"
+   ]
+  },
+  {
+   "rule": "KN001",
+   "path": "src/snappass/main.py",
+   "line": 24,
+   "status": "static_suspicion",
+   "reasons": [
+    "KEY_STATIC_DEFAULT_ARGUMENT"
+   ]
+  }
+ ],
+ "expected_before_the_run": [
+  {
+   "id": "T1",
+   "expected": "secret_key của Flask có giá trị dự phòng cố định",
+   "result": "found",
+   "detail": "KN001, main.py:24. Analyzer trước G10 bỏ sót. SnapPass 1.6.2 không ghi session, nên ảnh hưởng hiện tại thấp"
+  },
+  {
+   "id": "T2",
+   "expected": "khóa giải mã nằm trong đường dẫn URL (thiết kế của SnapPass)",
+   "result": "missed",
+   "detail": "240 request mang khóa trong URL đi qua chặng không mã hóa nginx→gunicorn (đếm độc lập trên gói tin); công cụ không báo"
+  },
+  {
+   "id": "T3",
+   "expected": "nginx→gunicorn và gunicorn→Redis không mã hóa",
+   "result": "partly_found",
+   "detail": "KN018: 80 mật khẩu dạng rõ trên chặng nginx→gunicorn, khớp phép đếm độc lập 40+40. Chặng Redis không được báo; ở đó chỉ có bản mã Fernet"
+  },
+  {
+   "id": "T4",
+   "expected": "không có phát hiện nonce",
+   "result": "as_expected",
+   "detail": "0 phát hiện"
+  },
+  {
+   "id": "T5",
+   "expected": "không có phát hiện kênh ở cổng TLS",
+   "result": "as_expected",
+   "detail": "0 phát hiện"
+  }
+ ],
+ "missing_inputs": {
+  "telemetry": "Móc ghi telemetry không hoạt động vì cryptography 51 viết Fernet bằng Rust",
+  "tests": "sdist không kèm bộ test, báo cáo JUnit có 0 test",
+  "keys_and_log": "Không có KMS trong triển khai này",
+  "effect": "7 kiểm tra thiếu đầu vào và 1 kiểm tra chưa đủ bằng chứng; không mục nào được tính là đạt"
+ },
+ "tool_bug_found": {
+  "what": "Finding PCAP có hơn 12 lần xuất hiện chỉ quy kết cho lần chạy của 12 mục đầu (chỉ run1)",
+  "fix": "capture/detectors.py giữ tệp của mọi lần xuất hiện",
+  "test": "tests/test_capture_runs.py::test_files_beyond_the_listed_occurrences_are_kept"
+ },
+ "secrets_in_output": "Không tìm thấy mật khẩu lab nào trong báo cáo HTML, JSON hay cơ sở dữ liệu",
+ "limits": [
+  "Một ứng dụng nhỏ, một máy, lưu lượng do nhóm tạo; không phải production",
+  "Danh sách kỳ vọng do người viết công cụ lập sau khi đọc main.py, trước khi chạy đánh giá trọn gói",
+  "T1 đã được biết khi viết luật tương ứng, nên không phải phép thử độc lập cho luật đó",
+  "Telemetry không thu được nên phần nonce khi khởi động lại chưa được kiểm chứng trên ứng dụng này"
+ ]
+}

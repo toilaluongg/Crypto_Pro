@@ -36,9 +36,11 @@ class _Group:
     occurrences: list[dict[str, Any]] = field(default_factory=list)
     details: dict[str, Any] = field(default_factory=dict)
     total: int = 0
+    files: set[str] = field(default_factory=set)  # of all occurrences, also those not listed
 
     def add(self, file: str, frame: int, flow: str, **extra: Any) -> None:
         self.total += 1
+        self.files.add(file)
         if len(self.occurrences) < MAX_OCCURRENCES:
             self.occurrences.append({"file": file, "frame": frame, "flow": flow, **extra})
 
@@ -67,7 +69,7 @@ class FindingBuilder:
         for (rule_id, _), group in sorted(self.groups.items()):
             rule = RULES[rule_id]
             first = group.occurrences[0]
-            files = sorted({item["file"] for item in group.occurrences})
+            files = sorted(group.files)
             details = {
                 k: sorted(v) if isinstance(v, set) else v for k, v in group.details.items()
             }

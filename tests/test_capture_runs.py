@@ -125,3 +125,17 @@ def test_bad_run_manifest_is_rejected(payload: bytes, tmp_path: Path) -> None:
     with pytest.raises(CaptureRejected):
         service.scan_uploads([("a.pcapng", _read("tls12-static-rsa", "01-key-exchange.pcapng")),
                               ("runs.json", payload)])
+
+
+def test_files_beyond_the_listed_occurrences_are_kept() -> None:
+    from keynonce_guard.capture.detectors import MAX_OCCURRENCES, FindingBuilder
+    from keynonce_guard.models import FindingStatus
+
+    builder = FindingBuilder()
+    group = builder.group("KN018", "k", FindingStatus.DYNAMIC_CONFIRMED)
+    for run in ("run1/a.pcap", "run2/a.pcap"):
+        for frame in range(MAX_OCCURRENCES + 1):
+            group.add(run, frame, "flow")
+    evidence = builder.findings("CS-1")[0].evidence
+    assert len(evidence["occurrences"]) == MAX_OCCURRENCES
+    assert evidence["files"] == ["run1/a.pcap", "run2/a.pcap"] and evidence["cross_file"]

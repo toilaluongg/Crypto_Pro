@@ -284,6 +284,18 @@ Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc lu�
 
 Ở bộ E, bản sau khi sửa còn tìm ra một ca lặp nonce thật: nonce là tham số mặc định nên chỉ được sinh một lần. Vị trí của các điểm yếu chưa công bố được che trong bằng chứng cho tới khi báo cho dự án.
 
+**Trọn luồng trên một ứng dụng thật.** Nhóm chạy nguyên bản SnapPass 1.6.2 của Pinterest, một dịch vụ chia sẻ mật khẩu dùng một lần, sau nginx và trước Redis. Hệ thống được dùng, dừng, rồi khởi động lại; PCAP thu ở cả ba chặng, kèm TLS key log. Kỳ vọng được ghi ra trước khi đánh giá.
+
+| Kỳ vọng | Kết quả |
+|---|---|
+| Khóa Flask có giá trị dự phòng cố định | Tìm được, `main.py:24` |
+| Mật khẩu đi dạng rõ từ nginx tới gunicorn | Tìm được, 80 lần, khớp phép đếm độc lập trên gói tin |
+| Chặng gunicorn tới Redis không mã hóa | Không báo; ở đó chỉ có bản mã |
+| Khóa giải mã nằm trong URL, đi qua chặng không mã hóa | Bỏ sót (240 request) |
+| Không báo nhầm về nonce và kênh TLS | Đúng, 0 phát hiện |
+
+Cổng kết luận FAIL. Telemetry không thu được, vì `cryptography` 51 viết Fernet bằng Rust nên móc ghi không có tác dụng; gói phát hành cũng không kèm test. Công cụ ghi các mục này là thiếu đầu vào thay vì tính là đạt. Vì vậy phần nonce khi khởi động lại chưa được kiểm chứng trên ứng dụng này. Lần chạy còn lộ một lỗi của chính công cụ: phát hiện lặp nhiều chỉ được quy cho lần chạy đầu. Lỗi đã sửa và có test.
+
 ## 11.3. E3: gán CWE từ mô tả lỗ hổng
 
 Kiểm tra trên 178 CVE mới nhất trong tập, chia theo thời gian.

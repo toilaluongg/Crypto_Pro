@@ -201,6 +201,10 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     là tham số mặc định chỉ sinh một lần, `self.x` trong cùng method. `tests/test_source_alternatives.py`.
   - Tìm lại CVE-2023-27524 trong Superset 0.30.1. Vị trí điểm yếu chưa công bố ghi `withheld`.
   - Chín thư viện phát triển: recall 11/15, 0 báo nhầm, 2 KN003 đúng do đặc tả AWS.
+- [x] **G11 — Trọn luồng trên ứng dụng thật SnapPass 1.6.2** (2026-12-22). `docs/evidence/realapp-snappass.json`.
+  - Gate FAIL: KN018 (80 mật khẩu dạng rõ nginx→gunicorn), KN001 (khóa Flask dự phòng). Bỏ sót khóa trong URL.
+  - Sửa quy kết lần chạy khi một finding PCAP có hơn 12 lần xuất hiện.
+  - Còn thiếu: telemetry (móc `_encrypt_from_parts` vô hiệu từ cryptography 51) và test; cần một lần chạy lab nữa.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;
