@@ -160,8 +160,8 @@ def _ike_message(data: bytes) -> tuple[bool, set[str], str] | None:
 
 
 def _is_ikev1(data: bytes) -> bool:
-    """A later message of phase 1: both SPIs, a known exchange and an exact length."""
-    return (len(data) >= 28 and data[17] >> 4 == 1 and data[18] in (2, 4)
+    """A later message: both SPIs, an exchange of RFC 2408 or RFC 2409 and an exact length."""
+    return (len(data) >= 28 and data[17] >> 4 == 1 and data[18] in (2, 4, 5, 32, 33)
             and any(data[:8]) and any(data[8:16])
             and int.from_bytes(data[24:28], "big") == len(data))
 
@@ -323,15 +323,29 @@ def analyze_kerberos_service(conn: Connection) -> list[WeakExchange]:
     return found
 
 
-def snmp_community(payload: bytes) -> bytes | None:
-    """Community of an SNMP v1/v2c message (RFC 1157, RFC 1901): it is the password, unprotected."""
+def snmp_community(payload: bytes, strict: bool = False) -> bytes | None:
+    """Community of an SNMP v1/v2c message (RFC 1157, RFC 1901): it is the password, unprotected.
+    `strict`: nothing but the bytes says that this is SNMP, so all of them must fit."""
     try:
-        _, body, _ = _tlv(payload, 0, 0x30)
+        _, body, size = _tlv(payload, 0, 0x30)
         _, version, pos = _tlv(body, 0, 0x02)
+        if strict and size != len(payload):
+            return None
         if version not in (b"\0", b"\1"):
             return None
         _, community, pos = _tlv(body, pos, 0x04)
-        kind, _, _ = _tlv(body, pos)
+        kind, request, end = _tlv(body, pos)
+        if strict:
+            if end != len(body) or not (community.isascii() and community.decode().isprintable()):
+                return None
+            if kind == 0xA4:  # RFC 1157 4.1.6: the trap starts with the enterprise
+                _tlv(request, 0, 0x06)
+            else:  # request id, error status and index, then the list of variables
+                at = 0
+                for tag in (0x02, 0x02, 0x02, 0x30):
+                    _, _, at = _tlv(request, at, tag)
+                if at != len(request):
+                    return None
     except _Bad:
         return None
     return community if community and 0xA0 <= kind <= 0xA8 else None

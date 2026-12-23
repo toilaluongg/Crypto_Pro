@@ -224,6 +224,8 @@ def judge(service: Service, path: Path, index: int, folder: Path) -> dict:
         weak = {s for (k, s), bad in truth.items() if k == kind and bad}
         if kind == "weak_ike":  # either end may be named: compare conversations, not ends
             weak, mine = ({"conversation"} if weak else set()), ({"conversation"} if mine else set())
+        if weak == {":0"} and mine and not any(s.count(".") == 3 for s in mine):
+            weak = set(mine)  # no IP address in the frame: Wireshark's row names nobody
         clean = {s for (k, s), bad in truth.items() if k == kind and not bad}
         rows[kind] = {"both": sorted(weak & mine), "missed": sorted(weak - mine),
                       "only_ours": sorted(mine - weak), "silent_on_clean": len(clean - mine)}

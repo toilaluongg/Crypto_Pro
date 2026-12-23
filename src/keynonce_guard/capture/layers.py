@@ -21,6 +21,7 @@ LINK_PKTAP = (149, 258)  # macOS: `tcpdump -i any` and Xcode
 VLAN_TAGS = (0x8100, 0x88A8, 0x9100)
 MPLS = (0x8847, 0x8848)
 EAPOL, WIFI_PREAUTH = 0x888E, 0x88C7
+SNMP = 0x814C  # RFC 4789
 PPPOE_SESSION, PPP, ETHERNET_IN_GRE = 0x8864, 0x880B, 0x6558
 ERSPAN_2, ERSPAN_3 = 0x88BE, 0x22EB
 SNAP = b"\xaa\xaa\x03\0\0\0"
@@ -83,8 +84,8 @@ def _ethernet(data: bytes) -> IpPacket | None:
 
 
 def _named(found: IpPacket | None, ends: tuple[bytes, bytes]) -> IpPacket | None:
-    """EAPOL has no address of its own."""
-    if isinstance(found, Below) and found.kind == "eapol":
+    """EAPOL and SNMP on Ethernet have no IP address."""
+    if isinstance(found, Below) and found.kind in ("eapol", "snmp"):
         return replace(found, ends=(ends[0].hex(":"), ends[1].hex(":")))
     return found
 
@@ -97,6 +98,8 @@ def _typed(kind: int, data: bytes) -> IpPacket | None:
         return _raw_ip(data)
     if kind in (EAPOL, WIFI_PREAUTH):
         return Below("eapol", data)
+    if kind == SNMP:
+        return Below("snmp", data)
     if kind == PPPOE_SESSION:
         return _ppp(data[6:])
     if kind == PPP:

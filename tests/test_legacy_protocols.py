@@ -108,6 +108,8 @@ def test_tacacs(tmp_path) -> None:
 
     assert tcp(tmp_path, 49, ("c", packet(0)), ("s", b"k")) == {"TACACS_MD5_OBFUSCATION_RFC8907"}
     assert tcp(tmp_path, 49, ("c", packet(1)), ("s", b"k")) == {"TACACS_UNENCRYPTED_FLAG_CLEARTEXT"}
+    assert tcp(tmp_path, 49, ("c", packet(1) + packet(0)), ("s", b"k")) == {
+        "TACACS_UNENCRYPTED_FLAG_CLEARTEXT", "TACACS_MD5_OBFUSCATION_RFC8907"}
     assert tcp(tmp_path, 4949, ("c", packet(0)), ("s", b"k")) == set()
 
 
@@ -271,3 +273,8 @@ def test_tcp_md5_without_the_start_of_the_connection(tmp_path) -> None:
     (b"SSH-v2.8.1-linux_amd64", set()), (b"SSH-2.0-OpenSSH_9.6", set())])
 def test_ssh_version(tmp_path, banner, expected) -> None:
     assert tcp(tmp_path, 22, ("s", banner + b"\r\n"), ("c", b"SSH-2.0-x\r\n")) == expected
+
+
+def test_tacacs_answers_only(tmp_path) -> None:
+    packet = b"\xc0\1\2\0\0\0\0\7\0\0\0\x10" + b"x" * 16
+    assert tcp(tmp_path, 49, ("s", packet)) == {"TACACS_MD5_OBFUSCATION_RFC8907"}

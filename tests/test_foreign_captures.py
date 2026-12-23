@@ -615,3 +615,30 @@ def test_a_time_in_the_file_name_is_no_drive_letter(tmp_path, name, accepted) ->
     else:
         with pytest.raises(UploadRejected):
             scan(tmp_path, data, name)
+
+
+def snmp(kind: int, community: bytes = b"Canary", tail: bytes = b"") -> bytes:
+    request = (b"\x06\x03\x2b\x06\x01" if kind == 0xA4 else b"\2\1\7\2\1\0\2\1\0\x30\0") + tail
+    body = b"\2\1\1\4" + bytes([len(community)]) + community + bytes([kind, len(request)]) + request
+    return b"\x30" + bytes([len(body)]) + body
+
+
+@pytest.mark.parametrize(("payload", "server"), [
+    (snmp(0xA0), f"{B}:8161"), (snmp(0xA2), f"{A}:50000"), (snmp(0xA4), f"{B}:8161"),
+    (snmp(0xA0, b"\x80\x81"), None), (snmp(0xA0, tail=b"\0"), None), (snmp(0xA0) + b"\0", None)])
+def test_snmp_on_another_port(tmp_path, payload, server) -> None:
+    result = scan(tmp_path, raw_pcap([udp(A, 50000, B, 8161, payload)]), "a.pcap")
+    assert [f.evidence["endpoints"][0] for f in result.findings] == (
+        [f"{server}<snmp>"] if server else [])
+
+
+def test_snmp_straight_on_ethernet(tmp_path) -> None:
+    frame = b"\2\0\0\0\0\2\2\0\0\0\0\1\x81\x4c" + snmp(0xA0).ljust(46, b"\0")
+    result = scan(tmp_path, raw_pcap([frame], 1), "a.pcap")
+    assert reasons(result) == {"SNMP_COMMUNITY_CLEARTEXT"}
+
+
+def test_wifi_dpp_connector_is_not_a_secret(tmp_path) -> None:
+    connector = base64.b64encode(b'{"typ":"dppCon","kid":"k","alg":"ES256"}').rstrip(b"=") + b".e30.c2ln"
+    out = talk(("c", b"config " + connector), ("s", b"ok"), port=7871)
+    assert reasons(scan(tmp_path, out.write())) == set()

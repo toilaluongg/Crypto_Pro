@@ -370,10 +370,12 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
             add("KN010", "anon", "ANONYMOUS_KEY_EXCHANGE_NO_SERVER_AUTHENTICATION")
         if suite.export:
             add("KN010", "export", "EXPORT_GRADE_CIPHER_SUITE")
-        if suite.cipher in ("NULL", "RC4", "RC2", "3DES", "DES"):
+        if suite.cipher in ("NULL", "RC4", "RC2", "3DES", "DES", "IDEA"):
             add("KN010", "cipher", f"WEAK_CIPHER_{suite.cipher.replace('-', '_')}")
         if suite.kx == "RSA":
             add("KN010", "pfs", "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT")
+        if suite.kx in ("DH", "ECDH"):  # RFC 9325 4.1: the key of the certificate, every time
+            add("KN010", "pfs", "NO_FORWARD_SECRECY_STATIC_DH")
         if hello_c is not None and hello_c.max_version >= 0x0303 and version < 0x0303:
             add(
                 "KN011", "downgrade", "SERVER_SELECTED_LOWER_VERSION",

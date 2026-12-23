@@ -14,6 +14,7 @@ import hashlib
 import re
 from collections import defaultdict
 from collections.abc import Iterator
+from contextlib import suppress
 
 from ..evidence import Fingerprinter
 from .cleartext import AUTH_HEADER, Credential
@@ -117,6 +118,9 @@ class LegacyProtocols:
         if cram:
             weak(cram.start(), "sasl", "CRAM_MD5_RESPONSE_OPEN_TO_GUESSING", False)
         self._tacacs(client, port, weak, password)
+        if not client:  # a capture that saw the answers only
+            self._tacacs(server, port, lambda *found: weak(*found, conn.to_client),
+                         lambda at, name, kind, _: None)
         if port == 514 and RSH.match(client):
             weak(0, "rsh", "R_COMMAND_TRUSTS_ADDRESS_WITHOUT_ENCRYPTION", True)
         if port == 513 and RLOGIN.match(client):
@@ -129,18 +133,26 @@ class LegacyProtocols:
             at = 0
             while at + 14 < len(server):
                 size = _u16(server, at)
-                self._dnssec(server[at + 2 : at + 2 + size], where(conn.to_client, at))
+                with suppress(*BROKEN):
+                    self._dnssec(server[at + 2 : at + 2 + size], where(conn.to_client, at))
                 at += 2 + size
 
     @staticmethod
     def _tacacs(client: bytes, port: int, weak, password) -> None:
-        if (port != 49 or len(client) < 13 or client[0] not in (0xC0, 0xC1)
-                or client[1] not in (1, 2, 3) or int.from_bytes(client[8:12], "big") > HEAD):
-            return
-        if client[3] & 1:
-            password(0, "tacacs", "TACACS_UNENCRYPTED_FLAG_CLEARTEXT", client[12:268])
-        else:
-            weak(0, "tacacs", "TACACS_MD5_OBFUSCATION_RFC8907", False)
+        at, seen = 0, set()  # one connection may carry several sessions (RFC 8907 4.3)
+        while port == 49 and at + 12 < len(client):
+            size = int.from_bytes(client[at + 8 : at + 12], "big")
+            if client[at] not in (0xC0, 0xC1) or client[at + 1] not in (1, 2, 3) or size > HEAD:
+                return
+            clear = client[at + 3] & 1
+            if clear not in seen:
+                seen.add(clear)
+                if clear:
+                    password(at, "tacacs", "TACACS_UNENCRYPTED_FLAG_CLEARTEXT",
+                             client[at + 12 : at + 12 + min(size, 256)])
+                else:
+                    weak(at, "tacacs", "TACACS_MD5_OBFUSCATION_RFC8907", False)
+            at += 12 + size
 
     # ---- UDP ----------------------------------------------------------------------------
 
@@ -241,7 +253,8 @@ class LegacyProtocols:
                        carries_password=2 in seen)
 
     def _dnssec(self, data: bytes, where) -> None:
-        if b"\0\x30\0\x01" not in data and b"\0\x2e\0\x01" not in data:
+        if b"\0\x30\0\x01" not in data and b"\0\x2e\0\x01" not in data and (
+                b"\0\x18\0\x01" not in data):  # SIG of RFC 2535 is read like RRSIG
             return
         if len(data) < 12 or not data[2] & 0x80:
             return
@@ -252,7 +265,7 @@ class LegacyProtocols:
             at = _dns_name(data, at)
             kind, size, rdata = _u16(data, at), _u16(data, at + 8), data[at + 10 :]
             number = (rdata[3] if kind == 48 and size > 4 and len(rdata) >= 4
-                      else rdata[2] if kind == 46 and size > 18 and len(rdata) >= 3 else 0)
+                      else rdata[2] if kind in (24, 46) and size > 18 and len(rdata) >= 3 else 0)
             if number in DNSSEC_WEAK:
                 self._weak(where, "dnssec", f"DNSSEC_SIGNED_WITH_{DNSSEC_WEAK[number]}", False)
             at += 10 + size
@@ -261,7 +274,7 @@ class LegacyProtocols:
 
     def link(self, messages: list[LinkMessage]) -> None:
         for item in messages:
-            if item.kind == "eapol":  # eap.py
+            if item.kind in ("eapol", "snmp"):  # eap.py
                 continue
             where = (item.file, item.frame, f"{item.src}->{item.dst}", item.dst)
             try:

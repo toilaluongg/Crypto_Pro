@@ -139,6 +139,20 @@ def _sslv2_client_hello(body: bytes) -> ClientHello:
                        supported_versions=[], key_share_groups=[])
 
 
+def tls_roles(conn: Connection) -> Connection:
+    """The connection seen from the TLS client. It is not always the end that opened the TCP
+    connection: active FTPS and call-back tools have the TLS server connect to the client."""
+    asked, answered = conn.to_client, conn.to_server
+    if (asked.data[:1] == answered.data[:1] == bytes([CT_HANDSHAKE])
+            and asked.data[5:6] == bytes([HS_CLIENT_HELLO])
+            and answered.data[5:6] == bytes([HS_SERVER_HELLO])
+            and _reads_as_hello(asked, 0, HS_CLIENT_HELLO)
+            and _reads_as_hello(answered, 0, HS_SERVER_HELLO)):
+        return replace(conn, client=conn.server, server=conn.client,
+                       to_server=asked, to_client=answered)
+    return conn
+
+
 def is_tls_connection(conn: Connection) -> bool:
     if _sslv2_message(conn.to_server.data, HS_CLIENT_HELLO) is not None:
         return (looks_like_tls(conn.to_client.data) or not conn.to_client.data

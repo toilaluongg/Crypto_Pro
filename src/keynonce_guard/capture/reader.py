@@ -78,6 +78,7 @@ class ReadStats:
     ignored: int = 0
     non_ip: int = 0
     unsupported_linktype: int = 0
+    undecodable: int = 0  # the packet parser itself failed on these
     warnings: list[str] = field(default_factory=list)
     file_times: dict[str, list[float]] = field(default_factory=dict)  # path -> [first, last]
     messages: list[LinkMessage] = field(default_factory=list, repr=False)
@@ -181,15 +182,17 @@ def read_packets(
             ts, linktype, buf = next(iterator)
         except StopIteration:
             break
-        except (ValueError, dpkt.dpkt.Error, struct.error):
+        except (*BROKEN, OverflowError):
             stats.warnings.append(f"{capture.path}: capture bị cắt hoặc hỏng sau frame {frame}")
+            break
+        if stats.packets >= packet_budget:
+            stats.warnings.append(f"{capture.path}: chỉ đọc {frame} gói đầu, hết ngân sách "
+                                  f"{packet_budget} gói; phần sau chưa được kiểm tra")
             break
         frame += 1
         stats.packets += 1
         span = stats.file_times.setdefault(capture.path, [float(ts), float(ts)])
         span[0], span[1] = min(span[0], float(ts)), max(span[1], float(ts))
-        if stats.packets > packet_budget:
-            raise CaptureRejected("Vượt ngân sách số gói tin")
         packet = _decode(capture.path, frame, float(ts), buf, linktype, stats, fragments)
         if isinstance(packet, TcpSegment):
             stats.tcp_segments += 1
@@ -216,6 +219,9 @@ def _decode(
         stats.unsupported_linktype += 1
         return None
     except BROKEN:
+        return None
+    except Exception:  # noqa: BLE001 - a packet that breaks the parser must not cost the capture
+        stats.undecodable += 1
         return None
     if isinstance(ip, Below):
         source, target = (end or ip.kind for end in ip.ends)

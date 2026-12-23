@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 CT_CCS = 20
 CT_ALERT = 21
@@ -42,90 +43,42 @@ class CipherSuite:
     key_len: int = 16
 
 
+def _suite(code: int, name: str) -> CipherSuite:
+    """What a registered name says about key exchange, cipher and hash."""
+    kx, _, rest = name.partition("_WITH_")
+    if not rest:  # TLS 1.3 names no key exchange; GM/T 0024 names have no WITH
+        kx, rest = ("TLS13", name) if name.startswith("TLS_") else name.split("_", 1)
+    kind = "PSK"
+    for start, value in KEY_EXCHANGES:
+        if kx.startswith(start) and "PSK" not in kx:
+            kind = value
+            break
+    cipher = next((value for mark, value in CIPHERS if mark in rest), "UNKNOWN")
+    if code in (0xCC13, 0xCC14, 0xCC15):  # the draft before RFC 7905, with another nonce
+        cipher = "CHACHA20-DRAFT"
+    digest = next((value for mark, value in (("SHA384", "SHA384"), ("SHA256", "SHA256"),
+                                            ("MD5", "MD5"), ("SM3", "SM3"), ("SHA", "SHA1"))
+                   if mark in rest.rsplit("_", 1)[-1]), "SHA256")
+    return CipherSuite(code, name, kind, cipher, digest, "EXPORT" in kx,
+                       32 if "256_" in rest.split("SHA")[0] or cipher == "CHACHA20" else 16)
+
+
+KEY_EXCHANGES = (
+    ("TLS13", "TLS13"), ("TLS_NULL", "NULL"), ("TLS_DHE_", "DHE"), ("TLS_ECDHE_", "ECDHE"),
+    ("TLS_DH_anon", "ANON"), ("TLS_ECDH_anon", "ANON"), ("TLS_DH_", "DH"), ("TLS_ECDH_", "ECDH"),
+    ("TLS_RSA", "RSA"), ("SSL_RSA_FIPS", "RSA"), ("TLS_KRB5", "KRB5"), ("ECDHE", "SM2-DHE"),
+    ("ECC", "SM2"), ("RSA", "RSA"), ("", "OTHER"))
+CIPHERS = (
+    ("NULL", "NULL"), ("RC4", "RC4"), ("RC2", "RC2"), ("3DES", "3DES"), ("DES40", "DES"),
+    ("DES_CBC", "DES"), ("IDEA", "IDEA"), ("AES_128_GCM", "AES-GCM"),
+    ("AES_256_GCM", "AES-GCM"), ("GCM", "GCM"), ("CCM", "CCM"), ("AES_128_CBC", "AES-CBC"), ("AES_256_CBC", "AES-CBC"), ("CHACHA20", "CHACHA20"),
+    ("CAMELLIA", "CAMELLIA-CBC"), ("ARIA", "ARIA-CBC"), ("SEED", "SEED"), ("SM4", "SM4"),
+    ("SM1", "SM1"), ("TLS_SHA", "NULL"))  # the last: RFC 9150, integrity without encryption
 SUITES: dict[int, CipherSuite] = {
-    s.code: s
-    for s in (
-        CipherSuite(0x0001, "TLS_RSA_WITH_NULL_MD5", "RSA", "NULL", "MD5"),
-        CipherSuite(0x0002, "TLS_RSA_WITH_NULL_SHA", "RSA", "NULL", "SHA1"),
-        CipherSuite(0x0003, "TLS_RSA_EXPORT_WITH_RC4_40_MD5", "RSA", "RC4", "MD5", True),
-        CipherSuite(0x0004, "TLS_RSA_WITH_RC4_128_MD5", "RSA", "RC4", "MD5"),
-        CipherSuite(0x0005, "TLS_RSA_WITH_RC4_128_SHA", "RSA", "RC4", "SHA1"),
-        CipherSuite(0x000A, "TLS_RSA_WITH_3DES_EDE_CBC_SHA", "RSA", "3DES", "SHA1"),
-        CipherSuite(0x0018, "TLS_DH_anon_WITH_RC4_128_MD5", "ANON", "RC4", "MD5"),
-        CipherSuite(0x002F, "TLS_RSA_WITH_AES_128_CBC_SHA", "RSA", "AES-CBC", "SHA1"),
-        CipherSuite(0x0033, "TLS_DHE_RSA_WITH_AES_128_CBC_SHA", "DHE", "AES-CBC", "SHA1"),
-        CipherSuite(0x0035, "TLS_RSA_WITH_AES_256_CBC_SHA", "RSA", "AES-CBC", "SHA1"),
-        CipherSuite(0x0039, "TLS_DHE_RSA_WITH_AES_256_CBC_SHA", "DHE", "AES-CBC", "SHA1"),
-        CipherSuite(0x003C, "TLS_RSA_WITH_AES_128_CBC_SHA256", "RSA", "AES-CBC"),
-        CipherSuite(0x0067, "TLS_DHE_RSA_WITH_AES_128_CBC_SHA256", "DHE", "AES-CBC"),
-        CipherSuite(0x00A8, "TLS_PSK_WITH_AES_128_GCM_SHA256", "PSK", "AES-GCM"),
-        CipherSuite(0x00A9, "TLS_PSK_WITH_AES_256_GCM_SHA384", "PSK", "AES-GCM", "SHA384",
-                    key_len=32),
-        CipherSuite(0xC009, "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA", "ECDHE", "AES-CBC", "SHA1"),
-        CipherSuite(0xC00A, "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA", "ECDHE", "AES-CBC", "SHA1"),
-        CipherSuite(0xC014, "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA", "ECDHE", "AES-CBC", "SHA1"),
-        CipherSuite(0xC09C, "TLS_RSA_WITH_AES_128_CCM", "RSA", "AES-CCM"),
-        CipherSuite(0xC0A4, "TLS_PSK_WITH_AES_128_CCM", "PSK", "AES-CCM"),
-        CipherSuite(0xC0A5, "TLS_PSK_WITH_AES_256_CCM", "PSK", "AES-CCM", key_len=32),
-        CipherSuite(0xC0AC, "TLS_ECDHE_ECDSA_WITH_AES_128_CCM", "ECDHE", "AES-CCM"),
-        CipherSuite(0xCCAA, "TLS_DHE_RSA_WITH_CHACHA20_POLY1305_SHA256", "DHE", "CHACHA20",
-                    key_len=32),
-        CipherSuite(0xCCAB, "TLS_PSK_WITH_CHACHA20_POLY1305_SHA256", "PSK", "CHACHA20",
-                    key_len=32),
-        CipherSuite(0x009C, "TLS_RSA_WITH_AES_128_GCM_SHA256", "RSA", "AES-GCM"),
-        CipherSuite(0x009D, "TLS_RSA_WITH_AES_256_GCM_SHA384", "RSA", "AES-GCM", "SHA384",
-                    key_len=32),
-        CipherSuite(0x009E, "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256", "DHE", "AES-GCM"),
-        CipherSuite(0x009F, "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384", "DHE", "AES-GCM", "SHA384",
-                    key_len=32),
-        CipherSuite(0xC013, "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA", "ECDHE", "AES-CBC", "SHA1"),
-        CipherSuite(0xC02B, "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", "ECDHE", "AES-GCM"),
-        CipherSuite(0xC02C, "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384", "ECDHE", "AES-GCM",
-                    "SHA384", key_len=32),
-        CipherSuite(0xC02F, "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "ECDHE", "AES-GCM"),
-        CipherSuite(0xC030, "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "ECDHE", "AES-GCM",
-                    "SHA384", key_len=32),
-        CipherSuite(0xCCA8, "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256", "ECDHE", "CHACHA20",
-                    key_len=32),
-        CipherSuite(0xCCA9, "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256", "ECDHE",
-                    "CHACHA20", key_len=32),
-        # Legacy/weak suites: classification only (never decrypted).
-        CipherSuite(0x0006, "TLS_RSA_EXPORT_WITH_RC2_CBC_40_MD5", "RSA", "RC2", "MD5", True),
-        CipherSuite(0x0008, "TLS_RSA_EXPORT_WITH_DES40_CBC_SHA", "RSA", "DES", "SHA1", True),
-        CipherSuite(0x0009, "TLS_RSA_WITH_DES_CBC_SHA", "RSA", "DES", "SHA1"),
-        CipherSuite(0x0014, "TLS_DHE_RSA_EXPORT_WITH_DES40_CBC_SHA", "DHE", "DES", "SHA1", True),
-        CipherSuite(0x0015, "TLS_DHE_RSA_WITH_DES_CBC_SHA", "DHE", "DES", "SHA1"),
-        CipherSuite(0x0016, "TLS_DHE_RSA_WITH_3DES_EDE_CBC_SHA", "DHE", "3DES", "SHA1"),
-        CipherSuite(0x001B, "TLS_DH_anon_WITH_3DES_EDE_CBC_SHA", "ANON", "3DES", "SHA1"),
-        CipherSuite(0x0034, "TLS_DH_anon_WITH_AES_128_CBC_SHA", "ANON", "AES-CBC", "SHA1"),
-        CipherSuite(0x003A, "TLS_DH_anon_WITH_AES_256_CBC_SHA", "ANON", "AES-CBC", "SHA1"),
-        CipherSuite(0x003B, "TLS_RSA_WITH_NULL_SHA256", "RSA", "NULL"),
-        CipherSuite(0x003D, "TLS_RSA_WITH_AES_256_CBC_SHA256", "RSA", "AES-CBC"),
-        CipherSuite(0x006B, "TLS_DHE_RSA_WITH_AES_256_CBC_SHA256", "DHE", "AES-CBC"),
-        CipherSuite(0x006C, "TLS_DH_anon_WITH_AES_128_CBC_SHA256", "ANON", "AES-CBC"),
-        CipherSuite(0x006D, "TLS_DH_anon_WITH_AES_256_CBC_SHA256", "ANON", "AES-CBC"),
-        CipherSuite(0x00A6, "TLS_DH_anon_WITH_AES_128_GCM_SHA256", "ANON", "AES-GCM"),
-        CipherSuite(0x00A7, "TLS_DH_anon_WITH_AES_256_GCM_SHA384", "ANON", "AES-GCM", "SHA384",
-                    key_len=32),
-        CipherSuite(0xC006, "TLS_ECDHE_ECDSA_WITH_NULL_SHA", "ECDHE", "NULL", "SHA1"),
-        CipherSuite(0xC007, "TLS_ECDHE_ECDSA_WITH_RC4_128_SHA", "ECDHE", "RC4", "SHA1"),
-        CipherSuite(0xC008, "TLS_ECDHE_ECDSA_WITH_3DES_EDE_CBC_SHA", "ECDHE", "3DES", "SHA1"),
-        CipherSuite(0xC010, "TLS_ECDHE_RSA_WITH_NULL_SHA", "ECDHE", "NULL", "SHA1"),
-        CipherSuite(0xC011, "TLS_ECDHE_RSA_WITH_RC4_128_SHA", "ECDHE", "RC4", "SHA1"),
-        CipherSuite(0xC012, "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA", "ECDHE", "3DES", "SHA1"),
-        CipherSuite(0xC015, "TLS_ECDH_anon_WITH_NULL_SHA", "ANON", "NULL", "SHA1"),
-        CipherSuite(0xC016, "TLS_ECDH_anon_WITH_RC4_128_SHA", "ANON", "RC4", "SHA1"),
-        CipherSuite(0xC017, "TLS_ECDH_anon_WITH_3DES_EDE_CBC_SHA", "ANON", "3DES", "SHA1"),
-        CipherSuite(0xC018, "TLS_ECDH_anon_WITH_AES_128_CBC_SHA", "ANON", "AES-CBC", "SHA1"),
-        CipherSuite(0xC019, "TLS_ECDH_anon_WITH_AES_256_CBC_SHA", "ANON", "AES-CBC", "SHA1"),
-        CipherSuite(0xC027, "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256", "ECDHE", "AES-CBC"),
-        CipherSuite(0xC028, "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384", "ECDHE", "AES-CBC",
-                    "SHA384"),
-        CipherSuite(0x1301, "TLS_AES_128_GCM_SHA256", "TLS13", "AES-GCM"),
-        CipherSuite(0x1302, "TLS_AES_256_GCM_SHA384", "TLS13", "AES-GCM", "SHA384", key_len=32),
-        CipherSuite(0x1303, "TLS_CHACHA20_POLY1305_SHA256", "TLS13", "CHACHA20", key_len=32),
-    )
-}
+    int(code, 16): _suite(int(code, 16), name)
+    for code, name in (line.split() for line in (
+        Path(__file__).resolve().parents[1] / "resources" / "tls_suites.txt"
+    ).read_text("utf-8").splitlines() if not line.startswith("#"))}
 
 
 def suite_info(code: int) -> CipherSuite:

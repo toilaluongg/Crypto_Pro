@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import uuid4
@@ -33,7 +34,14 @@ from .reader import EARLIEST_CLOCK, ReadStats, UdpDatagram, read_packets
 from .reassembly import Connection, HalfStream, reassemble
 from .runs import assign_runs, summarize_runs
 from .ssh import SshSession, analyze_ssh, is_ssh_connection
-from .tls_session import KeyLog, TlsSession, analyze_tls, is_tls_connection, upgraded_to_tls
+from .tls_session import (
+    KeyLog,
+    TlsSession,
+    analyze_tls,
+    is_tls_connection,
+    tls_roles,
+    upgraded_to_tls,
+)
 from .urls import UrlSecrets, stored_context
 
 # Port hints only label cleartext streams for coverage reporting; detection is content-based.
@@ -80,6 +88,7 @@ class CaptureStats:
     keylog_provided: bool = False
     aead_files: list[str] = field(default_factory=list)
     stream_gaps: int = 0
+    unread: list[str] = field(default_factory=list)  # parts on which an analyser failed
     topology_roles: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     file_packets: dict[str, int] = field(default_factory=dict)
@@ -126,6 +135,19 @@ class CaptureScanService:
         }
         read_stats = ReadStats()
         legacy = LegacyProtocols(fingerprinter, extractor.result)
+
+        def attempt(what: str, step: Callable[..., Any], *args: Any) -> Any:
+            """One strange connection must not cost the scan; the report names what was not read."""
+            try:
+                return step(*args)
+            except Exception as exc:  # noqa: BLE001
+                stats.unread.append(f"{what}: {step.__name__.strip('_')} ({type(exc).__name__})")
+                return []
+
+        def dissect(conn: Connection) -> None:
+            attempt(conn.flow, self._dissect, conn, keylog, extractor, urls, sessions,
+                    ssh_sessions, stats)
+
         try:
             for capture in bundle.files:
                 before = read_stats.packets
@@ -135,29 +157,33 @@ class CaptureScanService:
                 stats.file_packets[capture.path] = read_stats.packets - before
                 datagrams.extend(udp)
                 vpn = list(udp)
-                for conn in reassemble(segments, self.settings.max_flow_bytes):
+                for conn in map(tls_roles, reassemble(segments, self.settings.max_flow_bytes)):
                     stats.tcp_connections += 1
                     stats.stream_gaps += conn.to_server.gaps + conn.to_client.gaps
-                    self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
+                    dissect(conn)
                     if not is_tls_connection(conn):
-                        legacy.tcp(conn)
-                    exchanges += analyze_kerberos_tcp(conn) + analyze_kerberos_service(conn)
-                    vpn += framed_packets(conn)
+                        attempt(conn.flow, legacy.tcp, conn)
+                    exchanges += attempt(conn.flow, analyze_kerberos_tcp, conn)
+                    exchanges += attempt(conn.flow, analyze_kerberos_service, conn)
+                    vpn += attempt(conn.flow, framed_packets, conn)
                 limit = self.settings.max_flow_bytes
-                for conn in control_channel(vpn, limit) + rdp_over_udp(udp, limit):
-                    self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
-            logons, methods = analyze_eap(datagrams, read_stats.messages,
-                                          self.settings.max_flow_bytes)
+                for conn in (attempt("OpenVPN", control_channel, vpn, limit)
+                             + attempt("RDP/UDP", rdp_over_udp, udp, limit)):
+                    dissect(conn)
+            logons, methods = attempt("EAP", analyze_eap, datagrams, read_stats.messages,
+                                      self.settings.max_flow_bytes) or ([], [])
             for conn in logons:
-                self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
+                dissect(conn)
             legacy.exchanges += methods
-            dtls = analyze_dtls(datagrams)
+            dtls = attempt("DTLS", analyze_dtls, datagrams)
             sessions.extend(dtls)
             stats.dtls_sessions = len(dtls)
-            exchanges += analyze_ike(datagrams) + analyze_kerberos_udp(datagrams)
-            scan_snmp(datagrams, fingerprinter, extractor.result)
-            legacy.udp(datagrams)
-            legacy.link(read_stats.messages)
+            exchanges += attempt("IKE", analyze_ike, datagrams)
+            exchanges += attempt("Kerberos/UDP", analyze_kerberos_udp, datagrams)
+            attempt("SNMP", scan_snmp, datagrams, read_stats.messages, fingerprinter,
+                    extractor.result)
+            attempt("UDP", legacy.udp, datagrams)
+            attempt("link", legacy.link, read_stats.messages)
             self._udp_inventory(datagrams, stats)
         finally:
             keylog.wipe()
@@ -176,6 +202,11 @@ class CaptureScanService:
         if read_stats.unsupported_linktype:
             stats.warnings.append(
                 f"{read_stats.unsupported_linktype} gói có link-type chưa hỗ trợ bị bỏ qua")
+        if read_stats.undecodable:
+            stats.warnings.append(f"{read_stats.undecodable} gói dị dạng không giải mã được")
+        if stats.unread:
+            stats.warnings.append(f"{len(stats.unread)} phần chưa phân tích được, chưa kết luận gì "
+                                  "về chúng: " + "; ".join(stats.unread[:5]))
         stats.warnings = (read_stats.warnings + stats.warnings)[:50]
         stats.topology_roles = dict(sorted(bundle.topology.items()))
 

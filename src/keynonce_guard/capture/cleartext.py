@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from ..evidence import Fingerprinter
 from .keyexchange import snmp_community
 from .observations import Context, KeyMaterial, ObservationSet
-from .reader import UdpDatagram
+from .reader import LinkMessage, UdpDatagram
 from .reassembly import Connection, HalfStream
 
 PEM_PRIVATE = re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
@@ -94,7 +94,10 @@ def scan_stream(
         for match in JWT.finditer(data):
             header = _b64url(match.group(0).split(b".", 1)[0])
             try:
-                alg = str(json.loads(header or b"{}").get("alg", "unknown"))[:20]
+                fields = json.loads(header or b"{}")
+                alg = str(fields.get("alg", "unknown"))[:20]
+                if fields.get("typ") == "dppCon":
+                    continue  # Wi-Fi Easy Connect: a signed public key, made to be shown
             except (ValueError, AttributeError):
                 continue
             ctx = _ctx(conn, half, match.start(), transport, f"<{protocol}>")
@@ -119,14 +122,16 @@ def scan_stream(
     _server_requested_cleartext(conn, to_server, to_client, protocol, transport, fp, out)
 
 
-def scan_snmp(datagrams: list[UdpDatagram], fp: Fingerprinter, out: ObservationSet) -> None:
+def scan_snmp(datagrams: list[UdpDatagram], messages: list[LinkMessage], fp: Fingerprinter, out: ObservationSet) -> None:
     for item in datagrams:
-        if not {item.sport, item.dport} & {161, 162}:
+        if item.payload[:1] != b"\x30":
             continue
-        community = snmp_community(item.payload)
+        usual = bool({item.sport, item.dport} & {161, 162})
+        community = snmp_community(item.payload, strict=not usual)
         if community is None:
             continue
-        agent = item.dport in (161, 162)
+        # on another port: requests go to the agent, answers come from it, traps go to the manager
+        agent = item.dport in (161, 162) if usual else b"\xa2" != _pdu_kind(item.payload)
         client, server = (((item.src, item.sport), (item.dst, item.dport)) if agent
                           else ((item.dst, item.dport), (item.src, item.sport)))
         out.credentials.append(Credential(
@@ -134,6 +139,20 @@ def scan_snmp(datagrams: list[UdpDatagram], fp: Fingerprinter, out: ObservationS
                     server=f"{server[0]}:{server[1]}", transport="cleartext", frame=item.frame,
                     ts=item.ts, path="<snmp>"),
             "snmp", "SNMP_COMMUNITY_CLEARTEXT", fp.fingerprint("source", community)))
+    for item in messages:  # RFC 4789: SNMP straight on Ethernet
+        community = snmp_community(item.payload) if item.kind == "snmp" else None
+        if community:
+            out.credentials.append(Credential(
+                Context(file=item.file, flow=f"{item.src}->{item.dst}", server=item.dst,
+                        transport="cleartext", frame=item.frame, ts=item.ts, path="<snmp>"),
+                "snmp", "SNMP_COMMUNITY_CLEARTEXT", fp.fingerprint("source", community)))
+
+
+def _pdu_kind(message: bytes) -> bytes:
+    """The byte that follows the version and the community of a message already read."""
+    at = 2 + (message[1] & 0x7F if message[1] & 0x80 else 0)
+    at += 2 + message[at + 1]
+    return message[at + 2 + message[at + 1] :][:1]
 
 
 def _line_credentials(conn, half, data, protocol, transport, fp, out) -> None:
