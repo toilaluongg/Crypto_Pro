@@ -60,8 +60,8 @@ Tab **Pentest PCAP** → `ssh_coverage.pcap`, `mysql_coverage.pcap`, `sip.pcapng
 **Giáo viên đưa tệp tại chỗ.** Nhận `.pcap`, `.pcapng`, `.cap` hoặc ZIP, rồi làm bốn bước:
 
 1. Tải lên, đọc dòng tổng kết theo bốn nhóm.
-2. Mở một mục **Lỗi khai thác được**: đọc "Kẻ tấn công cần gì" và "Làm được gì", rồi mở đúng số gói đó trong Wireshark cho hội đồng xem.
-3. Mở một mục **Cần xác minh**: đọc câu hỏi còn thiếu. Nói rõ công cụ không gọi đây là lỗi.
+2. Bấm vào một dòng **Lỗi khai thác được**: đọc "Ai", "Được gì", "Điều kiện", "Căn cứ", rồi mở đúng số gói đó trong Wireshark cho hội đồng xem.
+3. Bấm vào một dòng **Cần xác minh**: đọc phần "Cần trả lời". Nói rõ công cụ không gọi đây là lỗi.
 4. Không có phát hiện thì mở "Độ phủ giao thức". Nói: không thấy gì trong tệp này không có nghĩa là hệ thống an toàn.
 
 ## Câu hỏi thường gặp
@@ -85,6 +85,7 @@ Tab **Pentest PCAP** → `ssh_coverage.pcap`, `mysql_coverage.pcap`, `sip.pcapng
 | PASS có nghĩa là an toàn? | Không. Nghĩa là mọi kiểm tra bắt buộc có bằng chứng trên đúng bộ tệp này |
 | Thiếu tệp thì sao? | Bỏ từng loại đầu vào của hai bản mẫu: 0/18 lần ra PASS (`assessment-ablation.json`) |
 | Có chạy mã nộp lên không? | Không. Chỉ phân tích cú pháp. Kết quả test đọc từ JUnit XML |
+| GitHub báo hơn 100 lỗ hổng phụ thuộc? | Đến từ `examples/sbom/vulnerable/`, danh sách thư viện cũ cố ý để thử phần đối chiếu CVE. Không có thư viện nào trong đó được cài |
 | Key log có bị lưu? | Không, chỉ ở RAM trong lúc quét |
 | Tin kết quả test do nhóm nộp được không? | Chưa xác thực nguồn. Vì vậy tool so nó với traffic thật và báo mâu thuẫn |
 | CVE mới ra hôm nay? | Có mạng thì danh sách advisory và KEV được hỏi lại sau một ngày |

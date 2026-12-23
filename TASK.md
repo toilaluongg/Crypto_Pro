@@ -257,6 +257,7 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Log AWS thật (`hunt-real-log.json`): 2 kỹ thuật đều nằm trong KN022, 1 báo nhầm trên 2.900 sự kiện. Tách log ra thì thấy cảnh báo không
     phân biệt được với Terraform cùng tài khoản, và SSM đứng riêng bị sót (đã sửa). Giới hạn tệp log 50 → 2.000.
   - `scripts/label_kit.py`: bộ chấm cho người ngoài nhóm (kappa, KTC). **Chưa có người chấm.**
+  - Tập dượt từ bản clone GitHub: chạy được sau 13 giây (mạng nhanh), đi hết kịch bản demo trên trình duyệt, không lỗi giao diện.
   - Còn lại: một vòng mù mới cho bản sửa; người chấm độc lập.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
