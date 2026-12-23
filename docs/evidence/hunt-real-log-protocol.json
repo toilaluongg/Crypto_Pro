@@ -1,0 +1,52 @@
+{
+ "title": "Đăng ký trước: chạy hunt-scan một lần trên log CloudTrail thật có tấn công mô phỏng",
+ "registered_on": "2026-12-23",
+ "status": "Viết và commit trước khi mở nội dung log; mới xem danh sách tệp và README",
+ "frozen_source_sha256": "41743288c7ce64603ec444aee74e87d5b16d4973afce573db5731bb5e162c4bc",
+ "dataset": {
+  "repository": "invictus-ir/sigma-aws",
+  "commit": "f0d55993fb575f747cee13069adeaa999c940b14",
+  "files": "mọi tệp .json trong thư mục CloudTrail",
+  "what": "Log CloudTrail của một tài khoản AWS thật, 10/07/2023, trong lúc chạy 27 kỹ thuật của Stratus Red Team (theo README)"
+ },
+ "labels_from": {
+  "repository": "datadog/stratus-red-team",
+  "commit": "2b63bed6d0d976b03e5124011ac9d53a9e6ecdf2",
+  "where": "docs/attack-techniques/AWS",
+  "note": "Nhãn lấy từ tài liệu của công cụ tấn công, không từ log hay từ kết quả của KeyNonce Guard"
+ },
+ "attack_event": "Bản ghi có userAgent chứa 'stratus-red-team' (công cụ tự gắn) và gọi đúng API ở bước Detonation của kỹ thuật",
+ "in_scope": [
+  {
+   "technique": "aws.credential-access.secretsmanager-retrieve-secrets",
+   "api": [
+    "secretsmanager:GetSecretValue"
+   ],
+   "attack": "T1555.006",
+   "expected": "KN021 hoặc KN022"
+  },
+  {
+   "technique": "aws.credential-access.ssm-retrieve-securestring-parameters",
+   "api": [
+    "ssm:GetParameters"
+   ],
+   "attack": "T1552",
+   "expected": "KN021 hoặc KN022"
+  }
+ ],
+ "in_scope_if_present": {
+  "technique": "aws.credential-access.secretsmanager-batch-retrieve-secrets",
+  "why": "API ra đời 11/2023, sau ngày ghi log"
+ },
+ "out_of_scope": "Các kỹ thuật còn lại không chạm khóa hay secret. ec2-get-password-data và ec2-steal-instance-credentials lấy thông tin đăng nhập nhưng công cụ không có luật cho chúng; ghi rõ là không phủ",
+ "run": "hunt-scan một lần với baseline mặc định (tự học từ nửa đầu log), không chỉnh ngưỡng",
+ "counted": {
+  "detected": "Có ít nhất một phát hiện chứa một sự kiện tấn công của kỹ thuật đó",
+  "false_alarm": "Phát hiện không chứa sự kiện tấn công nào ở mục in_scope; báo cáo kèm số trên 10.000 sự kiện",
+  "teardown": "Xóa secret do bước dọn dẹp của Terraform tính là hoạt động bình thường, nên nếu bị báo thì là báo nhầm"
+ },
+ "limits": [
+  "Một tài khoản, một ngày, người chạy tấn công cũng là người dựng hệ thống",
+  "Rất ít kỹ thuật trong phạm vi, nên recall chỉ là quan sát, không phải ước lượng"
+ ]
+}
