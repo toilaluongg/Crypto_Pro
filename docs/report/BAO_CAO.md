@@ -313,7 +313,7 @@ Nhãn này cũng được kiểm trên PCAP. Từ 9.568 capture, nhóm rút năm
 
 Hai mẫu cuối cộng lại đúng 231/240 (96%; KTC 93–98%). Nhóm "Lỗi khai thác được" giảm từ 823 xuống 669 phát hiện; phần còn nghi ngờ chuyển sang "Cần xác minh". Đo hộp đen lại trên 9.569 tệp thì khớp Wireshark 2.277/2.305 dịch vụ; so với bản trước chỉ lệch thêm ba chỗ, đều không phải mật khẩu thật. Các capture này đã dùng khi phát triển phần phát hiện, nên con số không thay cho phép đo trên nguồn mới. Ca sai còn lại chủ yếu là phiên dò mật khẩu mà capture dừng trước câu trả lời của máy chủ.
 
-**Đo mù trên capture mới.** Để có số trên tệp chưa từng thấy, nhóm chạy thêm chín vòng (`docs/evidence/blind-exploitability.json`). Mỗi vòng đóng băng mã, tải nguồn mới, bỏ tệp trùng, cài bản sạch, gửi tệp qua HTTP một lần, rồi mới đọc từng phát hiện bằng `tshark`. Vòng 1 (63 tệp) chỉ so với Wireshark. Từ vòng 2, một phát hiện chỉ được tính đúng khi vừa có thật vừa dùng được.
+**Đo mù trên capture mới.** Để có số trên tệp chưa từng thấy, nhóm chạy thêm chín vòng (`docs/evidence/blind-exploitability.json`). Mỗi vòng đóng băng mã, tải nguồn mới, bỏ tệp trùng, cài bản sạch, gửi tệp qua HTTP một lần, rồi mới đọc từng phát hiện bằng `tshark`. Ngoại lệ: lần chạy đầu của vòng 9 bị ngắt vì đặt giới hạn thời gian quá ngắn; chưa kết quả nào được đọc, nên nhóm chạy lại từ đầu với cùng bản mã. Vòng 1 (63 tệp) chỉ so với Wireshark. Từ vòng 2, một phát hiện chỉ được tính đúng khi vừa có thật vừa dùng được.
 
 | Vòng | Số tệp | Khớp Wireshark | Lỗi khai thác được: đúng/tổng |
 |---|---|---|---|
