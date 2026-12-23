@@ -313,7 +313,7 @@ Nhãn này cũng được kiểm trên PCAP. Từ 9.568 capture, nhóm rút năm
 
 Hai mẫu cuối cộng lại đúng 231/240 (96%; KTC 93–98%). Nhóm "Lỗi khai thác được" giảm từ 823 xuống 669 phát hiện; phần còn nghi ngờ chuyển sang "Cần xác minh". Đo hộp đen lại trên 9.569 tệp thì khớp Wireshark 2.277/2.305 dịch vụ; so với bản trước chỉ lệch thêm ba chỗ, đều không phải mật khẩu thật. Các capture này đã dùng khi phát triển phần phát hiện, nên con số không thay cho phép đo trên nguồn mới. Ca sai còn lại chủ yếu là phiên dò mật khẩu mà capture dừng trước câu trả lời của máy chủ.
 
-**Đo mù trên capture mới.** Để có số trên tệp chưa từng thấy, nhóm chạy thêm chín vòng (`docs/evidence/blind-exploitability.json`). Mỗi vòng đóng băng mã, tải nguồn mới, bỏ tệp trùng, cài bản sạch, gửi tệp qua HTTP một lần, rồi mới đọc từng phát hiện bằng `tshark`. Ngoại lệ: lần chạy đầu của vòng 9 bị ngắt vì đặt giới hạn thời gian quá ngắn; chưa kết quả nào được đọc, nên nhóm chạy lại từ đầu với cùng bản mã. Vòng 1 (63 tệp) chỉ so với Wireshark. Từ vòng 2, một phát hiện chỉ được tính đúng khi vừa có thật vừa dùng được.
+**Đo mù trên capture mới.** Để có số trên tệp chưa từng thấy, nhóm chạy thêm mười vòng (`docs/evidence/blind-exploitability.json`). Mỗi vòng đóng băng mã, tải nguồn mới, bỏ tệp trùng, cài bản sạch, gửi tệp qua HTTP một lần, rồi mới đọc từng phát hiện bằng `tshark`. Ngoại lệ: lần chạy đầu của vòng 9 bị ngắt vì đặt giới hạn thời gian quá ngắn; chưa kết quả nào được đọc, nên nhóm chạy lại từ đầu với cùng bản mã. Vòng 1 (63 tệp) chỉ so với Wireshark. Từ vòng 2, một phát hiện chỉ được tính đúng khi vừa có thật vừa dùng được.
 
 | Vòng | Số tệp | Khớp Wireshark | Lỗi khai thác được: đúng/tổng |
 |---|---|---|---|
@@ -326,10 +326,13 @@ Hai mẫu cuối cộng lại đúng 231/240 (96%; KTC 93–98%). Nhóm "Lỗi k
 | 7 | 50 | 20/26 | 14/23 (61%) |
 | 8 | 201 | 19/22 | 14/14 (100%) |
 | 9 | 30 | 10/10 | 12/13 (92%) |
+| 10 | 938 | 631/637 | 34/42 (81%) |
 
-Vòng 8 và 9 dùng cùng một bản mã: 26/27 đúng (96%; KTC 82–99%). Mẫu nhỏ nên khoảng còn rộng. Gộp cả các bản mã cũ, vòng 2–9 là 145/184 (79%; KTC 72–84%). Không tệp nào bị từ chối. Ở vòng 8, ba ca lệch với Wireshark không phải là sót: một phiên Telnet trong đường hầm GRE được báo ở địa chỉ bên trong, hai gói SNMP nằm trong thông báo lỗi ICMP.
+Con số đáng tin nhất là vòng 10, vì tiêu chí đúng/sai, cách rút mẫu và mã băm của bản mã được đăng lên kho trước khi tải nguồn (`docs/evidence/blind-round-10-protocol.json`): 34/42 đúng (81%; KTC 95% Wilson 67–90%). Nó thấp hơn 26/27 (96%) của vòng 8 và 9, là hai vòng nhỏ. Mục tiêu đăng ký là 100 phát hiện, nhưng 938 capture mới chỉ cho 42, do gần một nửa là capture mã độc hầu như không có đăng nhập. Gộp mọi bản mã, vòng 2–10 là 179/226 (79%; KTC 73–84%). Không tệp nào bị từ chối.
 
-Các nguyên nhân sai đã sửa: phiên nằm trọn trong một máy, mật khẩu bị từ chối hoặc không có câu trả lời, community SNMP không ai trả lời, token của form, bộ mã TLS mà client không đề nghị. Các vòng này cũng cho thấy chỗ còn thiếu, nay đã thêm: cookie phiên đi qua HTTP, WEP và TKIP nhận ra từ gói bắt tay khi capture không có beacon, định dạng pcap của Red Hat 6. Sửa đổi cuối cùng về bộ mã TLS làm sau vòng 9 nên chưa đo trên nguồn mới. Chạy lại 9.569 capture cũ thì khớp 2.274/2.305 dịch vụ, bản trước 2.277. Ba chỗ lệch thêm: hai phiên NTLMv1 bị máy chủ từ chối, nay báo ở nhóm "Cần xác minh", và một máy chủ FTP nói nhận mọi mật khẩu.
+Tám ca sai của vòng 10 thuộc hai loại. Bốn ca máy chủ thực ra không chấp nhận: mã lỗi nằm trong nội dung trang 200, token hết hạn, lỗi cơ sở dữ liệu, phiên chưa đăng nhập. Bốn ca giá trị không dùng được: khóa PEM giả, `Basic no`, cookie tấn công Shiro, đăng nhập SMB với tư cách khách. Để đo bỏ sót, nhóm đọc tay 30 capture rút ngẫu nhiên trong số 906 capture không có lỗi khai thác được: không thấy điểm yếu nào bị sót rõ ràng, có một ca ranh giới là OSPF không bật xác thực.
+
+Các nguyên nhân sai đã sửa: phiên nằm trọn trong một máy, mật khẩu bị từ chối hoặc không có câu trả lời, community SNMP không ai trả lời, token của form, bộ mã TLS mà client không đề nghị. Các vòng này cũng cho thấy chỗ còn thiếu, nay đã thêm: cookie phiên đi qua HTTP, WEP và TKIP nhận ra từ gói bắt tay khi capture không có beacon, định dạng pcap của Red Hat 6. Chạy lại 9.569 capture cũ thì khớp 2.274/2.305 dịch vụ, bản trước 2.277. Ba chỗ lệch thêm: hai phiên NTLMv1 bị máy chủ từ chối, nay báo ở nhóm "Cần xác minh", và một máy chủ FTP nói nhận mọi mật khẩu.
 
 **Tìm lại một lỗ hổng thật.** Trong bộ F, công cụ báo `SECRET_KEY` cố định ở `superset/config.py` của Superset 0.30.1. Đây là CVE‑2023‑27524, nằm trong danh mục lỗ hổng đang bị khai thác (KEV) của CISA từ 08/01/2024. Gói được chọn theo tên trước khi quét, và analyzer không dùng dữ liệu CVE. Bản cũ cũng báo ca này.
 
