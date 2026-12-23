@@ -460,7 +460,11 @@
         "tests/test_exploitability.py::test_token_signed_with_a_literal_is_suspected",
         "tests/test_exploitability.py::test_a_person_overrides_the_class_but_not_the_finding",
         "tests/test_exploitability.py::test_gate_fails_only_on_proven_weaknesses_seen_at_run_time",
-        "tests/test_exploitability.py::test_report_orders_and_marks_by_class"
+        "tests/test_exploitability.py::test_report_orders_and_marks_by_class",
+        "tests/test_capture_false_alarms.py::test_a_password_the_server_refused_opens_nothing",
+        "tests/test_capture_false_alarms.py::test_pem_header_in_program_code",
+        "tests/test_capture_false_alarms.py::test_attack_string_is_no_credential",
+        "tests/test_capture_false_alarms.py::test_default_community_needs_an_answer"
       ],
       "evidence": "docs/evidence/exploitability.json"
     }

@@ -10,7 +10,7 @@ import base64
 import binascii
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -48,7 +48,6 @@ def normalize(name: object) -> str:
     return re.sub(r"[\s_\-]+", "", str(name).lower())[:64]
 
 
-PEM_PRIVATE = re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
 MAX_DEPTH = 5
 
 
@@ -89,7 +88,7 @@ class CiphertextBlob:
 class KeyMaterial:
     ctx: Context
     field_name: str
-    kind: str  # symmetric | pem_private | jwk_private
+    kind: str  # symmetric | named_in_url | pem_private | jwk_private
     length: int
     value_fp: str
 
@@ -122,6 +121,7 @@ class FieldCredential:
     ctx: Context
     field_name: str
     value_fp: str
+    refused: bool = False
 
 
 @dataclass(frozen=True)
@@ -223,7 +223,11 @@ class Extractor:
         base: Context,
     ) -> None:
         req_ctx = Context(**{**base.__dict__, "frame": request.frame, "ts": request.ts})
+        first = len(self.result.field_credentials)
         self._message(request, req_ctx, "request")
+        if response is not None and _login_refused(request, response):
+            self.result.field_credentials[first:] = [
+                replace(c, refused=True) for c in self.result.field_credentials[first:]]
         resp_ctx = req_ctx if response is None else Context(
             **{**base.__dict__, "frame": response.frame, "ts": response.ts})
         if base.transport == "cleartext":
@@ -272,7 +276,14 @@ class Extractor:
         if "x-www-form-urlencoded" in content_type or _looks_like_form(message.body):
             self._walk(_form(message.body.decode("latin-1")), ctx, direction, 0)
         if message.path and "?" in message.path:
-            self._walk(_form(message.path.split("?", 1)[1]), ctx, direction, 0)
+            query = _form(message.path.split("?", 1)[1])
+            # `?key=` may be an access code, a public key or a secret one: the name does not tell
+            named = next((k for k in query if normalize(k) == "key"), None)
+            raw = decode_bytes(query.pop(named)) if named else None
+            if raw and len(raw) >= 16:
+                self.result.key_material.append(KeyMaterial(
+                    ctx, "key", "named_in_url", len(raw), self.fp.fingerprint("key", raw)))
+            self._walk(query, ctx, direction, 0)
         if message.is_request and ctx.transport == "cleartext":
             for header, value in message.headers.items():
                 name = normalize(header)
@@ -372,7 +383,8 @@ class Extractor:
     def _key_exchange(self, node: dict[str, Any], ctx: Context) -> None:
         group = str(node.get("group") or node.get("curve") or node.get("kx") or "")[:40]
         prime = next((_decode_int(node[k]) for k in PRIME_FIELDS if k in node), None)
-        prime_bits = prime.bit_length() if prime else None
+        # `p` also names page numbers and advertising slots: a modulus is long and really prime
+        prime_bits = prime.bit_length() if prime and _is_modulus(prime) else None
         found = False
         for name in PUBLIC_KEY_FIELDS & node.keys():
             raw = decode_bytes(node[name]) if not isinstance(node[name], int) else None
@@ -392,6 +404,26 @@ class Extractor:
             self.result.key_exchange.append(KeyExchangeValue(ctx, "params", group, None, prime_bits))
 
 
+def _is_modulus(number: int) -> bool:
+    """A prime of a size that a Diffie-Hellman group could have (Miller-Rabin, fixed bases)."""
+    if not 64 <= number.bit_length() <= 16384 or number % 2 == 0:
+        return False
+    odd, twos = number - 1, 0
+    while odd % 2 == 0:
+        odd, twos = odd // 2, twos + 1
+    for base in (2, 3, 5, 7, 11, 13):
+        x = pow(base, odd, number)
+        if x in (1, number - 1):
+            continue
+        for _ in range(twos - 1):
+            x = x * x % number
+            if x == number - 1:
+                break
+        else:
+            return False
+    return True
+
+
 def _looks_like_form(body: bytes) -> bool:
     return bool(re.fullmatch(rb"[A-Za-z0-9_.\-]+=[^&\s]*(?:&[A-Za-z0-9_.\-]+=[^&\s]*)*",
                              body.strip()[:65536]))
@@ -401,6 +433,21 @@ def _form(text: str) -> dict[str, str]:
     from urllib.parse import parse_qsl
 
     return dict(parse_qsl(text[:65536], keep_blank_values=False)[:200])
+
+
+WRONG_PASSWORD = re.compile(
+    rb"(?i)(?:invalid|incorrect|wrong|bad)[ _-]?(?:user ?name|password|credential|login)|"
+    rb"password[^.<\"]{0,30} (?:incorrect|invalid|wrong)|(?:login|authentication)[ _-]?failed")
+
+
+def _login_refused(request: HttpMessage, response: HttpMessage) -> bool:
+    if response.status in (401, 403) or (
+            len(response.body) <= 400 and WRONG_PASSWORD.search(response.body)):
+        return True
+    # WordPress answers a good login with a redirect and shows the form again after a bad one
+    path = (request.path or "").split("?", 1)[0]
+    return (request.method == "POST" and path.endswith("/wp-login.php")
+            and response.status == 200)
 
 
 def _json(body: bytes) -> Any:

@@ -239,7 +239,8 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Đo mù sáu vòng trên 18.333 gói PyPI lạ: 61/125 chỗ gọi là khai thác được từ mã nguồn là điểm yếu thật (KTC 40–57%).
     Sửa luật không đưa số này lên ổn định, nên phát hiện chỉ từ mã nguồn mang nhãn "Nghi là lỗi, chờ người xác nhận".
   - "Lỗi khai thác được" chỉ dành cho điều thấy trực tiếp trong PCAP, telemetry, danh mục khóa hoặc đã có người xác nhận.
-    Đáp án `tshark` chứng minh đọc đúng capture; chưa có người chấm độc lập xem từng lỗi có khai thác được không.
+  - PCAP: năm mẫu ngẫu nhiên, mỗi mẫu 120 phát hiện, đọc bằng `tshark` rồi sửa luật: 102, 102, 108, 115, 116 điểm yếu
+    thật. Nhóm này từ 823 còn 669 phát hiện trên 9.568 capture (dữ liệu phát triển). Chưa có người chấm độc lập.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

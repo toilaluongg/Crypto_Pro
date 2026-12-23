@@ -107,14 +107,16 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
     for item in obs.key_material:
         status = (
             FindingStatus.DYNAMIC_CONFIRMED
-            if item.ctx.transport == "cleartext" or item.kind != "symmetric"
+            if item.ctx.transport == "cleartext" or item.kind not in ("symmetric", "named_in_url")
             else FindingStatus.NEEDS_REVIEW
         )
         reason = {
             "pem_private": "PRIVATE_KEY_PEM_ON_WIRE",
             "jwk_private": "JWK_PRIVATE_COMPONENT_ON_WIRE",
         }.get(item.kind, "RAW_SYMMETRIC_KEY_ON_WIRE")
-        if item.ctx.transport == "cleartext":
+        if item.kind == "named_in_url":
+            reason = "VALUE_NAMED_KEY_IN_URL"
+        elif item.ctx.transport == "cleartext":
             reason += "_CLEARTEXT"
         builder.add_ctx(
             "KN009", f"{item.ctx.server}:{item.kind}:{item.ctx.transport}",
@@ -133,15 +135,22 @@ def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
     for cred in obs.credentials:
         # Digest shows a hash, not the password: it can be guessed offline (RFC 7616, 5.12).
         digest = cred.kind == "HTTP_DIGEST_AUTH_CLEARTEXT"
-        builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}{':digest' * digest}"
-                        f"{':prompt' * cred.kind.endswith('_WITHOUT_ANSWER')}",
-                        cred.ctx,
-                        "HTTP_DIGEST_HASH_OPEN_TO_GUESSING" if digest else cred.kind,
-                        FindingStatus.NEEDS_REVIEW if digest or cred.kind.endswith(
-                            "_WITHOUT_ANSWER") else None, protocol=cred.protocol, credential_fingerprint=cred.value_fp)
+        kind = ("HTTP_DIGEST_HASH_OPEN_TO_GUESSING" if digest else
+                "PASSWORD_REFUSED_BY_SERVER" if cred.refused else cred.kind)
+        open_question = digest or cred.refused or kind.endswith("_WITHOUT_ANSWER")
+        part = (":digest" if digest else ":refused" if cred.refused else
+                ":prompt" if open_question else "")
+        builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}{part}", cred.ctx, kind,
+                        FindingStatus.NEEDS_REVIEW if open_question else None,
+                        protocol=cred.protocol, credential_fingerprint=cred.value_fp)
     for item in obs.field_credentials:
-        builder.add_ctx("KN018", f"{item.ctx.server}:field", item.ctx,
-                        "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE", field=item.field_name,
+        # web pages carry the API keys of maps, weather and social widgets for all to read
+        api_key = item.field_name == "apikey"
+        part, kind = (("api-key", "API_KEY_FIELD_IN_CLEARTEXT_MESSAGE") if api_key else
+                      ("refused", "PASSWORD_REFUSED_BY_SERVER") if item.refused else
+                      ("", "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE"))
+        builder.add_ctx("KN018", f"{item.ctx.server}:field{part and ':' + part}", item.ctx, kind,
+                        FindingStatus.NEEDS_REVIEW if part else None, field=item.field_name,
                         credential_fingerprint=item.value_fp)
     for item in obs.stored_secrets:
         builder.add_ctx("KN018", f"{item.ctx.server}:stored:{item.store}", item.ctx,
@@ -153,13 +162,15 @@ def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
 URL_REASONS = {
     "key_proven": ("KEY_IN_URL_OPENS_CAPTURED_DATA", FindingStatus.DYNAMIC_CONFIRMED),
     "named_field": ("SECRET_FIELD_IN_URL_QUERY", FindingStatus.DYNAMIC_CONFIRMED),
+    "api_key": ("API_KEY_IN_URL_QUERY", FindingStatus.NEEDS_REVIEW),
     "key_shaped": ("KEY_SIZED_VALUE_IN_URL", FindingStatus.NEEDS_REVIEW),
 }
 
 
 def _urls(obs: ObservationSet, builder: FindingBuilder) -> None:
     for item in obs.url_secrets:
-        reason, status = URL_REASONS[item.kind]
+        reason, status = URL_REASONS["api_key" if item.kind == "named_field"
+                                     and item.field_name == "apikey" else item.kind]
         builder.add_ctx("KN037", f"{item.ctx.server}:{item.kind}", item.ctx, reason, status,
                         field=item.field_name, value_fingerprint=item.value_fp,
                         transport=item.ctx.transport)
@@ -176,7 +187,8 @@ def _tokens(obs: ObservationSet, builder: FindingBuilder) -> None:
                             reason, algorithm=token.algorithm, token_fingerprint=token.value_fp)
         if token.ctx.transport == "cleartext":
             builder.add_ctx("KN018", f"{token.ctx.server}:bearer-token", token.ctx,
-                            "JWT_BEARER_TOKEN_IN_CLEARTEXT", algorithm=token.algorithm,
+                            "JWT_BEARER_TOKEN_IN_CLEARTEXT" if token.names_somebody
+                            else "JWT_WITHOUT_IDENTITY_IN_CLEARTEXT", algorithm=token.algorithm,
                             token_fingerprint=token.value_fp)
 
 

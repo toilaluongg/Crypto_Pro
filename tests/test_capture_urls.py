@@ -63,11 +63,12 @@ def test_key_shaped_value_without_proof_needs_review(tmp_path) -> None:
     assert [(f.rule_id, f.status) for f in found] == [("KN037", "needs_review")]
 
 
-@pytest.mark.parametrize("target", [
-    "/login?user=a&password=hunter22", "/v1/items?api_key=CanaryApiKey1234"])
-def test_secret_field_in_the_query(tmp_path, target: str) -> None:
+@pytest.mark.parametrize(("target", "expected"), [
+    ("/login?user=a&password=hunter22", "SECRET_FIELD_IN_URL_QUERY"),
+    ("/v1/items?api_key=CanaryApiKey1234", "API_KEY_IN_URL_QUERY")])
+def test_secret_field_in_the_query(tmp_path, target: str, expected: str) -> None:
     finding = next(f for f in scan(tmp_path, (8000, get(target))) if f.rule_id == "KN037")
-    assert finding.evidence["reason_codes"] == ["SECRET_FIELD_IN_URL_QUERY"]
+    assert finding.evidence["reason_codes"] == [expected]
 
 
 @pytest.mark.parametrize("target", [

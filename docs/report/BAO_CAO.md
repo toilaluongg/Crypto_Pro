@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1111 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1159 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -300,6 +300,18 @@ Nhóm chặt nhất rút từ mã nguồn được đo mù sáu vòng, mỗi vò
 | Cộng | | 18.333 | 125 | 61 (49%; KTC 40–57%) |
 
 Sửa luật sau mỗi vòng bỏ được các ca sai đã thấy, nhưng vòng sau lại có nguyên nhân mới. Nhóm kết luận đây là giới hạn của việc chỉ đọc mã: mã không cho biết giá trị đó có phải là giá trị đang chạy hay không. Do đó phát hiện chỉ dựa vào mã nguồn mang nhãn "Nghi là lỗi, chờ người xác nhận". Nhãn "Lỗi khai thác được" dành cho điều thấy trực tiếp trong PCAP, telemetry, danh mục khóa, hoặc đã có người duyệt xác nhận. Một thành viên phân loại, chưa có người chấm độc lập.
+
+Nhãn này cũng được kiểm trên PCAP. Từ 9.568 capture, nhóm rút năm mẫu ngẫu nhiên, mỗi mẫu 120 phát hiện chưa đọc, và mở từng phiên bằng `tshark`. Mật khẩu bị máy chủ từ chối, khóa công khai và chuỗi tấn công đều tính là sai.
+
+| Mẫu | Bản mã | Điểm yếu thật |
+|---|---|---|
+| 1 | Trước khi sửa | 102/120 (85%) |
+| 2 | Sửa theo mẫu 1 | 102/120 (85%) |
+| 3 | Sửa theo mẫu 2 | 108/120 (90%) |
+| 4 | Sửa theo mẫu 3 | 115/120 (96%) |
+| 5 | Sửa theo mẫu 4 | 116/120 (97%) |
+
+Hai mẫu cuối cộng lại đúng 231/240 (96%; KTC 93–98%). Nhóm "Lỗi khai thác được" giảm từ 823 xuống 669 phát hiện; phần còn nghi ngờ chuyển sang "Cần xác minh". Đo hộp đen lại trên 9.569 tệp thì khớp Wireshark 2.277/2.305 dịch vụ; so với bản trước chỉ lệch thêm ba chỗ, đều không phải mật khẩu thật. Các capture này đã dùng khi phát triển phần phát hiện, nên con số không thay cho phép đo trên nguồn mới. Ca sai còn lại chủ yếu là phiên dò mật khẩu mà capture dừng trước câu trả lời của máy chủ.
 
 **Tìm lại một lỗ hổng thật.** Trong bộ F, công cụ báo `SECRET_KEY` cố định ở `superset/config.py` của Superset 0.30.1. Đây là CVE‑2023‑27524, nằm trong danh mục lỗ hổng đang bị khai thác (KEV) của CISA từ 08/01/2024. Gói được chọn theo tên trước khi quét, và analyzer không dùng dữ liệu CVE. Bản cũ cũng báo ca này.
 

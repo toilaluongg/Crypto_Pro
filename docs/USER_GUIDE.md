@@ -144,6 +144,9 @@ Phát hiện chỉ dựa vào mã nguồn không bao giờ tự vào nhóm đầ
 thuộc nhóm nghi ngờ là điểm yếu thật (`docs/evidence/exploitability.json`), nên hãy đọc lại từng chỗ trước
 khi xác nhận hoặc báo cho dự án khác.
 
+Với PCAP, mật khẩu mà máy chủ đã từ chối, khóa API của trang web và community SNMP mặc định không ai trả lời
+nằm ở nhóm "Cần xác minh". Đọc tay 240 phát hiện rút ngẫu nhiên của nhóm đầu, 231 là điểm yếu thật.
+
 ### Đọc kết quả
 
 - **FAIL**: một kiểm tra bị vi phạm. Có phát hiện high/critical quan sát trực tiếp và khai thác được, hoặc

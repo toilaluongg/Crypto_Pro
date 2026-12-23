@@ -41,6 +41,11 @@ def _u16(data: bytes, at: int) -> int:
     return int.from_bytes(data[at : at + 2], "big")
 
 
+
+# Protocols whose password is a short text that an administrator typed into the device.
+ROUTING = {"ospf", "rip", "vrrp", "hsrp", "glbp", "bfd"}
+
+
 class LegacyProtocols:
     """Collects over one capture file set; `exchanges` holds the broken protocols."""
 
@@ -60,6 +65,8 @@ class LegacyProtocols:
 
     def _password(self, where: tuple[str, int, str, str], ts: float, protocol: str, kind: str,
                   value: bytes) -> None:
+        if protocol in ROUTING and not all(32 <= byte < 127 for byte in value.rstrip(b"\0")):
+            return  # a damaged packet: people type these passwords into a configuration
         file, frame, flow, server = where
         self.out.credentials.append(Credential(
             Context(file=file, flow=flow, server=server, transport="cleartext", frame=frame,

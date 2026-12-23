@@ -77,10 +77,10 @@ def test_a_capture_cut_short_gives_what_it_holds() -> None:
 
 
 @pytest.mark.parametrize(("name", "data", "message"), [
-    ("a.gz", gzip.compress(bytes(3_000_000)), "sau giải nén"),
+    ("a.gz", gzip.compress(bytes(3_000_000), mtime=0), "sau giải nén"),
     ("a.xz", lzma.compress(bytes(3_000_000)), "sau giải nén"),
     ("a.tar", tar({"../../a.pcap": CAPTURE}), "không an toàn"),
-    ("a.tar.gz", gzip.compress(tar({"b.tar.gz": b"x"})), "lồng"),
+    ("a.tar.gz", gzip.compress(tar({"b.tar.gz": b"x"}), mtime=0), "lồng"),
     ("a.tar", b"nope" * 200, "TAR không hợp lệ"),
     ("a.cap", b"GMBU" + bytes(200), "editcap"),
     ("a.snoop", b"snoop\0\0\0" + bytes(200), "editcap"),

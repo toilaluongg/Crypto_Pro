@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import base64
 import binascii
+import bisect
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..evidence import Fingerprinter
 from .keyexchange import snmp_community
@@ -20,7 +21,7 @@ from .reassembly import Connection, HalfStream
 
 PEM_PRIVATE = re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
 JWT = re.compile(rb"eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*")
-AUTH_HEADER = re.compile(rb"(?im)^(?:proxy-)?authorization:\s*(basic|bearer|digest)\s+([^\r\n]+)")
+AUTH_HEADER = re.compile(rb"(?im)^(?:proxy-)?authorization:\s*(basic|bearer|digest)[ \t]+([^\r\n]+)")
 LINE_CMDS = {
     b"PASS": "FTP_OR_POP3_PASS_COMMAND",
     b"AUTH PLAIN": "SASL_PLAIN_CLEARTEXT",
@@ -49,6 +50,7 @@ class Credential:
     protocol: str
     kind: str
     value_fp: str
+    refused: bool = False  # the server's answer says that this password is wrong
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,24 @@ class TokenObservation:
     algorithm: str
     transport: str
     value_fp: str
+    names_somebody: bool = True
+
+
+# Claims that tie a token to an account or a permission (RFC 7519, RFC 9068, OpenID Connect).
+IDENTITY = re.compile(r"sub|user|uid|mail|login|account|role|scope|scp|group|perm|admin|client_?id|"
+                      r"azp|upn|oid|^name$|^id$|member|tenant", re.IGNORECASE)
+
+
+def _names_somebody(token: bytes, before: bytes) -> bool:
+    """A token a client presents grants something. One that a server hands out may only count
+    visits, so its claims have to name an account or a right; unreadable claims count as if."""
+    if re.search(rb"(?i)authorization:[^\n]*$", before):
+        return True
+    try:
+        claims = json.loads(_b64url(token.split(b".")[1]) or b"")
+    except (ValueError, IndexError):
+        return True
+    return not isinstance(claims, dict) or any(IDENTITY.search(str(name)) for name in claims)
 
 
 def _b64url(text: bytes) -> bytes | None:
@@ -82,11 +102,14 @@ def scan_stream(
     fp: Fingerprinter,
     out: ObservationSet,
 ) -> None:
+    first = len(out.credentials)
     for half, direction in ((to_server, "c2s"), (to_client, "s2c")):
         data = bytes(half.data[:MAX_SCAN])
         if not data:
             continue
         for match in PEM_PRIVATE.finditer(data):
+            if not _holds_a_key(data[match.end() : match.end() + 4096]):
+                continue
             out.key_material.append(KeyMaterial(
                 _ctx(conn, half, match.start(), transport, f"<{protocol}>"), "<pem>",
                 "pem_private", 0, fp.fingerprint("key", data[match.start(): match.start() + 4096]),
@@ -101,11 +124,14 @@ def scan_stream(
             except (ValueError, AttributeError):
                 continue
             ctx = _ctx(conn, half, match.start(), transport, f"<{protocol}>")
-            out.tokens.append(TokenObservation(ctx, alg, transport,
-                                               fp.fingerprint("key", match.group(0))))
+            out.tokens.append(TokenObservation(
+                ctx, alg, transport, fp.fingerprint("key", match.group(0)),
+                _names_somebody(match.group(0), data[max(0, match.start() - 200):match.start()])))
         if transport != "cleartext":
             continue
         for match in AUTH_HEADER.finditer(data):
+            if not _is_credential(match.group(1).lower(), match.group(2).strip()):
+                continue
             kind = f"HTTP_{match.group(1).decode().upper()}_AUTH_CLEARTEXT"
             out.credentials.append(Credential(
                 _ctx(conn, half, match.start(), transport, f"<{protocol}>"), protocol, kind,
@@ -120,9 +146,70 @@ def scan_stream(
             continue
         _line_credentials(conn, half, data, protocol, transport, fp, out)
     _server_requested_cleartext(conn, to_server, to_client, protocol, transport, fp, out)
+    out.credentials[first:] = [replace(c, refused=_refused(c, to_client))
+                               for c in out.credentials[first:]]
+
+
+def _holds_a_key(after_header: bytes) -> bool:
+    """Base64 follows. Program code that reads or writes PEM holds the header line alone."""
+    body = after_header.split(b"-----END", 1)[0]
+    return re.search(rb"[A-Za-z0-9+/]{40}", re.sub(rb"\\[rn]|\s", b"", body)) is not None
+
+
+def _is_credential(scheme: bytes, value: bytes) -> bool:
+    if scheme == b"basic":  # "Og==" is ":", no user and no password
+        return value != b"Og==" and re.fullmatch(rb"[A-Za-z0-9+/_\-]+=*", value) is not None
+    if scheme == b"bearer":  # attack strings such as ${jndi:...} travel in this header too
+        return b"${" not in value and value.lower() not in (b"null", b"undefined")
+    return True
+
+
+# The first answer after the password, by how the password was sent (RFC 959, 1939, 2812, 3501,
+# 4422, 4511, 4954, 7235, 1928; MQTT 3.1.1 and 5; the protocol manuals of the databases).
+REFUSALS = {
+    "FTP_OR_POP3_PASS_COMMAND": rb"(?m)\A(?:(?:220|331)[^\n]*\n)*(?:5\d\d[ -]|-ERR|\S+ 464 )",
+    "SASL_": rb"\A(?:334[^\n]*\n|\+[ \r][^\n]*\n)*(?:5\d\d[ -]|-ERR|[A-Za-z0-9.]+ (?:NO|BAD)\b)",
+    "IMAP_LOGIN": rb"(?m)\A(?:\*[^\n]*\n)*[A-Za-z0-9.]+ (?:NO|BAD)\b",
+    "HTTP_": rb"\A(?:HTTP/1\.[01] 100[^\n]*\n\s*)?HTTP/1\.[01] 40[17]\b",
+    "MQTT_": rb"\A\x20[\x02-\x7f].[^\x00]",
+    "LDAP_": rb"(?s)\A\x30.{1,12}?\x61.{1,3}\x0a\x01\x31",
+    "SOCKS5_": rb"\A(?:\x05\x02)?\x01[^\x00]",
+    "POSTGRES_": rb"(?s)\AE.{4,60}28P01",
+    "MSSQL_": rb"(?s)\A.{8,40}\xaa.{2}\x18\x48\x00\x00",
+    "MYSQL_": rb"(?s)\A.{4}\xff\x15\x04",
+    "REDIS_": rb"\A-(?:WRONGPASS|ERR invalid password)",
+}
+
+
+TELNET_REFUSAL = re.compile(rb"(?i)(?:login|password)(?: is)? (?:incorrect|invalid|failed)|access denied|"
+                            rb"(?:authenticat(?:ion|e)|authori[sz]ation) (?:failed|failure)|password error|"
+                            rb"(?:bad|wrong|invalid|incorrect) (?:password|login)")
+TELNET_LOGIN = re.compile(rb"(?i)(?<!last )\b(?:log ?in|user ?name|user|account) ?:")
+TELNET_ASKS_AGAIN = re.compile(rb"(?i)[^\r\n]*(?<!last )\b(?:log ?in|user ?name|user|account) ?:"
+                               rb"[^\r\n]*|[^\x21-\x7e]+|[%.!*]")
+
+
+def _refused(credential: Credential, answers: HalfStream) -> bool:
+    if credential.kind.startswith("TELNET_"):  # one finding for the session: every try has failed
+        said = bytes(answers.data[:65536])
+        tries = re.split(rb"(?i)\bpassword:", said)[1:]
+        refusals = [TELNET_REFUSAL.search(text) for text in tries]
+        asked_again = len(tries) > 1 or any(TELNET_LOGIN.search(text) for text in tries)
+        return (any(refusals) or asked_again) and all(
+            refusal or not TELNET_ASKS_AGAIN.sub(b"", text)
+            for refusal, text in zip(refusals, tries, strict=True))
+    pattern = next((p for k, p in REFUSALS.items() if credential.kind.startswith(k)), None)
+    index = bisect.bisect_right(answers.frames, credential.ctx.frame)
+    if pattern is None or index >= len(answers.frames):
+        return False
+    start = answers.offsets[index]
+    return bool(re.search(pattern, bytes(answers.data[start : start + 1024])))
 
 
 def scan_snmp(datagrams: list[UdpDatagram], messages: list[LinkMessage], fp: Fingerprinter, out: ObservationSet) -> None:
+    answering = {(item.src, item.sport) for item in datagrams
+                 if item.payload[:1] == b"\x30" and snmp_community(item.payload, strict=True)
+                 and _pdu_kind(item.payload) == b"\xa2"}
     for item in datagrams:
         if item.payload[:1] != b"\x30":
             continue
@@ -138,14 +225,25 @@ def scan_snmp(datagrams: list[UdpDatagram], messages: list[LinkMessage], fp: Fin
             Context(file=item.file, flow=f"{client[0]}:{client[1]}->{server[0]}:{server[1]}",
                     server=f"{server[0]}:{server[1]}", transport="cleartext", frame=item.frame,
                     ts=item.ts, path="<snmp>"),
-            "snmp", "SNMP_COMMUNITY_CLEARTEXT", fp.fingerprint("source", community)))
+            "snmp", _community_reason(item.payload, community, server in answering),
+            fp.fingerprint("source", community)))
     for item in messages:  # RFC 4789: SNMP straight on Ethernet
         community = snmp_community(item.payload) if item.kind == "snmp" else None
         if community:
             out.credentials.append(Credential(
                 Context(file=item.file, flow=f"{item.src}->{item.dst}", server=item.dst,
                         transport="cleartext", frame=item.frame, ts=item.ts, path="<snmp>"),
-                "snmp", "SNMP_COMMUNITY_CLEARTEXT", fp.fingerprint("source", community)))
+                "snmp", _community_reason(item.payload, community, True), fp.fingerprint("source", community)))
+
+
+def _community_reason(message: bytes, community: bytes, answered: bool) -> str:
+    # a trap only reports; its community need not open the device that sent it
+    if _pdu_kind(message) in (b"\xa4", b"\xa7"):
+        return "SNMP_TRAP_COMMUNITY_CLEARTEXT"
+    # programs try "public" on every host; it opens a device only if the device answers
+    if community.lower() in (b"public", b"private") and not answered:
+        return "SNMP_DEFAULT_COMMUNITY_WITHOUT_ANSWER"
+    return "SNMP_COMMUNITY_CLEARTEXT"
 
 
 def _pdu_kind(message: bytes) -> bytes:
