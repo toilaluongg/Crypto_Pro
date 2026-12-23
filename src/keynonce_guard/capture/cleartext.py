@@ -214,6 +214,16 @@ def _line_credentials(conn, half, data, protocol, transport, fp, out) -> None:
         ))
 
 
+def _typed_after(stream: HalfStream, frame: int) -> bool:
+    """The client sent characters after that frame, not only Telnet options and line ends."""
+    start = next((o for o, f in zip(stream.offsets, stream.frames, strict=False) if f > frame), None)
+    if start is None:
+        return False
+    sent = re.sub(rb"\xff(?:[\xfb-\xfe].|\xfa.*?\xff\xf0|.)", b"", bytes(stream.data[start:][:4096]),
+                  flags=re.DOTALL)
+    return bool(sent.strip(b"\r\n\0"))
+
+
 def _server_requested_cleartext(conn, to_server, to_client, protocol, transport, fp, out) -> None:
     """PostgreSQL AuthenticationCleartextPassword ('R', len 8, code 3) and Telnet password
     prompts mean the password itself crosses the wire unprotected."""
@@ -234,7 +244,9 @@ def _server_requested_cleartext(conn, to_server, to_client, protocol, transport,
     if (protocol == "telnet" or TELNET_NEGOTIATION.match(server)) and prompt and to_server.data:
         out.credentials.append(Credential(
             _ctx(conn, to_client, prompt.start(), transport, "<telnet>"), "telnet",
-            "TELNET_PASSWORD_PROMPT_CLEARTEXT",
+            "TELNET_PASSWORD_PROMPT_CLEARTEXT" if _typed_after(
+                to_server, to_client.frame_at(prompt.start())) else
+            "TELNET_PASSWORD_PROMPT_WITHOUT_ANSWER",
             fp.fingerprint("source", bytes(to_server.data[:256])),
         ))
     switch = server.find(b"\xfemysql_clear_password\x00")

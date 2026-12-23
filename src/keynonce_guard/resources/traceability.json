@@ -452,6 +452,17 @@
         "tests/test_review.py::test_ci_exit_codes_and_sarif"
       ],
       "evidence": "tests/test_review.py; compare vulnerable→hardened: 11 fixed, 2 not_rechecked (pom.xml)"
+    },
+    {
+      "threat": "TH-11",
+      "requirement": "SR-08",
+      "tests": [
+        "tests/test_exploitability.py::test_token_signed_with_a_literal_is_suspected",
+        "tests/test_exploitability.py::test_a_person_overrides_the_class_but_not_the_finding",
+        "tests/test_exploitability.py::test_gate_fails_only_on_proven_weaknesses_seen_at_run_time",
+        "tests/test_exploitability.py::test_report_orders_and_marks_by_class"
+      ],
+      "evidence": "docs/evidence/exploitability.json"
     }
   ],
   "topic_crypto_requirements": {

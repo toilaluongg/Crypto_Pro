@@ -6,7 +6,8 @@ from html import escape
 from typing import Any
 
 from .bundle import PART_LABELS
-from .report import GATE_COLORS
+from .exploitability import LABELS
+from .report import GATE_COLORS, _exploit_html
 
 STATUS = {"passed": "đạt", "failed": "vi phạm", "review": "chờ duyệt",
           "missing_input": "thiếu đầu vào", "partial": "chưa đủ phủ",
@@ -30,6 +31,7 @@ def render_text(body: dict[str, Any]) -> str:
     out += [f"  {r['sr']}  {VERDICT[r['verdict']]:<20} {r['text']}" for r in body["requirements"]]
     out += ["", "Vấn đề"]
     out += [f"  [{i['severity']}] {i['title']}: {STATE[i['state']]}, "
+            f"{LABELS[i['exploitability']].lower()}, "
             f"{CONFIDENCE[i['confidence']]} ({', '.join(PART_LABELS[s] for s in i['sources'])})"
             for i in body["issues"]] or ["  không có"]
     if body["contradictions"]:
@@ -79,14 +81,16 @@ def render_html(body: dict[str, Any]) -> str:
          (f"<small>{_e(', '.join(c['evidence_ids'][:6]))}"
           f"{' …' if len(c['evidence_ids']) > 6 else ''}</small>")] for c in body["controls"]], "")
     issues = "".join(
-        f"<section><h3>{_e(i['title'])}</h3><p>{_tag(i['state'], STATE)} · {_e(i['severity'])} · "
+        f"<section><h3>{_e(i['title'])}</h3><p>{_tag(i['state'], STATE)} · "
+        f"{_e(LABELS[i['exploitability']])} · {_e(i['severity'])} · "
         f"{_e(CONFIDENCE[i['confidence']])} · "
         f"{_e(', '.join(PART_LABELS[s] for s in i['sources']))}</p>"
         f"<p>{_e(', '.join(i['cwe'] + i['attack']))}"
         + (f"<br><small>CVE: {_e(', '.join(i['cve'][:12]))}"
            f"{' …' if len(i['cve']) > 12 else ''}</small>" if i["cve"] else "") + "</p>"
         + _table(["Phát hiện", "Nguồn", "Vị trí", "Trạng thái", "Bằng chứng"], [
-            [f"<b>{_e(f['rule_id'])}</b> {_e(f['title'])}<br><small>{_e(f['finding_id'])}</small>",
+            [(f"<b>{_e(f['rule_id'])}</b> {_e(f['title'])}<br><small>{_e(f['finding_id'])}</small>"
+              f"<br>{_exploit_html(f['exploitability'])}"),
              _e(PART_LABELS[f["source"]]), _e(f"{f['location']['path']}:{f['location']['line']}"),
              _e(f["status"]) + (f"<br>Duyệt: {_e(f['review']['decision'])} "
                                 f"({_e(f['review']['reviewer'])})" if f["review"] else ""),

@@ -17,6 +17,8 @@ from uuid import uuid4
 
 from . import __version__
 from .config import Settings
+from .exploitability import EXPLOITABLE, LABELS, LIKELY, assess
+from .exploitability import ORDER as CLASS_ORDER
 from .intel import enrich, load_intel
 from .models import FindingStatus, Severity
 from .review import NON_BLOCKING, effective_review
@@ -61,15 +63,20 @@ def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[
         # A human review never edits the finding; it only decides whether it still blocks.
         return f["status"] == FindingStatus.FIXED or decision_of(f) in NON_BLOCKING
 
+    def observed(f: dict) -> bool:
+        # Seen at run time is not enough: the evidence must also show that it can be used.
+        return f["status"] == FindingStatus.DYNAMIC_CONFIRMED and (
+            f.get("exploitability", {}).get("class", EXPLOITABLE) == EXPLOITABLE)
+
     high = (Severity.CRITICAL, Severity.HIGH)
     blocking = [f for f in findings if not resolved(f) and f["severity"] in high
-                and (f["status"] == FindingStatus.DYNAMIC_CONFIRMED
+                and (observed(f)
                      or decision_of(f) == "confirmed")]
     if not integrity_valid:
         reasons.append("Evidence chain không hợp lệ: không thể dựa vào kết quả.")
     if blocking:
-        reasons.append(f"{len(blocking)} finding high/critical đã được xác nhận (động hoặc bởi "
-                       "người duyệt).")
+        reasons.append(f"{len(blocking)} lỗi high/critical khai thác được, đã thấy lúc chạy hoặc "
+                       "được người duyệt xác nhận.")
     exploited = [f for f in findings if "CISA_KEV_KNOWN_EXPLOITED" in f.get("reason_codes", [])
                  and not resolved(f)]
     if exploited:
@@ -78,11 +85,17 @@ def release_gate(findings: list[dict], integrity_valid: bool, limitations: list[
     expired = [f for f in findings if decision_of(f) == "expired"]
     if expired:
         reasons.append(f"{len(expired)} chấp nhận rủi ro đã hết hạn, finding mở lại.")
-    open_items = [f for f in findings if not resolved(f)]
+    open_items = [f for f in findings if not resolved(f)
+                  and f.get("exploitability", {}).get("counts", True)]
     decision = "FAIL" if reasons else "PASS"
     if decision == "PASS" and open_items:
         decision = "CONDITIONAL"
-        reasons.append(f"{len(open_items)} finding còn mở (medium/low hoặc cần review).")
+        kinds = [f.get("exploitability", {}).get("class") for f in open_items]
+        proven, likely = kinds.count(EXPLOITABLE), kinds.count(LIKELY)
+        reasons.append(f"{len(open_items)} phát hiện còn mở cần người duyệt"
+                       + (f", trong đó {proven} lỗi khai thác được." if proven
+                          else f", trong đó {likely} nghi là lỗi theo mã nguồn." if likely
+                          else ", chưa cái nào chứng minh được là khai thác được."))
     if coverage and coverage.get("status") != "complete":
         if decision == "PASS":
             decision = "CONDITIONAL"
@@ -246,6 +259,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
                                                     f.rule_id, f.finding_id)):
         evidence = store.evidence_for_finding(finding.finding_id)
         rule_trace = trace["rules"].get(finding.rule_id, {})
+        review = effective_review(evidence)
         rows.append({
             "finding_id": finding.finding_id,
             "rule_id": finding.rule_id,
@@ -261,7 +275,9 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "runs": finding.evidence.get("runs"),
             "occurrence_count": finding.evidence.get("occurrence_count", 1),
             "evidence_scope": finding.evidence.get("evidence_scope"),
-            "review": effective_review(evidence),
+            "review": review,
+            "exploitability": assess(finding.rule_id, finding.evidence,
+                                     review=(review or {}).get("decision")),
             "evidence_ids": [e.evidence_id for e in evidence],
             "evidence_digests": [e.record_digest for e in evidence],
             "recommendation": finding.recommendation,
@@ -281,11 +297,14 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
                 "tests": rule_trace.get("tests", []),
             },
         })
+    rows.sort(key=lambda r: CLASS_ORDER[r["exploitability"]["class"]])  # stable: severity within
     limitations = _limitations(kind, metadata)
-    counts: dict[str, dict[str, int]] = {"severity": {}, "status": {}}
+    counts: dict[str, dict[str, int]] = {
+        "severity": {}, "status": {}, "exploitability": dict.fromkeys(CLASS_ORDER, 0)}
     for row in rows:
         counts["severity"][row["severity"]] = counts["severity"].get(row["severity"], 0) + 1
         counts["status"][row["status"]] = counts["status"].get(row["status"], 0) + 1
+        counts["exploitability"][row["exploitability"]["class"]] += 1
     techniques: dict[str, dict[str, Any]] = {}
     for row in rows:
         for tech in row["enrichment"]["attack_techniques"]:
@@ -345,6 +364,15 @@ def _e(value: Any) -> str:
 GATE_COLORS = {"PASS": "#13795b", "CONDITIONAL": "#9a6700", "FAIL": "#b42318"}
 
 
+def _exploit_html(x: dict[str, Any]) -> str:
+    lines = ([f"Ai: {x['attacker']}", f"Được gì: {x['gain']}", f"Điều kiện: {x['requires']}",
+              f"Căn cứ: {x['basis']}", f"Cần trả lời: {x['question']}"]
+             if x["class"] in (EXPLOITABLE, LIKELY) else
+             [f"Cần trả lời: {x['question']}"] if x["question"] else [x["basis"]])
+    return f"<b class='x-{_e(x['class'])}'>{_e(x['label'])}</b><br><small>" + "<br>".join(
+        _e(line) for line in lines if not line.endswith(": ")) + "</small>"
+
+
 def render_html(report: dict[str, Any]) -> str:
     gate = report["release_gate"]
     scan = report["scan"]
@@ -357,7 +385,8 @@ def render_html(report: dict[str, Any]) -> str:
         attack = ", ".join(f"{t['id']} {t['name']}" for t in f["enrichment"]["attack_techniques"])
         rows.append(
             f"<tr><td><b>{_e(f['rule_id'])}</b><br><small>{_e(f['finding_id'])}</small></td>"
-            f"<td>{_e(f['title'])}<br><small>{_e(', '.join(f['reason_codes']))}</small></td>"
+            f"<td>{_e(f['title'])}<br><small>{_e(', '.join(f['reason_codes']))}</small>"
+            f"<br>{_exploit_html(f['exploitability'])}</td>"
             f"<td><span class='sev sev-{_e(f['severity'])}'>{_e(f['severity'])}</span></td>"
             f"<td>{_e(f['reported_status'])}"
             + (f"<br><b>Duyệt: {_e(f['review']['decision'])}</b><br><small>"
@@ -380,6 +409,8 @@ def render_html(report: dict[str, Any]) -> str:
             f"{_e(f['traceability']['requirement'])}; evidence "
             f"{_e(', '.join(f['evidence_ids']))}</small></td></tr>"
         )
+    classes = " · ".join(f"{LABELS[k]}: <b>{v}</b>"
+                         for k, v in report["summary"]["exploitability"].items())
     coverage = "".join(
         f"<tr><td>{_e(p)}</td><td>{_e(scan['stats'].get('protocols', {}).get(p))}</td>"
         f"<td>{_e(level)}</td></tr>"
@@ -471,6 +502,7 @@ th{{background:#eef3f8}} small{{color:#5b6576}} code{{font-size:.85em}}
 .gate{{display:inline-block;color:#fff;background:{color};border-radius:8px;padding:6px 14px;
 font-weight:700;font-size:1.2rem}}
 .sev{{border-radius:99px;padding:2px 8px;background:#eef3f8}}
+.x-exploitable{{color:#912018}} .x-likely{{color:#b54708}} .x-unproven{{color:#7a5200}} .x-informational{{color:#52606d}}
 .sev-high,.sev-critical{{background:#fde2e1;color:#912018}} .sev-medium{{background:#fef0c7}}
 dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:600}}
 </style></head><body><main>
@@ -491,7 +523,8 @@ dl{{display:grid;grid-template-columns:220px 1fr;gap:4px 12px}} dt{{font-weight:
 ({_e(report['integrity'].get('checked_records'))} bản ghi)</dd>
 <dt>Bundle digest</dt><dd><code>{_e(scan.get('bundle_digest') or '—')}</code></dd>
 </dl></section>
-<section><h2>Findings ({len(report['findings'])})</h2>
+<section><h2>Phát hiện ({len(report['findings'])})</h2>
+<p>{classes}. Chỉ nhóm đầu được gọi là lỗi.</p>
 <table><thead><tr><th>Rule</th><th>Mô tả / lý do</th><th>Severity</th><th>Status</th><th>CWE</th>
 <th>Vị trí</th><th>CVE ứng viên / ATT&amp;CK</th><th>Khắc phục / truy vết</th></tr></thead>
 <tbody>{''.join(rows) or '<tr><td colspan=8>Không có finding trong phạm vi input.</td></tr>'}
@@ -514,6 +547,15 @@ SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low":
                "info": "note"}
 
 
+def _sarif_level(f: dict[str, Any]) -> str:
+    """Only an exploitable finding may be an error; what is not a weakness is a note."""
+    kind = f["exploitability"]["class"]
+    level = SARIF_LEVEL.get(f["severity"], "warning")
+    if kind == "informational":
+        return "note"
+    return "warning" if kind in ("likely", "unproven") and level == "error" else level
+
+
 def to_sarif(report: dict[str, Any]) -> dict[str, Any]:
     used = sorted({f["rule_id"] for f in report["findings"]})
     return {
@@ -534,13 +576,17 @@ def to_sarif(report: dict[str, Any]) -> dict[str, Any]:
             "automationDetails": {"id": report["scan"]["scan_id"]},
             "results": [{
                 "ruleId": f["rule_id"],
-                "level": SARIF_LEVEL.get(f["severity"], "warning"),
-                "message": {"text": f"{f['title']} ({', '.join(f['reason_codes'])})"},
+                "level": _sarif_level(f),
+                "message": {"text": f"{f['exploitability']['label']}: {f['title']} "
+                                    f"({', '.join(f['reason_codes'])}). "
+                                    + (f["exploitability"]["gain"] or f["exploitability"]["question"]
+                                       or f["exploitability"]["basis"])},
                 "locations": [{"physicalLocation": {
                     "artifactLocation": {"uri": f["location"]["path"]},
                     "region": {"startLine": max(1, int(f["location"]["line"]))},
                 }}],
                 "properties": {"status": f["reported_status"], "finding_id": f["finding_id"],
+                               "exploitability": f["exploitability"]["class"],
                                "evidence_ids": f["evidence_ids"]},
                 **({"suppressions": [{
                     "kind": "external", "status": "accepted",

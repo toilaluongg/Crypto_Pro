@@ -196,6 +196,8 @@ class ValueIndex:
         calls = self.calls.get(function.name, [])
         if method and function.name == "__init__":
             calls = self.calls.get(owner.name, [])
+        elif not isinstance(owner, ast.ClassDef):  # `text.encode("utf-8")` is not our `encode()`
+            calls = [c for c in calls if isinstance(c.func, ast.Name)]
         entered = next((c for f, c in reversed(self._entered) if f is function), None)
         for call in [entered] if entered else calls:
             position = params.index(name) - bool(method)

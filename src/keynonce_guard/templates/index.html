@@ -524,7 +524,7 @@ function renderAssessment(a) {
       <span class="muted">${esc(AS_CONF[i.confidence])} · ${i.sources.map(x => esc(AS_SRC[x])).join(', ')}</span></summary>
     <p class="muted">${esc([...i.cwe, ...i.attack].join(', '))}${i.cve.length ? '<br>' + esc(i.cve.slice(0, 12).join(', ')) + (i.cve.length > 12 ? ' …' : '') : ''}</p>
     <div class="scroll"><table><thead><tr><th>Phát hiện</th><th>Nguồn</th><th>Vị trí</th><th>Trạng thái</th><th></th></tr></thead><tbody>${i.findings.map(f =>
-      `<tr><td><span class="pill">${esc(f.rule_id)}</span> ${esc(f.title)}</td><td>${esc(AS_SRC[f.source])}</td><td>${esc(f.location.path)}:${esc(f.location.line)}</td>
+      `<tr><td><span class="pill">${esc(f.rule_id)}</span> ${esc(f.title)}<br>${exploit(f.exploitability)}<br><small>${exploitText(f.exploitability)}</small></td><td>${esc(AS_SRC[f.source])}</td><td>${esc(f.location.path)}:${esc(f.location.line)}</td>
        <td>${esc(f.status)}${f.review ? `<br>duyệt: ${esc(f.review.decision)}` : ''}</td><td><button class="btn small secondary" data-scan="${esc(a.parts[f.source].scan_id)}">Xem và duyệt</button></td></tr>`).join('')}</tbody></table></div>
     ${i.remediation.length ? `<h3>Cách sửa</h3>${list(i.remediation.map(r => `${r.rule_id}: ${r.action}`))}<h3>Kiểm tra lại</h3>${list(i.retest)}` : ''}</details>`).join('');
   const d = a.retest?.summary;
@@ -582,7 +582,7 @@ function renderReport(r) {
   const cov = Object.entries(stats.analysis_coverage || {});
   const findings = r.findings.map((f, i) => `
     <tr class="click" data-i="${i}"><td><span class="pill">${esc(f.rule_id)}</span></td>
-      <td><b>${esc(f.title)}</b><br><small class="muted">${esc(f.reason_codes.join(', '))}</small></td>
+      <td><b>${esc(f.title)}</b><br>${exploit(f.exploitability)} <small class="muted">${esc(f.reason_codes.join(', '))}</small></td>
       <td><span class="pill sev-${esc(f.severity)}">${esc(f.severity)}</span></td><td>${esc(f.reported_status)}${f.review ? `<br><span class="pill ${f.review.decision === 'confirmed' || f.review.decision === 'expired' ? 'sev-high' : ''}">duyệt: ${esc(f.review.decision)}</span>` : ''}</td>
       <td>${esc(f.cwe_id || '—')}</td><td><small>${f.runs && f.runs.length ? `<span class="pill">${esc(f.runs.join(', '))}</span><br>` : ''}${f.component ? `<code>${esc(f.component.name)}@${esc(f.component.version)}</code><br>` : ''}${esc(f.location.path)}${(s.kind==='capture' || s.kind==='probe') ? ' · frame ' : ':'}${esc(f.location.line)}</small></td>
       <td>${esc(f.occurrence_count)}</td></tr>
@@ -605,16 +605,19 @@ function renderReport(r) {
         <button class="btn small secondary" id="cmp-run">So sánh</button><span class="muted" id="cmp-note"></span></div>
       <div id="cmp-out"></div>
       <div class="grid">
-        <div class="stat"><div class="n">${r.findings.length}</div><div class="l">finding</div></div>
+        <div class="stat"><div class="n" style="color:var(--red)">${r.summary.exploitability.exploitable}</div><div class="l">lỗi khai thác được</div></div>
+        <div class="stat"><div class="n">${r.summary.exploitability.likely}</div><div class="l">nghi là lỗi, chờ xác nhận</div></div>
+        <div class="stat"><div class="n">${r.summary.exploitability.unproven}</div><div class="l">cần xác minh</div></div>
+        <div class="stat"><div class="n">${r.summary.exploitability.informational}</div><div class="l">ghi nhận, không phải lỗi</div></div>
         <div class="stat"><div class="n" style="color:var(--red)">${(sev.high||0)+(sev.critical||0)}</div><div class="l">high / critical</div></div>
         <div class="stat"><div class="n">${s.file_count}</div><div class="l">file đầu vào</div></div>
         ${(s.kind==='capture' || s.kind==='probe') ? `<div class="stat"><div class="n">${stats.tls_sessions||0}<small style="font-size:.9rem"> / ${stats.tls_decrypted||0} giải mã</small></div><div class="l">phiên TLS · ${stats.ssh_sessions||0} SSH · ${stats.dtls_sessions||0} DTLS</div></div>` : ''}
         <div class="stat"><div class="n" style="font-size:1.05rem">${esc(r.integrity.verdict)}</div><div class="l">toàn vẹn evidence</div></div>
       </div>
     </div>
-    <div class="card"><h2>Lỗ hổng phát hiện</h2>
+    <div class="card"><h2>Phát hiện</h2>
       ${r.findings.length ? `<p class="muted">Bấm vào một dòng để xem bằng chứng, CVE ứng viên, ATT&CK và cách khắc phục.</p>
-      <table><thead><tr><th>Rule</th><th>Lỗ hổng</th><th>Severity</th><th>Status</th><th>CWE</th><th>Vị trí</th><th>Lần</th></tr></thead><tbody>${findings}</tbody></table>`
+      <table><thead><tr><th>Rule</th><th>Phát hiện</th><th>Severity</th><th>Status</th><th>CWE</th><th>Vị trí</th><th>Lần</th></tr></thead><tbody>${findings}</tbody></table>`
       : '<div class="msg info">Không có finding trong phạm vi input. Điều này không đồng nghĩa hệ thống an toàn — xem phần giới hạn bên dưới.</div>'}
     </div>
     ${stats.runs && stats.runs.runs && (s.kind === 'capture' || s.kind === 'hunt') ? `<div class="card"><h2>Lần chạy</h2>
@@ -710,10 +713,17 @@ async function loadCompareChoices(scanId) {
   };
 }
 
+const X_PILL = {exploitable:'sev-critical', likely:'sev-high', unproven:'sev-medium', informational:''};
+const exploit = x => `<span class="pill ${X_PILL[x.class]}">${esc(x.label)}</span>`;
+const exploitText = x => ['exploitable','likely'].includes(x.class)
+  ? `<b>Ai:</b> ${esc(x.attacker)}<br><b>Được gì:</b> ${esc(x.gain)}<br><b>Điều kiện:</b> ${esc(x.requires)}<br><b>Căn cứ:</b> ${esc(x.basis)}${x.question ? `<br><b>Cần trả lời:</b> ${esc(x.question)}` : ''}`
+  : x.question ? `<b>Cần trả lời:</b> ${esc(x.question)}` : esc(x.basis);
+
 function detail(f) {
   const cves = f.enrichment.candidate_cves, tech = f.enrichment.attack_techniques;
   return `<dl class="kv">
     <dt>Finding ID</dt><dd><code>${esc(f.finding_id)}</code> · evidence ${f.evidence_ids.map(e => `<code>${esc(e)}</code>`).join(' ')}</dd>
+    <dt>${esc(f.exploitability.label)}</dt><dd>${exploitText(f.exploitability)}</dd>
     <dt>Khắc phục</dt><dd>${esc(f.recommendation)}${f.component ? `<br><b>Nâng <code>${esc(f.component.name)}</code> ${esc(f.component.version)} → ${esc(f.recommended_version || 'bản đã vá')}</b>` : ''}</dd>
     <dt>Truy vết</dt><dd>${esc(f.traceability.threat)} ${esc(f.traceability.threat_text)} → ${esc(f.traceability.requirement)} ${esc(f.traceability.requirement_text)}</dd>
     <dt>CVE ứng viên</dt><dd>${cves.length ? cves.map(c => `<b>${c.source_url ? `<a target="_blank" rel="noopener" href="${esc(c.source_url)}">${esc(c.id)}</a>` : esc(c.id)}</b>${c.kev ? ' <span class="pill sev-critical">KEV</span>' : ''} <span class="pill">${esc(c.match)}${c.observed_version ? ' ' + esc(c.observed_version) : ''}</span> ${esc(c.title)}`).join('<br>') : '—'}</dd>

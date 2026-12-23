@@ -237,15 +237,33 @@
    "ci95_wilson": [0.061, 0.792],
    "by_kind": {"cleartext_credentials": {"found": 0, "missed": 0, "reported_only_by_us": 1}, "old_protocols": {"found": 1, "missed": 0, "reported_only_by_us": 0}, "weak_ike": {"found": 0, "missed": 2, "reported_only_by_us": 0}},
    "note": "Cùng mã với vòng 8. Phần lớn là gói do bộ fuzz sinh ra. Hai ca sót là gói IKE hỏng (kiểu trao đổi 40, độ dài 4 GB); công cụ cố ý im lặng"
+  },
+  {
+   "round": 11,
+   "frozen_source_sha256": "bf67c172eb76987f413ad8b87e0380f505d2acc11a1b341f809f403361b5008f",
+   "captures": 131,
+   "sources": {
+    "appneta/tcpreplay": {"captures": 92, "commit": "f24516e61fa529432c403342ac1d1426e67a022f", "license": "GPL-3.0"},
+    "the-tcpdump-group/libpcap": {"captures": 39, "commit": "f94fa819759431af95c9227faf4c1deed43f375f", "license": "BSD-3-Clause"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 0.21,
+   "found": 4,
+   "expected": 4,
+   "recall": 1.0,
+   "ci95_wilson": [0.51, 1],
+   "by_kind": {"cleartext_credentials": {"found": 0, "missed": 0, "reported_only_by_us": 1}, "old_protocols": {"found": 3, "missed": 0, "reported_only_by_us": 0}, "weak_ike": {"found": 1, "missed": 0, "reported_only_by_us": 0}},
+   "note": "Bản có ghép mảnh IPv6. Kho elastic/integrations cũng được tải nhưng mọi capture trùng nội dung với nguồn cũ nên bị bỏ"
   }
  ],
  "blind_total": {
-  "captures": 3923,
-  "found": 1163,
-  "expected": 1226,
+  "captures": 4054,
+  "found": 1167,
+  "expected": 1230,
   "recall": 0.949,
   "ci95_wilson": [0.935, 0.96],
-  "without_round_7": {"found": 297, "expected": 326, "recall": 0.911, "ci95_wilson": [0.875, 0.937]},
+  "without_round_7": {"found": 301, "expected": 330, "recall": 0.912, "ci95_wilson": [0.877, 0.938]},
   "note": "Vòng 7 chiếm phần lớn số dịch vụ. Tổng tính cả 13 dịch vụ sót ở vòng 1."
  },
  "damaged_copies": {

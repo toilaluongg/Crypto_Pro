@@ -186,7 +186,7 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Ablation bỏ từng loại đầu vào (`assessment-ablation.json`): 0/18 PASS khi thiếu bằng chứng. Lần chạy đầu là 2/18.
   - Sửa lỗi: cache OSV và KEV trước đây không bao giờ làm mới khi có mạng; advisory tải lỗi bị bỏ qua im lặng.
 - [x] **G9 — Dùng được trên dự án thật, chưa từng thấy** (2026-12-22).
-  - Quét 139 gói PyPI (`docs/evidence/unseen-packages.json`). Bộ giữ lại C: 34/42 phát hiện đúng sự thật, 8 báo nhầm.
+  - Quét 139 gói PyPI (`docs/evidence/unseen-packages.json`). Bộ giữ lại C: 34/42 phát hiện mô tả đúng mã, 8 báo nhầm.
     A và B là bộ phát triển. Không chỉnh luật theo bộ C rồi báo lại nó là số giữ lại.
   - Analyzer không còn treo ở dự án lớn; giới hạn mới 2.000 tệp, 3 triệu nút (`KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`).
   - KN036: nonce từ bộ đếm chỉ có trong RAM (`py_counter.py`). Chưa có ca dương tính thật.
@@ -195,7 +195,7 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - `traceability.json` dùng đúng SR-01–SR-08 của đề.
 - [x] **G10 — Recall và báo nhầm trên mã lạ, đo ba vòng** (2026-12-22).
   - `docs/evidence/held-out-benchmark.json`: ba bộ gói PyPI D/E/F, nhãn khóa trước kết quả, chạy một lần. Recall lỗi
-    cấy 16/63, 17/31, 19/32; bản cũ (9293cef) 16, 15, 14 trên cùng nhãn. Phát hiện đúng sự thật 82%, 80%, 90%; bản cũ
+    cấy 16/63, 17/31, 19/32; bản cũ (9293cef) 16, 15, 14 trên cùng nhãn. Phát hiện mô tả đúng mã 82%, 80%, 90%; bản cũ
     81%, 77%, 88%. Chênh lệch chưa có ý nghĩa thống kê. D, E, F nay là bộ phát triển; muốn đo tiếp phải lấy bộ mới.
   - Analyzer: theo dõi các lựa chọn của cùng một giá trị (`or`, if/else, dict, factory), khóa dự phòng cố định, nonce
     là tham số mặc định chỉ sinh một lần, `self.x` trong cùng method. `tests/test_source_alternatives.py`.
@@ -229,10 +229,17 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     Vòng 3 (254 tệp): lần đầu 9/9, bản cũ 2/9. Toàn bộ 5.396 tệp: 833/845, 12 ca lệch đã đọc.
     Sửa: bắt một chiều, DTLS trong CAPWAP, bên mở TCP là máy chủ TLS, giới hạn 256 MiB, tên tệp có dấu `:`,
     TLS trong RDP-UDP2 (`capture/rdpudp.py`). Chưa hỗ trợ: RDP-UDP bản 1 (chưa có tệp mẫu để thử).
-- [x] **G15 — Đo hộp đen qua dịch vụ web, mười vòng** (2026-12-23). `docs/evidence/blackbox-captures.json`.
-  - `scripts/evaluate_blackbox.py`: tệp đổi tên, gửi qua HTTP, đáp án của `tshark`. 3.923 capture chưa thấy: 1.163/1.226; riêng vòng 8 101/102.
+- [x] **G15 — Đo hộp đen qua dịch vụ web, mười một vòng** (2026-12-23). `docs/evidence/blackbox-captures.json`.
+  - `scripts/evaluate_blackbox.py`: tệp đổi tên, gửi qua HTTP, đáp án của `tshark`. 4.054 capture chưa thấy: 1.167/1.230; riêng vòng 8 101/102.
   - KN039 (giao thức xác thực cũ), bảng 402 cipher suite, tệp nén, cô lập gói và kết nối hỏng, đọc một phần khi quá giới hạn.
-  - Bộ H (1.729 gói rút ngẫu nhiên): recall lỗi cấy 57/64, bản cũ 44/64, p = 0,0002; sau sửa 61/64. Mười vòng và bộ H nay là dữ liệu phát triển.
+  - Bộ H (1.729 gói rút ngẫu nhiên): recall lỗi cấy 57/64, bản cũ 44/64, p = 0,0002; sau sửa 61/64. Mười một vòng và bộ H nay là dữ liệu phát triển.
+- [x] **G16 — Chỉ gọi là lỗi khi khai thác được** (2026-12-23). `docs/evidence/exploitability.json`.
+  - `exploitability.py` và `source_facts.py` xếp mỗi phát hiện vào một trong bốn nhóm bằng luật cố định: Lỗi khai thác được,
+    Nghi là lỗi, Cần xác minh, Ghi nhận. Nhóm không đổi status, severity, confidence; AI không tham gia.
+  - Đo mù sáu vòng trên 18.333 gói PyPI lạ: 61/125 chỗ gọi là khai thác được từ mã nguồn là điểm yếu thật (KTC 40–57%).
+    Sửa luật không đưa số này lên ổn định, nên phát hiện chỉ từ mã nguồn mang nhãn "Nghi là lỗi, chờ người xác nhận".
+  - "Lỗi khai thác được" chỉ dành cho điều thấy trực tiếp trong PCAP, telemetry, danh mục khóa hoặc đã có người xác nhận.
+    Đáp án `tshark` chứng minh đọc đúng capture; chưa có người chấm độc lập xem từng lỗi có khai thác được không.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

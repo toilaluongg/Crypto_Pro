@@ -15,6 +15,7 @@ from .models import Confidence, Finding, Location
 from .py_counter import CounterNonces
 from .py_policy import PolicyChecks
 from .rules import RULES
+from .source_facts import annotate
 
 
 class Provenance(StrEnum):
@@ -97,6 +98,13 @@ def _either(values: list[AbstractValue]) -> AbstractValue:
                                or v.byte_length == 0 for v in rest):
         return outer.pop()
     return UNKNOWN
+
+
+def _asks_missing(test: ast.expr) -> bool:
+    """`not self.key`, `self.key is None`, `len(self.key) == 0`: the branch runs without a value."""
+    return any((isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not))
+               or (isinstance(n, ast.Compare) and isinstance(n.ops[0], (ast.Is, ast.Eq, ast.Lt)))
+               for n in ast.walk(test))
 
 
 def _missing(statements: list[ast.stmt]) -> bool:
@@ -232,7 +240,7 @@ class CryptoAnalyzer:
         self._walk_statements(tree.body, state, in_loop=False, module_level=True)
         self._policy(tree, state)
         state.finish()
-        return self._without_repeats(state.findings)
+        return annotate(tree, path, self._without_repeats(state.findings), source)
 
     HEURISTIC: ClassVar[set[str]] = {"KEY_LITERAL_ASSIGNED", "NONCE_LITERAL_ASSIGNED",
                                      "GENERATOR_RETURNS_FIXED_VALUE"}
@@ -381,7 +389,8 @@ class CryptoAnalyzer:
                     for name in _targets(branch.body) & _targets(branch.orelse, deep=True)
                     if name.startswith("self.")}
             # `if not self._key: self._key = FIXED`
-            fallback = {id(s) for branch in _nodes(fn, ast.If) for s in branch.body
+            fallback = {id(s) for branch in _nodes(fn, ast.If) if _asks_missing(branch.test)
+                        for s in branch.body
                         if isinstance(s, ast.Assign) and {self_attr(t) for t in s.targets}
                         & {self_attr(x) for x in _nodes(branch.test, ast.Attribute)} - {None}}
             defaults = self._static_defaults(fn, state) if _ == "__init__" else {}
@@ -420,6 +429,8 @@ class CryptoAnalyzer:
                             and target.value.id in {"self", "cls"}):
                         evaluated = (UNKNOWN if isinstance(item, ast.AugAssign)
                                      else self._eval(value, scope))
+                        if self.WIPES.search(_) and evaluated.provenance in STATIC_KINDS:
+                            continue  # `destroy()` overwrites the key with zeros
                         seen.setdefault(target.attr, []).append(evaluated)
                         if isinstance(value, ast.Name) and value.id in defaults:
                             choices.setdefault(target.attr, []).append(defaults[value.id])
@@ -642,6 +653,12 @@ class CryptoAnalyzer:
                     full = ".".join([*home, *([node.module] if node.module else []), item.name])
                     known = full if node.module is None or full in imports else ""
                     aliases[item.asname or item.name] = known or f"{node.module}.{item.name}"
+        for node in _nodes(tree, ast.Assign):
+            # `random = random.SystemRandom()`, as Django does: the name now reads the OS source
+            if (isinstance(node.value, ast.Call) and ast.unparse(node.value.func) in (
+                    "random.SystemRandom", "SystemRandom")
+                    and any(isinstance(t, ast.Name) and t.id == "random" for t in node.targets)):
+                aliases["random"] = "secrets.SystemRandom()"
         return aliases
 
     DEBUG = re.compile(r"(?<!not )\b(?:\w+[._])?(?:debug|dry_?run|testing|test|mock|simulate|dummy|probe)\b",
@@ -744,7 +761,12 @@ class CryptoAnalyzer:
                 continue
             if isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
                 state.loop_tails.add(id(node.body[-1]))
+                before = set(state.chained)
+                state.chained |= {t.id for a in _nodes(node, ast.Assign) for t in a.targets
+                                  if isinstance(t, ast.Name)
+                                  and self._eval(a.value, state).provenance not in STATIC_KINDS}
                 self._walk_statements(node.body, state, in_loop=True, module_level=False)
+                state.chained = before
                 self._walk_statements(node.orelse, state, in_loop=in_loop, module_level=False)
                 continue
             if isinstance(node, ast.If):
@@ -850,6 +872,9 @@ class CryptoAnalyzer:
                                 node.annotation).endswith("TypeAlias"))
                             and self._long_lived(value, value_node)
                             and (value.byte_length is None or value.byte_length >= 8)
+                            # `SECRET_KEY = "secret_key"` in a table of field names
+                            and not (isinstance(value_node, ast.Constant) and str(
+                                value_node.value).lower() == target.id.lower())
                         ):
                             state.report(
                                 "KN006",
@@ -869,6 +894,15 @@ class CryptoAnalyzer:
                                 state.instance_types.pop(target.id, None)
                 self._inspect_expr(value_node, state, in_loop=in_loop)
                 continue
+            if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Attribute):
+                grown = ast.unparse(node.target)
+                held = state.values.get(grown, UNKNOWN)
+                pads = (isinstance(node.value, ast.Call) and state.qualname(node.value.func)
+                        == "bytes" and any(isinstance(x, ast.BinOp) for x in node.value.args[:1]))
+                fixed = held.byte_length != 0 and (pads or self._eval(
+                    node.value, state).provenance in {Provenance.LITERAL, Provenance.CONSTANT})
+                if held.origin != "integer" and not fixed:
+                    state.values.pop(grown, None)  # `self.key += digest`: no longer the literal
             if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name):
                 state.values[node.target.id] = AbstractValue(Provenance.COUNTER, None,
                                                              f"counter:{node.target.id}")
@@ -1057,6 +1091,8 @@ class CryptoAnalyzer:
         else:
             state.literal_keys.pop(where, None)
 
+    WIPES = re.compile(r"(?:^|_)(?:close|wipe|zeroize|zero|destroy|erase|clear|del|exit|dispose|"
+                       r"cleanup|burn)(?:_|$)", re.IGNORECASE)
     GENERATOR = re.compile(r"(?:^|_)(?:generate|gen|random|rand|create|make|new|fresh)(?:_|$)|_generator$")
     RANDOM_HELPER = re.compile(r"(?:^|_)(?:random|rand|urandom)_(?:bytes|string|str|data|octets)$")
 
@@ -1124,7 +1160,9 @@ class CryptoAnalyzer:
 
     def _session_key(self, target: ast.expr, value: ast.expr, state: _AnalysisState) -> None:
         """Flask signs sessions with `app.secret_key` / `app.config["SECRET_KEY"]`."""
-        named = (isinstance(target, ast.Attribute) and target.attr == "secret_key") or (
+        # `self.secret_key` in a class of one's own is not Flask's setting
+        named = (isinstance(target, ast.Attribute) and target.attr == "secret_key"
+                 and ast.unparse(target.value) != "self") or (
             isinstance(target, ast.Subscript) and isinstance(target.slice, ast.Constant)
             and target.slice.value == "SECRET_KEY" and isinstance(target.value, ast.Attribute)
             and target.value.attr == "config")
@@ -1493,6 +1531,9 @@ class CryptoAnalyzer:
         context = _context(value, via, dispatch)
         if value.byte_length == 0:
             return  # `self.key = b""`: not set yet
+        if isinstance(value_node, ast.Name) and value_node.id in state.chained \
+                and not state.assignment_loop.get(value_node.id, False):
+            return  # `h = zeros; for block in data: h = compress(key=h, block)`: a hash's start
         if value.provenance in {Provenance.LITERAL, Provenance.CONSTANT}:
             state.literal_keys.pop(value.origin or "", None)
             if isinstance(value_node, (ast.Name, ast.Attribute)):
@@ -1999,6 +2040,7 @@ class _AnalysisState:
         self.fixed_bytes: set[str] = set()
         self.function_tails: set[int] = set()
         self.debugging = False  # inside `if dry_run:`, `if debug:`
+        self.chained: set[str] = set()  # names that the enclosing loops give a new value
         self.guarded = ""  # `self._key` while inside `if not self._key:`
         self.mode_calls: dict[str, ast.Call] = {}
 
@@ -2111,7 +2153,9 @@ class _AnalysisState:
         hit = self.imports.get(f"@method.{method}")
         if hit is not None and isinstance(hit[1], tuple):
             candidates.extend(hit[1])
-        candidates = [s for s in candidates if not s.abstract]
+        # `ExampleKeygen` shows how to subclass; it is not what a deployment passes in
+        candidates = [s for s in candidates if not s.abstract and not re.match(
+            r"(?:\w+\.)*_?(?:Example|Demo|Mock|Fake|Dummy|Stub|Test)[A-Z_]", s.name)]
         arity = len(call.args) + len(call.keywords)
         named = {k.arg for k in call.keywords if k.arg}
         accepting = [s for s in candidates if len(call.args) <= len(s.params)

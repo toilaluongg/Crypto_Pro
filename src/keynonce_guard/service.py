@@ -13,6 +13,7 @@ from .ingest import SourceFile, load_upload
 from .java.analyzer import TOOL_ID as JAVA_TOOL_ID
 from .java.analyzer import JavaAnalyzer
 from .models import EvidenceRecord, Finding, ScanSummary
+from .source_facts import annotate_java, note_project
 from .storage import EvidenceStore
 
 
@@ -100,9 +101,12 @@ class ScanService:
             except (ValueError, RecursionError):
                 parse_errors.append({"path": source.path, "line": 1, "message":
                                      "Mã lồng quá sâu, không phân tích được"})
+        note_project({s.path: parse_module(s.text, s.path) for s in sources}, findings)
         coverage: dict[str, int] = {}
         if java_files:
             java = self.java.analyze(java_files, scan_id, self.settings.max_ast_nodes - total_nodes)
+            for path, text in java_files:
+                annotate_java(text, path, java.findings)
             findings.extend(java.findings)
             parse_errors.extend({"path": path, "line": line, "message":
                                  "Lỗi cú pháp Java; phần đọc được vẫn được phân tích"}

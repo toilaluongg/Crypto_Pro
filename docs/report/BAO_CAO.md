@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1049 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1111 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -256,7 +256,7 @@ Hai khác biệt vận hành đáng kể hơn F1. Chạy lại LLM với cùng �
 
 **Trên dự án chưa từng thấy.** Nhóm tải 139 gói PyPI có dùng mật mã, chia ba bộ. Bộ A và B dùng để tìm và sửa nguyên nhân báo nhầm; sau đó đóng băng luật và đo bộ C. Mọi phát hiện về khóa, nonce, ngẫu nhiên, xác thực và dẫn xuất khóa ngoài mã test đều được đọc tay.
 
-| Bộ, lần đo đầu | Gói | Phát hiện | Điểm yếu tự chọn | Đúng, nhưng giao thức buộc | Báo nhầm | Đúng sự thật |
+| Bộ, lần đo đầu | Gói | Phát hiện | Điểm yếu tự chọn | Đúng, nhưng giao thức buộc | Báo nhầm | Mô tả đúng mã |
 |---|---|---|---|---|---|---|
 | A (phát triển) | 30 | 67 | 13 | 33 | 21 | 69% |
 | B (phát triển) | 44 | 76 | 3 | 46 | 27 | 64% |
@@ -266,7 +266,7 @@ Hai khác biệt vận hành đáng kể hơn F1. Chạy lại LLM với cùng �
 
 **Recall trên gói lạ.** Để đo recall, nhóm cấy lỗi có nhãn: thay từng lời gọi sinh ngẫu nhiên an toàn bằng byte 0, rồi quét lại cả gói. Quy trình lặp ba vòng: đóng băng analyzer, tải bộ gói mới, gán nhãn trước khi có kết quả, chạy một lần. Sau đó mới đọc ca sai, sửa, và chuyển sang bộ kế tiếp. "Bản cũ" là analyzer trước đợt cải tiến, chạy trên cùng gói và cùng nhãn.
 
-| Bộ, lần đo đầu | Gói | Lỗi cấy | Bản cũ bắt | Bản mới bắt | Phát hiện đúng sự thật, cũ → mới |
+| Bộ, lần đo đầu | Gói | Lỗi cấy | Bản cũ bắt | Bản mới bắt | Mô tả đúng mã, cũ → mới |
 |---|---|---|---|---|---|
 | D | 122 | 63 | 16 (25%) | 16 (25%; KTC 16–37%) | 81% → 82% (39 phát hiện) |
 | E | 233 | 31 | 15 (48%) | 17 (55%; KTC 38–71%) | 77% → 80% (69 phát hiện) |
@@ -284,6 +284,22 @@ Các điểm rút ra từ bảng:
 - Bộ H đo lại recall sau khi đọc mọi ca sót của các bộ trước. Bản cũ ở hàng này là analyzer của đợt đo bộ G. Bản mới bắt thêm 13 lỗi, không mất lỗi nào (kiểm định dấu, p = 0,0002): đây là mức tăng đầu tiên có ý nghĩa thống kê. Trong 57 ca, 46 ca do luồng dữ liệu chỉ ra, 11 ca do tên biến hoặc tên tham số và ở mức cần duyệt. Sau khi đọc các ca sót, công cụ bắt 61/64.
 
 Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc luồng, khóa ở biến module, hoặc giá trị đi qua hàm bọc của thư viện khác.
+
+**Phát hiện có phải là lỗi thật không.** "Mô tả đúng mã" ở hai bảng trên chỉ nói công cụ đọc đúng, không nói chỗ đó khai thác được. Đọc lại 249 phát hiện của ba bộ D, E, F theo tiêu chí khai thác được thì chỉ 9 là điểm yếu thật, 205 do giao thức hoặc thiết kế quy định và 35 là báo nhầm. Vì vậy mỗi phát hiện nay được xếp vào một nhóm bằng luật cố định, kèm câu trả lời cho ba câu hỏi: ai tấn công, được gì, cần điều kiện gì.
+
+Nhóm chặt nhất rút từ mã nguồn được đo mù sáu vòng, mỗi vòng trên gói chưa từng quét. Mã được ghi SHA-256 trước khi tải gói, quét một lần, đọc tay từng chỗ rồi mới sửa. Khóa trong mã test, bản demo hoặc khóa do giao thức bên khác quy định đều tính là sai.
+
+| Vòng | Nguồn tên gói | Gói | Gọi là khai thác được | Điểm yếu thật |
+|---|---|---|---|---|
+| 1 | Mật mã | 1.740 | 19 | 9 (47%) |
+| 2 | Mật mã | 3.037 | 24 | 10 (42%) |
+| 3 | Mật mã | 1.888 | 19 | 10 (53%) |
+| 4 | Web, máy chủ | 4.177 | 32 | 20 (62%) |
+| 5 | Web, máy chủ | 2.491 | 12 | 6 (50%) |
+| 6 | Web, máy chủ | 5.000 | 19 | 6 (32%) |
+| Cộng | | 18.333 | 125 | 61 (49%; KTC 40–57%) |
+
+Sửa luật sau mỗi vòng bỏ được các ca sai đã thấy, nhưng vòng sau lại có nguyên nhân mới. Nhóm kết luận đây là giới hạn của việc chỉ đọc mã: mã không cho biết giá trị đó có phải là giá trị đang chạy hay không. Do đó phát hiện chỉ dựa vào mã nguồn mang nhãn "Nghi là lỗi, chờ người xác nhận". Nhãn "Lỗi khai thác được" dành cho điều thấy trực tiếp trong PCAP, telemetry, danh mục khóa, hoặc đã có người duyệt xác nhận. Một thành viên phân loại, chưa có người chấm độc lập.
 
 **Tìm lại một lỗ hổng thật.** Trong bộ F, công cụ báo `SECRET_KEY` cố định ở `superset/config.py` của Superset 0.30.1. Đây là CVE‑2023‑27524, nằm trong danh mục lỗ hổng đang bị khai thác (KEV) của CISA từ 08/01/2024. Gói được chọn theo tên trước khi quét, và analyzer không dùng dữ liệu CVE. Bản cũ cũng báo ca này.
 
@@ -358,7 +374,7 @@ Vòng 1 sót 2 ca do tệp chỉ có chiều máy chủ gửi đi, đã sửa; 6
 
 Trên mọi tệp đã tải và corpus của nhóm (5.396 tệp), công cụ khớp 833/845 dịch vụ yếu. 12 ca lệch đã đọc từng ca: 8 gói hỏng, gói từ chối hoặc gói trích trong ICMP, 2 lệnh FTP dính vào dòng quá dài, 1 phiên dựng sẵn và 1 ca địa chỉ 6to4. Các vòng này cũng bổ sung DTLS trong CAPWAP của bộ điều khiển Wi-Fi, TLS trong RDP qua UDP bản 2 (MS-RDPEUDP2), phiên mà bên mở TCP lại là máy chủ TLS, và nâng giới hạn tải lên từ 50 lên 256 MiB. Quét 5.686 tệp (3,54 triệu gói) không gây lỗi chương trình nào.
 
-**Mười vòng đo hộp đen qua dịch vụ web.** Các vòng trên gọi thẳng bộ phân tích. Ở đây dịch vụ chạy trong tiến trình riêng và chỉ nhận tệp qua HTTP, giống người dùng thật. Tên tệp bị thay bằng số thứ tự, khóa giải mã nằm trong pcapng bị gỡ. Mỗi vòng đóng băng mã, tải nguồn chưa từng quét, chạy một lần, rồi mới đọc ca sót.
+**Mười một vòng đo hộp đen qua dịch vụ web.** Các vòng trên gọi thẳng bộ phân tích. Ở đây dịch vụ chạy trong tiến trình riêng và chỉ nhận tệp qua HTTP, giống người dùng thật. Tên tệp bị thay bằng số thứ tự, khóa giải mã nằm trong pcapng bị gỡ. Mỗi vòng đóng băng mã, tải nguồn chưa từng quét, chạy một lần, rồi mới đọc ca sót.
 
 | Vòng | Nguồn | Số tệp | Bắt được | KTC 95% |
 |---|---|---|---|---|
@@ -372,9 +388,10 @@ Trên mọi tệp đã tải và corpus của nhóm (5.396 tệp), công cụ kh
 | 8 | nfstream, netcap, Malcolm-PCAP | 142 | 101/102 | 95–100% |
 | 9 | pcap-did-what, zeek-spicy-ipsec, Tenzir | 21 | 4/4 | 51–100% |
 | 10 | ntopng, icsnpp-bacnet | 167 | 1/3 | 6–79% |
-| **Tổng** | | 3.923 | 1.163/1.226 (95%) | 94–96% |
+| 11 | tcpreplay, libpcap | 131 | 4/4 | 51–100% |
+| **Tổng** | | 4.054 | 1.167/1.230 (95%) | 94–96% |
 
-Vòng 7 chiếm phần lớn số dịch vụ; bỏ vòng này thì tổng là 297/326 (91%). Vòng 1 sót 13 dịch vụ vì công cụ chưa có luật cho giao thức xác thực cũ như NTLMv1, RADIUS và HSRP, nên nhóm viết KN039. Vòng 5 có nhiều gói dựng sẵn không gặp trong mạng thật. Vòng 7 lộ hai lỗi nặng: một gói IPv6 của bộ Ripple20 làm dịch vụ trả lỗi 500, và bảng cipher suite thiếu làm sót 26 dịch vụ. Nay bảng lấy trọn 402 suite đã đăng ký, còn một gói hỏng chỉ mất chính nó. Ca lệch duy nhất của vòng 8 là một phiên Telnet IPv6 đi trong đường hầm GRE: công cụ có báo, ở địa chỉ bên trong, còn đáp án ghi địa chỉ của đường hầm. Vòng 8 đến 10 dùng cùng một bản mã. Vòng 10 chủ yếu là gói do bộ fuzz sinh ra; hai ca sót là gói IKE khai kiểu trao đổi không tồn tại và độ dài 4 GB, nên im lặng là đúng.
+Vòng 7 chiếm phần lớn số dịch vụ; bỏ vòng này thì tổng là 301/330 (91%). Vòng 1 sót 13 dịch vụ vì công cụ chưa có luật cho giao thức xác thực cũ như NTLMv1, RADIUS và HSRP, nên nhóm viết KN039. Vòng 5 có nhiều gói dựng sẵn không gặp trong mạng thật. Vòng 7 lộ hai lỗi nặng: một gói IPv6 của bộ Ripple20 làm dịch vụ trả lỗi 500, và bảng cipher suite thiếu làm sót 26 dịch vụ. Nay bảng lấy trọn 402 suite đã đăng ký, còn một gói hỏng chỉ mất chính nó. Ca lệch duy nhất của vòng 8 là một phiên Telnet IPv6 đi trong đường hầm GRE: công cụ có báo, ở địa chỉ bên trong, còn đáp án ghi địa chỉ của đường hầm. Vòng 8 đến 10 dùng cùng một bản mã. Vòng 10 chủ yếu là gói do bộ fuzz sinh ra; hai ca sót là gói IKE khai kiểu trao đổi không tồn tại và độ dài 4 GB, nên im lặng là đúng.
 
 Chạy lại trên mọi capture đã tải và corpus của nhóm (9.250 tệp, là dữ liệu phát triển), công cụ khớp 2.268/2.294 dịch vụ (98,9%) và từ chối một tệp pcapng dựng sai header. Đọc 26 ca lệch lộ thêm hai lỗi thật, đã sửa sau lần đo này: chữ ký DNSSEC nằm trong mảnh IP đầu tiên khi mảnh sau bị mất, và công cụ tấn công gửi mã trước rồi mới mở TLS theo chiều ngược. Phần lớn ca còn lại là gói hỏng hoặc gói dựng sẵn.
 

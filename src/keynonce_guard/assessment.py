@@ -29,6 +29,7 @@ from .bundle import PART_LABELS, BundleRejected, BundleService, route
 from .config import Settings
 from .deps.inventory import InventoryError
 from .deps.inventory import parse_inventory as parse_sbom
+from .exploitability import ORDER as CLASS_ORDER
 from .ingest import UploadRejected
 from .keylifecycle import KeyInventoryRejected
 from .keylifecycle import parse_inventory as parse_keys
@@ -461,10 +462,12 @@ def _resolved(f: dict[str, Any]) -> bool:
 
 
 def _blocking(f: dict[str, Any]) -> bool:
-    """Open, high or critical, and observed or confirmed by a person; or a known-exploited CVE."""
+    """Open, high or critical, and either seen at run time in a form that can be used or confirmed
+    by a person; or a known-exploited CVE."""
     if _resolved(f):
         return False
-    confirmed = (f["status"] == "dynamic_confirmed"
+    confirmed = ((f["status"] == "dynamic_confirmed"
+                  and f["exploitability"]["class"] == "exploitable")
                  or (f.get("review") or {}).get("decision") == "confirmed")
     return ("CISA_KEV_KNOWN_EXPLOITED" in f["reason_codes"]
             or (confirmed and f["severity"] in ("high", "critical")))
@@ -540,7 +543,8 @@ def _evaluate(payload: dict[str, Any], reports: dict[str, Any], findings: list[d
     rows: list[dict[str, Any]] = []
     for control in CONTROLS:
         cid = control.control_id
-        mine = [f for f in findings if f["control"] == cid and not f["resolved"]]
+        mine = [f for f in findings if f["control"] == cid and not f["resolved"]
+                and f["exploitability"]["counts"]]
         notes: list[str] = []
         if any(f["blocking"] for f in mine):
             status = "failed"
@@ -556,7 +560,7 @@ def _evaluate(payload: dict[str, Any], reports: dict[str, Any], findings: list[d
                 status, notes = "partial", ["Thiếu commit hoặc image_digest của bản build"]
         elif cid == "C15":
             high = [f for f in findings if not f["resolved"]
-                    and f["severity"] in ("high", "critical")]
+                    and f["severity"] in ("high", "critical") and f["exploitability"]["counts"]]
             dropped = [x for x in (retest or {}).get("not_rechecked", []) if x.get("blocking")]
             status = "failed" if dropped else "review" if high else "passed"
             if high:
@@ -628,6 +632,8 @@ def _fuse(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "state": ("resolved" if not opened else
                       "blocking" if any(f["blocking"] for f in opened) else "open"),
             "confidence": confidence, "sources": sources,
+            "exploitability": min((f["exploitability"]["class"] for f in basis),
+                                  key=CLASS_ORDER.__getitem__),
             "corroborated": len(sources) > 1,
             "cwe": sorted({f["cwe_id"] for f in basis if f["cwe_id"]}),
             "cve": sorted({c["id"] for f in basis if f["source"] == "inventory"
@@ -643,11 +649,13 @@ def _fuse(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "findings": [{k: f[k] for k in (
                 "finding_id", "rule_id", "title", "source", "severity", "status", "location",
                 "cwe_id", "reason_codes", "evidence_ids", "review", "resolved", "blocking",
+                "exploitability",
                 "control")} for f in members],
         })
     order = {"blocking": 0, "open": 1, "resolved": 2}
     ranks = ("critical", "high", "medium", "low", "info")
-    return sorted(issues, key=lambda i: (order[i["state"]], ranks.index(i["severity"])))
+    return sorted(issues, key=lambda i: (order[i["state"]], CLASS_ORDER[i["exploitability"]],
+                                         ranks.index(i["severity"])))
 
 
 def _contradictions(payload: dict[str, Any], reports: dict[str, Any], findings: list[dict],

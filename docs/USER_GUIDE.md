@@ -125,10 +125,29 @@ Không có tệp này thì tool vẫn phân tích thụ động, nhưng kết lu
 | 9. Sửa và kiểm tra lại | Lần đánh giá trước | Đã sửa, còn lại, mới, chưa kiểm tra lại |
 | 10. Cổng phát hành | 15 kiểm tra, mâu thuẫn | PASS, CONDITIONAL hoặc FAIL, rồi người duyệt ký |
 
+### Bốn nhóm phát hiện
+
+Mỗi phát hiện thuộc đúng một nhóm. Chỉ nhóm đầu được gọi là lỗi.
+
+| Nhóm | Khi nào | Báo cáo ghi gì |
+|---|---|---|
+| **Lỗi khai thác được** | Thấy trực tiếp trong PCAP, telemetry hoặc danh mục khóa, hay đã được người duyệt xác nhận | Kẻ tấn công ở đâu, lấy được gì, cần điều kiện gì, căn cứ nào |
+| **Nghi là lỗi, chờ người xác nhận** | Mã nguồn cho thấy đủ đường tấn công, nhưng chưa rõ bản đang chạy có dùng đúng giá trị đó không | Như trên, kèm câu hỏi cần trả lời |
+| **Cần xác minh** | Chỗ yếu là thật, nhưng còn thiếu một dữ kiện để biết có khai thác được không | Câu hỏi người duyệt phải trả lời |
+| **Ghi nhận, không phải lỗi** | Mã test, ví dụ, chỉ giải mã định dạng cũ, MD5 làm mã kiểm, khóa sinh mới mỗi lần gọi | Lý do không phải lỗi |
+
+Nhóm được tính bằng luật cố định từ chính bằng chứng của phát hiện, không dùng AI, và không đổi status,
+severity hay confidence. Người duyệt chọn `confirmed` thì phát hiện chuyển sang nhóm đầu; chọn
+`false_positive` thì chuyển sang nhóm ghi nhận.
+
+Phát hiện chỉ dựa vào mã nguồn không bao giờ tự vào nhóm đầu. Đo mù trên 18.333 gói PyPI lạ, 61 trong 125 chỗ
+thuộc nhóm nghi ngờ là điểm yếu thật (`docs/evidence/exploitability.json`), nên hãy đọc lại từng chỗ trước
+khi xác nhận hoặc báo cho dự án khác.
+
 ### Đọc kết quả
 
-- **FAIL**: một kiểm tra bị vi phạm. Có phát hiện high/critical quan sát trực tiếp hoặc được người duyệt
-  xác nhận, CVE thuộc CISA KEV, test khai báo bị trượt, hoặc lỗi chặn phát hành lần trước chưa được
+- **FAIL**: một kiểm tra bị vi phạm. Có phát hiện high/critical quan sát trực tiếp và khai thác được, hoặc
+  được người duyệt xác nhận, CVE thuộc CISA KEV, test khai báo bị trượt, hoặc lỗi chặn phát hành lần trước chưa được
   kiểm tra lại.
 - **CONDITIONAL**: chưa vi phạm, nhưng còn thiếu tệp, còn phát hiện chờ duyệt, còn mâu thuẫn giữa các
   nguồn, hoặc có rủi ro được chấp nhận. Mục "Cần làm để đạt PASS" ghi rõ phải nộp gì.
@@ -183,11 +202,11 @@ Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
 ### Đọc trang kết quả
 
 - **Release gate**: `PASS` / `CONDITIONAL` / `FAIL` — khuyến nghị xác định, **luôn cần người duyệt ký**.
-  - `FAIL`: có finding high/critical đã xác nhận động, hoặc evidence bị sửa.
-  - `CONDITIONAL`: còn finding medium/cần review, hoặc có giới hạn phân tích (phiên TLS không giải mã
+  - `FAIL`: có finding high/critical đã xác nhận động và khai thác được, hoặc evidence bị sửa.
+  - `CONDITIONAL`: còn finding medium/cần review, phát hiện nghi là lỗi từ mã nguồn, hoặc có giới hạn phân tích (phiên TLS không giải mã
     được, giao thức chỉ kiểm kê, mất gói).
   - `PASS`: không finding và không giới hạn nào trong phạm vi input.
-- **Lỗ hổng phát hiện**: bấm một dòng để xem finding/evidence ID, cách khắc phục, truy vết
+- **Phát hiện**: xếp theo bốn nhóm ở trên, lỗi khai thác được đứng đầu. Bấm một dòng để xem finding/evidence ID, cách khắc phục, truy vết
   Threat → Requirement, **CVE ứng viên** và **kỹ thuật MITRE ATT&CK**. Nút **Giải thích chi tiết** gọi
   AI (hoặc fallback xác định); AI không thể đổi status/severity/confidence.
 - **Threat hunting (ATT&CK)**: giả thuyết săn tìm và cách loại trừ trường hợp lành tính.
