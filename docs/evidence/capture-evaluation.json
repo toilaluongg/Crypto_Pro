@@ -382,18 +382,18 @@
     },
     "public-unseen": {
       "cases": 23,
-      "tp": 15,
+      "tp": 19,
       "fp": 0,
       "fn": 0,
-      "tn": 10,
+      "tn": 9,
       "ci95": {
         "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
         "precision": [
-          0.7961,
+          0.8318,
           1.0
         ],
         "recall": [
-          0.7961,
+          0.8318,
           1.0
         ],
         "f1": [
@@ -411,10 +411,10 @@
       "f1": 1.0,
       "macro_f1": 1.0,
       "case_level": {
-        "tp": 13,
+        "tp": 14,
         "fp": 0,
         "fn": 0,
-        "tn": 10,
+        "tn": 9,
         "mcc": 1.0,
         "mcc_note": null
       },
@@ -453,6 +453,14 @@
         },
         "KN038": {
           "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "KN039": {
+          "tp": 4,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -1403,7 +1411,7 @@
       "observed": [],
       "passed": true,
       "tls_sessions": 7,
-      "tls_decrypted": 4
+      "tls_decrypted": 7
     },
     {
       "case_id": "ws-tls12-dsb",
@@ -1582,10 +1590,12 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "observed": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1624,10 +1634,12 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "observed": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1638,10 +1650,12 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "observed": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "passed": true,
       "tls_sessions": 1,
@@ -1694,7 +1708,7 @@
       "expected": [],
       "observed": [],
       "passed": true,
-      "tls_sessions": 1,
+      "tls_sessions": 2,
       "tls_decrypted": 0
     },
     {
@@ -1721,8 +1735,12 @@
       "case_id": "wsu-smb311-aes128gcm",
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "expected": [],
-      "observed": [],
+      "expected": [
+        "KN039"
+      ],
+      "observed": [
+        "KN039"
+      ],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0

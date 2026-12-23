@@ -25,14 +25,15 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:6d4853779f93abc75b132ffb85921d6b1ba4cf95133dcc0d6a531bc217e5de6b",
+  "corpus_digest": "sha256:b3d2171c2adeb2d10242e171e7d591493e953682082641de7c1aa6b1b49250f2",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
     "baseline-comparison.json": "sha256:bb2f4a35371a1c27cc9ac4eae9ae9700ad8f870489253274c7c76a6bd5b4305c",
     "blackbox-captures.json": "sha256:1b9cc82aad1e2c5a771a5452560bcee287f030a3e16202b73b8bfe6378d5d59c",
-    "blind-exploitability.json": "sha256:717916ad82a5b451d998405c2537f22f3f54f3fabcd72b37fea40d806976d3c0",
-    "capture-evaluation.json": "sha256:4d2294897b0e663e5ffebf70b26591f523cfc2bdc3106b2d6f1ec0b070da2395",
+    "blind-exploitability.json": "sha256:727156b689451b7a7fee268b2fba3ac69d3ff80dc94ac178f4d5b41b7500fc2d",
+    "blind-round-10-protocol.json": "sha256:0632354199aa0cc7c6899e9a6570b38c53d2c68f002a3e98b4b1951991d2f651",
+    "capture-evaluation.json": "sha256:544a4dcebd931be85fc7353ef144918e584e636d83b2920b8aea68e32ac545ef",
     "corpus-evaluation.json": "sha256:a0b7454e4732f754a3b87bb135c7924798fef55047793fcfbe6fd9cc67a30539",
     "cosign-sbom-coverage.json": "sha256:3987e10038ee6dbd23f9cd088b2e03afc01519f5d44082676e26e9ba16f1031a",
     "cve-temporal-evaluation.json": "sha256:8c3876b64b27da1da14b8c2090f1258eb44ecf206b68a5f21faabd1c8ff0688c",
@@ -42,6 +43,8 @@
     "external-captures.json": "sha256:e908f60885e209d2ee5bc48fd808e9fa86dd2123e72ea906bb2ffb76bf4e07b4",
     "held-out-benchmark.json": "sha256:2b4a6a05e959e076b2a7011e12d601bc6cc494e9dcd24edfe8f7c5c5ac65fcf0",
     "hunt-evaluation.json": "sha256:344a92a51b6dd3be40c91228ccd3d869174d36b393caada544d5a5a977d149ac",
+    "hunt-real-log-protocol.json": "sha256:8d4ab381ed9173e156f3e81e57256dd4466c24e972b67b3c4c4319affdb36b84",
+    "hunt-real-log.json": "sha256:9293e13120d85bb69d0d1c7f9cd071bab511ec8d193ef11a7fc9c7b2dca3566d",
     "java-benchmark.json": "sha256:8dd8ec1f4d7b85699f22e3286c2b0d6c021f4a4770164a4694b9f3c08c6738df",
     "llm-evaluation.json": "sha256:38ee42e140c62d95e159d2e80fb16d32ef72add7494ff05b8e00dcc26e84788e",
     "mutation-benchmark.json": "sha256:ea8bfb3963c21d4e54cb74427848d48a80ee9c85371f6ebcf219a5195d65f5f2",

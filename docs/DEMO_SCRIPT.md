@@ -1,4 +1,4 @@
-# Kịch bản demo (khoảng 10 phút)
+# Kịch bản demo (khoảng 11 phút)
 
 Một hệ thống, hai bản build. Bản 1.4.0 bị chặn, bản 1.4.1 được phát hành.
 
@@ -52,11 +52,17 @@ lại 0, mới 0, chưa kiểm tra lại 0. Nhập tên và lý do → **Duyệt
 Giải nén bản 1.4.1, xóa `run1/`, `run2/`, `telemetry/`, nén lại, tải lên và so với lần 1.4.0. Kết quả: FAIL, vì
 lỗi nonce lần trước chưa được kiểm tra lại. Bỏ tệp không được tính là đã sửa.
 
-## 6. PCAP lạ (1 phút, nếu còn giờ)
+## 6. PCAP lạ (2 phút)
 
 Tab **Pentest PCAP** → `ssh_coverage.pcap`, `mysql_coverage.pcap`, `sip.pcapng` trong
 `corpus/pcap/public/wireshark-unseen/`: SSH dùng cipher yếu, MySQL gửi mật khẩu dạng rõ, SIP chỉ kiểm kê. Thêm `ikev1-certs.pcap`: VPN IKEv1 với 3DES, MD5 và nhóm DH 2.
-Giáo viên có thể đưa một PCAP bất kỳ. Nếu không có phát hiện, mở mục "Độ phủ giao thức" để thấy phần nào chưa được đọc sâu.
+
+**Giáo viên đưa tệp tại chỗ.** Nhận `.pcap`, `.pcapng`, `.cap` hoặc ZIP, rồi làm bốn bước:
+
+1. Tải lên, đọc dòng tổng kết theo bốn nhóm.
+2. Mở một mục **Lỗi khai thác được**: đọc "Kẻ tấn công cần gì" và "Làm được gì", rồi mở đúng số gói đó trong Wireshark cho hội đồng xem.
+3. Mở một mục **Cần xác minh**: đọc câu hỏi còn thiếu. Nói rõ công cụ không gọi đây là lỗi.
+4. Không có phát hiện thì mở "Độ phủ giao thức". Nói: không thấy gì trong tệp này không có nghĩa là hệ thống an toàn.
 
 ## Câu hỏi thường gặp
 
@@ -65,7 +71,12 @@ Giáo viên có thể đưa một PCAP bất kỳ. Nếu không có phát hiện
 | Agent ở đâu? | Bộ lập kế hoạch chọn kiểm tra theo SR, bộ điều phối gọi phân tích, bộ kiểm chứng hợp nhất bằng chứng, người duyệt ở cổng. Kế hoạch là bảng cố định để tái lập được |
 | Sao không để LLM quyết định? | Một dòng comment giả mạo làm LLM bỏ sót 7/41 lỗi; luật không đổi kết quả (`llm-evaluation.json`) |
 | Độ chính xác? | CamBench F1 0,962; CryptoAPI-Bench 0,988; lỗi cấy vào gói lạ, lần đo đầu: 16/63, 17/31, 19/32, rồi 57/64 ở bộ H rút ngẫu nhiên sau khi sửa (`held-out-benchmark.json`). Ca sót: nonce đi qua hàm mã hóa tệp, khóa ở biến module, hàm bọc của thư viện khác |
-| Tìm ra là lỗi thật à? | Chỉ nhóm "Lỗi khai thác được" mới gọi là lỗi: thấy trực tiếp trong PCAP, telemetry, danh mục khóa, hoặc đã có người xác nhận. Phát hiện chỉ từ mã nguồn mang nhãn "Nghi là lỗi, chờ người xác nhận", vì đo mù trên 18.333 gói lạ chỉ 61/125 chỗ là điểm yếu thật. Nhóm lỗi lấy từ PCAP: đọc tay 240 phát hiện rút ngẫu nhiên sau khi sửa, 231 là điểm yếu thật; các PCAP này đã dùng khi phát triển (`exploitability.json`). Trên 231 PCAP chưa từng thấy, mã đã đóng băng: 26/27 đúng, khoảng tin cậy 82–99% (`blind-exploitability.json`) |
+| Tìm ra là lỗi thật à? | Chỉ nhóm "Lỗi khai thác được" mới gọi là lỗi: thấy trực tiếp trong PCAP, telemetry, danh mục khóa, hoặc đã có người xác nhận. Phát hiện chỉ từ mã nguồn mang nhãn "Nghi là lỗi, chờ người xác nhận", vì đo mù trên 18.333 gói lạ chỉ 61/125 chỗ là điểm yếu thật. Nhóm lỗi lấy từ PCAP: đọc tay 240 phát hiện rút ngẫu nhiên sau khi sửa, 231 là điểm yếu thật; các PCAP này đã dùng khi phát triển (`exploitability.json`). Trên 938 PCAP chưa từng thấy, tiêu chí đăng ký trước khi tải: 34/42 đúng, 81%, khoảng tin cậy 67–90% (`blind-exploitability.json`) |
+| Đo mù là gì? | Khóa mã (có mã băm), rồi mới tải tệp lạ, chạy một lần, sau đó mới chấm. Vòng 10 còn đăng tiêu chí đúng/sai lên GitHub trước khi tải. Sửa mã xong thì tệp đó thành dữ liệu phát triển, không dùng để khoe số nữa |
+| Sao vòng 10 thấp hơn 26/27? | Hai vòng trước chỉ có 27 mục. Vòng 10 lớn hơn và gặp kiểu trả lời mới: mã lỗi nằm trong trang 200, token hết hạn, khóa PEM giả. Tám ca đó đã sửa, nhưng bản sửa chưa đo mù nên nhóm vẫn báo 81% |
+| Ai chấm đúng sai? | Nhóm chấm, bằng `tshark`. Đây là giới hạn lớn nhất. Bộ chấm cho người ngoài đã có (`scripts/label_kit.py`), chưa có người chấm |
+| Có lần chạy nào bị bỏ không? | Vòng 9 bị ngắt vì giới hạn thời gian, chưa xem kết quả nào, chạy lại cùng mã. Vòng 10 từng bị khởi động trùng, kết quả lấy từ lần đầu. Cả hai đều ghi trong bằng chứng |
+| Săn tìm có chạy trên log thật không? | Có, một log AWS có tấn công mô phỏng (`hunt-real-log.json`). Cảnh báo chứa cả hai vụ lấy secret, nhưng cũng báo với Terraform dùng cùng tài khoản. Lấy tham số SSM đứng riêng thì bản đo bị sót, đã sửa |
 | Báo nhầm trên dự án lạ? | Bộ G, 803 gói PyPI: 125/137 phát hiện mô tả đúng mã, 12 báo nhầm. Mô tả đúng mã chưa có nghĩa là lỗi; phần lớn do giao thức quy định |
 | Đã thử trên ứng dụng thật chưa? | Rồi, SnapPass 1.6.2 nguyên bản sau nginx và Redis (`realapp-snappass.json`). Gate FAIL: 80 mật khẩu dạng rõ ở chặng nội bộ, khóa Flask cố định. Nonce đạt: 80 IV khác nhau qua hai lần khởi động. Lần đầu bỏ sót khóa nằm trong URL, nay có luật KN037. Thứ hai là Barbican 23.0.0 với Vault (`realapp-barbican.json`): đủ dữ liệu cho cả 15 kiểm tra; lần đầu bỏ sót token Vault dạng rõ, đã sửa. Bật TLS nội bộ rồi chấm lại: FAIL thành CONDITIONAL, 5 lỗi đã sửa, 0 mới |
 | PCAP không phải của nhóm thì sao? | Chấm theo đáp án của Zeek, Suricata và Arkime, chạy một lần: bắt 90/102, báo nhầm 1/132; bản cũ 69/102 và 7/132 (`external-captures.json`). Ba vòng đo mù với Wireshark, lần chạy đầu: 8/16, 316/320 (mã độc, honeypot), 9/9. Sau khi sửa, trên 5.396 tệp: khớp 833/845, 12 ca lệch đã đọc từng ca. Đo hộp đen qua dịch vụ web, 11 vòng trên 4.054 tệp chưa thấy: 1.167/1.230, riêng vòng 8 101/102 (`blackbox-captures.json`) |

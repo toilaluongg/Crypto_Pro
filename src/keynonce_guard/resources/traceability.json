@@ -240,7 +240,8 @@
       "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_blind_round_10.py::test_one_call_can_read_many_parameters"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
     },
@@ -475,7 +476,12 @@
         "tests/test_capture_blind_round.py::test_a_login_counts_only_when_its_server_answers",
         "tests/test_capture_blind_round.py::test_a_form_password_without_an_answer",
         "tests/test_capture_blind_round.py::test_cipher_list_inside_the_third_handshake_message",
-        "tests/test_capture_blind_round.py::test_a_suite_the_client_never_offered_is_no_session"
+        "tests/test_capture_blind_round.py::test_a_suite_the_client_never_offered_is_no_session",
+        "tests/test_blind_round_10.py::test_the_page_says_whether_the_login_worked",
+        "tests/test_blind_round_10.py::test_a_refused_token_opens_nothing",
+        "tests/test_blind_round_10.py::test_a_login_cookie_the_server_does_not_know",
+        "tests/test_blind_round_10.py::test_the_answer_is_read_however_it_is_sent",
+        "tests/test_blind_round_10.py::test_a_small_body_cannot_fill_the_memory"
       ],
       "evidence": "docs/evidence/blind-exploitability.json"
     }
@@ -581,7 +587,7 @@
         "docs/evidence/capture-evaluation.json",
         "docs/evidence/rng-evaluation.json"
       ],
-      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 8/0/0/13, public-unseen 13/0/0/11; 220 Hypothesis cases pass, mutation caught; D1 lab: rules find 9/9 held-out failure scenarios with 0/4 false alarms, SP 800-90B health tests 1/9 with 2/4 false alarms",
+      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 9/0/0/13, public-unseen 19/0/0/9; 220 Hypothesis cases pass, mutation caught; D1 lab: rules find 9/9 held-out failure scenarios with 0/4 false alarms, SP 800-90B health tests 1/9 with 2/4 false alarms",
       "residual": "Reuse is proven only on supplied captures/telemetry; source analysis cannot prove counter state; held-out labels lack blind review. D1 generator and detectors come from the same project."
     },
     {
@@ -660,13 +666,15 @@
       "tests": [
         "tests/test_hunt.py::test_hunt_findings_are_hypotheses_and_report_is_conditional",
         "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_blind_round_10.py::test_one_call_can_read_many_parameters"
       ],
       "evidence": [
-        "docs/evidence/hunt-evaluation.json"
+        "docs/evidence/hunt-evaluation.json",
+        "docs/evidence/hunt-real-log.json"
       ],
-      "result": "TP13/FP0/FN0/TN112 with benign controls; every hunting finding is needs_review with raw event IDs",
-      "residual": "Self-built labelled logs in real formats; not measured on a production tenant."
+      "result": "TP13/FP0/FN0/TN112 with benign controls; every hunting finding is needs_review with raw event IDs; on one real CloudTrail log with simulated attacks both in-scope techniques were inside KN022, 1 false alarm in 2,900 events",
+      "residual": "One real log of under an hour; KN022 cannot tell a mass read from deployment automation that uses the same account."
     },
     {
       "sr": "SR-07",

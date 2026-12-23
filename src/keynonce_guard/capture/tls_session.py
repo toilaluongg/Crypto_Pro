@@ -188,7 +188,9 @@ def upgraded_to_tls(conn: Connection) -> tuple[Connection, int, int] | None:
 
 def _hello_offset(half: HalfStream, kind: int) -> int | None:
     for start in half.offsets[:MAX_UPGRADE_SEGMENTS]:
-        for at in (start, start + 1):  # PostgreSQL may send its "S" in the same segment
+        # PostgreSQL may send its "S" in the same segment; SQL Server puts the handshake in
+        # PRELOGIN packets with a header of 8 bytes (MS-TDS 2.2.6.5)
+        for at in (start, start + (8 if half.data[start : start + 1] == b"\x12" else 1)):
             head = bytes(half.data[at : at + 9])
             if len(head) == 9 and head[0] == CT_HANDSHAKE and head[1] == 3 and head[2] <= 4 \
                     and head[5] == kind and _reads_as_hello(half, at, kind):

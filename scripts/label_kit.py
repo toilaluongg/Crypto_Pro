@@ -17,6 +17,7 @@ import random
 import re
 import subprocess
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -52,7 +53,24 @@ def hidden(value: str) -> str:
     return f"[đã che: {len(value)} ký tự, {'+'.join(kinds) or 'trống'}]"
 
 
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+LETTER = re.compile(r"(?im)^(?:from|to|cc|subject|message-id):\s*\S")
+MAIL_INFO = re.compile(r"(?i)\b(from|subject): .*")
+
+
+def readable(data: bytes) -> str:
+    """Text of one packet. Letters of real people and SOCKS5 logons (RFC 1929) are only named."""
+    if len(data) > 4 and data[0] == 1 and len(data) == 3 + data[1] + data[2 + data[1] :][0]:
+        return f"[SOCKS5 gửi tên và mật khẩu {len(data) - 3 - data[1]} ký tự]"
+    printable = sum(32 <= b < 127 or b in b"\r\n\t" for b in data)
+    if not data or printable / len(data) <= 0.85:
+        return f"[{len(data)} byte nhị phân]"
+    text = data.decode("latin-1")
+    return f"[nội dung thư, {len(data)} byte]" if len(LETTER.findall(text)) > 1 else text
+
+
 def mask(text: str) -> str:
+    text = EMAIL.sub("[email]", text)
     for pattern in MASKS:
         text = pattern.sub(lambda m: m[0] if m[2].startswith("[đã") else m[1] + hidden(m[2]), text)
     return text
@@ -94,7 +112,7 @@ def excerpt(path: Path, frame: int, lines: int = 14) -> dict:
     if not chosen:
         return {"summary": [], "talk": [], "fields": []}
     only = f"frame.number in {{{','.join(chosen)}}}"
-    summary = [mask(row.strip()) for row in _tshark(path, "-Y", only).splitlines()]
+    summary = [mask(MAIL_INFO.sub(r"\1: …", row.strip())) for row in _tshark(path, "-Y", only).splitlines()]
     talk = []
     if stream.isdigit():
         raw = _tshark(path, "-Y", only, "-T", "fields", "-e", "frame.number", "-e", "ip.src",
@@ -105,14 +123,12 @@ def excerpt(path: Path, frame: int, lines: int = 14) -> dict:
                 data = bytes.fromhex(payload.replace(":", ""))
             except ValueError:
                 continue
-            printable = sum(32 <= b < 127 or b in b"\r\n\t" for b in data)
-            text = (data.decode("latin-1") if data and printable / len(data) > 0.85
-                    else f"[{len(data)} byte nhị phân]")
-            talk.append((number, v4 or v6, text))
+            talk.append((number, v4 or v6, readable(data)))
     fields = []
-    for name in FIELDS:
-        got = _tshark(path, "-Y", f"frame.number in {{{','.join(chosen)}}} && {name}", "-T", "fields",
-                      "-e", name).split("\n")
+    rows = [row.split("\t") for row in _tshark(
+        path, "-Y", only, "-T", "fields", *(part for name in FIELDS for part in ("-e", name))).splitlines()]
+    for at, name in enumerate(FIELDS):
+        got = [row[at] for row in rows if at < len(row)]
         for value in sorted({v for v in got if v}):
             secret = name in ("snmp.community", "hsrp.auth_data") and value.lower() not in WELL_KNOWN
             fields.append(f"{name} = {hidden(value) if secret else value}")
@@ -184,27 +200,28 @@ def page(items: list[dict]) -> str:
             f'<script>{SCRIPT}</script></html>\n')
 
 
-def scan(paths: list[Path]) -> list[dict]:
+def scan(path: Path) -> list[dict]:
     from keynonce_guard.capture.service import CaptureScanService
     from keynonce_guard.config import Settings
     from keynonce_guard.report import build_report
     from keynonce_guard.storage import EvidenceStore
 
-    found = []
-    for path in paths:
-        with tempfile.TemporaryDirectory() as folder:
-            settings = replace(Settings.from_env(), db_path=Path(folder) / "k.sqlite", ai_enabled=False)
-            store = EvidenceStore(settings.db_path)
-            try:
-                result = CaptureScanService(settings, store).scan_uploads([(path.name, path.read_bytes())])
-            except Exception as error:  # noqa: BLE001 - one unreadable capture must not end the draw
-                print(f"skipped {path.name}: {type(error).__name__}")
-                continue
-            for item in build_report(store, result.summary.scan_id, settings)["findings"]:
-                found.append({"capture": str(path), "frame": item["location"]["line"],
-                              "claim": item["title"], "codes": item["reason_codes"],
-                              "rule": item["rule_id"], "class": item["exploitability"]["class"]})
-    return found
+    with tempfile.TemporaryDirectory() as folder:
+        settings = replace(Settings.from_env(), db_path=Path(folder) / "k.sqlite", ai_enabled=False)
+        store = EvidenceStore(settings.db_path)
+        try:
+            result = CaptureScanService(settings, store).scan_uploads([(path.name, path.read_bytes())])
+        except Exception as error:  # noqa: BLE001 - one unreadable capture must not end the draw
+            print(f"skipped {path.name}: {type(error).__name__}")
+            return []
+        return [{"capture": str(path), "frame": item["location"]["line"],
+                 "claim": item["title"], "codes": item["reason_codes"],
+                 "rule": item["rule_id"], "class": item["exploitability"]["class"]}
+                for item in build_report(store, result.summary.scan_id, settings)["findings"]]
+
+
+def _excerpt_of(item: dict) -> dict:
+    return excerpt(Path(item["capture"]), item["frame"])
 
 
 def kappa(pairs: list[tuple[str, str]]) -> float | None:
@@ -265,9 +282,11 @@ def main() -> None:
         return
     paths = sorted({p for root in args.captures for p in ([root] if root.is_file() else root.rglob("*"))
                     if p.is_file() and p.suffix.lower() in {".pcap", ".pcapng", ".cap"}})
-    items = draw(scan(paths), args.count, args.seed)
-    for item in items:
-        item["excerpt"] = excerpt(Path(item["capture"]), item["frame"])
+    with ProcessPoolExecutor() as pool:
+        found = [item for part in pool.map(scan, paths, chunksize=4) for item in part]
+        items = draw(found, args.count, args.seed)
+        for item, shown in zip(items, pool.map(_excerpt_of, items), strict=True):
+            item["excerpt"] = shown
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "page.html").write_text(page(items), "utf-8")
     key = [{k: v for k, v in item.items() if k != "excerpt"} for item in items]

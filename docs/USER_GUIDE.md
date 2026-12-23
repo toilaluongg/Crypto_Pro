@@ -146,8 +146,20 @@ khi xác nhận hoặc báo cho dự án khác.
 
 Với PCAP, các trường hợp sau nằm ở nhóm "Cần xác minh": mật khẩu bị máy chủ từ chối hoặc capture không có câu trả lời
 của máy chủ, khóa API của trang web, community SNMP không ai trả lời, phiên nằm trọn trong một máy, cookie phiên chưa
-rõ đã đăng nhập hay chưa. Trên 231 capture chưa từng thấy, 26 trong 27 phát hiện của nhóm đầu là điểm yếu thật
-(`docs/evidence/blind-exploitability.json`); mẫu nhỏ, khoảng tin cậy 82–99%.
+rõ đã đăng nhập hay chưa, token bị trả 401/403, đăng nhập SMB với tư cách khách, khối PEM không giải mã được thành khóa.
+Trên 938 capture chưa từng thấy, 34 trong 42 phát hiện của nhóm đầu là điểm yếu thật (81%, khoảng tin cậy 67–90%;
+`docs/evidence/blind-exploitability.json`). Nghĩa là cứ năm mục thì có thể một mục sai: hãy mở gói tin được chỉ ra trước khi
+kết luận.
+
+**Nhờ người khác chấm lại.** Cần có `tshark`:
+
+```bash
+python scripts/label_kit.py make thu-muc-pcap/ --count 60 --out cham
+python scripts/label_kit.py score cham/key.json ket-qua-cham.csv
+```
+
+Gửi `cham/page.html` cho người chấm, giữ lại `key.json`. Trang chạy offline, đã che mật khẩu, khóa, email và nội dung thư, và không
+hiện kết luận của công cụ. Trang vẫn chứa địa chỉ IP và tên máy trong capture, nên chỉ gửi cho người được phép xem.
 
 ### Đọc kết quả
 
@@ -515,6 +527,10 @@ khai báo các mục sau:
 - region hợp lệ;
 - process được đọc file khóa;
 - ngưỡng burst/denied.
+
+Nên tách tài khoản triển khai tự động (Terraform, CI) khỏi tài khoản người và khai nó là automation. Trên log AWS thật,
+Terraform dựng 20 secret bằng tài khoản người bị báo giống hệt một vụ lấy hàng loạt (`docs/evidence/hunt-real-log.json`).
+Mỗi lần nhận tối đa 2.000 tệp log, 50 MB.
 
 Nếu không có baseline, tool học từ nửa đầu khoảng thời gian của log và chỉ đánh giá nửa sau. Đánh giá
 E5: `keynonce-guard evaluate-hunt`, kết quả ở `docs/evidence/hunt-evaluation.json`.

@@ -26,7 +26,7 @@ from .analytics import Baseline, BaselineError, Hit, learn_baseline, parse_basel
 TOOL_ID = "audit-log-hunting-analytics"
 VERSION = "0.1.0"
 SCOPE = "observed_in_supplied_audit_logs_hypothesis_only"
-MAX_FILES = 50
+MAX_FILES = 2000  # CloudTrail writes a file every few minutes; bytes and events have their own limits
 MAX_BYTES = 50 * 1024 * 1024
 MAX_EVENTS = 500_000
 
@@ -154,8 +154,8 @@ class HuntScanService:
     def _finding(scan_id: str, hit: Hit, baseline: Baseline, fp: Fingerprinter) -> Finding:
         rule = RULES[hit.rule_id]
         first = hit.events[0]
-        resources = sorted({fp.fingerprint("key_id", e.resource.encode()) for e in hit.events
-                            if e.resource})
+        resources = sorted({fp.fingerprint("key_id", name.encode()) for e in hit.events
+                            for name in e.resources if name})
         return Finding(
             scan_id=scan_id,
             rule_id=rule.rule_id,

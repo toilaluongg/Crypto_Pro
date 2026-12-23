@@ -54,6 +54,11 @@ class AuditEvent:
     process: str | None = None
     parent: str | None = None
     extra: dict[str, str] = field(default_factory=dict)
+    more: tuple[str, ...] = ()  # the other resources of a call that names several
+
+    @property
+    def resources(self) -> tuple[str, ...]:
+        return (self.resource, *self.more)
 
 
 def _ts(value: object) -> datetime:
@@ -115,6 +120,11 @@ def _cloudtrail(record: dict, path: str, line: int) -> AuditEvent:
     resource = (params.get("secretId") or params.get("keyId") or params.get("name")
                 or next((r.get("ARN") for r in record.get("resources") or [] if r.get("ARN")), "")
                 or "")
+    # one GetParameters call reads up to 10 parameters, one BatchGetSecretValue up to 20
+    several = params.get("names") or params.get("secretIdList") or []
+    several = [n for n in several[:100] if isinstance(n, str)] if isinstance(several, list) else []
+    if several:
+        resource = several[0]
     rtype = "secret" if "secret" in source or "ssm" in source else (
         "kms-key" if "kms" in source else "other")
     return AuditEvent("cloudtrail", _ts(record.get("eventTime")), operation,
@@ -122,7 +132,8 @@ def _cloudtrail(record: dict, path: str, line: int) -> AuditEvent:
                       _s(resource), rtype, _s(record.get("eventID") or f"line-{line}", 100),
                       path, line, region=record.get("awsRegion"),
                       source_ip=record.get("sourceIPAddress"),
-                      extra={"user_agent": _s(record.get("userAgent"), 120)})
+                      extra={"user_agent": _s(record.get("userAgent"), 120)},
+                      more=tuple(map(_s, several[1:])))
 
 
 # ------------------------------------------------------------------ Azure Key Vault

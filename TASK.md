@@ -248,6 +248,16 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     đề nghị. Thêm: cookie phiên và cookie đăng nhập, TKIP/WEP từ gói EAPOL, pcap của Red Hat 6, tệp bị cắt cuối.
   - Trên 9.568 capture cũ nhóm "Lỗi khai thác được" từ 669 còn 515; các ca đổi nhóm đều đã xem nguyên nhân.
   - Còn lại: chín vòng nay là dữ liệu phát triển; sửa đổi TLS cuối cùng chưa đo trên nguồn mới; cần người chấm độc lập.
+- [x] **G18 — Làm chắc số liệu trước khi bảo vệ** (2026-12-23).
+  - Vòng mù 10: tiêu chí, cách rút mẫu và mã băm đăng trước khi tải (`blind-round-10-protocol.json`). 938 capture, 0 bị từ chối,
+    khớp Wireshark 631/637; "Lỗi khai thác được" đúng 34/42 (81%, KTC 67–90%). Đặt mục tiêu 100 mục, nguồn chỉ cho 42.
+    Đọc tay 30 capture không có lỗi: không sót rõ ràng, một ca ranh giới (OSPF không xác thực).
+  - Sửa sau khi công bố, **chưa đo mù**: HTTP nén gzip, thân lớn hoặc bị cắt, HEAD/100 Continue; trang 200 mang mã lỗi; token 401/403;
+    cookie không được nhận; Basic và PEM sai dạng; SMB khách; TLS trong TDS. 10.506 capture cũ: 14 ca đổi, đã đọc cả 14.
+  - Log AWS thật (`hunt-real-log.json`): 2 kỹ thuật đều nằm trong KN022, 1 báo nhầm trên 2.900 sự kiện. Tách log ra thì thấy cảnh báo không
+    phân biệt được với Terraform cùng tài khoản, và SSM đứng riêng bị sót (đã sửa). Giới hạn tệp log 50 → 2.000.
+  - `scripts/label_kit.py`: bộ chấm cho người ngoài nhóm (kappa, KTC). **Chưa có người chấm.**
+  - Còn lại: một vòng mù mới cho bản sửa; người chấm độc lập.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

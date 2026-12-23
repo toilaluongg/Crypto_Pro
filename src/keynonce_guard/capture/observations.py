@@ -266,7 +266,7 @@ class Extractor:
             self.result.decrypt_failures.append(DecryptFailure(resp_ctx, response.status, label))
 
     def _cookies(self, request: HttpMessage, response: HttpMessage | None, ctx: Context) -> None:
-        taken = response is not None and (response.status or 500) < 400
+        taken = response is not None and _cookie_taken(response)
         for name, value in COOKIE_PAIR.findall(request.headers.get("cookie", "")):
             login = LOGIN_COOKIE.match(name)
             if len(value) >= SESSION_VALUE and (login or SESSION_COOKIE.fullmatch(name)):
@@ -465,7 +465,15 @@ WRONG_PASSWORD = re.compile(
     rb"(?:mot de passe|contrase(?:\xc3\xb1|n)a|wachtwoord|passwort|senha|password)[^.<\"]{0,30} "
     rb"(?:invalide|incorrecte?|inv(?:\xc3\xa1|a)lida|incorrecta|ongeldig|onjuist|falsch|errata)|"
     rb"falsches passwort|sai m(?:\xe1\xba\xad|a)t kh(?:\xe1\xba\xa9|a)u")
-JSON_REFUSAL = re.compile(rb'(?i)"(?:error|errors)"\s*:\s*(?:"[^"]|true|\[\s*["{])|"success"\s*:\s*false')
+JSON_REFUSAL = re.compile(
+    rb'(?i)"(?:error|errors)"\s*:\s*(?:"[^"]|true|\[\s*["{])|"success"\s*:\s*false|'
+    rb'"(?:code|status|status_?code|err_?code)"\s*:\s*"?[45]\d\d\b')
+# The answer describes the visitor: nobody is logged in.
+NOBODY = re.compile(rb'(?i)"(?:is_?)?(?:logged_?in|authenticated)"\s*:\s*false')
+# The program behind the page failed before it could check a password.
+BROKEN = re.compile(rb"(?i)(?:unable to|could not|can(?:no|')t|failed to) connect to\b[^<\r\n]{0,60}"
+                    rb"(?:database|server|mysql|localhost)|mysqli?_(?:connect|query)\(|SQLSTATE\[|"
+                    rb"error in your SQL syntax")
 PASSWORD_INPUT = re.compile(rb"(?i)<input[^>]{0,300}type\s*=\s*[\"']?password")
 FORM_PAGE = 200_000
 
@@ -485,6 +493,15 @@ SESSION_COOKIE = re.compile(
 LOGIN_TOKEN = re.compile(r"(?:access|refresh|auth|id|api|bearer|user|login|private|security)token$")
 
 
+def _cookie_taken(response: HttpMessage) -> bool:
+    """A server that does not know the cookie sends the visitor to log in, or deletes it."""
+    if (response.status or 500) >= 400 or PASSWORD_INPUT.search(response.body[:FORM_PAGE]):
+        return False
+    target = response.headers.get("location", "").split("?", 1)[0]
+    deleted = re.search(r"(?i)=(?:deleteme|deleted)?;", response.headers.get("set-cookie", ""))
+    return not deleted and not re.search(r"(?i)(?:log|sign)[_-]?in", target)
+
+
 def _token_doubt(name: str, signed: bool, request: HttpMessage) -> str:
     if not name.endswith("token"):
         return ""
@@ -501,9 +518,12 @@ def _password_unused(name: str, request: HttpMessage, response: HttpMessage | No
 
 
 def _login_doubt(request: HttpMessage, response: HttpMessage) -> str:
-    """"refused" when the server says so, "form" when it only shows a password form again."""
+    """"refused" when the server says so, "form" when it only shows a password form again,
+    "error" when the program behind the page failed."""
     if _login_refused(request, response):
         return "refused"
+    if BROKEN.search(response.body[:FORM_PAGE]):
+        return "error"
     form = response.status == 200 and PASSWORD_INPUT.search(response.body[:FORM_PAGE])
     return "form" if request.method == "POST" and form else ""
 
@@ -514,6 +534,8 @@ def _login_refused(request: HttpMessage, response: HttpMessage) -> bool:
         return True
     if len(body) <= 400 and (WRONG_PASSWORD.search(body) or (
             body.lstrip()[:1] == b"{" and JSON_REFUSAL.search(body))):
+        return True
+    if body.lstrip()[:1] == b"{" and NOBODY.search(body):
         return True
     if WRONG_PASSWORD.search(body) and PASSWORD_INPUT.search(body):
         return True  # the login form again, with the reason

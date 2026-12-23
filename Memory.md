@@ -56,12 +56,16 @@ Phạm vi:
 Acceptance:
 
 - Một nhánh `main` duy nhất, toàn bộ test xanh, eval không regression (source 46/0/0/19, capture
-  dev/heldout 20/0/0/8, public-regression 8/0/0/13, public-unseen 13/0/0/11, AI 6/6, hunt 25/25).
+  dev/heldout 20/0/0/8, public-regression 9/0/0/13, public-unseen 19/0/0/9, AI 6/6, hunt 25/25).
 - `docker compose up` chạy được và được ghi vào `docs/evidence/docker.json`.
 
 Không làm trong task này: ML/P2, tài khoản người dùng riêng (ghi là giới hạn), QUIC.
 
 ## 4. Last completed work
+
+- 2026-12-23 — **G18**: vòng mù 10 có đăng ký trước: 938 PCAP mới, "Lỗi khai thác được" đúng 34/42 (81%, KTC 67–90%); đây là số để trích
+  dẫn, không phải 26/27. Tám ca sai đã sửa cùng bộ đọc HTTP (gzip, thân lớn, HEAD) nhưng bản sửa **chưa đo mù**; muốn có số mới phải đăng ký
+  vòng 11 và lấy nguồn mới. Log AWS thật: `docs/evidence/hunt-real-log.json`. Bộ chấm độc lập `scripts/label_kit.py` chờ người chấm.
 
 - 2026-12-23 — **G17**: chín vòng đo mù trên 1.593 PCAP mới (`docs/evidence/blind-exploitability.json`). Bản mã cuối: 26/27 mục
   "Lỗi khai thác được" đúng thật (KTC 82–99%). Đăng nhập không có câu trả lời của máy chủ nay là "Cần xác minh";
@@ -221,14 +225,14 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 1231 passed + 1 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; do lai 9569 capture cu 2274 tren 2305; do mu chin vong tren PCAP moi, 26 tren 27 o ban ma cuoi; loc bao nham PCAP; phân nhóm khai thác được, đo mù sáu vòng; đo hộp đen 10 vòng 1163 trên 1226, bộ H 57 trên 64, KN039, tệp nén, ghép mảnh IPv6; ba vòng đo mù với Wireshark, đọc TLS trong RDP-UDP2; G14 PCAP lạ chấm bằng nDPI, Suricata, Zeek; G13 secret đi vào và đi ra kho bí mật, sửa rồi kiểm tra lại với TLS; G12 ứng dụng thật thứ hai Barbican + Vault, KN037 khóa trong URL; G10 đo lại báo nhầm trên bộ G; G11 trọn luồng trên SnapPass, C06 đạt với telemetry thật; G10 recall và báo nhầm trên mã lạ; G9 dự án chưa từng thấy; G9 dự án chưa từng thấy; luồng đánh giá phát hành 10 bước; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 1293 passed + 1 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; G18; G18; do lai 9569 capture cu 2274 tren 2305; do mu chin vong tren PCAP moi, 26 tren 27 o ban ma cuoi; loc bao nham PCAP; phân nhóm khai thác được, đo mù sáu vòng; đo hộp đen 10 vòng 1163 trên 1226, bộ H 57 trên 64, KN039, tệp nén, ghép mảnh IPv6; ba vòng đo mù với Wireshark, đọc TLS trong RDP-UDP2; G14 PCAP lạ chấm bằng nDPI, Suricata, Zeek; G13 secret đi vào và đi ra kho bí mật, sửa rồi kiểm tra lại với TLS; G12 ứng dụng thật thứ hai Barbican + Vault, KN037 khóa trong URL; G10 đo lại báo nhầm trên bộ G; G11 trọn luồng trên SnapPass, C06 đạt với telemetry thật; G10 recall và báo nhầm trên mã lạ; G9 dự án chưa từng thấy; G9 dự án chưa từng thấy; luồng đánh giá phát hành 10 bước; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |
 | Capture corpus — lab development | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only |
 | Capture corpus — lab heldout (seed khác) | 26 cases; TP=20, FP=0, FN=0, TN=8 | verified on controlled lab only; chưa blind |
 | Capture corpus — public Wireshark regression | 18 cases; TP=8, FP=0, FN=0, TN=13 | partially verified: nhãn chờ review độc lập |
-| Capture corpus — public-unseen (PCAP lạ) | 23 cases; TP=13, FP=0, FN=0, TN=11 | partially verified: nhãn post-hoc, không blind |
+| Capture corpus — public-unseen (PCAP lạ) | 23 cases; TP=19, FP=0, FN=0, TN=9 | partially verified: nhãn post-hoc, không blind |
 | Capture fuzz robustness | 4000 mutation trên unseen + lab mới, 0 unexpected exception | verified for this seed/corpus |
 | E2E demo qua uvicorn | vulnerable ZIP → 28 findings (15 rule); hardened ZIP → 0; 3 file lạ → KN016/KN018; integrity valid | verified local |
 | AI contract harness | 6/6; unsafe acceptance rate 0 | verified on defined cases only |

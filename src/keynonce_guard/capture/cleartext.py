@@ -11,7 +11,11 @@ import binascii
 import bisect
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, replace
+
+from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.hazmat.primitives.serialization import load_der_private_key
 
 from ..evidence import Fingerprinter
 from .keyexchange import snmp_community
@@ -61,6 +65,8 @@ class TokenObservation:
     transport: str
     value_fp: str
     names_somebody: bool = True
+    refused: bool = False  # the server answered 401 or 403 to the request that carried it
+    answered: bool = True
 
 
 # Claims that tie a token to an account or a permission (RFC 7519, RFC 9068, OpenID Connect).
@@ -94,6 +100,38 @@ def _ctx(conn: Connection, half: HalfStream, offset: int, transport: str, path: 
     )
 
 
+def _keys_and_tokens(data: bytes, where: Callable[[int], Context], transport: str,
+                     fp: Fingerprinter, out: ObservationSet,
+                     answers: HalfStream | None = None) -> None:
+    for match in PEM_PRIVATE.finditer(data):
+        if not _holds_a_key(data[match.end() : match.end() + 4096]):
+            continue
+        usable = _decodes(data[match.start() : match.start() + 16384])
+        out.key_material.append(KeyMaterial(
+            where(match.start()), "<pem>",
+            "pem_private" if usable else "pem_unreadable", 0, fp.fingerprint("key", data[match.start(): match.start() + 4096]),
+        ))
+    for match in JWT.finditer(data):
+        header = _b64url(match.group(0).split(b".", 1)[0])
+        try:
+            fields = json.loads(header or b"{}")
+            alg = str(fields.get("alg", "unknown"))[:20]
+            if fields.get("typ") == "dppCon":
+                continue  # Wi-Fi Easy Connect: a signed public key, made to be shown
+        except (ValueError, AttributeError):
+            continue
+        ctx = where(match.start())
+        out.tokens.append(TokenObservation(
+            ctx, alg, transport, fp.fingerprint("key", match.group(0)),
+            _names_somebody(match.group(0), data[max(0, match.start() - 200):match.start()]),
+            **(_token_answer(ctx.frame, answers) if answers else {})))
+
+
+def scan_unpacked(body: bytes, ctx: Context, fp: Fingerprinter, out: ObservationSet) -> None:
+    """A compressed body, which scan_stream saw only as gzip."""
+    _keys_and_tokens(body, lambda _: ctx, ctx.transport, fp, out)
+
+
 def scan_stream(
     conn: Connection,
     to_server: HalfStream,
@@ -108,26 +146,9 @@ def scan_stream(
         data = bytes(half.data[:MAX_SCAN])
         if not data:
             continue
-        for match in PEM_PRIVATE.finditer(data):
-            if not _holds_a_key(data[match.end() : match.end() + 4096]):
-                continue
-            out.key_material.append(KeyMaterial(
-                _ctx(conn, half, match.start(), transport, f"<{protocol}>"), "<pem>",
-                "pem_private", 0, fp.fingerprint("key", data[match.start(): match.start() + 4096]),
-            ))
-        for match in JWT.finditer(data):
-            header = _b64url(match.group(0).split(b".", 1)[0])
-            try:
-                fields = json.loads(header or b"{}")
-                alg = str(fields.get("alg", "unknown"))[:20]
-                if fields.get("typ") == "dppCon":
-                    continue  # Wi-Fi Easy Connect: a signed public key, made to be shown
-            except (ValueError, AttributeError):
-                continue
-            ctx = _ctx(conn, half, match.start(), transport, f"<{protocol}>")
-            out.tokens.append(TokenObservation(
-                ctx, alg, transport, fp.fingerprint("key", match.group(0)),
-                _names_somebody(match.group(0), data[max(0, match.start() - 200):match.start()])))
+        _keys_and_tokens(
+            data, lambda at, half=half: _ctx(conn, half, at, transport, f"<{protocol}>"), transport,
+            fp, out, to_client if direction == "c2s" else None)
         if transport != "cleartext":
             continue
         for match in AUTH_HEADER.finditer(data):
@@ -158,9 +179,41 @@ def _holds_a_key(after_header: bytes) -> bool:
     return re.search(rb"[A-Za-z0-9+/]{40}", re.sub(rb"\\[rn]|\s", b"", body)) is not None
 
 
+def _decodes(text: bytes) -> bool:
+    """Whether the block between the PEM lines can be a key: an example or a damaged copy cannot."""
+    found = re.match(rb"-----BEGIN ([A-Z ]*)PRIVATE KEY-----(.*?)-----END", text, re.DOTALL)
+    if not found:  # cut off by the end of the capture
+        return True
+    body = re.sub(rb"\\[rnt]|\s", b"", found[2])
+    if b"Proc-Type" in body or found[1] not in (b"", b"RSA ", b"EC "):
+        return True
+    try:
+        load_der_private_key(base64.b64decode(body + b"=" * (-len(body) % 4)), None)
+    except (binascii.Error, ValueError):
+        return False
+    except (TypeError, UnsupportedAlgorithm):
+        pass
+    return True
+
+
+def _token_answer(frame: int, answers: HalfStream) -> dict[str, bool]:
+    said = _said_after(frame, answers, 64)
+    status = re.match(rb"HTTP/1\.[01] (\d{3})", said)
+    return {"refused": bool(status) and status[1] in (b"401", b"403"), "answered": bool(said)}
+
+
+def _said_after(frame: int, answers: HalfStream, size: int) -> bytes:
+    index = bisect.bisect_right(answers.frames, frame)
+    start = answers.offsets[index] if index < len(answers.frames) else len(answers.data)
+    return bytes(answers.data[start : start + size])
+
+
 def _is_credential(scheme: bytes, value: bytes) -> bool:
-    if scheme == b"basic":  # "Og==" is ":", no user and no password
-        return value != b"Og==" and re.fullmatch(rb"[A-Za-z0-9+/_\-]+=*", value) is not None
+    if scheme == b"basic":  # RFC 7617: base64 of "user:password"; "Og==" is ":" alone
+        if not re.fullmatch(rb"[A-Za-z0-9+/_\-]+=*", value):
+            return False
+        pair = _b64url(value.rstrip(b"=").replace(b"+", b"-").replace(b"/", b"_"))
+        return pair is not None and b":" in pair and pair != b":"
     if scheme == b"bearer":  # attack strings such as ${jndi:...} travel in this header too
         return b"${" not in value and value.lower() not in (b"null", b"undefined")
     return True
@@ -218,9 +271,7 @@ def _judged(credential: Credential, answers: HalfStream) -> Credential:
         return replace(credential, answered=False)
     if not any(credential.kind.startswith(k) for k in REFUSALS):
         return credential
-    index = bisect.bisect_right(answers.frames, credential.ctx.frame)
-    start = answers.offsets[index] if index < len(answers.frames) else len(answers.data)
-    said = bytes(answers.data[start : start + 200])
+    said = _said_after(credential.ctx.frame, answers, 200)
     pattern = next((p for k, p in ANSWERS.items() if credential.kind.startswith(k)), rb"")
     if said and re.match(pattern, said):
         return credential
@@ -392,7 +443,7 @@ def _server_requested_cleartext(conn, to_server, to_client, protocol, transport,
                 fp.fingerprint("source", client[answer: answer + 64]),
             ))
     prompt = re.search(rb"(?i)\bpassword:", server)
-    if (protocol == "telnet" or TELNET_NEGOTIATION.match(server)) and prompt and to_server.data:
+    if (protocol == "telnet" or TELNET_NEGOTIATION.match(server)) and prompt:
         out.credentials.append(Credential(
             _ctx(conn, to_client, prompt.start(), transport, "<telnet>"), "telnet",
             "TELNET_PASSWORD_PROMPT_CLEARTEXT" if _typed_after(

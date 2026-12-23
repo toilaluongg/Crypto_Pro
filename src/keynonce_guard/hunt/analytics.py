@@ -181,7 +181,7 @@ def retrieval_burst(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
         for end in range(len(items)):
             while items[end].timestamp - items[start].timestamp > window:
                 start += 1
-            distinct = len({e.resource for e in items[start:end + 1]})
+            distinct = len({r for e in items[start:end + 1] for r in e.resources})
             if distinct > best[0]:
                 best = (distinct, start, end)
         if best[0] >= baseline.burst_threshold:

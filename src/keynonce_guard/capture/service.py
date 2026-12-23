@@ -13,7 +13,7 @@ from ..config import Settings
 from ..evidence import Fingerprinter
 from ..models import EvidenceRecord, Finding, ScanSummary
 from ..storage import EvidenceStore
-from .cleartext import MAX_SCAN, scan_snmp, scan_stream
+from .cleartext import MAX_SCAN, scan_snmp, scan_stream, scan_unpacked
 from .detectors import FindingBuilder, detect_application, detect_exchanges, detect_ssh, detect_tls
 from .dtls import analyze_dtls
 from .eap import analyze_eap
@@ -345,6 +345,9 @@ class CaptureScanService:
             base = stored_context(base, extractor.fp)
             urls.add_request(request.path or "", base)
             extractor.add_exchange(request, response, base)
+            if response is not None and response.unpacked:
+                scan_unpacked(response.body, replace(base, frame=response.frame, ts=response.ts),
+                              extractor.fp, extractor.result)
 
     def _persist(
         self,

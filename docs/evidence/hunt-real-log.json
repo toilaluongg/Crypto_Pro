@@ -1,0 +1,61 @@
+{
+ "question": "Trên log CloudTrail thật có tấn công mô phỏng, săn tìm có thấy việc lấy khóa và secret không, và báo nhầm bao nhiêu?",
+ "measured_on": "2026-12-23",
+ "protocol": "docs/evidence/hunt-real-log-protocol.json (commit cdea922, trước khi mở log)",
+ "dataset": {
+  "repository": "invictus-ir/sigma-aws",
+  "commit": "f0d55993fb575f747cee13069adeaa999c940b14",
+  "files": 55,
+  "events": 2900,
+  "time_range": [
+   "2023-07-10T11:42:18Z",
+   "2023-07-10T12:37:50Z"
+  ]
+ },
+ "first_run": {
+  "frozen_source_sha256": "41743288c7ce64603ec444aee74e87d5b16d4973afce573db5731bb5e162c4bc",
+  "refused_first": "Lần gửi đầu đưa cả 55 tệp và bị từ chối vì giới hạn 50 tệp. Các bản ghi được gộp nguyên văn vào một tệp rồi chạy",
+  "findings": 2,
+  "techniques": [
+   {
+    "technique": "aws.credential-access.secretsmanager-retrieve-secrets",
+    "attack": "T1555.006",
+    "attack_events": 20,
+    "detected": true,
+    "rule": "KN022"
+   },
+   {
+    "technique": "aws.credential-access.ssm-retrieve-securestring-parameters",
+    "attack": "T1552",
+    "attack_events": 5,
+    "detected": true,
+    "rule": "KN022",
+    "note": "Chỉ vì nằm cùng cửa sổ với kỹ thuật kia; xem controls"
+   }
+  ],
+  "false_alarms": 1,
+  "false_alarms_per_10000_events": 3.4,
+  "false_alarm": "KN024: Terraform dọn dẹp 17 secret bằng tài khoản người dùng"
+ },
+ "controls_after_the_run": {
+  "why": "Theo định nghĩa đã đăng ký thì bắt được 2/2, nhưng con số đó quá đẹp nên nhóm tách log ra để kiểm tra",
+  "attack_events_removed": "KN022 vẫn báo: Terraform dựng 20 secret và 42 tham số bằng cùng tài khoản đó, tự nó đã giống lấy hàng loạt. Cảnh báo không phân biệt được hai việc này",
+  "attack_events_only": "KN022 báo (20 secret)",
+  "ssm_attack_only": "Không báo: sót thật. Một lệnh GetParameters đọc 10 tham số nhưng bị đếm là một"
+ },
+ "fixed_afterwards": [
+  "GetParameters và BatchGetSecretValue nay đếm từng tên. Chạy lại riêng phần SSM: báo",
+  "Giới hạn 50 tệp nâng lên 2.000, vì CloudTrail ghi một tệp mỗi vài phút",
+  "Các bản sửa chưa được đo trên log mới"
+ ],
+ "not_covered": [
+  "ec2-get-password-data",
+  "ec2-steal-instance-credentials"
+ ],
+ "limits": [
+  "Một tài khoản, chưa tới một giờ, chỉ hai kỹ thuật trong phạm vi: đây là quan sát, không phải ước lượng recall",
+  "Người tấn công và người dựng hệ thống là cùng một tài khoản",
+  "Đặt Terraform vào danh sách tự động hóa của baseline sẽ bỏ báo nhầm, nhưng phải tách tài khoản triển khai và tài khoản người"
+ ],
+ "third_party_files": "Không lưu trong kho này"
+}

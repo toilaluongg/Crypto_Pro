@@ -112,10 +112,13 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
         )
         reason = {
             "pem_private": "PRIVATE_KEY_PEM_ON_WIRE",
+            "pem_unreadable": "PRIVATE_KEY_PEM_THAT_DOES_NOT_DECODE",
             "jwk_private": "JWK_PRIVATE_COMPONENT_ON_WIRE",
         }.get(item.kind, "RAW_SYMMETRIC_KEY_ON_WIRE")
         if item.kind == "named_in_url":
             reason = "VALUE_NAMED_KEY_IN_URL"
+        elif item.kind == "pem_unreadable":
+            status = FindingStatus.NEEDS_REVIEW
         elif item.ctx.transport == "cleartext":
             reason += "_CLEARTEXT"
         builder.add_ctx(
@@ -132,6 +135,7 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
 
 
 FIELD_DOUBTS = {"refused": "PASSWORD_REFUSED_BY_SERVER", "form": "PASSWORD_FORM_SHOWN_AGAIN",
+                "error": "LOGIN_ANSWERED_WITH_AN_ERROR",
                 "signed": "TOKEN_OF_A_SIGNED_REQUEST", "page": "TOKEN_BESIDE_A_COOKIE"}
 
 
@@ -198,10 +202,13 @@ def _tokens(obs: ObservationSet, builder: FindingBuilder) -> None:
             builder.add_ctx("KN017", f"{token.ctx.server}:{token.algorithm.lower()}", token.ctx,
                             reason, algorithm=token.algorithm, token_fingerprint=token.value_fp)
         if token.ctx.transport == "cleartext":
-            builder.add_ctx("KN018", f"{token.ctx.server}:bearer-token", token.ctx,
-                            "JWT_BEARER_TOKEN_IN_CLEARTEXT" if token.names_somebody
-                            else "JWT_WITHOUT_IDENTITY_IN_CLEARTEXT", algorithm=token.algorithm,
-                            token_fingerprint=token.value_fp)
+            builder.add_ctx("KN018", f"{token.ctx.server}:bearer-token{':refused' * token.refused}",
+                            token.ctx, "TOKEN_REFUSED_BY_SERVER" if token.refused
+                            else "JWT_BEARER_TOKEN_IN_CLEARTEXT" if token.names_somebody
+                            else "JWT_WITHOUT_IDENTITY_IN_CLEARTEXT",
+                            FindingStatus.NEEDS_REVIEW if token.refused else None,
+                            algorithm=token.algorithm, token_fingerprint=token.value_fp,
+                            **({} if token.answered else {"login_answer": "none"}))
 
 
 def _nonce_rules(obs: ObservationSet, builder: FindingBuilder) -> None:

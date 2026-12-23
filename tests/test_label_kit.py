@@ -76,3 +76,11 @@ def test_score_reports_agreement_and_disagreements():
     with pytest.raises(SystemExit):
         kit.score(key, {"M99": "yes"})
     assert kit.score(key, {})["agreement"] is None
+
+
+def test_people_and_socks_logons_stay_out_of_the_page() -> None:
+    letter = b"From: Ann Lee <ann@people.example>\r\nSubject: private\r\n\r\nhello"
+    assert kit.readable(letter) == f"[nội dung thư, {len(letter)} byte]"
+    assert "hunter2zz" not in kit.readable(b"\x01\x03bob\x09hunter2zz")
+    assert kit.mask("RCPT TO:<ann@people.example>") == "RCPT TO:<[email]>"
+    assert kit.readable(b"HTTP/1.1 200 OK\r\n") == "HTTP/1.1 200 OK\r\n"

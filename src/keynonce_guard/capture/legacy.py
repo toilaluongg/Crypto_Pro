@@ -92,18 +92,18 @@ class LegacyProtocols:
 
         answers = _smb_answers(conn.to_client, server)
 
-        def refused(offset: int, half: HalfStream = conn.to_server) -> bool:
+        def unused(offset: int, half: HalfStream = conn.to_server) -> str:
             frame = half.frame_at(offset)  # the first answer after this logon belongs to it
-            return next((no for at, no in answers if at > frame), False)
+            return next((why for at, why in answers if at > frame), "")
 
         for half, data in ((conn.to_server, client), (conn.to_client, server)):  # the capture may
             for offset, reason, confirmed in _ntlm(data):  # start in the middle: both directions
-                if confirmed and refused(offset, half):
-                    reason, confirmed = "NTLM_RESPONSE_REFUSED_BY_SERVER", False
+                if confirmed and unused(offset, half):
+                    reason, confirmed = unused(offset, half), False
                 weak(offset, "ntlm", reason, confirmed, half)
         for offset, reason, value in _smb1_logons(client, server):
-            if reason.endswith("_DES") and refused(offset):
-                weak(offset, "ntlm", "NTLM_RESPONSE_REFUSED_BY_SERVER", False)
+            if reason.endswith("_DES") and unused(offset):
+                weak(offset, "ntlm", unused(offset), False)
             elif reason:
                 weak(offset, "ntlm", reason, reason != "NTLMV2_RESPONSE_OPEN_TO_GUESSING")
             else:
@@ -446,17 +446,22 @@ def _ntlm(data: bytes) -> Iterator[tuple[int, str, bool]]:
 
 
 SMB_ANSWER = re.compile(
-    rb"\xfeSMB\x40\0..(.{4})\x01\0|\xffSMB\x73(.{4})[\x80-\xff]", re.DOTALL)
+    rb"\xfeSMB\x40\0..(.{4})\x01\0(?=.{50}(?:\x09\0(.))?)|"
+    rb"\xffSMB\x73(.{4})[\x80-\xff](?=.{22}(?:[\x03\x04].{4}(.))?)", re.DOTALL)
 MORE_PROCESSING = 0xC0000016
 
 
-def _smb_answers(half: HalfStream, server: bytes) -> list[tuple[int, bool]]:
-    """(frame, refused) of every final answer to a session setup (MS-SMB2 2.2.6, MS-CIFS 2.2.4.53)."""
+def _smb_answers(half: HalfStream, server: bytes) -> list[tuple[int, str]]:
+    """(frame, why the logon opened no account) of every final answer to a session setup. The
+    guest flag is bit 0 of SessionFlags (MS-SMB2 2.2.6) and of Action (MS-CIFS 2.2.4.53.2)."""
     found = []
     for match in SMB_ANSWER.finditer(server):
-        state = int.from_bytes(match[1] or match[2], "little")
+        state = int.from_bytes(match[1] or match[3], "little")
+        flags = match[2] or match[4]
         if state != MORE_PROCESSING:
-            found.append((half.frame_at(match.start()), state >> 30 == 3))
+            found.append((half.frame_at(match.start()),
+                          "NTLM_RESPONSE_REFUSED_BY_SERVER" if state >> 30 == 3 else
+                          "NTLM_LOGON_TAKEN_AS_GUEST" if flags and flags[0] & 1 else ""))
     return found
 
 

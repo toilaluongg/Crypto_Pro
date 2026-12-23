@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1231 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1293 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -332,7 +332,21 @@ Con số đáng tin nhất là vòng 10, vì tiêu chí đúng/sai, cách rút m
 
 Tám ca sai của vòng 10 thuộc hai loại. Bốn ca máy chủ thực ra không chấp nhận: mã lỗi nằm trong nội dung trang 200, token hết hạn, lỗi cơ sở dữ liệu, phiên chưa đăng nhập. Bốn ca giá trị không dùng được: khóa PEM giả, `Basic no`, cookie tấn công Shiro, đăng nhập SMB với tư cách khách. Để đo bỏ sót, nhóm đọc tay 30 capture rút ngẫu nhiên trong số 906 capture không có lỗi khai thác được: không thấy điểm yếu nào bị sót rõ ràng, có một ca ranh giới là OSPF không bật xác thực.
 
-Các nguyên nhân sai đã sửa: phiên nằm trọn trong một máy, mật khẩu bị từ chối hoặc không có câu trả lời, community SNMP không ai trả lời, token của form, bộ mã TLS mà client không đề nghị. Các vòng này cũng cho thấy chỗ còn thiếu, nay đã thêm: cookie phiên đi qua HTTP, WEP và TKIP nhận ra từ gói bắt tay khi capture không có beacon, định dạng pcap của Red Hat 6. Chạy lại 9.569 capture cũ thì khớp 2.274/2.305 dịch vụ, bản trước 2.277. Ba chỗ lệch thêm: hai phiên NTLMv1 bị máy chủ từ chối, nay báo ở nhóm "Cần xác minh", và một máy chủ FTP nói nhận mọi mật khẩu.
+Các nguyên nhân sai của vòng 1–9 đã sửa: phiên nằm trọn trong một máy, mật khẩu bị từ chối hoặc không có câu trả lời, community SNMP không ai trả lời, token của form, bộ mã TLS mà client không đề nghị. Các vòng này cũng cho thấy chỗ còn thiếu, nay đã thêm: cookie phiên đi qua HTTP, WEP và TKIP nhận ra từ gói bắt tay khi capture không có beacon, định dạng pcap của Red Hat 6.
+
+Sau khi công bố số của vòng 10, nhóm sửa cả tám ca sai và một chỗ yếu chung lộ ra khi đọc chúng: bộ đọc HTTP chưa giải nén nội dung gzip, và bỏ dở kết nối khi gặp thân lớn hơn 2 MB. Chạy lại 10.506 capture đã biết, chỉ 14 capture có kết quả khác, nhóm đã đọc cả 14; số mục "Lỗi khai thác được" từ 557 còn 549. **Bản sửa này chưa được đo mù**, nên con số để trích dẫn vẫn là 34/42.
+
+Người chấm vẫn là nhóm làm công cụ. `scripts/label_kit.py` tạo một trang chạy offline gồm 60 mục đã che bí mật, không hiện kết luận của công cụ, để người ngoài nhóm chấm rồi tính tỉ lệ đồng ý và Cohen's kappa. Hiện **chưa có kết quả chấm độc lập**.
+
+**Săn tìm trên log thật.** Nhãn lấy từ tài liệu của công cụ tấn công Stratus Red Team và được đăng trước khi mở log (`docs/evidence/hunt-real-log-protocol.json`). Log gồm 2.900 sự kiện CloudTrail của một tài khoản AWS thật. Hai kỹ thuật thuộc phạm vi đề, lấy hàng loạt secret và lấy hàng loạt tham số SSM, đều nằm trong cảnh báo KN022; có một báo nhầm là Terraform dọn dẹp secret. Con số 2/2 không nói hết sự thật, nên nhóm tách log ra kiểm tra (`docs/evidence/hunt-real-log.json`):
+
+| Phần log | Kết quả của bản đo |
+|---|---|
+| Chỉ có tấn công lấy secret | Báo đúng |
+| Chỉ có tấn công SSM | Sót: một lệnh đọc 10 tham số bị đếm là một. Đã sửa |
+| Bỏ hết sự kiện tấn công | Vẫn báo, vì Terraform dựng hệ thống bằng cùng tài khoản đó |
+
+Vì vậy kết quả săn tìm chỉ là giả thuyết cần người điều tra. Muốn phân biệt được, tài khoản triển khai tự động phải tách khỏi tài khoản người và được khai trong baseline.
 
 **Tìm lại một lỗ hổng thật.** Trong bộ F, công cụ báo `SECRET_KEY` cố định ở `superset/config.py` của Superset 0.30.1. Đây là CVE‑2023‑27524, nằm trong danh mục lỗ hổng đang bị khai thác (KEV) của CISA từ 08/01/2024. Gói được chọn theo tên trước khi quét, và analyzer không dùng dữ liệu CVE. Bản cũ cũng báo ca này.
 
@@ -539,7 +553,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 | TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 9/9 lỗi, 0/4 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
 | TH‑01, TH‑02, TH‑03, TH‑05, TH‑06 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
 | TH‑09 | SR‑05 | CR‑07 | SBOM, OSV, CISA KEV | 683/0/0/608 | deps-evaluation | Không phân tích khả năng chạm tới mã lỗi |
-| TH‑10 | SR‑06 | CR‑05 | Phân tích log và baseline | 25/25 tình huống | hunt-evaluation | Log tự dựng, chưa đo ở tổ chức thật |
+| TH‑10 | SR‑06 | CR‑05 | Phân tích log và baseline | 25/25 tình huống tự dựng; 2 kỹ thuật trên log AWS thật | hunt-evaluation, hunt-real-log | Log thật chỉ gần một giờ; chưa phân biệt được với triển khai tự động cùng tài khoản |
 | TH‑07, TH‑08 | SR‑07 | CR‑06 | Phạm vi, giới hạn, lọc đầu ra LLM | 0/20 đổi kết luận; 7/7 hành động bị chặn | prompt-injection-evaluation | Token dùng chung; câu bác bỏ khéo vẫn qua |
 | TH‑11 | SR‑08 | CR‑02, CR‑07 | Luồng đánh giá, so sánh, chữ ký, checkpoint | 0/18 PASS khi thiếu bằng chứng; phát hiện sửa, cắt, dựng lại chuỗi | assessment-ablation, TRACEABILITY | Bằng chứng sau checkpoint cuối chưa ký |
 
