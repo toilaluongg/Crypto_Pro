@@ -1,22 +1,22 @@
 {
   "analyzer_version": "0.2.0",
-  "analyzer_sha256": "e6ca12022c0964bde097dba729cc1f2f5904c1341fd52e69f8a3714455f89aa9",
+  "analyzer_sha256": "8cf04ae831db29c225eea1ebe5b423109e554514f4449bd1fbffd63e4d04c21c",
   "pycryptobench": {
     "commit": "b0229f2134cb3f8318b72fe90d490711c9505ee8",
     "files_in_scope": 708,
     "files_out_of_scope": 1128,
     "keynonce_guard": {
-      "tp": 81,
+      "tp": 82,
       "fp": 0,
-      "fn": 27,
+      "fn": 26,
       "tn": 600,
       "precision": 1.0,
-      "recall": 0.75,
-      "f1": 0.8571428571428571,
-      "mcc": 0.8471737420873576,
+      "recall": 0.7592592592592593,
+      "f1": 0.8631578947368421,
+      "mcc": 0.8530677169143506,
       "recall_ci95": [
-        0.6607,
-        0.8221
+        0.6706,
+        0.8301
       ],
       "false_alarm_rate_ci95": [
         0.0,
@@ -153,17 +153,17 @@
         ]
       },
       "FieldSensitive": {
-        "tp": 13,
+        "tp": 14,
         "fp": 0,
-        "fn": 5,
+        "fn": 4,
         "tn": 100,
         "precision": 1.0,
-        "recall": 0.7222222222222222,
-        "f1": 0.8387096774193548,
-        "mcc": 0.8293555858801989,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001,
+        "mcc": 0.8647908694379514,
         "recall_ci95": [
-          0.4913,
-          0.875
+          0.5479,
+          0.91
         ],
         "false_alarm_rate_ci95": [
           0.0,
@@ -314,17 +314,17 @@
         ]
       },
       "9": {
-        "tp": 11,
+        "tp": 12,
         "fp": 0,
-        "fn": 1,
+        "fn": 0,
         "tn": 240,
         "precision": 1.0,
-        "recall": 0.9166666666666666,
-        "f1": 0.9565217391304348,
-        "mcc": 0.9554386796332976,
+        "recall": 1.0,
+        "f1": 1.0,
+        "mcc": 1.0,
         "recall_ci95": [
-          0.6461,
-          0.9851
+          0.7575,
+          1.0
         ],
         "false_alarm_rate_ci95": [
           0.0,
@@ -412,7 +412,6 @@
       "source/regular/rule_05_insecure_0.py",
       "source/regular/rule_05_insecure_1.py",
       "source/regular/rule_08_insecure_1.py",
-      "source/regular/rule_09_Field-Sensitive_1.py",
       "source/regular/rule_11_InterproceduralViaReturn_0.py"
     ],
     "false_alarms": []
@@ -661,7 +660,7 @@
   "limitations": [
     "Only first_run_before_reading_any_case is a held-out result. The current figures are development results.",
     "Both benchmarks are short synthetic files. PyCryptoBench varies 19 patterns over 6 code styles, so its files are not independent and the intervals are too narrow.",
-    "24 of the 27 remaining PyCryptoBench misses print random.randint or similar without any security use. The tool stays silent there on purpose. The other three are legacy crypt.crypt, a hash class passed through a returned closure, and one more case listed under missed.",
+    "24 of the 26 remaining PyCryptoBench misses print random.randint or similar without any security use. The tool stays silent there on purpose. The other two are legacy crypt.crypt and a hash class passed through a returned closure.",
     "Results of the other Python tools are the file-level results published in the CryptoEagle artifact, restricted to the same files; they count any alert, while KeyNonce Guard must raise the matching rule.",
     "The CryptoBench model results were published by its author for seven small local models."
   ]

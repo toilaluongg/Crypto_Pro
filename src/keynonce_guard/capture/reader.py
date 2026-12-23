@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import dpkt
 
 from .ingest import PCAPNG_MAGIC, CaptureFile, CaptureRejected
-from .layers import BROKEN, Below, Fragments, innermost, link_payload
+from .layers import BROKEN, Below, Fragments, IpPacket, innermost, link_payload
 
 EARLIEST_CLOCK = 946_684_800  # 2000-01-01; an earlier time means that the clock was not set
 
@@ -193,6 +193,7 @@ def read_packets(
         stats.packets += 1
         span = stats.file_times.setdefault(capture.path, [float(ts), float(ts)])
         span[0], span[1] = min(span[0], float(ts)), max(span[1], float(ts))
+        fragments.now = frame, float(ts)
         packet = _decode(capture.path, frame, float(ts), buf, linktype, stats, fragments)
         if isinstance(packet, TcpSegment):
             stats.tcp_segments += 1
@@ -204,7 +205,13 @@ def read_packets(
             stats.messages.append(packet)
         else:
             stats.ignored += 1
-    return segments, datagrams
+    for number, ts, ip in fragments.unfinished():
+        packet = _transport(capture.path, number, ts, innermost(ip, Fragments()), stats)
+        if isinstance(packet, TcpSegment):
+            segments.append(packet)
+        elif isinstance(packet, UdpDatagram):
+            datagrams.append(packet)
+    return sorted(segments, key=lambda s: s.frame), sorted(datagrams, key=lambda d: d.frame)
 
 
 def _decode(
@@ -223,6 +230,12 @@ def _decode(
     except Exception:  # noqa: BLE001 - a packet that breaks the parser must not cost the capture
         stats.undecodable += 1
         return None
+    return _transport(path, frame, ts, ip, stats)
+
+
+def _transport(
+    path: str, frame: int, ts: float, ip: IpPacket | None, stats: ReadStats,
+) -> TcpSegment | UdpDatagram | LinkMessage | None:
     if isinstance(ip, Below):
         source, target = (end or ip.kind for end in ip.ends)
         return LinkMessage(path, frame, ts, ip.kind, source, target, ip.data)

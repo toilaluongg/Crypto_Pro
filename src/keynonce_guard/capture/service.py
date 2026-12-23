@@ -253,6 +253,8 @@ class CaptureScanService:
         if upgrade is not None:
             # What was sent before the upgrade is cleartext; what follows is an ordinary session.
             inner, sent, received = upgrade
+            if inner.client != conn.client:
+                sent, received = received, sent
             before = replace(conn, to_server=conn.to_server.head(sent),
                              to_client=conn.to_client.head(received))
             self._dissect(before, keylog, extractor, urls, sessions, ssh_sessions, stats)

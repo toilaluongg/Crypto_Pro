@@ -176,7 +176,7 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - E2/E3/E7/E8 với `deepseek-flash` (`scripts/evaluate_llm.py`, evidence `llm-evaluation.json`). CamBench_Cap:
     LLM-only F1 0,959; rule 0,962; hybrid 0,962. Comment giả mạo làm LLM-only bỏ sót tới 7/41 lỗi, rule 0/123.
   - Python: KN013, KN031–KN035, khóa JWT/HMAC, `random` cho giá trị bảo mật (`py_policy.py`). Lần chạy đầu trên
-    CryptoBench 29/0/3/16, PyCryptoBench 59/0/49/600; hiện tại 32/0/0/16 và 81/0/27/600.
+    CryptoBench 29/0/3/16, PyCryptoBench 59/0/49/600; hiện tại 32/0/0/16 và 82/0/26/600.
   - Nâng `cryptography` lên 50 và `pytest` lên 9 vì lỗ hổng đã công bố. 100+ cảnh báo Dependabot còn lại đều ở
     `examples/sbom/vulnerable` (mẫu cố ý).
 - [x] **G8 — Luồng đánh giá phát hành 10 bước** (2026-12-22).
@@ -229,6 +229,10 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
     Vòng 3 (254 tệp): lần đầu 9/9, bản cũ 2/9. Toàn bộ 5.396 tệp: 833/845, 12 ca lệch đã đọc.
     Sửa: bắt một chiều, DTLS trong CAPWAP, bên mở TCP là máy chủ TLS, giới hạn 256 MiB, tên tệp có dấu `:`,
     TLS trong RDP-UDP2 (`capture/rdpudp.py`). Chưa hỗ trợ: RDP-UDP bản 1 (chưa có tệp mẫu để thử).
+- [x] **G15 — Đo hộp đen qua dịch vụ web, mười vòng** (2026-12-23). `docs/evidence/blackbox-captures.json`.
+  - `scripts/evaluate_blackbox.py`: tệp đổi tên, gửi qua HTTP, đáp án của `tshark`. 3.923 capture chưa thấy: 1.163/1.226; riêng vòng 8 101/102.
+  - KN039 (giao thức xác thực cũ), bảng 402 cipher suite, tệp nén, cô lập gói và kết nối hỏng, đọc một phần khi quá giới hạn.
+  - Bộ H (1.729 gói rút ngẫu nhiên): recall lỗi cấy 57/64, bản cũ 44/64, p = 0,0002; sau sửa 61/64. Mười vòng và bộ H nay là dữ liệu phát triển.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

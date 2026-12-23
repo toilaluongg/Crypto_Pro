@@ -5,7 +5,7 @@ KeyNonce Guard kiểm thử an toàn quản lý **khóa, nonce/IV, RNG và kênh
 | Input | Dùng khi | Kết quả |
 |---|---|---|
 | Nhiều file **PCAP/PCAPNG** (hoặc ZIP) bắt từ hệ thống, kèm `sslkeylog.txt` nếu có | Pentest hệ thống đang chạy: trao đổi khóa, mã hóa/giải mã, lưu khóa vào KMS, SSH, credential | Lỗ hổng quan sát trực tiếp trong traffic (`dynamic_confirmed`) hoặc cần review |
-| Mã nguồn **Python** và **Java** (`.py`, `.java` hoặc `.zip`) | Review trước khi đưa lên production | Nghi vấn tĩnh (`static_suspicion`) có vị trí dòng |
+| Mã nguồn **Python** và **Java** (`.py`, `.java`, hoặc gói `.zip`, `.whl`, `.tar.gz`) | Review trước khi đưa lên production | Nghi vấn tĩnh (`static_suspicion`) có vị trí dòng |
 | **Telemetry JSONL** (chỉ HMAC fingerprint) | Hệ thống production không được phép gửi traffic/secret | Xác nhận lặp cặp key/nonce |
 
 Nội dung tải lên chỉ được **parse**, không bao giờ được import hoặc thực thi. Key, nonce, mật khẩu,
@@ -160,13 +160,18 @@ Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
 
 1. **Quét lẻ** — nút **Demo hệ thống có lỗ hổng** / **Demo hệ thống đã gia cố** chạy ngay bộ capture
    mẫu (không cần file). Bên dưới là số liệu đánh giá trên corpus của dự án.
-2. **Pentest PCAP** — kéo thả nhiều `.pcap/.pcapng`, hoặc một `.zip`, cộng thêm (tùy chọn):
+2. **Pentest PCAP** — kéo thả nhiều `.pcap/.pcapng`, bản nén `.gz`, `.bz2`, `.xz`, hoặc một `.zip`, `.tar`, `.tar.gz`.
+   Công cụ nhận ra capture theo nội dung, không theo đuôi tệp. Cộng thêm (tùy chọn):
    - `sslkeylog.txt` (định dạng NSS: `CLIENT_RANDOM …`, `CLIENT_TRAFFIC_SECRET_0 …`) để giải mã TLS
      trong RAM;
    - `topology.json` để gán vai trò máy (ví dụ `{"10.0.0.5": "kms"}`).
 
-   Giới hạn: 200 file, tổng 256 MiB (đổi bằng `KNG_MAX_CAPTURE_MB`), 1 triệu gói.
-3. **Quét mã nguồn** — một `.py`, `.java` hoặc `.zip` (≤ 5 MiB, ≤ 2.000 file nguồn; đổi bằng `KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`). Thử với
+   Giới hạn: 200 file, tổng 256 MiB (đổi bằng `KNG_MAX_CAPTURE_MB`), 1 triệu gói. Tệp quá số gói vẫn
+   được đọc tới giới hạn và báo cáo ghi rõ đã đọc bao nhiêu gói. Gói hoặc kết nối dị dạng chỉ mất chính nó và được nêu trong
+   phần giới hạn.
+3. **Quét mã nguồn** — một `.py`, `.java`, `.zip`, `.whl` hoặc `.tar.gz` (tải lên ≤ 64 MiB, giải nén ≤ 256 MiB, ≤ 5.000 file
+   nguồn; đổi bằng `KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`). Dự án quá lớn được phân tích một phần, mã test xếp sau, và các
+   file chưa phân tích được liệt kê. Thử với
    `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031.
 4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,
    key_fingerprint, nonce_fingerprint, source_id`; fingerprint dạng `hmac-sha256:<64 hex>`.
@@ -281,8 +286,11 @@ Khóa và thông tin xác thực trên đường truyền:
 - **KN038**: VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu: IKEv1, aggressive mode với khóa chia sẻ, DES/3DES, MD5,
   nhóm DH dưới 2048 bit; vé Kerberos mã hóa bằng RC4 hoặc DES, kể cả vé gửi trong SMB, LDAP và HTTP Negotiate. Với IKE,
   câu trả lời của máy chủ quyết định; chỉ có lời đề nghị của máy khách thì ở mức cần duyệt.
+- **KN039**: giao thức xác thực hoặc mã hóa đường truyền đã lỗi thời: NTLMv1, LM, MS-CHAP, LEAP (DES), WEP và TKIP (RC4), lớp
+  bảo mật cũ của RDP, xác thực VNC, RADIUS thiếu Message-Authenticator (CVE-2024-3596), TACACS+, định tuyến, TCP và NTP dùng MD5 có
+  khóa, DNSSEC ký bằng SHA-1. Phản hồi có thể đoán ngoại tuyến (NTLMv2, CHAP, CRAM-MD5, EAP-MD5, MySQL, PostgreSQL) ở mức cần duyệt.
 - Lưu lượng trong VLAN, PPPoE, MPLS, VXLAN, GENEVE, GRE, ERSPAN, L2TP, IP-in-IP, GTP-U và Wi-Fi không mã hóa được mở
-  ra để đọc; phân mảnh IPv4 được ghép lại. TLS trong OpenVPN được đọc, trừ khi dùng tls-crypt. Nếu tệp có gói mang giờ trước năm 2000, công cụ không
+  ra để đọc; phân mảnh IPv4 và IPv6 được ghép lại; nếu mảnh sau bị mất, phần đầu vẫn được đọc. TLS trong OpenVPN được đọc, trừ khi dùng tls-crypt. Nếu tệp có gói mang giờ trước năm 2000, công cụ không
   kết luận về hạn chứng chỉ của các gói đó và nêu cảnh báo.
 - **KN037**: khóa hoặc mật khẩu nằm trong URL, kể cả khi có TLS, vì URL bị ghi vào log và lịch sử trình duyệt.
 
@@ -670,7 +678,7 @@ phiên bản lấy từ bản ghi gốc.
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `Loại tệp không được hỗ trợ` | Chỉ nhận `.pcap .pcapng .cap .zip` + keylog `.txt/.keylog/.keys/.log` + `topology.json` |
+| `Loại tệp không được hỗ trợ` | Nhận pcap, pcapng, bản nén của chúng, keylog `.txt/.keylog/.keys/.log` và `topology.json`. Định dạng khác (Sun snoop, NetMon, ERF): đổi bằng `editcap -F pcap VÀO RA.pcap` |
 | `header capture không hợp lệ` | File không phải pcap/pcapng (kiểm tra magic) hoặc bị hỏng ngay đầu |
 | Cảnh báo "capture bị cắt" | File bị cắt; phần trước đó vẫn được phân tích và ghi trong *Giới hạn* |
 | Phiên TLS "không giải mã" | Thiếu keylog khớp `client_random`; chỉ kiểm tra handshake + nonce explicit |
@@ -749,7 +757,7 @@ Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB)
 | KN035 | `jwt.decode` tắt xác minh chữ ký hoặc cho phép `none` (`needs_review`) | — |
 | KN036 | Nonce AEAD lấy từ bộ đếm chỉ có trong RAM, trong khi khóa sống lâu hơn tiến trình (`needs_review`) | Giao thức phiên có khóa mới mỗi phiên |
 
-Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật) và `docs/evidence/held-out-benchmark.json` (696 gói đo recall trên lỗi cấy: 16/63, 17/31, 19/32; 803 gói đo báo nhầm: 12/137). Nghĩa là trên mã lạ analyzer có thể bỏ sót khoảng một nửa số lỗi; hãy nộp thêm telemetry, PCAP và kết quả test. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
+Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật) và `docs/evidence/held-out-benchmark.json` (đo recall trên lỗi cấy vào gói lạ: 16/63, 17/31, 19/32, rồi 57/64 ở bộ H sau khi sửa; 803 gói đo báo nhầm: 12/137). Trên mã lạ analyzer vẫn bỏ sót một phần lỗi; hãy nộp thêm telemetry, PCAP và kết quả test. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
 
 ## Bật giải thích bằng LLM
 

@@ -1,4 +1,4 @@
-"""From a captured frame to the innermost IP packet: link types, tunnels and IPv4 fragments.
+"""From a captured frame to the innermost IP packet: link types, tunnels and IP fragments.
 
 Tunnels matter because a mirror port, a container network, a mobile core or an access line wraps
 the traffic to be judged. Unknown wrappers leave the outer packet as it is.
@@ -58,7 +58,12 @@ def _raw_ip(data: bytes) -> IpPacket | None:
         ip = dpkt.ip.IP(data)
         ip.wire = data[4 * ip.hl : ip.len or len(data)]  # as sent: dpkt rewrites what it parsed
         return ip
-    return dpkt.ip6.IP6(data) if version == 6 else None
+    if version != 6:
+        return None
+    ip = dpkt.ip6.IP6(data)
+    start = 40 + sum(header.length for header in ip.all_extension_headers)
+    ip.wire = data[start : 40 + ip.plen if ip.plen else len(data)]
+    return ip
 
 
 def _ppp(data: bytes) -> IpPacket | None:
@@ -255,36 +260,68 @@ def _inner(ip: IpPacket, raw: bytes) -> IpPacket | None:
     return None
 
 
+@dataclass
+class _Waiting:
+    head: bytes  # an IP header with the length still missing
+    at: tuple[int, float]  # frame and time of the first fragment seen
+    parts: dict[int, bytes]
+    end: int | None = None  # where the last fragment starts
+
+
 class Fragments:
-    """Joins IPv4 fragments (RFC 791); large UDP messages of IKE and Kerberos need it."""
+    """Joins IP fragments (RFC 791, RFC 8200); large UDP messages of IKE, Kerberos and DNS need it."""
 
     def __init__(self) -> None:
-        self.waiting: dict[tuple, dict[int, bytes]] = {}
+        self.waiting: dict[tuple, _Waiting] = {}
+        self.now: tuple[int, float] = (0, 0.0)
 
-    def join(self, ip: dpkt.ip.IP, raw: bytes) -> dpkt.ip.IP | None:
-        key = (ip.src, ip.dst, ip.p, ip.id)
+    def join(self, ip: IpPacket, raw: bytes) -> IpPacket | None:
+        if isinstance(ip, dpkt.ip.IP):
+            kind, number, start, more = ip.p, ip.id, ip.offset * 8, ip.mf
+            head = bytes([0x45, 0, 0, 0]) + struct.pack(">HHBBH", ip.id, 0, ip.ttl, kind, 0)
+        else:
+            cut = ip.extension_hdrs[44]
+            kind, number, start, more = cut.nxt, cut.id, cut.frag_off * 8, cut.m_flag
+            head = struct.pack(">IHBB", 6 << 28, 0, kind, ip.hlim)
+        key = (ip.src, ip.dst, kind, number)
         if key not in self.waiting and len(self.waiting) >= MAX_FRAGMENTED:
             self.waiting.pop(next(iter(self.waiting)))
-        parts = self.waiting.setdefault(key, {})
-        start = ip.offset * 8
-        parts.setdefault(start, raw)
-        if not ip.mf:
-            parts[-1] = start.to_bytes(4, "big")
-        if -1 not in parts:
+        item = self.waiting.setdefault(key, _Waiting(head + ip.src + ip.dst, self.now, {}))
+        item.parts.setdefault(start, raw)
+        if not more:
+            item.end = start
+        whole, complete = self._read(item)
+        if not complete:
             return None
-        end, whole = int.from_bytes(parts[-1], "big"), b""
-        while len(whole) in parts:
-            piece = parts[len(whole)]
-            if not piece:
-                return None
-            at = len(whole)
-            whole += piece
-            if at == end:
-                del self.waiting[key]
-                head = dpkt.ip.IP(src=ip.src, dst=ip.dst, p=ip.p, id=ip.id, ttl=ip.ttl)
-                return dpkt.ip.IP(bytes(head)[:2] + min(20 + len(whole), 65535).to_bytes(2, "big")
-                                  + bytes(head)[4:20] + whole)
-        return None
+        del self.waiting[key]
+        return whole
+
+    @staticmethod
+    def _read(item: _Waiting) -> tuple[IpPacket | None, bool]:
+        """The packet as far as it is known without a gap, and whether that is all of it."""
+        body, complete = b"", False
+        while not complete and item.parts.get(len(body)):
+            complete = item.end == len(body)
+            body += item.parts[len(body)]
+        if not body or (item.end is not None and not complete and item.end < len(body)):
+            return None, False
+        four = item.head[0] >> 4 == 4
+        size = min(len(body) + 20 * four, 65535).to_bytes(2, "big")
+        at = 2 if four else 4
+        return _raw_ip(item.head[:at] + size + item.head[at + 2 :] + body), complete
+
+    def unfinished(self) -> list[tuple[int, float, IpPacket]]:
+        """What the first fragments say of packets whose other fragments are not in the capture."""
+        found = []
+        for item in self.waiting.values():
+            try:
+                ip, _ = self._read(item)
+            except BROKEN:
+                continue
+            if ip is not None:
+                found.append((*item.at, ip))
+        self.waiting.clear()
+        return found
 
 
 def _payload(ip: IpPacket) -> bytes:
@@ -297,7 +334,7 @@ def innermost(ip: IpPacket | None, fragments: Fragments) -> IpPacket | None:
         if ip is None or isinstance(ip, Below):
             return ip
         raw = _payload(ip)
-        if isinstance(ip, dpkt.ip.IP) and (ip.mf or ip.offset):
+        if ip.mf or ip.offset if isinstance(ip, dpkt.ip.IP) else 44 in ip.extension_hdrs:
             ip = fragments.join(ip, raw)
             continue
         try:

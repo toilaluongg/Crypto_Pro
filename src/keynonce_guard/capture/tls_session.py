@@ -41,7 +41,7 @@ from .tls import (
     suite_info,
 )
 
-MAX_UPGRADE_SEGMENTS = 200
+MAX_UPGRADE_SEGMENTS = 5000
 HS_SERVER_HELLO_V2 = 4
 TLS13_LABELS = (
     "CLIENT_HANDSHAKE_TRAFFIC_SECRET",
@@ -148,9 +148,13 @@ def tls_roles(conn: Connection) -> Connection:
             and answered.data[5:6] == bytes([HS_SERVER_HELLO])
             and _reads_as_hello(asked, 0, HS_CLIENT_HELLO)
             and _reads_as_hello(answered, 0, HS_SERVER_HELLO)):
-        return replace(conn, client=conn.server, server=conn.client,
-                       to_server=asked, to_client=answered)
+        return _turned(conn)
     return conn
+
+
+def _turned(conn: Connection) -> Connection:
+    return replace(conn, client=conn.server, server=conn.client,
+                   to_server=conn.to_client, to_client=conn.to_server)
 
 
 def is_tls_connection(conn: Connection) -> bool:
@@ -169,8 +173,11 @@ def upgraded_to_tls(conn: Connection) -> tuple[Connection, int, int] | None:
 
     Works for every upgrade (SMTP/IMAP/POP3/FTP/LDAP STARTTLS, PostgreSQL SSLRequest, MySQL, RDP,
     HTTP CONNECT) without a list of protocols: a ClientHello that starts a segment, and in the
-    other direction a ServerHello that starts one.
+    other direction a ServerHello that starts one. Either end may be the TLS client: a call-back
+    tool first sends its program and then lets the target act as the client.
     """
+    if _hello_offset(conn.to_server, HS_CLIENT_HELLO) is None:
+        conn = _turned(conn)
     starts = [_hello_offset(half, kind) for half, kind in (
         (conn.to_server, HS_CLIENT_HELLO), (conn.to_client, HS_SERVER_HELLO))]
     if starts[0] is None or starts[1] is None:

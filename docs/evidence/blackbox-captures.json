@@ -1,0 +1,289 @@
+{
+ "what": "Dịch vụ web chạy ở tiến trình riêng, chỉ nhận tệp qua HTTP. Tên tệp thay bằng capture-NNNN, khóa giải mã trong pcapng bị gỡ, không gửi key log. Đáp án do Wireshark (tshark 4.2.2) đọc cùng tệp.",
+ "measured_on": "2026-12-23",
+ "scripts": ["scripts/evaluate_blackbox.py", "scripts/capture_reference.py"],
+ "protocol": ["Đóng băng mã nguồn (sha256)", "Tải một nguồn chưa từng quét, bỏ tệp trùng nội dung với nguồn cũ", "Chạy một lần; số lần đầu là số được báo cáo", "Đọc từng ca sót, sửa, rồi lấy nguồn khác cho vòng sau"],
+ "unit": "một cặp dịch vụ và loại điểm yếu mà Wireshark thấy trong một tệp",
+ "rounds": [
+  {
+   "round": 1,
+   "frozen_source_sha256": null,
+   "captures": 528,
+   "sources": {
+    "cisco/joy": {"captures": 14, "commit": "21770513e27ad10cde7c1ab7c1e6f024c8668119", "license": "BSD-3-Clause style"},
+    "cisco/mercury": {"captures": 93, "commit": "d64fa8f4691b5869244b202be9c6a693f50a9b06", "license": "BSD-2-Clause style"},
+    "google/gopacket": {"captures": 55, "commit": "b7d9dbd15ae4c4621a62119b0c682dc23061a8bc", "license": "BSD-3-Clause"},
+    "iti/ics-security-tools": {"captures": 313, "commit": "bcb93ee1cdf395a457cc08f639cf29aab5975f01", "license": "CC-BY-4.0"},
+    "stamparm/maltrail": {"captures": 53, "commit": "11470e1796052d16e0f185345d6a24e248ee827f", "license": "MIT"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 2.14,
+   "found": 26,
+   "expected": 26,
+   "recall": 1.0,
+   "ci95_wilson": [0.871, 1],
+   "by_kind": {
+    "cleartext_credentials": {"found": 11, "missed": 0, "reported_only_by_us": 4},
+    "legacy_tls": {"found": 8, "missed": 0, "reported_only_by_us": 2},
+    "weak_cipher": {"found": 5, "missed": 0, "reported_only_by_us": 0},
+    "weak_ike": {"found": 1, "missed": 0, "reported_only_by_us": 0},
+    "weak_kerberos": {"found": 1, "missed": 0, "reported_only_by_us": 0}
+   },
+   "note": "Chỉ năm loại điểm yếu đã hỗ trợ; ngoài ra có 13 dịch vụ dùng giao thức cũ (NTLMv1, RADIUS, HSRP...) mà bản này chưa có luật, tính là sót trong tổng. Sau vòng này viết KN039"
+  },
+  {
+   "round": 2,
+   "frozen_source_sha256": "438731f47b946a86fbb2ca762ad9bc1ad8a12125865d13ca5a5bcdc5991a9453",
+   "captures": 164,
+   "sources": {
+    "aircrack-ng/aircrack-ng": {"captures": 24, "commit": "7e2256f38f3590af4c19a6ae14ed79bab02242e6", "license": "GPL-2.0"},
+    "automayt/ics-pcap": {"captures": 4, "commit": "13b7ae335529146b40535c2d7aa756886040d8ad", "license": "none stated"},
+    "kiminewt/pyshark": {"captures": 1, "commit": "91441d3eee47e50e552ac2436df2ec89abad07b0", "license": "MIT"},
+    "openwall/john-samples": {"captures": 55, "commit": "a2f3a3ed7819ce94f8280b0bbfc23ba576817cce", "license": "none stated"},
+    "snort3/snort3_demo": {"captures": 80, "commit": "40fe2d982b7ba7e677a01c2b62424cdd924af0b5", "license": "none stated"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 0.41,
+   "found": 26,
+   "expected": 28,
+   "recall": 0.929,
+   "ci95_wilson": [0.774, 0.98],
+   "by_kind": {
+    "cleartext_credentials": {"found": 7, "missed": 0, "reported_only_by_us": 0},
+    "legacy_tls": {"found": 0, "missed": 1, "reported_only_by_us": 1},
+    "old_protocols": {"found": 17, "missed": 0, "reported_only_by_us": 1},
+    "weak_cipher": {"found": 0, "missed": 1, "reported_only_by_us": 0},
+    "weak_kerberos": {"found": 2, "missed": 0, "reported_only_by_us": 0}
+   },
+   "note": "Bản trước đợt sửa: 9/28 trên cùng tệp"
+  },
+  {
+   "round": 3,
+   "frozen_source_sha256": "efc79218ba8e72c012896adb1bd55ce36beb21f16a0b60c83960e1aebfdee558",
+   "captures": 162,
+   "sources": {
+    "markofu/pcaps": {"captures": 41, "commit": "437d66912ac72155c227bc987ab6e9aa430b2285", "license": "none stated"},
+    "mlgualtieri/ntlmrawunhide": {"captures": 2, "commit": "02c334292e24d5fdbfc76641653404a2427a859e", "license": "MIT"},
+    "odedshimon/bruteshark": {"captures": 89, "commit": "e8974efa75f4f549da3e9a69780807e59c6d827e", "license": "GPL-3.0"},
+    "simsong/tcpflow": {"captures": 30, "commit": "af08bf296bfbf471048b32872f5456925439f045", "license": "GPL-3.0"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 4.14,
+   "found": 60,
+   "expected": 60,
+   "recall": 1.0,
+   "ci95_wilson": [0.94, 1.0],
+   "by_kind": {
+    "cleartext_credentials": {"found": 22, "missed": 0, "reported_only_by_us": 18},
+    "legacy_tls": {"found": 2, "missed": 0, "reported_only_by_us": 0},
+    "old_protocols": {"found": 22, "missed": 0, "reported_only_by_us": 0},
+    "weak_cipher": {"found": 2, "missed": 0, "reported_only_by_us": 0},
+    "weak_kerberos": {"found": 12, "missed": 0, "reported_only_by_us": 0}
+   },
+   "note": ""
+  },
+  {
+   "round": 4,
+   "frozen_source_sha256": "89d63aca56a735bf6e781abe21ab0a1fc09be0bde87df7d0e351bfe2164c77c1",
+   "captures": 377,
+   "sources": {"wireshark/wireshark": {"captures": 377, "commit": "8c54688d8dda941b433d64b02cba3fc835dc21aa", "license": "GPL-2.0"}},
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 0.08,
+   "found": 5,
+   "expected": 6,
+   "recall": 0.833,
+   "ci95_wilson": [0.436, 0.97],
+   "by_kind": {
+    "cleartext_credentials": {"found": 0, "missed": 1, "reported_only_by_us": 0},
+    "legacy_tls": {"found": 1, "missed": 0, "reported_only_by_us": 0},
+    "old_protocols": {"found": 2, "missed": 0, "reported_only_by_us": 0},
+    "weak_cipher": {"found": 1, "missed": 0, "reported_only_by_us": 0},
+    "weak_ike": {"found": 1, "missed": 0, "reported_only_by_us": 0}
+   },
+   "note": "Capture không nén của Wireshark"
+  },
+  {
+   "round": 5,
+   "frozen_source_sha256": "64ee597da3a9e383b120cd93261d1f5e110497309124884bcb87b2391ee5eebe",
+   "captures": 2150,
+   "sources": {"wireshark/wireshark": {"captures": 2150, "commit": "8c54688d8dda941b433d64b02cba3fc835dc21aa", "license": "GPL-2.0"}},
+   "refused": 0,
+   "no_reference": 58,
+   "slowest_seconds": 0.86,
+   "found": 68,
+   "expected": 78,
+   "recall": 0.872,
+   "ci95_wilson": [0.78, 0.929],
+   "by_kind": {
+    "cleartext_credentials": {"found": 7, "missed": 4, "reported_only_by_us": 24},
+    "legacy_tls": {"found": 3, "missed": 1, "reported_only_by_us": 2},
+    "old_protocols": {"found": 41, "missed": 3, "reported_only_by_us": 3},
+    "weak_cipher": {"found": 12, "missed": 0, "reported_only_by_us": 0},
+    "weak_ike": {"found": 4, "missed": 2, "reported_only_by_us": 0},
+    "weak_kerberos": {"found": 1, "missed": 0, "reported_only_by_us": 0}
+   },
+   "note": "Chỉ tính các tệp .gz của Wireshark; 377 tệp không nén đã có ở vòng 4. Nhiều ca sót là gói dựng sẵn không có trong mạng thật. tshark bị giới hạn 3 GB và 180 giây; tệp vượt giới hạn không có đáp án"
+  },
+  {
+   "round": 6,
+   "frozen_source_sha256": "902ccc3fe735d3a77d7cdddcb71baf18cacbc3b97084564774ff1140f517c0ea",
+   "captures": 26,
+   "sources": {
+    "cesnet/ipfixprobe": {"captures": 18, "commit": "7dcb5e225e07defa9a88f4b729059ee0e3177567", "license": "BSD-3-Clause"},
+    "stratosphereips/stratospherelinuxips": {"captures": 6, "commit": "b5061a961b8348353070e168e8ea3c9101961f4b", "license": "GPL-2.0"},
+    "tintinweb/scapy-ssl_tls": {"captures": 2, "commit": "8fde2f50d0849f97ae7916d9e985a6595fe0999f", "license": "GPL-2.0"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 0.46,
+   "found": 6,
+   "expected": 6,
+   "recall": 1.0,
+   "ci95_wilson": [0.61, 1],
+   "by_kind": {
+    "cleartext_credentials": {"found": 1, "missed": 0, "reported_only_by_us": 1},
+    "legacy_tls": {"found": 2, "missed": 0, "reported_only_by_us": 0},
+    "old_protocols": {"found": 1, "missed": 0, "reported_only_by_us": 0},
+    "weak_cipher": {"found": 2, "missed": 0, "reported_only_by_us": 0}
+   },
+   "note": ""
+  },
+  {
+   "round": 7,
+   "frozen_source_sha256": "902ccc3fe735d3a77d7cdddcb71baf18cacbc3b97084564774ff1140f517c0ea",
+   "captures": 186,
+   "sources": {
+    "idaholab/malcolm-test-artifacts": {"captures": 164, "commit": "9f6e6e3b8e3b3c0243c1faf229c0b064714c8bfe", "license": "Apache-2.0"},
+    "lekensteyn/wireshark-notes": {"captures": 22, "commit": "b166e14c2bf79f4a61cbcd01ca92a2c418ac9550", "license": "none stated"}
+   },
+   "refused": 1,
+   "no_reference": 2,
+   "slowest_seconds": 15.66,
+   "found": 866,
+   "expected": 900,
+   "recall": 0.962,
+   "ci95_wilson": [0.948, 0.973],
+   "by_kind": {
+    "cleartext_credentials": {"found": 77, "missed": 0, "reported_only_by_us": 31},
+    "legacy_tls": {"found": 466, "missed": 2, "reported_only_by_us": 10},
+    "old_protocols": {"found": 33, "missed": 5, "reported_only_by_us": 1},
+    "weak_cipher": {"found": 282, "missed": 26, "reported_only_by_us": 2},
+    "weak_ike": {"found": 2, "missed": 1, "reported_only_by_us": 0},
+    "weak_kerberos": {"found": 6, "missed": 0, "reported_only_by_us": 1}
+   },
+   "note": "Một tệp làm dịch vụ trả lỗi 500 (gói IPv6 của Ripple20), 26 ca sót do bảng cipher suite thiếu; cả hai đã sửa"
+  },
+  {
+   "round": 8,
+   "frozen_source_sha256": "3d0f3281c5760f5cab18ea71fa1b72553aca460aa965bbc1db0be9f4a1fd6fc8",
+   "captures": 142,
+   "sources": {
+    "dreadl0ck/netcap": {"captures": 70, "commit": "6fcccf5fe4eab7b03ae89e47320c5f3d7b13602f", "license": "GPL-3.0"},
+    "mmguero-dev/malcolm-pcap": {"captures": 1, "commit": "0bbb7a29a5274211d5f7031069c35fdbb2e0be8c", "license": "none stated"},
+    "nfstream/nfstream": {"captures": 71, "commit": "1426d78597bbb8dcf556d65e9b413208c898444f", "license": "LGPL-3.0"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 1.45,
+   "found": 101,
+   "expected": 102,
+   "recall": 0.99,
+   "ci95_wilson": [0.947, 0.998],
+   "by_kind": {
+    "cleartext_credentials": {"found": 7, "missed": 1, "reported_only_by_us": 7},
+    "legacy_tls": {"found": 46, "missed": 0, "reported_only_by_us": 22},
+    "old_protocols": {"found": 7, "missed": 0, "reported_only_by_us": 0},
+    "weak_cipher": {"found": 40, "missed": 0, "reported_only_by_us": 9},
+    "weak_ike": {"found": 1, "missed": 0, "reported_only_by_us": 0}
+   },
+   "note": "Ca lệch duy nhất: phiên Telnet IPv6 trong đường hầm GRE; công cụ báo ở địa chỉ bên trong, đáp án ghi địa chỉ của đường hầm"
+  },
+  {
+   "round": 9,
+   "frozen_source_sha256": "3d0f3281c5760f5cab18ea71fa1b72553aca460aa965bbc1db0be9f4a1fd6fc8",
+   "captures": 21,
+   "sources": {
+    "corelight/zeek-spicy-ipsec": {"captures": 6, "commit": "b659153a699c2d0ef5f9bdce5e3e42729f775371", "license": "BSD-3-Clause"},
+    "tenzir/tenzir": {"captures": 15, "commit": "914484482b76a680c4daf23e614a434dae210062", "license": "Apache-2.0"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 0.51,
+   "found": 4,
+   "expected": 4,
+   "recall": 1.0,
+   "ci95_wilson": [0.51, 1],
+   "by_kind": {"weak_ike": {"found": 4, "missed": 0, "reported_only_by_us": 1}},
+   "note": "Cùng mã với vòng 8"
+  },
+  {
+   "round": 10,
+   "frozen_source_sha256": "3d0f3281c5760f5cab18ea71fa1b72553aca460aa965bbc1db0be9f4a1fd6fc8",
+   "captures": 167,
+   "sources": {
+    "cisagov/icsnpp-bacnet": {"captures": 6, "commit": "72d1572ec170e16e0676de7f07d903f63b87ba31", "license": "BSD-3-Clause"},
+    "ntop/ntopng": {"captures": 161, "commit": "7549e911711d2f47905a64f96a2653e6f5968956", "license": "GPL-3.0"}
+   },
+   "refused": 0,
+   "no_reference": 0,
+   "slowest_seconds": 0.17,
+   "found": 1,
+   "expected": 3,
+   "recall": 0.333,
+   "ci95_wilson": [0.061, 0.792],
+   "by_kind": {"cleartext_credentials": {"found": 0, "missed": 0, "reported_only_by_us": 1}, "old_protocols": {"found": 1, "missed": 0, "reported_only_by_us": 0}, "weak_ike": {"found": 0, "missed": 2, "reported_only_by_us": 0}},
+   "note": "Cùng mã với vòng 8. Phần lớn là gói do bộ fuzz sinh ra. Hai ca sót là gói IKE hỏng (kiểu trao đổi 40, độ dài 4 GB); công cụ cố ý im lặng"
+  }
+ ],
+ "blind_total": {
+  "captures": 3923,
+  "found": 1163,
+  "expected": 1226,
+  "recall": 0.949,
+  "ci95_wilson": [0.935, 0.96],
+  "without_round_7": {"found": 297, "expected": 326, "recall": 0.911, "ci95_wilson": [0.875, 0.937]},
+  "note": "Vòng 7 chiếm phần lớn số dịch vụ. Tổng tính cả 13 dịch vụ sót ở vòng 1."
+ },
+ "damaged_copies": {
+  "method": "Sửa, cắt, xóa hoặc lặp byte ngẫu nhiên trong bản sao của 8.981 capture thật, rồi quét trong tiến trình",
+  "runs": [
+   {"seed": 101, "copies_each": 7, "errors": 1},
+   {"seed": 777, "stopped_at_first_error": true, "errors": 1},
+   {"seed": 4242, "copies_each": 8, "errors": 0},
+   {"seed": 9091, "copies_each": 5, "errors": 0, "note": "sau khi thêm ghép mảnh IPv6"}
+  ],
+  "fixed": ["IndexError khi đọc DNS qua TCP bị cắt", "IndexError với tùy chọn rỗng của giao diện pcapng"]
+ },
+ "limits": [
+  "Wireshark là một công cụ khác, không phải sự thật tuyệt đối; chỗ cả hai cùng sót không được đếm",
+  "Quy đổi từ trường của Wireshark sang loại điểm yếu do nhóm viết",
+  "Nguồn là capture mẫu, bài thực hành và mã độc, nhiều giao thức cũ; không đại diện cho lưu lượng của một tổ chức",
+  "Dịch vụ chỉ công cụ báo không tự động là báo nhầm: phần lớn là SSLv2, PAP trong GTP hoặc TLS sau proxy mà bộ lọc đáp án không hỏi tới. Chỉ đọc tay một phần",
+  "Chỉ đo capture, không đo mã nguồn (xem held-out-benchmark.json)"
+ ],
+ "third_party_files": "Không lưu trong kho này; commit ở trên cố định từng byte",
+ "reproduce": "python scripts/evaluate_blackbox.py THƯ_MỤC --out KẾT_QUẢ.json --show (cần tshark)",
+ "regression_after_all_fixes": {
+  "captures": 9250,
+  "refused": 1,
+  "no_reference": 63,
+  "slowest_seconds": 12.7,
+  "found": 2268,
+  "expected": 2294,
+  "recall": 0.989,
+  "ci95_wilson": [0.983, 0.992],
+  "by_kind": {
+   "cleartext_credentials": {"found": 332, "missed": 9, "reported_only_by_us": 169},
+   "legacy_tls": {"found": 955, "missed": 2, "reported_only_by_us": 72},
+   "old_protocols": {"found": 369, "missed": 5, "reported_only_by_us": 16},
+   "weak_cipher": {"found": 546, "missed": 1, "reported_only_by_us": 19},
+   "weak_ike": {"found": 21, "missed": 9, "reported_only_by_us": 2},
+   "weak_kerberos": {"found": 45, "missed": 0, "reported_only_by_us": 1}
+  },
+  "note": "Dữ liệu phát triển, gồm mọi vòng ở trên và các nguồn cũ; không dùng để tuyên bố độ chính xác trên dữ liệu lạ. Đo trước ba sửa đổi cuối: đọc mảnh IP đầu tiên khi các mảnh sau bị mất, ghép mảnh IPv6, và TLS đảo vai sau phần mở đầu dài"
+ }
+}

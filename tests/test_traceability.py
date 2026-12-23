@@ -111,10 +111,13 @@ def test_held_out_benchmark_evidence_is_internally_consistent() -> None:
     assert first["false_alarm"] == len(sample["false_alarms"])
     assert (first["findings_reviewed"] - first["false_alarm"]
             == sum(sample["correct_findings_by_rule"].values()))
-    for name, held in data["sets"].items():
+    later = data["sets"].pop("H")  # measures planted faults only
+    for name, held in [*data["sets"].items(), ("H", later)]:
         hits = [m["detected"] for m in held["mutants"] if m["category"] == "in_scope"]
         recall = held["mutation_in_scope"]["frozen_analyzer"]
         assert (recall["detected"], recall["total"]) == (sum(hits), len(hits)), name
+        if name == "H":
+            continue
         verdicts = [f["verdict"] for f in held["reviewed_findings"]]
         first = held["findings_first_run"]["frozen_analyzer"]
         for verdict in ("weakness", "by_design", "false_alarm"):
@@ -123,3 +126,19 @@ def test_held_out_benchmark_evidence_is_internally_consistent() -> None:
         # a weakness that is not public yet keeps its place out of the evidence
         assert all("known" in f or (f["package"], f["line"]) == ("withheld", None)
                    for f in held["reviewed_findings"] if f["verdict"] == "weakness")
+
+
+def test_black_box_evidence_adds_up() -> None:
+    data = json.loads((ROOT / "docs/evidence/blackbox-captures.json").read_text("utf-8"))
+    rounds, total = data["rounds"], data["blind_total"]
+    for item in rounds:
+        kinds = item["by_kind"].values()
+        assert item["found"] == sum(k["found"] for k in kinds)
+        assert item["expected"] == item["found"] + sum(k["missed"] for k in kinds)
+        assert item["captures"] == sum(s["captures"] for s in item["sources"].values())
+        assert all(len(s["commit"]) == 40 for s in item["sources"].values())
+    assert total["captures"] == sum(item["captures"] for item in rounds)
+    assert total["found"] == sum(item["found"] for item in rounds)
+    assert total["expected"] == sum(item["expected"] for item in rounds) + 13  # round 1
+    report = (ROOT / "docs/report/BAO_CAO.md").read_text("utf-8")
+    assert "{found:,}/{expected:,}".format(**total).replace(",", ".") in report

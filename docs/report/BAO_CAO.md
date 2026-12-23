@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 820 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1049 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -222,7 +222,7 @@ Thống kê trên đầu ra gần như không thấy lỗi trạng thái: một 
 | CryptoAPI-Bench (Java), toàn bộ | Sau khi sửa | Không | 122 | 0 | 3 | 32 | 0,98 |
 | CryptoBench (Python) | Lần đầu | Có | 29 | 0 | 3 | 16 | 0,91 |
 | PyCryptoBench (Python), phần khóa/nonce/RNG | Lần đầu | Có | 59 | 0 | 49 | 600 | 0,55 |
-| PyCryptoBench (Python), phần khóa/nonce/RNG | Sau khi sửa | Không | 81 | 0 | 27 | 600 | 0,75 |
+| PyCryptoBench (Python), phần khóa/nonce/RNG | Sau khi sửa | Không | 82 | 0 | 26 | 600 | 0,76 |
 
 Với PyCryptoBench, 22 trong 49 ca sót lần đầu do bảng ánh xạ lớp lỗi của phép đo bị đoán sai, không phải do analyzer. Trong 27 ca còn lại, 24 ca chỉ in một số ngẫu nhiên và không dùng cho bảo mật; công cụ cố ý không báo.
 
@@ -236,7 +236,7 @@ Với PyCryptoBench, 22 trong 49 ca sót lần đầu do bảng ánh xạ lớp 
 | KeyNonce Guard, lần đầu | 59 |
 | Cryptolation | 61 |
 | CryptoEagle | 79 |
-| KeyNonce Guard, sau khi sửa | 81 |
+| KeyNonce Guard, sau khi sửa | 82 |
 
 So sánh công bằng là dòng "lần đầu". Ở mức đó công cụ hơn các linter phổ biến, ngang Cryptolation và kém CryptoEagle.
 
@@ -272,6 +272,7 @@ Hai khác biệt vận hành đáng kể hơn F1. Chạy lại LLM với cùng �
 | E | 233 | 31 | 15 (48%) | 17 (55%; KTC 38–71%) | 77% → 80% (69 phát hiện) |
 | F | 341 | 32 | 14 (44%) | 19 (59%; KTC 42–75%) | 88% → 90% (141 phát hiện) |
 | G (lấy ngẫu nhiên) | 803 | không đo | | | 88% → 91% (137 phát hiện) |
+| H (lấy ngẫu nhiên) | 1.729 | 64 | 44 (69%) | 57 (89%; KTC 79–95%) | không đo |
 
 Các điểm rút ra từ bảng:
 
@@ -279,6 +280,8 @@ Các điểm rút ra từ bảng:
 - Đợt sau có ích ở bộ F: bắt thêm 5 lỗi, không mất lỗi nào. Khoảng tin cậy của hai bản vẫn chồng nhau, nên chưa có ý nghĩa thống kê.
 - Tỉ lệ đúng gần như không đổi giữa hai bản trên cùng một bộ. Bộ F cao hơn một phần vì có nhiều khóa cố định trong ứng dụng mẫu; bỏ nhóm này còn 87%.
 - Bộ G đo lại báo nhầm sau khi sửa, với đúng bản analyzer phát hành. Gói được rút ngẫu nhiên theo seed từ 11.194 tên trên PyPI, không chọn tay. Bản cũ báo nhầm 15 lần trên 126 phát hiện, bản mới 12 trên 137 (đúng 91%, KTC 85–95%): bỏ được 3, không thêm ca nào và không mất phát hiện đúng nào. Mức giảm nhỏ, chưa có ý nghĩa thống kê. Tính trên 803 gói, trung bình khoảng 67 gói mới có một báo nhầm.
+
+- Bộ H đo lại recall sau khi đọc mọi ca sót của các bộ trước. Bản cũ ở hàng này là analyzer của đợt đo bộ G. Bản mới bắt thêm 13 lỗi, không mất lỗi nào (kiểm định dấu, p = 0,0002): đây là mức tăng đầu tiên có ý nghĩa thống kê. Trong 57 ca, 46 ca do luồng dữ liệu chỉ ra, 11 ca do tên biến hoặc tên tham số và ở mức cần duyệt. Sau khi đọc các ca sót, công cụ bắt 61/64.
 
 Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc luồng, khóa ở biến module, hoặc giá trị đi qua hàm bọc của thư viện khác.
 
@@ -354,6 +357,28 @@ Việc này lộ 13 lỗi mà corpus của nhóm không cho thấy. Nặng nhấ
 Vòng 1 sót 2 ca do tệp chỉ có chiều máy chủ gửi đi, đã sửa; 6 ca còn lại là gói tcpdump cố ý làm hỏng hoặc gói mà im lặng là đúng. Vòng 2 sót 3 ca vì công cụ từ chối tên tệp có dấu hai chấm, đã sửa, và 1 ca chỉ khác cách ghi địa chỉ 6to4. Sau vòng 2, mẫu nhận Telnet của trọng tài được nới vì nó bỏ sót lời nhắc đứng sau dấu xuống dòng, nên mẫu số đổi từ 320 thành 341. Vòng 1 và 3 có ít dịch vụ yếu nên tỉ lệ của chúng chưa chắc chắn.
 
 Trên mọi tệp đã tải và corpus của nhóm (5.396 tệp), công cụ khớp 833/845 dịch vụ yếu. 12 ca lệch đã đọc từng ca: 8 gói hỏng, gói từ chối hoặc gói trích trong ICMP, 2 lệnh FTP dính vào dòng quá dài, 1 phiên dựng sẵn và 1 ca địa chỉ 6to4. Các vòng này cũng bổ sung DTLS trong CAPWAP của bộ điều khiển Wi-Fi, TLS trong RDP qua UDP bản 2 (MS-RDPEUDP2), phiên mà bên mở TCP lại là máy chủ TLS, và nâng giới hạn tải lên từ 50 lên 256 MiB. Quét 5.686 tệp (3,54 triệu gói) không gây lỗi chương trình nào.
+
+**Mười vòng đo hộp đen qua dịch vụ web.** Các vòng trên gọi thẳng bộ phân tích. Ở đây dịch vụ chạy trong tiến trình riêng và chỉ nhận tệp qua HTTP, giống người dùng thật. Tên tệp bị thay bằng số thứ tự, khóa giải mã nằm trong pcapng bị gỡ. Mỗi vòng đóng băng mã, tải nguồn chưa từng quét, chạy một lần, rồi mới đọc ca sót.
+
+| Vòng | Nguồn | Số tệp | Bắt được | KTC 95% |
+|---|---|---|---|---|
+| 1 | Cisco mercury và joy, gopacket, maltrail, ICS-Security-Tools | 528 | 26/39 | 51–79% |
+| 2 | Snort 3, John the Ripper, aircrack-ng, ICS-pcap, pyshark | 164 | 26/28 | 77–98% |
+| 3 | BruteShark, markofu, tcpflow, NTLMRawUnHide | 162 | 60/60 | 94–100% |
+| 4 | Wireshark, capture không nén | 377 | 5/6 | 44–97% |
+| 5 | Wireshark, capture nén `.gz` | 2.150 | 68/78 | 78–93% |
+| 6 | Stratosphere IPS, ipfixprobe, scapy-ssl_tls | 26 | 6/6 | 61–100% |
+| 7 | Phòng thí nghiệm quốc gia Idaho (Malcolm), wireshark-notes | 186 | 866/900 | 95–97% |
+| 8 | nfstream, netcap, Malcolm-PCAP | 142 | 101/102 | 95–100% |
+| 9 | pcap-did-what, zeek-spicy-ipsec, Tenzir | 21 | 4/4 | 51–100% |
+| 10 | ntopng, icsnpp-bacnet | 167 | 1/3 | 6–79% |
+| **Tổng** | | 3.923 | 1.163/1.226 (95%) | 94–96% |
+
+Vòng 7 chiếm phần lớn số dịch vụ; bỏ vòng này thì tổng là 297/326 (91%). Vòng 1 sót 13 dịch vụ vì công cụ chưa có luật cho giao thức xác thực cũ như NTLMv1, RADIUS và HSRP, nên nhóm viết KN039. Vòng 5 có nhiều gói dựng sẵn không gặp trong mạng thật. Vòng 7 lộ hai lỗi nặng: một gói IPv6 của bộ Ripple20 làm dịch vụ trả lỗi 500, và bảng cipher suite thiếu làm sót 26 dịch vụ. Nay bảng lấy trọn 402 suite đã đăng ký, còn một gói hỏng chỉ mất chính nó. Ca lệch duy nhất của vòng 8 là một phiên Telnet IPv6 đi trong đường hầm GRE: công cụ có báo, ở địa chỉ bên trong, còn đáp án ghi địa chỉ của đường hầm. Vòng 8 đến 10 dùng cùng một bản mã. Vòng 10 chủ yếu là gói do bộ fuzz sinh ra; hai ca sót là gói IKE khai kiểu trao đổi không tồn tại và độ dài 4 GB, nên im lặng là đúng.
+
+Chạy lại trên mọi capture đã tải và corpus của nhóm (9.250 tệp, là dữ liệu phát triển), công cụ khớp 2.268/2.294 dịch vụ (98,9%) và từ chối một tệp pcapng dựng sai header. Đọc 26 ca lệch lộ thêm hai lỗi thật, đã sửa sau lần đo này: chữ ký DNSSEC nằm trong mảnh IP đầu tiên khi mảnh sau bị mất, và công cụ tấn công gửi mã trước rồi mới mở TLS theo chiều ngược. Phần lớn ca còn lại là gói hỏng hoặc gói dựng sẵn.
+
+Nhóm còn quét khoảng 180.000 bản sao bị sửa, cắt hoặc xóa byte của 8.981 capture thật. Hai đợt đầu mỗi đợt lộ một lỗi, hai đợt sau không còn lỗi nào. Chi tiết ở `docs/evidence/blackbox-captures.json`.
 
 Ví dụ dùng được khi bảo vệ: `lm_mimikazt_skeleton_kerberos_rc4_etype.pcapng` trong PCAP-ATTACK ghi lại Mimikatz cài khóa vạn năng lên máy chủ miền. Công cụ báo ba phát hiện KN038 vì vé và phản hồi Kerberos dùng RC4. Đây là dấu vết mật mã của tấn công, công cụ không tự gọi tên Mimikatz.
 
@@ -459,7 +484,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 
 | Mối đe dọa | SR | CR | Công cụ | Kết quả | Bằng chứng | Rủi ro còn lại |
 |---|---|---|---|---|---|---|
-| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 19/32 (bộ F) | python-benchmark, java-benchmark, held-out-benchmark | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
+| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H) | python-benchmark, java-benchmark, held-out-benchmark | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
 | TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
 | TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 9/9 lỗi, 0/4 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
 | TH‑01, TH‑02, TH‑03, TH‑05, TH‑06 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
