@@ -71,7 +71,7 @@ def test_a_packet_that_breaks_the_parser_costs_only_itself(tmp_path) -> None:
     with pytest.raises(AttributeError):
         dpkt.ip6.IP6(broken)
     result = scan(tmp_path, raw_pcap([broken, SNMP]), "a.pcap")
-    assert reasons(result) == {"SNMP_COMMUNITY_CLEARTEXT"}
+    assert reasons(result) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
     assert any("dị dạng" in w for w in result.stats.warnings)
     assert result.summary.status == "completed_with_warnings"
 
@@ -82,7 +82,7 @@ def test_an_analyser_that_fails_is_named_and_the_rest_goes_on(tmp_path, monkeypa
 
     monkeypatch.setattr(service, "analyze_ike", broken)
     result = scan(tmp_path, raw_pcap([SNMP]), "a.pcap")
-    assert reasons(result) == {"SNMP_COMMUNITY_CLEARTEXT"}
+    assert reasons(result) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
     assert result.stats.unread == ["IKE: broken (RuntimeError)"]
     assert "Canary" not in str(result.stats.warnings)
 
@@ -90,7 +90,7 @@ def test_an_analyser_that_fails_is_named_and_the_rest_goes_on(tmp_path, monkeypa
 def test_past_the_packet_budget_the_report_says_what_was_read(tmp_path) -> None:
     config = replace(settings(tmp_path), max_capture_packets=2)
     result = CaptureScanService(config, None).scan_uploads([("a.pcap", raw_pcap([SNMP] * 5))])
-    assert reasons(result) == {"SNMP_COMMUNITY_CLEARTEXT"}
+    assert reasons(result) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
     assert result.stats.packets == 2
     assert any("2 gói đầu" in w for w in result.stats.warnings)
 

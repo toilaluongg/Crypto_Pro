@@ -121,7 +121,16 @@ class FieldCredential:
     ctx: Context
     field_name: str
     value_fp: str
-    refused: bool = False
+    doubt: str = ""  # why the value may open nothing: refused, form, signed or page
+    answered: bool = True  # the capture holds the server's answer
+
+
+@dataclass(frozen=True)
+class SessionCookie:
+    ctx: Context
+    name: str
+    value_fp: str
+    logged_in: bool  # only a finished login gets this cookie, and the server took it
 
 
 @dataclass(frozen=True)
@@ -143,6 +152,7 @@ class ObservationSet:
     decrypt_failures: list[DecryptFailure] = field(default_factory=list)
     field_credentials: list[FieldCredential] = field(default_factory=list)
     stored_secrets: list[StoredSecret] = field(default_factory=list)
+    session_cookies: list[SessionCookie] = field(default_factory=list)
     credentials: list[Any] = field(default_factory=list)  # cleartext.Credential
     url_secrets: list[Any] = field(default_factory=list)  # urls.UrlSecret
     tokens: list[Any] = field(default_factory=list)  # cleartext.TokenObservation
@@ -225,13 +235,18 @@ class Extractor:
         req_ctx = Context(**{**base.__dict__, "frame": request.frame, "ts": request.ts})
         first = len(self.result.field_credentials)
         self._message(request, req_ctx, "request")
-        if response is not None and _login_refused(request, response):
-            self.result.field_credentials[first:] = [
-                replace(c, refused=True) for c in self.result.field_credentials[first:]]
+        doubt = "" if response is None else _login_doubt(request, response)
+        signed = any(normalize(h).endswith("signature") and len(v) >= 20
+                     for h, v in request.headers.items())
+        self.result.field_credentials[first:] = [
+            replace(c, answered=response is not None, doubt=doubt or _token_doubt(c.field_name, signed, request)
+                    or _password_unused(c.field_name, request, response))
+            for c in self.result.field_credentials[first:]]
         resp_ctx = req_ctx if response is None else Context(
             **{**base.__dict__, "frame": response.frame, "ts": response.ts})
         if base.transport == "cleartext":
             contexts = {"request": req_ctx, "response": resp_ctx}
+            self._cookies(request, response, req_ctx)
             for value in self.stores.exchange(request, response, base.server, contexts):
                 self._stored(value, contexts)
         if response is None:
@@ -249,6 +264,15 @@ class Extractor:
                 if isinstance(raw, str):
                     label = re.sub(r"[^a-z0-9_]+", "_", raw.lower())[:48]
             self.result.decrypt_failures.append(DecryptFailure(resp_ctx, response.status, label))
+
+    def _cookies(self, request: HttpMessage, response: HttpMessage | None, ctx: Context) -> None:
+        taken = response is not None and (response.status or 500) < 400
+        for name, value in COOKIE_PAIR.findall(request.headers.get("cookie", "")):
+            login = LOGIN_COOKIE.match(name)
+            if len(value) >= SESSION_VALUE and (login or SESSION_COOKIE.fullmatch(name)):
+                self.result.session_cookies.append(SessionCookie(
+                    ctx, name[:40], self.fp.fingerprint("source", value.encode()),
+                    bool(login) and taken))
 
     def finish(self) -> None:
         """Settle what could only be judged once every connection had been read."""
@@ -437,13 +461,62 @@ def _form(text: str) -> dict[str, str]:
 
 WRONG_PASSWORD = re.compile(
     rb"(?i)(?:invalid|incorrect|wrong|bad)[ _-]?(?:user ?name|password|credential|login)|"
-    rb"password[^.<\"]{0,30} (?:incorrect|invalid|wrong)|(?:login|authentication)[ _-]?failed")
+    rb"password[^.<\"]{0,30} (?:incorrect|invalid|wrong)|(?:login|authentication)[ _-]?failed|"
+    rb"(?:mot de passe|contrase(?:\xc3\xb1|n)a|wachtwoord|passwort|senha|password)[^.<\"]{0,30} "
+    rb"(?:invalide|incorrecte?|inv(?:\xc3\xa1|a)lida|incorrecta|ongeldig|onjuist|falsch|errata)|"
+    rb"falsches passwort|sai m(?:\xe1\xba\xad|a)t kh(?:\xe1\xba\xa9|a)u")
+JSON_REFUSAL = re.compile(rb'(?i)"(?:error|errors)"\s*:\s*(?:"[^"]|true|\[\s*["{])|"success"\s*:\s*false')
+PASSWORD_INPUT = re.compile(rb"(?i)<input[^>]{0,300}type\s*=\s*[\"']?password")
+FORM_PAGE = 200_000
+
+
+COOKIE_PAIR = re.compile(r"([^=;\s]+)=\"?([^;\"\s]+)")
+SESSION_VALUE = 16
+# Set by these products only after a good login: WordPress, ASP.NET, Laravel, Spring, Keycloak.
+LOGIN_COOKIE = re.compile(
+    r"(?i)wordpress_(?:logged_in|sec)_|\.aspxauth$|\.aspnet\.applicationcookie$|"
+    r"\.aspnetcore\.(?:identity\.application|cookies)$|remember_(?:web_|me$|token$|user_token$)|"
+    r"remember-me$|rememberme$|keycloak_identity$")
+# Every visitor gets one of these, logged in or not.
+SESSION_COOKIE = re.compile(
+    r"(?i)phpsessid|jsessionid|asp\.net_sessionid|aspsessionid\w+|connect\.sid|laravel_session|"
+    r"ci_session|_?session_?(?:id)?|sid|cgisessid|cfid|\w+_session(?:_id)?")
+# These names stand for a login by themselves. Any other token beside a cookie guards a form.
+LOGIN_TOKEN = re.compile(r"(?:access|refresh|auth|id|api|bearer|user|login|private|security)token$")
+
+
+def _token_doubt(name: str, signed: bool, request: HttpMessage) -> str:
+    if not name.endswith("token"):
+        return ""
+    if signed:
+        return "signed"
+    return "page" if "cookie" in request.headers and not LOGIN_TOKEN.search(name) else ""
+
+
+def _password_unused(name: str, request: HttpMessage, response: HttpMessage | None) -> str:
+    """A login that ends in 400, 404, 405 or 422 opened nothing. A token was taken all the same."""
+    used = response is None or not 400 <= (response.status or 0) < 500
+    password = name in ("password", "passwd", "pwd") and request.method == "POST"
+    return "refused" if password and not used else ""
+
+
+def _login_doubt(request: HttpMessage, response: HttpMessage) -> str:
+    """"refused" when the server says so, "form" when it only shows a password form again."""
+    if _login_refused(request, response):
+        return "refused"
+    form = response.status == 200 and PASSWORD_INPUT.search(response.body[:FORM_PAGE])
+    return "form" if request.method == "POST" and form else ""
 
 
 def _login_refused(request: HttpMessage, response: HttpMessage) -> bool:
-    if response.status in (401, 403) or (
-            len(response.body) <= 400 and WRONG_PASSWORD.search(response.body)):
+    body = response.body[:FORM_PAGE]
+    if response.status in (401, 403):
         return True
+    if len(body) <= 400 and (WRONG_PASSWORD.search(body) or (
+            body.lstrip()[:1] == b"{" and JSON_REFUSAL.search(body))):
+        return True
+    if WRONG_PASSWORD.search(body) and PASSWORD_INPUT.search(body):
+        return True  # the login form again, with the reason
     # WordPress answers a good login with a redirect and shows the form again after a bad one
     path = (request.path or "").split("?", 1)[0]
     return (request.method == "POST" and path.endswith("/wp-login.php")

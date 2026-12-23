@@ -19,7 +19,7 @@ from contextlib import suppress
 from ..evidence import Fingerprinter
 from .cleartext import AUTH_HEADER, Credential
 from .keyexchange import WeakExchange
-from .layers import BROKEN
+from .layers import BROKEN, wifi_header
 from .observations import Context, ObservationSet
 from .reader import LinkMessage, UdpDatagram
 from .reassembly import Connection, HalfStream
@@ -90,11 +90,21 @@ class LegacyProtocols:
             self._password(where(conn.to_server, offset), conn.to_server.time_at(offset),
                            protocol, kind, value)
 
+        answers = _smb_answers(conn.to_client, server)
+
+        def refused(offset: int, half: HalfStream = conn.to_server) -> bool:
+            frame = half.frame_at(offset)  # the first answer after this logon belongs to it
+            return next((no for at, no in answers if at > frame), False)
+
         for half, data in ((conn.to_server, client), (conn.to_client, server)):  # the capture may
             for offset, reason, confirmed in _ntlm(data):  # start in the middle: both directions
+                if confirmed and refused(offset, half):
+                    reason, confirmed = "NTLM_RESPONSE_REFUSED_BY_SERVER", False
                 weak(offset, "ntlm", reason, confirmed, half)
         for offset, reason, value in _smb1_logons(client, server):
-            if reason:
+            if reason.endswith("_DES") and refused(offset):
+                weak(offset, "ntlm", "NTLM_RESPONSE_REFUSED_BY_SERVER", False)
+            elif reason:
                 weak(offset, "ntlm", reason, reason != "NTLMV2_RESPONSE_OPEN_TO_GUESSING")
             else:
                 password(offset, "smb", "SMB1_PASSWORD_CLEARTEXT", value)
@@ -281,12 +291,13 @@ class LegacyProtocols:
 
     def link(self, messages: list[LinkMessage]) -> None:
         for item in messages:
-            if item.kind in ("eapol", "snmp"):  # eap.py
+            if item.kind == "snmp":  # cleartext.py
                 continue
             where = (item.file, item.frame, f"{item.src}->{item.dst}", item.dst)
             try:
                 {"ospf": self._ospf, "vrrp": self._vrrp, "eigrp": self._eigrp, "pap": self._pap,
-                 "chap": self._chap, "wifi": self._wifi, "tcp-md5": self._tcp_md5,
+                 "chap": self._chap, "wifi": self._wifi,
+                 "eapol": self._eapol, "tcp-md5": self._tcp_md5,
                  }[item.kind](item.payload, where, item.ts)
             except BROKEN:
                 continue
@@ -326,6 +337,26 @@ class LegacyProtocols:
     def _tcp_md5(self, _data: bytes, where, _ts: float) -> None:
         self._weak(where, "tcp", "TCP_MD5_SIGNATURE_OBSOLETE_RFC5925", False)
 
+    def _eapol(self, data: bytes, where, _ts: float) -> None:
+        """The key frames of a handshake name the cipher, also where no beacon was recorded.
+
+        Logons over EAPOL are read in eap.py.
+        """
+        if data[1] != 3:
+            return
+        file, frame, flow, server = where
+        info, offered = _u16(data, 5), set()
+        if data[4] in (2, 254) and info & 0x1100 == 0x100:  # key data is readable: cipher list
+            offered = _wifi_suites(data[99 : 99 + _u16(data, 97)])
+        if data[4] == 1:  # RC4 key descriptor: 802.1X with changing WEP keys
+            network = flow.split("->")[0], "WIFI_NETWORK_USES_WEP_RC4"
+        elif TKIP_SUITE in offered or data[4] in (2, 254) and info & 0x10F == 0x109:
+            # version 1 (RC4 and HMAC-MD5) is for pairwise TKIP alone (IEEE 802.11, 12.7.2)
+            network = flow.split("->")[0] if info & 0x80 else server, "WIFI_NETWORK_ACCEPTS_TKIP_RC4"
+        else:
+            return
+        self._weak((file, frame, flow, network[0]), "wifi", network[1], True)
+
     def _wifi(self, data: bytes, where, ts: float) -> None:
         file, frame, flow, _ = where
         kind, subtype = data[0] >> 2 & 3, data[0] >> 4
@@ -343,7 +374,7 @@ class LegacyProtocols:
             return
         if kind != 2 or subtype & 4 or not data[1] & 0x40:
             return
-        size = 24 + (6 if data[1] & 3 == 3 else 0) + (2 if subtype & 8 else 0)
+        size = wifi_header(data)
         if len(data) < size + 12 or data[size + 3] & 0x20:  # extended IV: TKIP, CCMP or GCMP
             return
         network = data[[16, 4, 10, 4][data[1] & 3] :][:6].hex(":")
@@ -412,6 +443,21 @@ def _ntlm(data: bytes) -> Iterator[tuple[int, str, bool]]:
             yield offset, "NTLMV1_RESPONSE_DES", True
         else:
             yield offset, "NTLMV2_RESPONSE_OPEN_TO_GUESSING", False
+
+
+SMB_ANSWER = re.compile(
+    rb"\xfeSMB\x40\0..(.{4})\x01\0|\xffSMB\x73(.{4})[\x80-\xff]", re.DOTALL)
+MORE_PROCESSING = 0xC0000016
+
+
+def _smb_answers(half: HalfStream, server: bytes) -> list[tuple[int, bool]]:
+    """(frame, refused) of every final answer to a session setup (MS-SMB2 2.2.6, MS-CIFS 2.2.4.53)."""
+    found = []
+    for match in SMB_ANSWER.finditer(server):
+        state = int.from_bytes(match[1] or match[2], "little")
+        if state != MORE_PROCESSING:
+            found.append((half.frame_at(match.start()), state >> 30 == 3))
+    return found
 
 
 def _smb1_logons(client: bytes, server: bytes) -> Iterator[tuple[int, str, bytes]]:

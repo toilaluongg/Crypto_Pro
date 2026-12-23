@@ -199,7 +199,7 @@ def test_damaged_layers_do_not_stop_the_scan(tmp_path, kind) -> None:
 def test_traffic_on_a_tunnel_port_that_is_no_tunnel_is_kept(tmp_path) -> None:
     body = bytes([2, 1, 1]) + b"\x04\x06Canary" + b"\xa0\x02\x30\x00"
     packet = udp(A, 2152, B, 161, b"\x30" + bytes([len(body)]) + body)
-    assert reasons(scan(tmp_path, raw_pcap([packet]), "a.pcap")) == {"SNMP_COMMUNITY_CLEARTEXT"}
+    assert reasons(scan(tmp_path, raw_pcap([packet]), "a.pcap")) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
 
 
 @pytest.mark.parametrize("order", [(0, 1, 2), (2, 0, 1)])
@@ -364,7 +364,7 @@ def test_snmp_community(tmp_path, version, found) -> None:
     body = bytes([2, 1, version]) + b"\x04\x06Canary" + b"\xa0\x02\x30\x00"
     packet = udp(A, 50000, B, 161, b"\x30" + bytes([len(body)]) + body)
     result = scan(tmp_path, raw_pcap([packet]), "a.pcap")
-    assert reasons(result) == ({"SNMP_COMMUNITY_CLEARTEXT"} if found else set())
+    assert reasons(result) == ({"SNMP_COMMUNITY_WITHOUT_ANSWER"} if found else set())
 
 
 # ------------------------------------------------------------------ IKE

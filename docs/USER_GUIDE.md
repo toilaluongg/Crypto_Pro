@@ -144,8 +144,10 @@ Phát hiện chỉ dựa vào mã nguồn không bao giờ tự vào nhóm đầ
 thuộc nhóm nghi ngờ là điểm yếu thật (`docs/evidence/exploitability.json`), nên hãy đọc lại từng chỗ trước
 khi xác nhận hoặc báo cho dự án khác.
 
-Với PCAP, mật khẩu mà máy chủ đã từ chối, khóa API của trang web và community SNMP mặc định không ai trả lời
-nằm ở nhóm "Cần xác minh". Đọc tay 240 phát hiện rút ngẫu nhiên của nhóm đầu, 231 là điểm yếu thật.
+Với PCAP, các trường hợp sau nằm ở nhóm "Cần xác minh": mật khẩu bị máy chủ từ chối hoặc capture không có câu trả lời
+của máy chủ, khóa API của trang web, community SNMP không ai trả lời, phiên nằm trọn trong một máy, cookie phiên chưa
+rõ đã đăng nhập hay chưa. Trên 231 capture chưa từng thấy, 26 trong 27 phát hiện của nhóm đầu là điểm yếu thật
+(`docs/evidence/blind-exploitability.json`); mẫu nhỏ, khoảng tin cậy 82–99%.
 
 ### Đọc kết quả
 
@@ -308,6 +310,7 @@ Khóa và thông tin xác thực trên đường truyền:
 - **KN038**: VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu: IKEv1, aggressive mode với khóa chia sẻ, DES/3DES, MD5,
   nhóm DH dưới 2048 bit; vé Kerberos mã hóa bằng RC4 hoặc DES, kể cả vé gửi trong SMB, LDAP và HTTP Negotiate. Với IKE,
   câu trả lời của máy chủ quyết định; chỉ có lời đề nghị của máy khách thì ở mức cần duyệt.
+- **KN018** báo cookie đăng nhập (`LOGIN_COOKIE_IN_CLEARTEXT`) và cookie phiên (`SESSION_COOKIE_IN_CLEARTEXT`) đi qua HTTP.
 - **KN039**: giao thức xác thực hoặc mã hóa đường truyền đã lỗi thời: NTLMv1, LM, MS-CHAP, LEAP (DES), WEP và TKIP (RC4), lớp
   bảo mật cũ của RDP, xác thực VNC, RADIUS thiếu Message-Authenticator (CVE-2024-3596), TACACS+, định tuyến, TCP và NTP dùng MD5 có
   khóa, DNSSEC ký bằng SHA-1. Phản hồi có thể đoán ngoại tuyến (NTLMv2, CHAP, CRAM-MD5, EAP-MD5, MySQL, PostgreSQL) ở mức cần duyệt.

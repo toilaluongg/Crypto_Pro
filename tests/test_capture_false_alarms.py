@@ -57,7 +57,7 @@ def test_value_called_key_in_a_url_is_a_question(tmp_path) -> None:
 
 
 @pytest.mark.parametrize(("kind", "expected"), [
-    (b"\xa0", "SNMP_COMMUNITY_CLEARTEXT"), (b"\xa7", "SNMP_TRAP_COMMUNITY_CLEARTEXT")])
+    (b"\xa0", "SNMP_COMMUNITY_WITHOUT_ANSWER"), (b"\xa7", "SNMP_TRAP_COMMUNITY_CLEARTEXT")])
 def test_trap_community_does_not_show_access(tmp_path, kind, expected) -> None:
     body = b"\x02\x01\x01\x04\x06Canary" + kind + b"\x02\x30\x00"
     packet = udp(A, 50000, B, 162, b"\x30" + bytes([len(body)]) + body)
@@ -67,7 +67,7 @@ def test_trap_community_does_not_show_access(tmp_path, kind, expected) -> None:
 @pytest.mark.parametrize(("answered", "community", "expected"), [
     (True, b"public", "SNMP_COMMUNITY_CLEARTEXT"),
     (False, b"public", "SNMP_DEFAULT_COMMUNITY_WITHOUT_ANSWER"),
-    (False, b"Canary", "SNMP_COMMUNITY_CLEARTEXT")])
+    (False, b"Canary", "SNMP_COMMUNITY_WITHOUT_ANSWER")])
 def test_default_community_needs_an_answer(tmp_path, answered, community, expected) -> None:
     def message(kind: bytes) -> bytes:
         body = b"\x02\x01\x01\x04\x06" + community + kind + b"\x0b" + (

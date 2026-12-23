@@ -131,6 +131,10 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
     _tokens(obs, builder)
 
 
+FIELD_DOUBTS = {"refused": "PASSWORD_REFUSED_BY_SERVER", "form": "PASSWORD_FORM_SHOWN_AGAIN",
+                "signed": "TOKEN_OF_A_SIGNED_REQUEST", "page": "TOKEN_BESIDE_A_COOKIE"}
+
+
 def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
     for cred in obs.credentials:
         # Digest shows a hash, not the password: it can be guessed offline (RFC 7616, 5.12).
@@ -142,15 +146,23 @@ def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
                 ":prompt" if open_question else "")
         builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}{part}", cred.ctx, kind,
                         FindingStatus.NEEDS_REVIEW if open_question else None,
-                        protocol=cred.protocol, credential_fingerprint=cred.value_fp)
+                        protocol=cred.protocol, credential_fingerprint=cred.value_fp,
+                        **({} if cred.answered else {"login_answer": "none"}))
     for item in obs.field_credentials:
         # web pages carry the API keys of maps, weather and social widgets for all to read
         api_key = item.field_name == "apikey"
         part, kind = (("api-key", "API_KEY_FIELD_IN_CLEARTEXT_MESSAGE") if api_key else
-                      ("refused", "PASSWORD_REFUSED_BY_SERVER") if item.refused else
+                      (item.doubt, FIELD_DOUBTS[item.doubt]) if item.doubt else
                       ("", "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE"))
         builder.add_ctx("KN018", f"{item.ctx.server}:field{part and ':' + part}", item.ctx, kind,
                         FindingStatus.NEEDS_REVIEW if part else None, field=item.field_name,
+                        credential_fingerprint=item.value_fp,
+                        **({} if item.answered else {"login_answer": "none"}))
+    for item in obs.session_cookies:
+        part, kind = (("login", "LOGIN_COOKIE_IN_CLEARTEXT") if item.logged_in else
+                      ("session", "SESSION_COOKIE_IN_CLEARTEXT"))
+        builder.add_ctx("KN018", f"{item.ctx.server}:cookie:{part}", item.ctx, kind,
+                        None if item.logged_in else FindingStatus.NEEDS_REVIEW, field=item.name,
                         credential_fingerprint=item.value_fp)
     for item in obs.stored_secrets:
         builder.add_ctx("KN018", f"{item.ctx.server}:stored:{item.store}", item.ctx,
@@ -350,6 +362,8 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
         frame = session.server_hello_frame
         version = hello_s.version
         suite = suite_info(hello_s.suite)
+        # RFC 5246, 7.4.1.3: the client drops a handshake whose suite it did not offer
+        agreed = hello_c is None or not hello_c.suites or hello_s.suite in hello_c.suites
         version_name = VERSION_NAMES.get(version, f"0x{version:04X}")
         if session.protocol == "DTLS":
             version_name = DTLS_NAMES.get(session.dtls_version or 0,
@@ -379,15 +393,15 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
 
         if version < 0x0303:
             add("KN010", "version", f"{session.protocol}_VERSION_BELOW_1_2")
-        if suite.kx == "ANON":
+        if agreed and suite.kx == "ANON":
             add("KN010", "anon", "ANONYMOUS_KEY_EXCHANGE_NO_SERVER_AUTHENTICATION")
-        if suite.export:
+        if agreed and suite.export:
             add("KN010", "export", "EXPORT_GRADE_CIPHER_SUITE")
-        if suite.cipher in ("NULL", "RC4", "RC2", "3DES", "DES", "IDEA"):
+        if agreed and suite.cipher in ("NULL", "RC4", "RC2", "3DES", "DES", "IDEA"):
             add("KN010", "cipher", f"WEAK_CIPHER_{suite.cipher.replace('-', '_')}")
-        if suite.kx == "RSA":
+        if agreed and suite.kx == "RSA":
             add("KN010", "pfs", "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT")
-        if suite.kx in ("DH", "ECDH"):  # RFC 9325 4.1: the key of the certificate, every time
+        if agreed and suite.kx in ("DH", "ECDH"):  # RFC 9325 4.1: the key of the certificate, every time
             add("KN010", "pfs", "NO_FORWARD_SECRECY_STATIC_DH")
         if hello_c is not None and hello_c.max_version >= 0x0303 and version < 0x0303:
             add(

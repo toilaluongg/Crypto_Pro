@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import io
 import socket
 import struct
 from collections.abc import Iterator
@@ -151,11 +150,53 @@ def _pcapng(data: bytes) -> Iterator[tuple[float, int, bytes]]:
         raise ValueError("pcapng block is damaged")
 
 
+PCAP_KINDS = {  # magic number, little-endian -> (byte order, ticks per second, record header size)
+    b"\xd4\xc3\xb2\xa1": ("<", 1e6, 16), b"\xa1\xb2\xc3\xd4": (">", 1e6, 16),
+    b"\x4d\x3c\xb2\xa1": ("<", 1e9, 16), b"\xa1\xb2\x3c\x4d": (">", 1e9, 16),
+    b"\x34\xcd\xb2\xa1": ("<", 1e6, 24), b"\xa1\xb2\xcd\x34": (">", 1e6, 24)}
+LARGEST_PACKET = 1 << 26
+
+
+def _record(data: bytes, pos: int, order: str) -> tuple[int, int, int] | None:
+    """(seconds, fraction, stored size) of a record header, or None when it cannot be one."""
+    if pos + 16 > len(data):
+        return None
+    seconds, fraction, size, original = struct.unpack_from(order + "IIII", data, pos)
+    if size > LARGEST_PACKET or original > LARGEST_PACKET:
+        return None
+    return seconds, fraction, size
+
+
+def _fitting(data: bytes, order: str, header: int) -> int:
+    """How many of the first records follow each other when headers have this size."""
+    pos = 24
+    for count in range(20):
+        if pos == len(data):
+            return 20
+        record = _record(data, pos, order)
+        if record is None or pos + header + record[2] > len(data):
+            return count
+        pos += header + record[2]
+    return 20
+
+
 def _pcap(data: bytes) -> Iterator[tuple[float, int, bytes]]:
-    reader = dpkt.pcap.Reader(io.BytesIO(data))
-    linktype = reader.datalink()
-    for ts, buf in reader:
-        yield float(ts), linktype, buf
+    order, ticks, header = PCAP_KINDS[data[:4]]
+    linktype = struct.unpack_from(order + "I", data, 20)[0] & 0xFFFF
+    if header == 16:
+        # Red Hat 6.1 and Nokia wrote longer headers under the usual magic number
+        header = max((16, 24, 20), key=lambda size: _fitting(data, order, size))
+    pos = 24
+    while pos < len(data):
+        record = _record(data, pos, order)
+        if record is None or pos + header > len(data):
+            raise ValueError("pcap record is damaged")
+        seconds, fraction, size = record
+        pos += header
+        yield seconds + fraction / ticks, linktype, data[pos : pos + size]
+        pos += size
+    if pos > len(data):
+        raise ValueError("pcap record is cut")
 
 
 def read_packets(
@@ -168,7 +209,8 @@ def read_packets(
                 raise ValueError("byte order")
             iterator = _pcapng(capture.data)
         else:
-            dpkt.pcap.Reader(io.BytesIO(capture.data))  # checks the header
+            if capture.data[:4] not in PCAP_KINDS or len(capture.data) < 24:
+                raise ValueError("header")
             iterator = _pcap(capture.data)
     except (ValueError, dpkt.dpkt.Error, struct.error) as exc:
         raise CaptureRejected(f"{capture.path}: header capture không hợp lệ") from exc

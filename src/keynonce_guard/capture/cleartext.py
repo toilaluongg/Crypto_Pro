@@ -51,6 +51,7 @@ class Credential:
     kind: str
     value_fp: str
     refused: bool = False  # the server's answer says that this password is wrong
+    answered: bool = True  # the capture holds the server's answer to this login
 
 
 @dataclass(frozen=True)
@@ -146,8 +147,9 @@ def scan_stream(
             continue
         _line_credentials(conn, half, data, protocol, transport, fp, out)
     _server_requested_cleartext(conn, to_server, to_client, protocol, transport, fp, out)
-    out.credentials[first:] = [replace(c, refused=_refused(c, to_client))
-                               for c in out.credentials[first:]]
+    out.credentials[first:] = [_judged(c, to_client)
+                               for c in out.credentials[first:]
+                               if not _open_to_all(c, to_client)]
 
 
 def _holds_a_key(after_header: bytes) -> bool:
@@ -167,7 +169,7 @@ def _is_credential(scheme: bytes, value: bytes) -> bool:
 # The first answer after the password, by how the password was sent (RFC 959, 1939, 2812, 3501,
 # 4422, 4511, 4954, 7235, 1928; MQTT 3.1.1 and 5; the protocol manuals of the databases).
 REFUSALS = {
-    "FTP_OR_POP3_PASS_COMMAND": rb"(?m)\A(?:(?:220|331)[^\n]*\n)*(?:5\d\d[ -]|-ERR|\S+ 464 )",
+    "FTP_OR_POP3_PASS_COMMAND": rb"(?m)\A(?:(?:220|331)[^\n]*\n)*(?:5\d\d[ -]|-ERR|(?:@\S+ )?(?:\S+ 464 |ERROR ))",
     "SASL_": rb"\A(?:334[^\n]*\n|\+[ \r][^\n]*\n)*(?:5\d\d[ -]|-ERR|[A-Za-z0-9.]+ (?:NO|BAD)\b)",
     "IMAP_LOGIN": rb"(?m)\A(?:\*[^\n]*\n)*[A-Za-z0-9.]+ (?:NO|BAD)\b",
     "HTTP_": rb"\A(?:HTTP/1\.[01] 100[^\n]*\n\s*)?HTTP/1\.[01] 40[17]\b",
@@ -189,6 +191,42 @@ TELNET_ASKS_AGAIN = re.compile(rb"(?i)[^\r\n]*(?<!last )\b(?:log ?in|user ?name|
                                rb"[^\r\n]*|[^\x21-\x7e]+|[%.!*]")
 
 
+def _open_to_all(credential: Credential, answers: HalfStream) -> bool:
+    """FTP servers that take any password say so before it is sent."""
+    if credential.kind != "FTP_OR_POP3_PASS_COMMAND":
+        return False
+    before = bisect.bisect_left(answers.frames, credential.ctx.frame)
+    end = answers.offsets[before] if before < len(answers.frames) else len(answers.data)
+    said = bytes(answers.data[max(0, end - 512) : end]).strip().split(b"\n")
+    return any(ANY_PASSWORD.match(line) for line in said[-2:])
+
+
+# How a server of that protocol starts any answer. "@tags :name WORD" is IRC.
+ANSWERS = {
+    "FTP_OR_POP3_PASS_COMMAND": rb"\d{3}[ -]|\+OK|-ERR|(?:@\S+ )?(?::\S+ )?(?:\d{3}|[A-Z]{4,}) ",
+    "SASL_": rb"\d{3}[ -]|\+|-ERR|\* |[\w.$-]+ (?:OK|NO|BAD)\b",
+    "IMAP_LOGIN": rb"\+|\* |[\w.$-]+ (?:OK|NO|BAD)\b",
+    "HTTP_": rb"HTTP/|\w+/\d\.\d \d{3}",
+}
+
+
+def _judged(credential: Credential, answers: HalfStream) -> Credential:
+    """What the server said to this password. A login that nobody answered proves no account."""
+    if _refused(credential, answers):
+        return replace(credential, refused=True)
+    if credential.kind == "TELNET_PASSWORD_TYPED_CLEARTEXT":
+        return replace(credential, answered=False)
+    if not any(credential.kind.startswith(k) for k in REFUSALS):
+        return credential
+    index = bisect.bisect_right(answers.frames, credential.ctx.frame)
+    start = answers.offsets[index] if index < len(answers.frames) else len(answers.data)
+    said = bytes(answers.data[start : start + 200])
+    pattern = next((p for k, p in ANSWERS.items() if credential.kind.startswith(k)), rb"")
+    if said and re.match(pattern, said):
+        return credential
+    return replace(credential, answered=False)
+
+
 def _refused(credential: Credential, answers: HalfStream) -> bool:
     if credential.kind.startswith("TELNET_"):  # one finding for the session: every try has failed
         said = bytes(answers.data[:65536])
@@ -206,10 +244,17 @@ def _refused(credential: Credential, answers: HalfStream) -> bool:
     return bool(re.search(pattern, bytes(answers.data[start : start + 1024])))
 
 
+ANY_PASSWORD = re.compile(
+    rb"(?i)331[ -][^\r\n]*(?:any password|guest login|anonymous (?:login|access)|e-?mail)")
+SNMP_GUESSES = 5  # a manager knows its community; a scanner or a fuzzer goes through a list
+
+
 def scan_snmp(datagrams: list[UdpDatagram], messages: list[LinkMessage], fp: Fingerprinter, out: ObservationSet) -> None:
-    answering = {(item.src, item.sport) for item in datagrams
+    answering = {((item.src, item.sport), snmp_community(item.payload)) for item in datagrams
                  if item.payload[:1] == b"\x30" and snmp_community(item.payload, strict=True)
                  and _pdu_kind(item.payload) == b"\xa2"}
+    tried: dict[tuple, set[bytes]] = {}  # different communities that one host sent to one agent
+    found: list[tuple[tuple, bytes, Credential]] = []
     for item in datagrams:
         if item.payload[:1] != b"\x30":
             continue
@@ -221,12 +266,19 @@ def scan_snmp(datagrams: list[UdpDatagram], messages: list[LinkMessage], fp: Fin
         agent = item.dport in (161, 162) if usual else b"\xa2" != _pdu_kind(item.payload)
         client, server = (((item.src, item.sport), (item.dst, item.dport)) if agent
                           else ((item.dst, item.dport), (item.src, item.sport)))
-        out.credentials.append(Credential(
+        pair = (item.file, client[0], server)
+        kind = _community_reason(item.payload, community, (server, community) in answering)
+        if kind == "SNMP_COMMUNITY_WITHOUT_ANSWER":
+            tried.setdefault(pair, set()).add(community)
+        found.append((pair, community, Credential(
             Context(file=item.file, flow=f"{client[0]}:{client[1]}->{server[0]}:{server[1]}",
                     server=f"{server[0]}:{server[1]}", transport="cleartext", frame=item.frame,
                     ts=item.ts, path="<snmp>"),
-            "snmp", _community_reason(item.payload, community, server in answering),
-            fp.fingerprint("source", community)))
+            "snmp", kind, fp.fingerprint("source", community))))
+    for pair, community, credential in found:
+        if len(tried.get(pair, ())) >= SNMP_GUESSES and community in tried[pair]:
+            credential = replace(credential, kind="SNMP_COMMUNITY_GUESSES_WITHOUT_ANSWER")
+        out.credentials.append(credential)
     for item in messages:  # RFC 4789: SNMP straight on Ethernet
         community = snmp_community(item.payload) if item.kind == "snmp" else None
         if community:
@@ -241,8 +293,9 @@ def _community_reason(message: bytes, community: bytes, answered: bool) -> str:
     if _pdu_kind(message) in (b"\xa4", b"\xa7"):
         return "SNMP_TRAP_COMMUNITY_CLEARTEXT"
     # programs try "public" on every host; it opens a device only if the device answers
-    if community.lower() in (b"public", b"private") and not answered:
-        return "SNMP_DEFAULT_COMMUNITY_WITHOUT_ANSWER"
+    if not answered:
+        return ("SNMP_DEFAULT_COMMUNITY_WITHOUT_ANSWER" if community.lower() in (b"public", b"private")
+                else "SNMP_COMMUNITY_WITHOUT_ANSWER")
     return "SNMP_COMMUNITY_CLEARTEXT"
 
 
@@ -347,6 +400,12 @@ def _server_requested_cleartext(conn, to_server, to_client, protocol, transport,
             "TELNET_PASSWORD_PROMPT_WITHOUT_ANSWER",
             fp.fingerprint("source", bytes(to_server.data[:256])),
         ))
+    typed = protocol == "telnet" and not prompt and re.search(
+        rb"(?i)\bpassword: ?([^\s\xff]{4,})\r?\n", bytes(to_server.data[:65536]))
+    if typed:  # the client side holds the prompt too, as in traffic made by a script
+        out.credentials.append(Credential(
+            _ctx(conn, to_server, typed.start(), transport, "<telnet>"), "telnet",
+            "TELNET_PASSWORD_TYPED_CLEARTEXT", fp.fingerprint("source", typed[1])))
     switch = server.find(b"\xfemysql_clear_password\x00")
     if switch >= 0 and to_server.data:
         out.credentials.append(Credential(

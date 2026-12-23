@@ -277,7 +277,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "evidence_scope": finding.evidence.get("evidence_scope"),
             "review": review,
             "exploitability": assess(finding.rule_id, finding.evidence,
-                                     review=(review or {}).get("decision")),
+                                     review=(review or {}).get("decision"), probed=kind == "probe"),
             "evidence_ids": [e.evidence_id for e in evidence],
             "evidence_digests": [e.record_digest for e in evidence],
             "recommendation": finding.recommendation,

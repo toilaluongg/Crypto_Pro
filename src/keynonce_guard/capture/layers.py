@@ -24,6 +24,7 @@ EAPOL, WIFI_PREAUTH = 0x888E, 0x88C7
 SNMP = 0x814C  # RFC 4789
 PPPOE_SESSION, PPP, ETHERNET_IN_GRE = 0x8864, 0x880B, 0x6558
 ERSPAN_2, ERSPAN_3 = 0x88BE, 0x22EB
+WIFI_IN_ETHERNET = 0x2452  # 802.11 frames as drivers of Intel Centrino cards store them
 SNAP = b"\xaa\xaa\x03\0\0\0"
 
 VXLAN_PORTS = (4789, 8472)  # RFC 7348 and the older default of the Linux kernel
@@ -75,6 +76,8 @@ def _ppp(data: bytes) -> IpPacket | None:
         kind, data = _u16(data, 0), data[2:]
     if kind in (0xC023, 0xC223):  # RFC 1334 and RFC 1994
         return Below("pap" if kind == 0xC023 else "chap", data)
+    if kind == 0xC227:  # EAP (RFC 3748) as the logon of the link, put as EAPOL carries it
+        return Below("eapol", b"\x02\x00" + len(data).to_bytes(2, "big") + data)
     return _raw_ip(data) if kind in (0x21, 0x57) else None
 
 
@@ -109,6 +112,8 @@ def _typed(kind: int, data: bytes) -> IpPacket | None:
         return _ppp(data[6:])
     if kind == PPP:
         return _ppp(data)
+    if kind == WIFI_IN_ETHERNET:
+        return _wifi(data)
     if kind == ETHERNET_IN_GRE:
         return _ethernet(data)
     if kind in MPLS:
@@ -121,6 +126,14 @@ def _typed(kind: int, data: bytes) -> IpPacket | None:
     return None
 
 
+def wifi_header(data: bytes) -> int:
+    """The size of the header of an 802.11 data frame."""
+    size = 24 + (6 if data[1] & 3 == 3 else 0)
+    if data[0] & 0x80:  # QoS; the order bit then announces the HT control field
+        size += 6 if data[1] & 0x80 else 2
+    return size
+
+
 def _wifi(data: bytes) -> IpPacket | None:
     """The packet of an unencrypted 802.11 data frame; other frames tell how it is protected."""
     control, flags = data[0], data[1]
@@ -128,7 +141,7 @@ def _wifi(data: bytes) -> IpPacket | None:
         return Below("wifi", data)
     if control & 0x0C != 0x08 or control & 0x40:
         return None
-    size = 24 + (6 if flags & 3 == 3 else 0) + (2 if control & 0x80 else 0)
+    size = wifi_header(data)
     if flags & 0x40:  # WEP has no extended IV; TKIP, CCMP and GCMP do
         return None if data[size + 3] & 0x20 else Below("wifi", data)
     if data[size : size + 6] != SNAP:

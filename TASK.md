@@ -241,6 +241,13 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - "Lỗi khai thác được" chỉ dành cho điều thấy trực tiếp trong PCAP, telemetry, danh mục khóa hoặc đã có người xác nhận.
   - PCAP: năm mẫu ngẫu nhiên, mỗi mẫu 120 phát hiện, đọc bằng `tshark` rồi sửa luật: 102, 102, 108, 115, 116 điểm yếu
     thật. Nhóm này từ 823 còn 669 phát hiện trên 9.568 capture (dữ liệu phát triển). Chưa có người chấm độc lập.
+- [x] **G17 — Đo mù trên PCAP mới, chín vòng** (2026-12-23). `docs/evidence/blind-exploitability.json`.
+  - 1.593 capture chưa thấy, không tệp nào bị từ chối. "Lỗi khai thác được" đúng 49/63, 18/21, 23/33, 15/16, 0/1, 14/23
+    (vòng 2–7, sửa sau mỗi vòng), rồi 14/14 và 12/13 với cùng một bản mã: 26/27, KTC 82–99%.
+  - Sửa: phiên trong một máy, đăng nhập không có câu trả lời, community không ai trả lời, token của form, bộ mã TLS không được
+    đề nghị. Thêm: cookie phiên và cookie đăng nhập, TKIP/WEP từ gói EAPOL, pcap của Red Hat 6, tệp bị cắt cuối.
+  - Trên 9.568 capture cũ nhóm "Lỗi khai thác được" từ 669 còn 515; các ca đổi nhóm đều đã xem nguyên nhân.
+  - Còn lại: chín vòng nay là dữ liệu phát triển; sửa đổi TLS cuối cùng chưa đo trên nguồn mới; cần người chấm độc lập.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

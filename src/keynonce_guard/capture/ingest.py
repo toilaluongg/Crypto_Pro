@@ -19,12 +19,13 @@ PCAP_MAGICS = (
     b"\xd4\xc3\xb2\xa1",
     b"\xa1\xb2\x3c\x4d",
     b"\x4d\x3c\xb2\xa1",
+    b"\x34\xcd\xb2\xa1",  # Red Hat 6 with longer record headers
+    b"\xa1\xb2\xcd\x34",
 )
 PCAPNG_MAGIC = b"\x0a\x0d\x0d\x0a"
 OTHER_CAPTURES = {b"GMBU": "Microsoft Network Monitor 2", b"RTSS": "Microsoft Network Monitor 1",
                   b"snoop\0\0\0": "Solaris snoop", b"TRSNIFF data": "Sniffer",
                   b"XCP\0": "NetXray / Windows Sniffer", b"5VIEW": "Accellent 5Views",
-                  b"\x34\xcd\xb2\xa1": "pcap sửa đổi của Red Hat 6",
                   b"iptrace ": "AIX iptrace", b"\x7fver": "WildPackets EtherPeek/OmniPeek"}
 CAPTURE_SUFFIXES = (".pcap", ".pcapng", ".cap")
 KEYLOG_SUFFIXES = (".keylog", ".keys", "sslkeylog.txt", "sslkeylogfile.txt", "keylog.txt")
