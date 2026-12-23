@@ -15,16 +15,14 @@ capture observes the endpoint actually negotiating it.
 from __future__ import annotations
 
 import hashlib
-import io
 import re
 import time
-import zipfile
 from dataclasses import dataclass
 from uuid import uuid4
 
+from .archives import UploadRejected, expand
 from .capture.ssh import weak_reasons
 from .config import Settings
-from .ingest import UploadRejected, _safe_path
 from .models import EvidenceRecord, Finding, FindingStatus, Location, ScanSummary
 from .rules import RULES
 from .storage import EvidenceStore
@@ -176,32 +174,13 @@ def scan_text(path: str, text: str) -> tuple[list[_Hit], list[str]]:
 
 
 def _expand(items: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
-    files: list[tuple[str, bytes]] = []
-    for name, data in items:
-        if name.lower().endswith(".zip"):
-            try:
-                archive = zipfile.ZipFile(io.BytesIO(data))
-            except zipfile.BadZipFile as exc:
-                raise ConfigRejected("ZIP không hợp lệ") from exc
-            total = 0
-            for info in archive.infolist():
-                if info.is_dir():
-                    continue
-                inner = _safe_path(info.filename)
-                if inner.lower().endswith(".zip"):
-                    raise ConfigRejected("Không chấp nhận ZIP lồng nhau")
-                if info.file_size > MAX_FILE_BYTES:
-                    raise ConfigRejected(f"{inner}: vượt {MAX_FILE_BYTES} byte")
-                total += info.file_size
-                if total > 20 * 1024 * 1024:
-                    raise ConfigRejected("ZIP giải nén vượt 20 MiB")
-                files.append((inner, archive.read(info)))
-        else:
-            if len(data) > MAX_FILE_BYTES:
-                raise ConfigRejected(f"{name}: vượt {MAX_FILE_BYTES} byte")
-            files.append((_safe_path(name), data))
-        if len(files) > MAX_FILES:
-            raise ConfigRejected(f"Tối đa {MAX_FILES} file cấu hình")
+    try:
+        files = expand(items, max_bytes=20 * 1024 * 1024, max_files=MAX_FILES)
+    except UploadRejected as exc:
+        raise ConfigRejected(str(exc)) from exc
+    for name, data in files:
+        if len(data) > MAX_FILE_BYTES:
+            raise ConfigRejected(f"{name}: vượt {MAX_FILE_BYTES} byte")
     if not files:
         raise ConfigRejected("Không có file cấu hình")
     return files

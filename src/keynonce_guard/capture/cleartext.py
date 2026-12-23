@@ -35,7 +35,9 @@ IRC_SECRET = re.compile(
 XMPP_PLAIN = re.compile(rb"<auth [^>]*mechanism=['\"]PLAIN['\"][^>]*>([A-Za-z0-9+/=]{4,})</auth>")
 ANONYMOUS_FTP = (b"ANONYMOUS", b"FTP")  # RFC 1635: the password is a greeting, not a secret
 TELNET_NEGOTIATION = re.compile(rb"^(?:\xff[\xfb-\xfe].)+", re.DOTALL)
-IMAP_LOGIN = re.compile(rb"(?im)^[A-Za-z0-9.]+ LOGIN \S+ \S+")
+# RFC 3501, 6.2.3: a tag, the word, and two strings; a string is bare, quoted or a counted literal.
+IMAP_LOGIN = re.compile(
+    rb'(?i)^([A-Za-z0-9.$_-]+) LOGIN (?:\{\d+\+?\}|(?:"[^"]*"|[^\s"]+) (?:"[^"]*"|\S+))\s*$')
 AWS_KEY_ID = re.compile(rb"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
 REDIS_AUTH = re.compile(rb"\*[23]\r\n\$4\r\nAUTH\r\n", re.IGNORECASE)
 MAX_SCAN = 4 * 1024 * 1024
@@ -170,7 +172,8 @@ def _line_credentials(conn, half, data, protocol, transport, fp, out) -> None:
                     _ctx(conn, half, offset, transport, f"<{protocol}>"), protocol, kind,
                     fp.fingerprint("source", value),
                 ))
-        if IMAP_LOGIN.match(stripped):
+        imap = IMAP_LOGIN.match(stripped)
+        if imap and (re.search(rb"\d", imap[1]) or conn.to_client.data[:2] == b"* "):
             out.credentials.append(Credential(
                 _ctx(conn, half, offset, transport, f"<{protocol}>"), protocol,
                 "IMAP_LOGIN_CLEARTEXT", fp.fingerprint("source", stripped),

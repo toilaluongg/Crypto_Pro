@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import ast
+import re
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import uuid4
 
@@ -29,25 +31,55 @@ class ScanService:
         self.java = JavaAnalyzer()
 
     def scan_upload(self, filename: str, content: bytes) -> ScanResult:
-        sources = load_upload(filename, content, self.settings)
-        return self.scan_sources(sources)
+        notes: list[tuple[str, str]] = []
+        sources = load_upload(filename, content, self.settings, notes)
+        return self.scan_sources(sources, notes)
 
-    def scan_sources(self, sources: list[SourceFile]) -> ScanResult:
+    def scan_sources(self, sources: list[SourceFile],
+                     notes: Iterable[tuple[str, str]] = ()) -> ScanResult:
+        """`notes`: files of the upload that could not be read, reported as not analysed."""
         try:
-            return self._scan_sources(sources)
+            return self._scan_sources(sources, notes)
         finally:
             parse_module.cache_clear()  # do not keep uploaded source in memory after the scan
 
-    def _scan_sources(self, sources: list[SourceFile]) -> ScanResult:
+    def _within_budget(self, sources: list[SourceFile],
+                       parse_errors: list[dict[str, str | int]]) -> tuple[list[SourceFile], int]:
+        """The files to analyse. Past the budget the rest is listed as not analysed, tests first,
+        so a large repository gives a partial answer that says what it left out."""
+        sizes: dict[str, int] = {}
+        for source in sources:
+            try:
+                sizes[source.path] = sum(1 for _ in ast.walk(parse_module(source.text,
+                                                                         source.path)))
+            except SyntaxError as exc:
+                parse_errors.append({"path": source.path, "line": exc.lineno or 1,
+                                     "message": "Không thể parse cú pháp Python"})
+            except (ValueError, RecursionError, MemoryError):
+                parse_errors.append({"path": source.path, "line": 1, "message":
+                                     "Mã lồng quá sâu, không phân tích được"})
+        total, chosen = 0, set()
+        for path in sorted(sizes, key=lambda p: bool(re.search(r"(?:^|/)tests?(?:/|_)|_test", p))):
+            if total + sizes[path] <= self.settings.max_ast_nodes:
+                total += sizes[path]
+                chosen.add(path)
+            else:
+                parse_errors.append({"path": path, "line": 1, "message":
+                                     "Hết ngân sách phân tích, chưa đọc tệp này"})
+        return [s for s in sources if s.path in chosen], total
+
+    def _scan_sources(self, sources: list[SourceFile],
+                      notes: Iterable[tuple[str, str]]) -> ScanResult:
         started = time.perf_counter()
         scan_id = f"S-{uuid4().hex[:12]}"
         findings: list[Finding] = []
-        parse_errors: list[dict[str, str | int]] = []
-        total_nodes = 0
+        parse_errors: list[dict[str, str | int]] = [
+            {"path": path, "line": 1, "message": message} for path, message in notes]
         source_digests = {s.path: digest_source(s.text) for s in sources}
         file_count = len(sources)
         java_files = [(s.path, s.text) for s in sources if s.path.lower().endswith(".java")]
         sources = [s for s in sources if not s.path.lower().endswith(".java")]
+        sources, total_nodes = self._within_budget(sources, parse_errors)
         # pass 1: what each file exports (module constants, helper/wrapper summaries), so a key or
         # nonce defined in config.py and used in app.py is still traced. Two rounds let a wrapper
         # built on an imported helper be summarised too.
@@ -63,20 +95,11 @@ class ScanService:
         purposes: dict[str, set[str]] = {}
         for source in sources:
             try:
-                tree = parse_module(source.text, source.path)
-                total_nodes += sum(1 for _ in ast.walk(tree))
-                if total_nodes > self.settings.max_ast_nodes:
-                    raise ValueError("AST node budget exceeded")
                 findings.extend(self.analyzer.analyze(source.text, source.path, scan_id,
                                                       imports, purposes))
-            except SyntaxError as exc:
-                parse_errors.append(
-                    {
-                        "path": source.path,
-                        "line": exc.lineno or 1,
-                        "message": "Không thể parse cú pháp Python",
-                    }
-                )
+            except (ValueError, RecursionError):
+                parse_errors.append({"path": source.path, "line": 1, "message":
+                                     "Mã lồng quá sâu, không phân tích được"})
         coverage: dict[str, int] = {}
         if java_files:
             java = self.java.analyze(java_files, scan_id, self.settings.max_ast_nodes - total_nodes)

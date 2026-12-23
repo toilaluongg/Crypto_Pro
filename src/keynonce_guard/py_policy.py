@@ -510,6 +510,7 @@ class PolicyChecks:
             off = False in self._constants(_argument(node, None, "verify"))
             for box in self.index.values(_argument(node, None, "options")):
                 off = off or False in self._constants(_item(box, "verify_signature"))
+            off = off and not self._verified_before(node)
             if off or any(str(a).lower() == "none" for a in unsigned if a is not None):
                 flag("KN035", "TOKEN_SIGNATURE_NOT_VERIFIED")
         elif api in ("hmac.new", "hmac.digest"):
@@ -518,6 +519,18 @@ class PolicyChecks:
             if isinstance(key, ast.Attribute) or not any(
                     isinstance(v, ast.BinOp) for v in self.index.values(key)):
                 check_key(key, api)
+
+    def _verified_before(self, node: ast.Call) -> bool:
+        """The same token went through a check with a key earlier in this function; decoding it
+        again without the check only reads the claims."""
+        token = ast.unparse(node.args[0]) if node.args else ""
+        return bool(token) and any(
+            isinstance(c, ast.Call) and c.lineno < node.lineno and c.args
+            and ast.unparse(c.args[0]) == token
+            and re.search(r"(?:^|\.)(?:decode|decode_complete|verify\w*)$", self.qualname(c.func))
+            and _argument(c, 1, "key") is not None
+            and not any(k.arg in ("options", "verify") for k in c.keywords)
+            for c in ast.walk(self.index.scope(node)))
 
     def _public_random(self, node: ast.AST, names: list[str]) -> bool:
         """A protocol nonce that only has to differ (transaction, version message) and never meets

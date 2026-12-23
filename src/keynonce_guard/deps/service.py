@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import time
-import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from ..archives import UploadRejected, expand
 from ..config import Settings
-from ..ingest import UploadRejected, _safe_path
 from ..models import EvidenceRecord, Finding, Location, ScanSummary
 from ..rules import RULES
 from ..storage import EvidenceStore
@@ -71,27 +69,10 @@ class DependencyScanResult:
 
 
 def _expand(items: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
-    files: list[tuple[str, bytes]] = []
-    total = 0
-    for name, data in items:
-        if name.lower().endswith(".zip"):
-            try:
-                archive = zipfile.ZipFile(io.BytesIO(data))
-            except zipfile.BadZipFile as exc:
-                raise DependencyRejected("ZIP không hợp lệ") from exc
-            for info in archive.infolist():
-                if info.is_dir():
-                    continue
-                inner = _safe_path(info.filename)
-                total += info.file_size
-                if total > MAX_BYTES or inner.lower().endswith(".zip"):
-                    raise DependencyRejected("ZIP vượt giới hạn hoặc lồng nhau")
-                files.append((inner, archive.read(info)))
-        else:
-            total += len(data)
-            files.append((_safe_path(name), data))
-        if total > MAX_BYTES or len(files) > MAX_FILES:
-            raise DependencyRejected(f"Tối đa {MAX_FILES} file / {MAX_BYTES // 2**20} MiB")
+    try:
+        files = expand(items, max_bytes=MAX_BYTES, max_files=MAX_FILES)
+    except UploadRejected as exc:
+        raise DependencyRejected(str(exc)) from exc
     if not files:
         raise DependencyRejected("Không có file SBOM/lockfile")
     return files

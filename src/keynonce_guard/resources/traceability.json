@@ -395,6 +395,17 @@
         "tests/test_foreign_captures.py::test_ticket_shown_to_a_service"
       ],
       "evidence": "docs/evidence/external-captures.json"
+    },
+    "KN039": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_legacy_protocols.py::test_ntlm_generation",
+        "tests/test_legacy_protocols.py::test_wep_and_repeated_vectors",
+        "tests/test_legacy_protocols.py::test_rdp",
+        "tests/test_legacy_protocols.py::test_udp_protocols"
+      ],
+      "evidence": "docs/evidence/blackbox-captures.json"
     }
   },
   "controls": [

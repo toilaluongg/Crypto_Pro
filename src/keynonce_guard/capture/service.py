@@ -15,6 +15,7 @@ from ..storage import EvidenceStore
 from .cleartext import MAX_SCAN, scan_snmp, scan_stream
 from .detectors import FindingBuilder, detect_application, detect_exchanges, detect_ssh, detect_tls
 from .dtls import analyze_dtls
+from .eap import analyze_eap
 from .http import looks_like_http, pair_exchanges, parse_http_stream
 from .ingest import CaptureBundle, load_capture_uploads
 from .keyexchange import (
@@ -24,6 +25,7 @@ from .keyexchange import (
     analyze_kerberos_tcp,
     analyze_kerberos_udp,
 )
+from .legacy import LegacyProtocols
 from .observations import Context, Extractor
 from .openvpn import control_channel, framed_packets
 from .rdpudp import rdp_over_udp
@@ -123,6 +125,7 @@ class CaptureScanService:
             item.path: "sha256:" + hashlib.sha256(item.data).hexdigest() for item in bundle.files
         }
         read_stats = ReadStats()
+        legacy = LegacyProtocols(fingerprinter, extractor.result)
         try:
             for capture in bundle.files:
                 before = read_stats.packets
@@ -136,16 +139,25 @@ class CaptureScanService:
                     stats.tcp_connections += 1
                     stats.stream_gaps += conn.to_server.gaps + conn.to_client.gaps
                     self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
+                    if not is_tls_connection(conn):
+                        legacy.tcp(conn)
                     exchanges += analyze_kerberos_tcp(conn) + analyze_kerberos_service(conn)
                     vpn += framed_packets(conn)
                 limit = self.settings.max_flow_bytes
                 for conn in control_channel(vpn, limit) + rdp_over_udp(udp, limit):
                     self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
+            logons, methods = analyze_eap(datagrams, read_stats.messages,
+                                          self.settings.max_flow_bytes)
+            for conn in logons:
+                self._dissect(conn, keylog, extractor, urls, sessions, ssh_sessions, stats)
+            legacy.exchanges += methods
             dtls = analyze_dtls(datagrams)
             sessions.extend(dtls)
             stats.dtls_sessions = len(dtls)
             exchanges += analyze_ike(datagrams) + analyze_kerberos_udp(datagrams)
             scan_snmp(datagrams, fingerprinter, extractor.result)
+            legacy.udp(datagrams)
+            legacy.link(read_stats.messages)
             self._udp_inventory(datagrams, stats)
         finally:
             keylog.wipe()
@@ -174,6 +186,7 @@ class CaptureScanService:
         detect_tls(sessions, fingerprinter, builder, judge_clients=scan_prefix != "PS")
         detect_ssh(ssh_sessions, builder)
         detect_exchanges(exchanges, builder)
+        detect_exchanges(legacy.exchanges, builder, "KN039")
         detect_application(extractor.result, builder)
         stats.aead_files = sorted({m.ctx.file for m in extractor.result.aead})
         findings = builder.findings(scan_id)

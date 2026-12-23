@@ -8,15 +8,14 @@ is the worst gate of the parts, and the SBOM is version context, never counted a
 
 from __future__ import annotations
 
-import io
 import json
-import stat
-import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
+from .archives import expand
 from .capture.ingest import classify as classify_capture
+from .capture.ingest import is_capture
 from .capture.runs import RUNS_MANIFEST, RunManifestError, assign_runs, parse_runs_manifest
 from .capture.service import CaptureScanService
 from .config import Settings
@@ -24,7 +23,7 @@ from .config_scan import ConfigScanService, scan_text
 from .deps.inventory import InventoryError, parse_inventory
 from .deps.service import DependencyScanService
 from .hunt.service import HuntScanService
-from .ingest import SOURCE_SUFFIXES, SourceFile, UploadRejected, _decode, _safe_path
+from .ingest import SOURCE_SUFFIXES, SourceFile, UploadRejected, _decode
 from .keylifecycle import KeyInventoryRejected, KeyLifecycleService
 from .keylifecycle import parse_inventory as parse_key_inventory
 from .report import build_report
@@ -32,7 +31,7 @@ from .service import ScanService
 from .storage import EvidenceStore
 from .telemetry import TelemetryRejected, TelemetryScanService
 
-MAX_FILES = 300
+MAX_FILES = 5000
 GATE_ORDER = {"PASS": 0, "CONDITIONAL": 1, "FAIL": 2}
 TIME_TOLERANCE_S = 600  # clocks of the capture host and the log source may drift a little
 PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile",
@@ -64,43 +63,17 @@ class BundleResult:
 
 
 def _expand(items: list[tuple[str, bytes]], max_bytes: int) -> list[tuple[str, bytes]]:
-    files: list[tuple[str, bytes]] = []
-    total = 0
-    for name, data in items:
-        if not name.lower().endswith(".zip"):
-            total += len(data)
-            files.append((_safe_path(name), data))
-            continue
-        try:
-            archive = zipfile.ZipFile(io.BytesIO(data))
-        except zipfile.BadZipFile as exc:
-            raise BundleRejected("ZIP không hợp lệ") from exc
-        with archive:
-            for info in archive.infolist():
-                if info.is_dir():
-                    continue
-                path = _safe_path(info.filename)
-                mode = info.external_attr >> 16
-                if mode and stat.S_ISLNK(mode):
-                    raise BundleRejected("ZIP chứa symlink")
-                if path.lower().endswith(".zip"):
-                    raise BundleRejected("Không cho phép archive lồng")
-                if info.compress_size and info.file_size / info.compress_size > 200:
-                    raise BundleRejected("Tỷ lệ nén bất thường")
-                total += info.file_size
-                if total > max_bytes:
-                    raise BundleRejected("Dung lượng sau giải nén vượt giới hạn")
-                files.append((path, archive.read(info)))
-        if len(files) > MAX_FILES:
-            raise BundleRejected(f"Bundle vượt {MAX_FILES} tệp")
-    if len(files) > MAX_FILES:
-        raise BundleRejected(f"Bundle vượt {MAX_FILES} tệp")
-    return files
+    try:
+        return expand(items, max_bytes=max_bytes, max_files=MAX_FILES)
+    except UploadRejected as exc:
+        raise BundleRejected(str(exc)) from exc
 
 
 def route(path: str, data: bytes) -> str:
     """Name the analyser for a file (by name, then by content); ``ignored`` has none."""
     base = path.rsplit("/", 1)[-1].lower()
+    if is_capture(data):
+        return "capture"
     if base in ASSESSMENT_FILES:
         return ASSESSMENT_FILES[base]
     if base.endswith(SOURCE_SUFFIXES):
@@ -114,7 +87,7 @@ def route(path: str, data: bytes) -> str:
         return "telemetry"
     if base == RUNS_MANIFEST:
         return "manifest"
-    if classify_capture(path) is not None:
+    if classify_capture(path, data) is not None:
         return "capture"
     if base in LOCKFILE_NAMES or (base.startswith("requirements") and base.endswith(".txt")):
         return "inventory"
@@ -188,7 +161,7 @@ class BundleService:
         if sum(len(data) for _, data in group) > self.settings.max_unpacked_bytes:
             raise BundleRejected("Dung lượng mã nguồn vượt giới hạn")
         return ScanService(self.settings, self.store).scan_sources(
-            [SourceFile(path, _decode(data)) for path, data in group])
+            [SourceFile(path, _decode(data, path)) for path, data in group])
 
     def scan_uploads(self, items: list[tuple[str, bytes]],
                      baseline_data: bytes | None = None) -> BundleResult:

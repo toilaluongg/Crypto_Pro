@@ -88,7 +88,7 @@ CONTROLS: tuple[Control, ...] = (
        "Thư mục mã nguồn .py hoặc .java của bản build"),
     _c("C08", "SR-04", "Kênh truyền và cấu hình thực tế đủ mạnh", ("capture", "config"),
        {"KN001", "KN005", "KN010", "KN011", "KN012", "KN013", "KN014", "KN015", "KN016", "KN017", "KN038",
-        "KN018", "KN031", "KN032", "KN034"},
+        "KN039", "KN018", "KN031", "KN032", "KN034"},
        "PCAP của phiên thật trên staging và tệp cấu hình TLS/SSH"),
     _c("C09", "SR-04", "Test vector đã biết (KAT) đạt", ("tests",), set(),
        "JUnit XML, khai báo tests.known_answer trong target.yaml"),
@@ -126,7 +126,7 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "algorithm": ("Thuật toán hoặc tham số yếu", frozenset(
         {"KN013", "KN031", "KN032", "KN033", "KN034"})),
     "channel": ("Kênh truyền yếu hoặc lộ thông tin đăng nhập", frozenset(
-        {"KN010", "KN011", "KN012", "KN015", "KN016", "KN018", "KN038"})),
+        {"KN010", "KN011", "KN012", "KN015", "KN016", "KN018", "KN038", "KN039"})),
     "dependency": ("Phụ thuộc có lỗ hổng đã công bố", frozenset({"KN019", "KN020"})),
     "access": ("Truy cập khóa hoặc secret bất thường", HUNT_RULES),
 }

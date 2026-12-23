@@ -1832,10 +1832,11 @@
       ],
       "keylogs": [],
       "expected_rules": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "note": "SMTP AUTH PLAIN in cleartext",
+      "note": "SMTP AUTH PLAIN in cleartext; AUTH NTLM with a 24-byte response",
       "source_url": [
         "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/smtp_coverage.pcap.gz"
       ],
@@ -1898,10 +1899,11 @@
       ],
       "keylogs": [],
       "expected_rules": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "note": "MySQL auth switch to mysql_clear_password",
+      "note": "MySQL auth switch to mysql_clear_password; mysql_native_password without TLS",
       "source_url": [
         "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/mysql_coverage.pcap.gz"
       ],
@@ -1920,10 +1922,11 @@
       ],
       "keylogs": [],
       "expected_rules": [
-        "KN018"
+        "KN018",
+        "KN039"
       ],
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "note": "PostgreSQL AuthenticationCleartextPassword",
+      "note": "PostgreSQL AuthenticationCleartextPassword and AuthenticationMD5Password",
       "source_url": [
         "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/pgsql_coverage.pcapng.gz"
       ],
@@ -2066,9 +2069,11 @@
         "public/wireshark-unseen/smb311-aes-128-gcm.pcap"
       ],
       "keylogs": [],
-      "expected_rules": [],
+      "expected_rules": [
+        "KN039"
+      ],
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "note": "SMB 3.1.1 encrypted",
+      "note": "SMB 3.1.1 encrypted; the logon is NTLMv2 instead of Kerberos",
       "source_url": [
         "https://gitlab.com/wireshark/wireshark/-/raw/160c0700ac282367129f5ca6afaa7e6ae5fd3598/test/captures/smb311-aes-128-gcm.pcap.gz"
       ],

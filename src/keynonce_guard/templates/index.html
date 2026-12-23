@@ -167,9 +167,9 @@
     MySQL, PostgreSQL, MQTT…). Kèm <code>sslkeylog.txt</code> (định dạng NSS) để kiểm tra nội dung bên trong TLS.</p>
   <div class="card">
     <label class="drop" id="cap-drop">
-      <input id="cap-files" type="file" multiple accept=".pcap,.pcapng,.cap,.zip,.txt,.keylog,.keys,.log,.json">
+      <input id="cap-files" type="file" multiple >
       <b>Kéo thả file vào đây</b> hoặc bấm để chọn<br>
-      <span class="muted">.pcap · .pcapng · .zip · sslkeylog.txt · topology.json — tối đa 200 file / 256 MiB</span>
+      <span class="muted">.pcap · .pcapng · bản nén .gz/.bz2/.xz · .zip · .tar.gz · sslkeylog.txt · topology.json — nhận theo nội dung, tối đa 200 file / 256 MiB</span>
       <div class="files" id="cap-list"></div>
     </label>
     <div class="row"><button class="btn" id="cap-run">Phân tích capture</button><span class="muted" id="cap-note"></span></div>
@@ -232,8 +232,8 @@
     RNG yếu, ECB/DES/RC4, salt cố định, khóa RSA ngắn, bỏ qua kiểm tra tag AEAD…</p>
   <div class="card">
     <label class="drop" id="src-drop">
-      <input id="src-file" type="file" accept=".py,.java,.zip">
-      <b>Chọn một file .py, .java hoặc .zip</b><br><span class="muted">tối đa 5 MiB, 2.000 file nguồn</span>
+      <input id="src-file" type="file" accept=".py,.java,.zip,.whl,.tar,.gz,.tgz,.bz2,.xz">
+      <b>Chọn một file .py, .java hoặc cả repo (.zip, .tar.gz, .whl)</b><br><span class="muted">tối đa 64 MiB, 5.000 file nguồn</span>
       <div class="files" id="src-list"></div>
     </label>
     <div class="row"><button class="btn" id="src-run">Quét mã</button></div>
@@ -389,7 +389,7 @@ $('#cap-run').onclick = async ev => {
   catch (e) { error($('#cap-note'), e); }
 };
 $('#src-run').onclick = async ev => {
-  const f = $('#src-file').files[0]; if (!f) return error($('#src-list'), 'Hãy chọn file .py, .java hoặc .zip.');
+  const f = $('#src-file').files[0]; if (!f) return error($('#src-list'), 'Hãy chọn file .py, .java hoặc archive .zip, .tar.gz, .whl.');
   const fd = new FormData(); fd.append('file', f);
   try { const b = await call(ev.target, '/api/v1/scans', {method:'POST', body:fd}); openScan(b.summary.scan_id); }
   catch (e) { error($('#src-list'), e); }

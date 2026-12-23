@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import dpkt
 
 from .ingest import PCAPNG_MAGIC, CaptureFile, CaptureRejected
-from .layers import BROKEN, Fragments, innermost, link_payload
+from .layers import BROKEN, Below, Fragments, innermost, link_payload
 
 EARLIEST_CLOCK = 946_684_800  # 2000-01-01; an earlier time means that the clock was not set
 
@@ -54,6 +54,22 @@ class UdpDatagram:
     payload: bytes = field(repr=False)
 
 
+@dataclass(frozen=True)
+class LinkMessage:
+    """What is neither TCP nor UDP and still shows how a password or a key is used."""
+
+    file: str
+    frame: int
+    ts: float
+    kind: str
+    src: str
+    dst: str
+    payload: bytes = field(repr=False)
+
+
+ROUTING = {88: "eigrp", 89: "ospf", 112: "vrrp"}
+
+
 @dataclass
 class ReadStats:
     packets: int = 0
@@ -64,6 +80,8 @@ class ReadStats:
     unsupported_linktype: int = 0
     warnings: list[str] = field(default_factory=list)
     file_times: dict[str, list[float]] = field(default_factory=dict)  # path -> [first, last]
+    messages: list[LinkMessage] = field(default_factory=list, repr=False)
+    signed: set[tuple] = field(default_factory=set, repr=False)  # flows with TCP MD5, named once
 
 
 def read_segments(
@@ -179,6 +197,8 @@ def read_packets(
         elif isinstance(packet, UdpDatagram):
             stats.udp_datagrams += 1
             datagrams.append(packet)
+        elif isinstance(packet, LinkMessage):
+            stats.messages.append(packet)
         else:
             stats.ignored += 1
     return segments, datagrams
@@ -187,7 +207,7 @@ def read_packets(
 def _decode(
     path: str, frame: int, ts: float, buf: bytes, linktype: int, stats: ReadStats,
     fragments: Fragments,
-) -> TcpSegment | UdpDatagram | None:
+) -> TcpSegment | UdpDatagram | LinkMessage | None:
     try:
         ip = innermost(link_payload(linktype, buf), fragments)
     except LookupError as exc:
@@ -197,6 +217,9 @@ def _decode(
         return None
     except BROKEN:
         return None
+    if isinstance(ip, Below):
+        source, target = (end or ip.kind for end in ip.ends)
+        return LinkMessage(path, frame, ts, ip.kind, source, target, ip.data)
     if isinstance(ip, dpkt.ip.IP):
         family = socket.AF_INET
     elif isinstance(ip, dpkt.ip6.IP6):
@@ -213,7 +236,18 @@ def _decode(
     if isinstance(tcp, dpkt.udp.UDP):
         return UdpDatagram(path, frame, ts, src, tcp.sport, dst, tcp.dport, bytes(tcp.data))
     if not isinstance(tcp, dpkt.tcp.TCP):
-        return None
+        number = ip.p if family == socket.AF_INET else getattr(ip, "p", ip.nxt)
+        if number not in ROUTING:
+            return None
+        return LinkMessage(path, frame, ts, ROUTING[number], src, dst,
+                           getattr(ip, "wire", None) or bytes(ip.data))
+    if b"\x13\x12" in bytes(tcp.opts) and _signed(bytes(tcp.opts)):
+        ends = (f"{src}:{tcp.sport}", f"{dst}:{tcp.dport}")
+        if tcp.sport < tcp.dport:  # the service has the lower number
+            ends = ends[::-1]
+        if (path, ends) not in stats.signed:
+            stats.signed.add((path, ends))
+            stats.messages.append(LinkMessage(path, frame, ts, "tcp-md5", *ends, b""))
     return TcpSegment(
         file=path,
         frame=frame,
@@ -226,3 +260,18 @@ def _decode(
         flags=tcp.flags,
         payload=bytes(tcp.data),
     )
+
+
+def _signed(options: bytes) -> bool:
+    """The TCP MD5 signature option (kind 19, RFC 2385)."""
+    at = 0
+    while at < len(options) and options[at]:
+        if options[at] == 1:
+            at += 1
+            continue
+        if options[at] == 19:
+            return options[at + 1 : at + 2] == b"\x12"
+        if at + 1 >= len(options) or options[at + 1] < 2:
+            return False
+        at += options[at + 1]
+    return False

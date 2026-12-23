@@ -1,19 +1,15 @@
 from __future__ import annotations
 
-import io
 import re
-import stat
-import zipfile
 from dataclasses import dataclass
-from pathlib import PurePosixPath
 
+from .archives import UploadRejected, expand
+from .archives import safe_path as _safe_path
 from .config import Settings
 
 SOURCE_SUFFIXES = (".py", ".java")
-
-
-class UploadRejected(ValueError):
-    pass
+CODING = re.compile(rb"(?s)(?:[^\n]*\n)?[ \t\f]*#[^\n]*?coding[:=][ \t]*([-\w.]+)")
+__all__ = ["SourceFile", "UploadRejected", "load_upload"]
 
 
 @dataclass(frozen=True)
@@ -22,64 +18,45 @@ class SourceFile:
     text: str
 
 
-def load_upload(filename: str, content: bytes, settings: Settings) -> list[SourceFile]:
+def load_upload(filename: str, content: bytes, settings: Settings,
+                notes: list[tuple[str, str]] | None = None) -> list[SourceFile]:
+    """The source files of an upload: one file, or a repository as .zip, .tar.gz or .whl. A member
+    that cannot be read is put in `notes` and does not stop the others."""
     if len(content) > settings.max_upload_bytes:
-        raise UploadRejected("Tệp vượt quá giới hạn 5 MB")
-    lowered = filename.lower()
-    if lowered.endswith(SOURCE_SUFFIXES):
-        return [SourceFile(_safe_path(filename), _decode(content))]
-    if lowered.endswith(".zip"):
-        return _load_zip(content, settings)
-    raise UploadRejected("Chỉ chấp nhận tệp .py, .java hoặc .zip")
-
-
-def _load_zip(content: bytes, settings: Settings) -> list[SourceFile]:
+        raise UploadRejected(f"Tệp vượt quá giới hạn {settings.max_upload_bytes // 2**20} MB")
+    if filename.lower().endswith(SOURCE_SUFFIXES):
+        return [SourceFile(_safe_path(filename), _decode(content, filename))]
+    nested: list[str] = []
+    members = expand([(filename, content)], max_bytes=settings.max_unpacked_bytes,
+                     max_files=settings.max_python_files, nested=nested,
+                     what="Số tệp nguồn",
+                     keep=lambda path: path.lower().endswith(SOURCE_SUFFIXES))
     result: list[SourceFile] = []
-    total = 0
-    try:
-        archive = zipfile.ZipFile(io.BytesIO(content))
-    except zipfile.BadZipFile as exc:
-        raise UploadRejected("ZIP không hợp lệ") from exc
-    with archive:
-        for info in archive.infolist():
-            if info.is_dir():
-                continue
-            path = _safe_path(info.filename)
-            mode = info.external_attr >> 16
-            if mode and stat.S_ISLNK(mode):
-                raise UploadRejected("ZIP chứa symlink")
-            if path.lower().endswith(".zip"):
-                raise UploadRejected("Không cho phép archive lồng")
-            if not path.lower().endswith(SOURCE_SUFFIXES):
-                continue
-            total += info.file_size
-            if total > settings.max_unpacked_bytes:
-                raise UploadRejected("Dung lượng sau giải nén vượt giới hạn")
-            if info.compress_size and info.file_size / info.compress_size > 200:
-                raise UploadRejected("Tỷ lệ nén bất thường")
-            if len(result) >= settings.max_python_files:
-                raise UploadRejected("Số tệp nguồn vượt giới hạn")
-            result.append(SourceFile(path, _decode(archive.read(info))))
+    notes = [] if notes is None else notes
+    for path, data in members:
+        if not path.lower().endswith(SOURCE_SUFFIXES):
+            raise UploadRejected("Chỉ chấp nhận tệp .py, .java hoặc .zip, .tar.gz, .whl")
+        try:
+            result.append(SourceFile(path, _decode(data, path)))
+        except UploadRejected as exc:
+            notes.append((path, str(exc)))
+    notes += [(path, "Archive lồng nhau, không mở") for path in nested]
     if not result:
-        raise UploadRejected("ZIP không chứa tệp .py hoặc .java")
+        raise UploadRejected("Archive không chứa tệp .py hoặc .java đọc được" + (
+            f"; {notes[0][0]}: {notes[0][1]}" if notes else ""))
     return result
 
 
-def _safe_path(raw: str) -> str:
-    normalized = raw.replace("\\", "/")
-    path = PurePosixPath(normalized)
-    if path.is_absolute() or not path.parts or any(part in {"", ".", ".."} for part in path.parts):
-        raise UploadRejected("Đường dẫn không an toàn")
-    # "C:x" names a Windows drive; a time such as "2016-11-07-09:53.pcap" is an ordinary name
-    if re.match("[A-Za-z]:", path.parts[0]) or normalized.startswith("//"):
-        raise UploadRejected("Đường dẫn tuyệt đối không được phép")
-    return path.as_posix()
-
-
-def _decode(content: bytes) -> str:
+def _decode(content: bytes, name: str = "") -> str:
     if b"\x00" in content:
         raise UploadRejected("Tệp nguồn chứa byte NUL")
     try:
-        return content.decode("utf-8")
+        return content.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise UploadRejected("Tệp nguồn phải dùng UTF-8") from exc
+        cookie = CODING.match(b"\n".join(content.split(b"\n", 2)[:2]))  # PEP 263
+        encoding = "latin-1" if name.lower().endswith(".java") else (
+            cookie[1].decode("ascii") if cookie else "")
+        try:
+            return content.decode(encoding or "utf-8")
+        except (UnicodeDecodeError, LookupError):
+            raise UploadRejected("Tệp nguồn phải dùng UTF-8 hoặc khai báo coding") from exc

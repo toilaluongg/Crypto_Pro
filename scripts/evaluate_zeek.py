@@ -17,12 +17,12 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
+from capture_reference import WEAK_SUITE
 from evaluate_suricata import score
 
 TRACE = re.compile(r"-r\s+\$\{?TRACES\}?/(\S+)")
 OLD_TLS = {"SSLv2", "SSLv3", "TLSv10", "TLSv11", "DTLSv10"}
 NEW_TLS = {"TLSv12", "TLSv13", "DTLSv12", "DTLSv13"}
-WEAK_SUITE = re.compile(r"RC4|3DES|_DES|EXPORT|NULL|_anon_|^TLS_RSA_WITH_")
 
 
 def rows(path: Path) -> Iterator[dict[str, str]]:

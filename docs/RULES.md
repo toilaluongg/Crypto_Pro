@@ -42,6 +42,7 @@
 | KN036 | `nonce_counter_in_memory` | Bộ đếm nonce chỉ nằm trong bộ nhớ, khóa thì sống lâu hơn tiến trình | CWE-323 | high | medium | needs_review | Lưu bộ đếm xuống đĩa trước khi dùng, hoặc sinh khóa mới mỗi lần khởi động, hoặc dùng AES-GCM-SIV. Kiểm tra lại bằng PCAP hay telemetry của hai lần chạy. |
 | KN037 | `secret_in_url` | Khóa hoặc mật khẩu nằm trong URL | CWE-598 | high | high | needs_review | Đưa khóa vào phần fragment (#) để trình duyệt không gửi đi, hoặc vào thân request POST; tắt ghi đường dẫn này trong access log và đặt Referrer-Policy: no-referrer. |
 | KN038 | `weak_ipsec_or_kerberos` | VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu | CWE-327 | high | high | dynamic_confirmed | IPsec: dùng IKEv2 với AES-GCM, SHA-256 trở lên và nhóm DH 14, 19, 20 hoặc 31; tắt aggressive mode. Kerberos: chỉ cho phép AES (etype 17-20), đổi mật khẩu tài khoản dịch vụ để sinh khóa AES. |
+| KN039 | `broken_auth_or_link_protocol` | Giao thức xác thực hoặc mã hóa đường truyền đã lỗi thời | CWE-327 | high | high | dynamic_confirmed | Thay bằng giao thức còn an toàn: Kerberos AES thay NTLM; WPA2/WPA3 với AES thay WEP và TKIP; RDP qua TLS/NLA; VNC và R-command qua SSH; RADIUS qua TLS hoặc bắt buộc Message-Authenticator; SCRAM-SHA-256 cho PostgreSQL; HMAC-SHA-256 cho giao thức định tuyến. |
 
 ## CVE ứng viên (import từ CVE List chính thức)
 
@@ -88,5 +89,7 @@ Snapshot `intel-2026-12-22-attack-20.1`, lấy lúc 2026-12-22T18:33:56+00:00 (c
 | KN025 | [T1552.004](https://attack.mitre.org/techniques/T1552/004) Private Keys | credential-access | Private key/khóa đối xứng rời khỏi ranh giới bảo vệ (trong traffic, hoặc file khóa bị process lạ đọc/xuất). | Key là public test vector hoặc khóa lab dùng một lần. |
 | KN038 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
 | KN038 | [T1558.003](https://attack.mitre.org/techniques/T1558/003) Kerberoasting | credential-access | Vé Kerberos mã hóa bằng RC4 hoặc DES bị thu và dò mật khẩu tài khoản dịch vụ ngoại tuyến. | Dịch vụ cũ chỉ hỗ trợ RC4 với mật khẩu ngẫu nhiên dài; có kế hoạch chuyển sang AES. |
+| KN039 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
+| KN039 | [T1557](https://attack.mitre.org/techniques/T1557) Adversary-in-the-Middle | credential-access, collection | Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh. | Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng). |
 
 Ánh xạ reason → CVE và rule → kỹ thuật là đánh giá phân tích của dự án; CVE chỉ là ứng viên trừ khi phiên bản sản phẩm quan sát được nằm trong dải phiên bản import từ bản ghi gốc. Enrichment không đổi status/severity/confidence.

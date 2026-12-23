@@ -7,14 +7,11 @@ written to disk. A TLS key log is accepted only to decrypt the supplied captures
 from __future__ import annotations
 
 import hashlib
-import io
 import json
-import stat
-import zipfile
 from dataclasses import dataclass, field
 
+from ..archives import UploadRejected, expand
 from ..config import Settings
-from ..ingest import UploadRejected, _safe_path
 from .runs import RUNS_MANIFEST, RunManifestError, parse_runs_manifest
 
 PCAP_MAGICS = (
@@ -24,6 +21,11 @@ PCAP_MAGICS = (
     b"\x4d\x3c\xb2\xa1",
 )
 PCAPNG_MAGIC = b"\x0a\x0d\x0d\x0a"
+OTHER_CAPTURES = {b"GMBU": "Microsoft Network Monitor 2", b"RTSS": "Microsoft Network Monitor 1",
+                  b"snoop\0\0\0": "Solaris snoop", b"TRSNIFF data": "Sniffer",
+                  b"XCP\0": "NetXray / Windows Sniffer", b"5VIEW": "Accellent 5Views",
+                  b"\x34\xcd\xb2\xa1": "pcap sửa đổi của Red Hat 6",
+                  b"iptrace ": "AIX iptrace", b"\x7fver": "WildPackets EtherPeek/OmniPeek"}
 CAPTURE_SUFFIXES = (".pcap", ".pcapng", ".cap")
 KEYLOG_SUFFIXES = (".keylog", ".keys", "sslkeylog.txt", "sslkeylogfile.txt", "keylog.txt")
 TOPOLOGY_NAME = "topology.json"
@@ -56,7 +58,16 @@ class CaptureBundle:
             self.keylog = None
 
 
-def classify(name: str) -> str | None:
+def is_capture(content: bytes) -> bool:
+    return content[:4] in PCAP_MAGICS or content[:4] == PCAPNG_MAGIC
+
+
+def classify(name: str, content: bytes = b"") -> str | None:
+    """By content first: captures come as .dmp, .trace, .pcap1 or without any suffix."""
+    if is_capture(content):
+        return "capture"
+    if content and any(content.startswith(magic) for magic in OTHER_CAPTURES):
+        return None
     lowered = name.lower().rsplit("/", 1)[-1]
     if lowered.endswith(CAPTURE_SUFFIXES):
         return "capture"
@@ -73,29 +84,35 @@ def load_capture_uploads(items: list[tuple[str, bytes]], settings: Settings) -> 
     """Validate uploaded files (pcap/pcapng, optional key log/topology, or one ZIP of them)."""
     if not items:
         raise CaptureRejected("Cần ít nhất một tệp capture")
-    total = sum(len(content) for _, content in items)
-    if total > settings.max_capture_bytes:
+    if sum(len(content) for _, content in items) > settings.max_capture_bytes:
         raise CaptureRejected("Tổng dung lượng capture vượt giới hạn")
-    expanded: list[tuple[str, bytes]] = []
-    for name, content in items:
-        if name.lower().endswith(".zip"):
-            expanded.extend(_expand_zip(content, settings))
-        else:
-            expanded.append((_safe_path(name), content))
+    names = {name for name, _ in items}
+    try:
+        expanded = expand(items, max_bytes=settings.max_capture_bytes,
+                          max_files=20 * settings.max_capture_files)
+    except UploadRejected as exc:
+        raise CaptureRejected(str(exc)) from exc
 
     bundle = CaptureBundle(files=[])
     keylog_parts: list[bytes] = []
     seen_paths: set[str] = set()
     seen_content: dict[str, str] = {}
     for path, content in expanded:
-        kind = classify(path)
+        kind = classify(path, content)
         if kind is None:
+            other = next((name for magic, name in OTHER_CAPTURES.items()
+                          if content.startswith(magic)), None)
+            if other:
+                raise CaptureRejected(f"{path}: định dạng {other}; hãy đổi bằng lệnh "
+                                      "`editcap -F pcapng tệp-cũ tệp-mới.pcapng` của Wireshark")
+            if path not in names:
+                continue  # a readme next to the captures of an archive
             raise CaptureRejected(f"Loại tệp không được hỗ trợ: {path}")
         if path in seen_paths:
             raise CaptureRejected(f"Tên tệp bị trùng: {path}")
         seen_paths.add(path)
         if kind == "capture":
-            if not (content[:4] in PCAP_MAGICS or content[:4] == PCAPNG_MAGIC):
+            if not is_capture(content):
                 raise CaptureRejected(f"{path}: không phải pcap/pcapng hợp lệ")
             digest = hashlib.sha256(content).hexdigest()
             if digest in seen_content:
@@ -124,36 +141,6 @@ def load_capture_uploads(items: list[tuple[str, bytes]], settings: Settings) -> 
         bundle.keylog = bytearray(joined)
     bundle.files.sort(key=lambda item: item.path)
     return bundle
-
-
-def _expand_zip(content: bytes, settings: Settings) -> list[tuple[str, bytes]]:
-    try:
-        archive = zipfile.ZipFile(io.BytesIO(content))
-    except zipfile.BadZipFile as exc:
-        raise CaptureRejected("ZIP không hợp lệ") from exc
-    result: list[tuple[str, bytes]] = []
-    unpacked = 0
-    with archive:
-        for info in archive.infolist():
-            if info.is_dir():
-                continue
-            path = _safe_path(info.filename)
-            mode = info.external_attr >> 16
-            if mode and stat.S_ISLNK(mode):
-                raise CaptureRejected("ZIP chứa symlink")
-            if path.lower().endswith(".zip"):
-                raise CaptureRejected("Không cho phép archive lồng")
-            if classify(path) is None:
-                continue
-            unpacked += info.file_size
-            if unpacked > settings.max_capture_bytes:
-                raise CaptureRejected("Dung lượng sau giải nén vượt giới hạn")
-            if info.compress_size and info.file_size / info.compress_size > 200:
-                raise CaptureRejected("Tỷ lệ nén bất thường")
-            if len(result) > settings.max_capture_files + 2:
-                raise CaptureRejected("Số tệp capture vượt giới hạn")
-            result.append((path, archive.read(info)))
-    return result
 
 
 def _parse_topology(content: bytes) -> dict[str, str]:

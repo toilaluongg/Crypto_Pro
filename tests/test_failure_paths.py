@@ -156,7 +156,7 @@ def _zip(entries: list[tuple[str, bytes]], symlink: str | None = None,
 
 
 @pytest.mark.parametrize(("name", "content", "message"), [
-    ("a.py", b"x" * (5 * 1024 * 1024 + 1), "5 MB"),
+    ("a.py", b"x" * (64 * 1024 * 1024 + 1), "64 MB"),
     ("a.txt", b"x", ".java hoặc .zip"),
     ("../a.py", b"x = 1", "không an toàn"),
     ("/abs/a.py", b"x = 1", "không an toàn"),

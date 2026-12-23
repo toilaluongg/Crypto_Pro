@@ -69,6 +69,7 @@
 | KN036 | TH-02 | SR-03 | `tests/test_py_counter.py::test_counter_that_a_restart_resets`<br>`tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent` | docs/evidence/unseen-packages.json |
 | KN037 | TH-01 | SR-02 | `tests/test_capture_urls.py::test_key_in_the_url_is_proven_with_the_captured_token`<br>`tests/test_capture_urls.py::test_ordinary_urls_are_silent` | docs/evidence/realapp-snappass.json |
 | KN038 | TH-05 | SR-04 | `tests/test_foreign_captures.py::test_ikev2_answer_decides_and_an_offer_is_only_a_hint`<br>`tests/test_foreign_captures.py::test_ikev1_aggressive_mode_with_a_shared_key`<br>`tests/test_foreign_captures.py::test_kerberos_encryption_types_over_udp_and_tcp`<br>`tests/test_foreign_captures.py::test_ticket_shown_to_a_service` | docs/evidence/external-captures.json |
+| KN039 | TH-05 | SR-04 | `tests/test_legacy_protocols.py::test_ntlm_generation`<br>`tests/test_legacy_protocols.py::test_wep_and_repeated_vectors`<br>`tests/test_legacy_protocols.py::test_rdp`<br>`tests/test_legacy_protocols.py::test_udp_protocols` | docs/evidence/blackbox-captures.json |
 
 ## Kiểm soát nền tảng
 

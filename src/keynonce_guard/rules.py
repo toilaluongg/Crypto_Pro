@@ -413,6 +413,18 @@ RULES: dict[str, RuleDefinition] = {
         "IPsec: dùng IKEv2 với AES-GCM, SHA-256 trở lên và nhóm DH 14, 19, 20 hoặc 31; tắt aggressive "
         "mode. Kerberos: chỉ cho phép AES (etype 17-20), đổi mật khẩu tài khoản dịch vụ để sinh khóa AES.",
     ),
+    "KN039": RuleDefinition(
+        "KN039",
+        "broken_auth_or_link_protocol",
+        "Giao thức xác thực hoặc mã hóa đường truyền đã lỗi thời",
+        "CWE-327",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Thay bằng giao thức còn an toàn: Kerberos AES thay NTLM; WPA2/WPA3 với AES thay WEP và TKIP; "
+        "RDP qua TLS/NLA; VNC và R-command qua SSH; RADIUS qua TLS hoặc bắt buộc "
+        "Message-Authenticator; SCRAM-SHA-256 cho PostgreSQL; HMAC-SHA-256 cho giao thức định tuyến.",
+    ),
 }
 
 

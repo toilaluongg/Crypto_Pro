@@ -337,6 +337,10 @@ def _mqtt(flags: int, payload: bytes) -> bytes:
     (1883, _mqtt(0xC2, b"\0\x01c\0\x03bob\0\x06Canary"), "MQTT_CONNECT_PASSWORD_CLEARTEXT"),
     # a flag without the field, a cancelled login and an anonymous login hold no secret
     (1883, _mqtt(0x42, b"\0\x01c"), None),
+    (143, b'a1 LOGIN "bob smith" "Can ary"\r\n', "IMAP_LOGIN_CLEARTEXT"),
+    (143, b"a1 LOGIN {3}\r\nbob {6}\r\nCanary\r\n", "IMAP_LOGIN_CLEARTEXT"),
+    (1225, b"Anonymous login succeeded for bob\r\n", None),  # an FTP client inside a shell
+    (1225, b"230 login accepted for bob, welcome\r\n", None),
     (25, b"AUTH LOGIN\r\n*\r\nQUIT\r\n", None),
     (21, b"USER anonymous\r\nPASS me@example.org\r\n", None),
     (1433, _login7(""), None),

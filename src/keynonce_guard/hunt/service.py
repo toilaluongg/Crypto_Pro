@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import time
-import zipfile
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
+from ..archives import UploadRejected, expand
 from ..capture.runs import (
     RUNS_MANIFEST,
     RunManifestError,
@@ -18,7 +17,6 @@ from ..capture.runs import (
     summarize_runs,
 )
 from ..evidence import Fingerprinter
-from ..ingest import UploadRejected, _safe_path
 from ..models import EvidenceRecord, Finding, Location, ScanSummary
 from ..rules import RULES
 from ..storage import EvidenceStore
@@ -46,30 +44,10 @@ class HuntScanResult:
 
 
 def _expand(items: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
-    files: list[tuple[str, bytes]] = []
-    total = 0
-    for name, data in items:
-        if name.lower().endswith(".zip"):
-            try:
-                archive = zipfile.ZipFile(io.BytesIO(data))
-            except zipfile.BadZipFile as exc:
-                raise HuntRejected("ZIP không hợp lệ") from exc
-            for info in archive.infolist():
-                if info.is_dir():
-                    continue
-                inner = _safe_path(info.filename)
-                if inner.lower().endswith(".zip"):
-                    raise HuntRejected("Không chấp nhận ZIP lồng nhau")
-                total += info.file_size
-                if total > MAX_BYTES:
-                    raise HuntRejected("Log giải nén vượt 50 MiB")
-                files.append((inner, archive.read(info)))
-        else:
-            total += len(data)
-            files.append((_safe_path(name), data))
-        if len(files) > MAX_FILES or total > MAX_BYTES:
-            raise HuntRejected(f"Tối đa {MAX_FILES} file / 50 MiB")
-    return files
+    try:
+        return expand(items, max_bytes=MAX_BYTES, max_files=MAX_FILES)
+    except UploadRejected as exc:
+        raise HuntRejected(str(exc)) from exc
 
 
 class HuntScanService:

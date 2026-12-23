@@ -3,7 +3,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from functools import lru_cache
@@ -63,6 +63,7 @@ class FunctionSummary:
     returns: AbstractValue = UNKNOWN
     nonce_params: frozenset[str] = frozenset()
     key_params: frozenset[str] = frozenset()
+    mac_params: frozenset[str] = frozenset()  # keys of HMAC, CMAC, Poly1305, keyed BLAKE2
     returns_items: tuple[AbstractValue, ...] | None = None  # `return a, b`, element-wise
     raises: bool = False  # ends by raising, e.g. a shared error handler
     returns_param: str = ""  # hands back this parameter, perhaps cut or re-encoded
@@ -231,15 +232,47 @@ class CryptoAnalyzer:
         self._walk_statements(tree.body, state, in_loop=False, module_level=True)
         self._policy(tree, state)
         state.finish()
-        return state.findings
+        return self._without_repeats(state.findings)
+
+    HEURISTIC: ClassVar[set[str]] = {"KEY_LITERAL_ASSIGNED", "NONCE_LITERAL_ASSIGNED",
+                                     "GENERATOR_RETURNS_FIXED_VALUE"}
+
+    @classmethod
+    def _without_repeats(cls, findings: list[Finding]) -> list[Finding]:
+        """A value followed to the cipher says more than its name: the name-based finding for the
+        same line, helper or attribute is dropped."""
+        def guessed(finding: Finding) -> bool:
+            return bool(cls.HEURISTIC & set(finding.evidence.get("reason_codes") or ()))
+        proven = [f for f in findings if not guessed(f)]
+        lines = {(f.rule_id, f.location.line) for f in proven}
+        sources = {str(f.evidence.get(k, "")).rsplit(".", 1)[-1]
+                   for f in proven for k in ("returned_by", "attribute")} - {""}
+        kept: list[Finding] = []
+        for finding in findings:
+            if guessed(finding):
+                named = str(finding.evidence.get("name") or finding.evidence.get("api") or "")
+                short = named.rsplit(".", 1)[-1].removesuffix("()")
+                if (finding.rule_id, finding.location.line) in lines or (
+                        short in sources and ("." in named or named.endswith("()"))):
+                    continue
+            kept.append(finding)
+        return kept
 
     @staticmethod
     def _policy(tree: ast.Module, state: _AnalysisState) -> None:
         checks = PolicyChecks(tree, state.qualname)
+        proven = {f.location.line for f in state.findings if f.rule_id == "KN001"}
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
                 def check_key(value: ast.expr | None, api: str, node: ast.Call = node) -> None:
                     if (value is not None and not state.is_test_file()
+                            and node.lineno not in proven
+                            and not (api.startswith("hmac.") and (
+                                                            CryptoAnalyzer._labels(value, node)
+                                                            or any(CryptoAnalyzer._label_text(
+                                                                getattr(v, "value", None))
+                                                                for v in checks.index.values(value))
+                                                            ))
                             and checks.constant_bytes(value)):
                         state.report("KN001", node, {"api": api, "source_kind": "constant",
                                                      "reason_codes": ["KEY_STATIC_VALUE"]})
@@ -275,7 +308,10 @@ class CryptoAnalyzer:
 
     def _prepare(self, tree: ast.Module, path: str, scan_id: str,
                  imports: dict[str, tuple[str, object]] | None, *, silent: bool) -> _AnalysisState:
-        aliases = self._aliases(tree)
+        package = module_name(path).split(".")
+        if PurePosixPath(path.replace("\\", "/")).name != "__init__.py":
+            package = package[:-1]
+        aliases = self._aliases(tree, package, imports or {})
         state = _AnalysisState(path, scan_id, aliases, silent=silent)
         state.imports = imports or {}
         self._collect_classes(tree.body, state)
@@ -348,6 +384,7 @@ class CryptoAnalyzer:
             fallback = {id(s) for branch in _nodes(fn, ast.If) for s in branch.body
                         if isinstance(s, ast.Assign) and {self_attr(t) for t in s.targets}
                         & {self_attr(x) for x in _nodes(branch.test, ast.Attribute)} - {None}}
+            defaults = self._static_defaults(fn, state) if _ == "__init__" else {}
             for item in _nodes(fn, ast.Call, ast.Assign, ast.AnnAssign, ast.AugAssign):
                 if (isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute)
                         and item.func.attr in self.MUTATORS and self_attr(item.func.value)):
@@ -384,6 +421,8 @@ class CryptoAnalyzer:
                         evaluated = (UNKNOWN if isinstance(item, ast.AugAssign)
                                      else self._eval(value, scope))
                         seen.setdefault(target.attr, []).append(evaluated)
+                        if isinstance(value, ast.Name) and value.id in defaults:
+                            choices.setdefault(target.attr, []).append(defaults[value.id])
                         if target.attr in both or id(item) in fallback:
                             choices.setdefault(target.attr, []).append(evaluated)
                         if isinstance(value, ast.Call) and self._is_key_constructor(
@@ -421,7 +460,7 @@ class CryptoAnalyzer:
                 child.returns = []
                 child.return_items = []
                 child.return_maps = []
-                child.sinks = {"nonce": set(), "key": set()}
+                child.sinks = {"nonce": set(), "key": set(), "mac": set()}
                 self._walk_statements(node.body, child, in_loop=False, module_level=False)
                 summary = FunctionSummary(
                     name=name, params=params, returns=self._function_returns(name, child.returns),
@@ -431,7 +470,8 @@ class CryptoAnalyzer:
                     raises=isinstance(node.body[-1], ast.Raise),
                     returns_items=self._join_items(name, child.return_items),
                     nonce_params=frozenset(child.sinks["nonce"]),
-                    key_params=frozenset(child.sinks["key"]), abstract=_is_abstract(node))
+                    key_params=frozenset(child.sinks["key"]),
+                    mac_params=frozenset(child.sinks["mac"] - child.sinks["key"]), abstract=_is_abstract(node))
                 if state.summaries.get(name) != summary:
                     state.summaries[name] = summary
                     changed = True
@@ -487,12 +527,13 @@ class CryptoAnalyzer:
                     continue
                 classes.add(current)
                 todo.extend(state.class_bases[current])
-            attr_sinks: dict[str, set[str]] = {"key": set(), "nonce": set()}
+            attr_sinks: dict[str, set[str]] = {"key": set(), "nonce": set(), "mac": set()}
             for summary_name, summary in state.summaries.items():
                 if summary_name.split(".")[0] not in classes or summary_name.count(".") != 1:
                     continue
                 for kind, params in (("key", summary.key_params),
-                                     ("nonce", summary.nonce_params)):
+                                     ("nonce", summary.nonce_params),
+                                     ("mac", summary.mac_params)):
                     attr_sinks[kind].update(p.removeprefix("self.") for p in params
                                             if p.startswith("self."))
             stored: dict[str, str] = {}
@@ -506,7 +547,8 @@ class CryptoAnalyzer:
             extra = {kind: {param for attr, param in stored.items() if attr in attr_sinks[kind]}
                      for kind in attr_sinks}
             updated = replace(init, key_params=init.key_params | extra["key"],
-                              nonce_params=init.nonce_params | extra["nonce"])
+                              nonce_params=init.nonce_params | extra["nonce"],
+                              mac_params=init.mac_params | extra["mac"])
             if updated != init:
                 state.summaries[name] = updated
                 changed = True
@@ -531,7 +573,7 @@ class CryptoAnalyzer:
             return UNKNOWN
         lengths = {r.byte_length for r in returns}
         return AbstractValue(kinds.pop(), lengths.pop() if len(lengths) == 1 else None,
-                             f"{name}()")
+                             "label" if {r.origin for r in returns} == {"label"} else f"{name}()")
 
     def _seed_params(self, node: ast.AST, child: _AnalysisState, state: _AnalysisState, *,
                      for_summary: bool = False) -> tuple[str, ...]:
@@ -562,7 +604,28 @@ class CryptoAnalyzer:
         names = tuple(a.arg for a in positional)
         return names[1:] if names[:1] in {("self",), ("cls",)} else names
 
-    def _aliases(self, tree: ast.AST) -> dict[str, str]:
+    def _field_factories(self, node: ast.ClassDef, state: _AnalysisState) -> None:
+        """`nonce: bytes = Field(default_factory=lambda: FIXED)` in a dataclass or pydantic model:
+        every object made without a nonce gets the same one."""
+        for item in node.body:
+            if not (isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
+                    and isinstance(item.value, ast.Call)):
+                continue
+            made = next((k.value.body for k in item.value.keywords if k.arg == "default_factory"
+                         and isinstance(k.value, ast.Lambda)), None)
+            if made is not None and self._fixed_secret(item.target.id, made) and not (
+                    state.silent or state.in_test() or state.is_test_file()):
+                state.report_fixed(item.target.id, made, item.target)
+
+    def _static_defaults(self, fn: ast.AST, state: _AnalysisState) -> dict[str, AbstractValue]:
+        """`def __init__(self, key=FIXED)`: what the object holds when the caller gives no key."""
+        scope = state.child_scope(silent=True)
+        self._seed_params(fn, scope, state)
+        return {name: value for name, value in scope.values.items()
+                if (value.origin or "").startswith("default:")}
+
+    def _aliases(self, tree: ast.AST, package: list[str],
+                 imports: dict[str, tuple[str, object]]) -> dict[str, str]:
         aliases: dict[str, str] = {}
         # `except ImportError: from random import ...` is a fallback, not what normally runs
         fallback = {n for t in _nodes(tree, ast.Try, ast.Import, ast.ImportFrom)
@@ -572,21 +635,54 @@ class CryptoAnalyzer:
             if isinstance(node, ast.Import):
                 for item in node.names:
                     aliases[item.asname or item.name.split(".")[0]] = item.name
-            elif isinstance(node, ast.ImportFrom) and node.module:
+            elif isinstance(node, ast.ImportFrom):
+                home = package[:len(package) - node.level + 1] if node.level else []
                 for item in node.names:
-                    aliases[item.asname or item.name] = f"{node.module}.{item.name}"
+                    # `from . import crypto` / `from ..core import seal`: the name inside the upload
+                    full = ".".join([*home, *([node.module] if node.module else []), item.name])
+                    known = full if node.module is None or full in imports else ""
+                    aliases[item.asname or item.name] = known or f"{node.module}.{item.name}"
         return aliases
+
+    DEBUG = re.compile(r"(?<!not )\b(?:\w+[._])?(?:debug|dry_?run|testing|test|mock|simulate|dummy|probe)\b",
+                       re.IGNORECASE)
+
+    # nothing is protected with the value: the output is only measured
+    REHEARSAL = re.compile(r"^(?:\w+\.)*(?:dry_?run|simulate|estimate)$", re.IGNORECASE)
+
+    @staticmethod
+    def _absent(test: ast.expr) -> str:
+        """`self._key` in `not self._key` and `self._key is None`."""
+        if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+            return ast.unparse(test.operand)
+        if (isinstance(test, ast.Compare) and isinstance(test.ops[0], ast.Is)
+                and isinstance(test.comparators[0], ast.Constant)):
+            return ast.unparse(test.left)
+        return ""
 
     def _walk_branches(self, node: ast.If, state: _AnalysisState, *, in_loop: bool) -> None:
         """Each branch starts from the values before the `if`; afterwards a value that is fixed on
         one path stays fixed, since that path is a flaw of its own."""
         before = dict(state.values)
+        noted = dict(state.literal_keys)
+        outer, state.guarded = state.guarded, self._absent(node.test) or state.guarded
+        debugging = state.debugging
+        state.debugging = debugging or bool(self.DEBUG.search(ast.unparse(node.test)))
         self._walk_statements(node.body, state, in_loop=in_loop, module_level=False)
-        if _missing(node.body):
+        state.guarded, state.debugging = outer, debugging
+        if _missing(node.body) or self.REHEARSAL.search(ast.unparse(node.test)):
             for name in _targets(node.body):
                 state.values.pop(name, None)
+                state.literal_keys.pop(name, None)
         then, state.values = state.values, dict(before)
+        first_notes, state.literal_keys = state.literal_keys, dict(noted)
+        if isinstance(node.body[-1], (ast.Return, ast.Raise, ast.Continue, ast.Break)):
+            # this path ends here: a later assignment does not replace what it used
+            state.settled += [(k, v) for k, v in first_notes.items() if noted.get(k) is not v]
         self._walk_statements(node.orelse, state, in_loop=in_loop, module_level=False)
+        state.literal_keys = {
+            k: v for k, v in [*first_notes.items(), *state.literal_keys.items()]
+            if noted.get(k) is not v or (k in first_notes and k in state.literal_keys)}
         other, state.values = state.values, then
         for name, value in other.items():
             old = before.get(name)
@@ -618,11 +714,13 @@ class CryptoAnalyzer:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 child = state.child_scope(scope=f"{state.scope_prefix}{node.name}")
                 self._seed_params(node, child, state)
+                child.function_tails.update(self._tails(node.body))
                 self._walk_statements(node.body, child, in_loop=False, module_level=False)
                 child.finish()
                 state.merge_findings(child)
                 continue
             if isinstance(node, ast.ClassDef):
+                self._field_factories(node, state)
                 # methods used to be skipped entirely; walk them as functions of the class
                 self._class_attributes(node, state)
                 inner = state.child_scope(scope=state.scope, prefix=f"{node.name}.")
@@ -630,6 +728,7 @@ class CryptoAnalyzer:
                 state.merge_findings(inner)
                 continue
             if isinstance(node, ast.Return):
+                self._fixed_generator(node, state)
                 if state.returns is not None:
                     state.returns.append(self._eval(node.value, state))
                     state.return_items.append(
@@ -650,6 +749,31 @@ class CryptoAnalyzer:
                 continue
             if isinstance(node, ast.If):
                 self._walk_branches(node, state, in_loop=in_loop)
+                continue
+            if isinstance(node, (ast.With, ast.AsyncWith)):
+                for item in node.items:
+                    self._inspect_expr(item.context_expr, state, in_loop=in_loop)
+                    for bound in _nodes(item.optional_vars, ast.Name) if item.optional_vars else ():
+                        state.forget_items(bound.id)
+                        state.values[bound.id] = UNKNOWN
+                        state.assignment_loop[bound.id] = in_loop
+                        if not module_level and bound.id not in state.globals:
+                            state.local_names.add(bound.id)
+                self._walk_statements(node.body, state, in_loop=in_loop, module_level=module_level)
+                continue
+            if isinstance(node, ast.Match):
+                self._inspect_expr(node.subject, state, in_loop=in_loop)
+                before = dict(state.values)
+                after = dict(before)
+                for case in node.cases:
+                    state.values = dict(before)
+                    self._walk_statements(case.body, state, in_loop=in_loop, module_level=False)
+                    for name, value in state.values.items():
+                        if value is not before.get(name) and not _predictable(
+                                after.get(name, UNKNOWN) if after.get(name) is not before.get(name)
+                                else UNKNOWN):
+                            after[name] = value  # fixed in one case stays fixed
+                state.values = after
                 continue
             if isinstance(node, ast.Try):
                 self._check_invalid_tag_handler(node, state, statements, in_loop=in_loop)
@@ -674,6 +798,8 @@ class CryptoAnalyzer:
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]
                 for target in targets:
                     self._session_key(target, value_node, state)
+                    if not module_level:
+                        self._note_fixed(target, value_node, state)
                     if isinstance(target, (ast.Tuple, ast.List)):
                         self._assign_unpacked(target, value_node, state, in_loop=in_loop)
                         continue
@@ -709,12 +835,9 @@ class CryptoAnalyzer:
                             state.chosen_classes[target.id] = chosen  # `cipher = aead.AESGCM`
                         else:
                             state.chosen_classes.pop(target.id, None)
-                        if (not module_level and self._literal_key(target.id, value_node)
-                                and not state.silent):
-                            state.literal_keys[target.id] = node
-                        else:
-                            state.literal_keys.pop(target.id, None)
                         state.values[target.id] = value
+                        if self._fixed_size(value_node) is not None:
+                            state.fixed_bytes.add(target.id)
                         state.assignment_loop[target.id] = in_loop
                         if module_level:
                             state.module_assigned.add(target.id)
@@ -846,25 +969,133 @@ class CryptoAnalyzer:
 
     MUTATORS: ClassVar[set[str]] = {"update", "setdefault", "pop", "popitem", "clear",
                                     "__setitem__", "append", "extend", "insert"}
-    KEY_NAME = re.compile(r"^(?:[a-z0-9]+_)*(?:key|kek|dek|cek|secret)$")
+    KEY_NAME = re.compile(r"^(?:[a-z0-9]+_)*(?:key|kek|dek|cek|secret)(?:_(?:bytes|material))?$")
+    NONCE_NAME = re.compile(r"^(?:[a-z0-9]+_)*(?:iv|nonce)$")
+    NONCE_SIZES: ClassVar[set[int]] = {8, 12, 13, 16, 24}
     KEY_SIZES: ClassVar[set[int]] = {16, 24, 32, 64}
 
     @staticmethod
     def _long_lived(value: AbstractValue, node: ast.expr) -> bool:
         """Key bytes kept in a module variable: fixed, or read from the environment or a file. A type
         alias, `None` or a handle returned by a key vault client holds no key bytes."""
+        if (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                and re.match(r"^(?!.*(?:key|secret|pass|token))[a-z][a-z0-9]*(?:[-_.][a-z0-9]+)+$",
+                             node.value)):
+            return False  # KEY = "openai-api-base": the name of a setting
         if value.provenance in STATIC_KINDS:
             return value.provenance != Provenance.SECURE_RANDOM
         return any(n.attr in {"environ", "getenv", "read", "read_bytes"} for n in ast.walk(node)
                    if isinstance(n, ast.Attribute))
 
-    def _literal_key(self, name: str, value: ast.expr) -> bool:
-        """Heuristic (reported with medium confidence): a bytes literal of a symmetric-key size
-        bound to a key-like name inside a function, e.g. `key = b"0123...cdef"` (32 bytes)."""
-        lowered = name.lower()
-        return (isinstance(value, ast.Constant) and isinstance(value.value, bytes)
-                and len(value.value) in self.KEY_SIZES and bool(self.KEY_NAME.match(lowered))
-                and "pub" not in lowered)
+    @classmethod
+    def _secret_kind(cls, name: str) -> str:
+        """"key", "nonce" or "", from the words of a name: session_key, internalIV, on_wire_iv."""
+        snake = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower().strip("_")
+        if cls.NONCE_NAME.match(snake):
+            return "nonce"
+        return "key" if cls.KEY_NAME.match(snake) and "pub" not in snake else ""
+
+    def _fixed_size(self, value: ast.expr, name: str = "") -> int | None:
+        """Length of a byte string fixed in the source: `b"..."`, `bytes(16)`, `b"\\x00" * n`;
+        0 when the length is only known at run time, None when the value is anything else.
+        `key = b"\\x00" * len(key)` wipes the key and is not a value for it."""
+        if isinstance(value, ast.Constant) and isinstance(value.value, bytes):
+            return len(value.value) or None
+        if (isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
+                and value.func.id == "bytes" and len(value.args) == 1 and not value.keywords):
+            return self._constant_int(value.args[0]) or None
+        if isinstance(value, ast.BinOp) and isinstance(value.op, ast.Mult):
+            for side, other in ((value.left, value.right), (value.right, value.left)):
+                if isinstance(side, ast.Constant) and isinstance(side.value, bytes) and side.value:
+                    count = self._constant_int(other)
+                    if count is not None:
+                        return len(side.value) * count or None
+                    measured = [ast.unparse(c.args[0]) for c in _nodes(other, ast.Call)
+                                if isinstance(c.func, ast.Name) and c.func.id == "len" and c.args]
+                    return None if measured else 0
+        return None
+
+    def _fixed_secret(self, name: str, value: ast.expr) -> str:
+        """Heuristic (reported with medium confidence): fixed bytes of a key or nonce size given to
+        a key-like or nonce-like name, e.g. `key = b"0123...cdef"` or `session_iv = bytes(16)`."""
+        kind = self._secret_kind(name)
+        literal = isinstance(value, ast.Constant)
+        if literal and isinstance(value.value, bytes) and self.IDENTIFIER.match(value.value):
+            return ""  # a header or database key: b"content-encoding"
+        if not literal and name.lower().endswith("secret"):
+            return ""  # TLS 1.3 starts its key schedule from a secret of zero bytes
+        size = self._fixed_size(self._decoded(value)) if kind else None
+        allowed = self.KEY_SIZES if kind == "key" else self.NONCE_SIZES
+        return kind if size is not None and (size == 0 or size in allowed) else ""
+
+    @staticmethod
+    def _decoded(value: ast.expr) -> ast.expr:
+        """The bytes inside `base64.urlsafe_b64encode(b"..." * 2)`, the form of a Fernet key."""
+        if isinstance(value, ast.Call) and len(value.args) == 1 and ast.unparse(
+                value.func).endswith("b64encode"):
+            return value.args[0]
+        return value
+
+    IDENTIFIER = re.compile(rb"^(?!.*(?:key|secret|pass|crypt))[a-z0-9]+(?:[-_:/.][a-z0-9]+)+$")
+    UNSET = re.compile(r"(?:^|_)(?:init|reset|clear|close|wipe|zeroize|destroy|erase|del|stop|"
+                       r"exit|dispose|mock|fake|dummy|test|self_?test)(?:_|$)", re.IGNORECASE)
+
+    def _note_fixed(self, target: ast.expr, value: ast.expr, state: _AnalysisState) -> None:
+        """Remember `key = FIXED` / `self._key = FIXED` until the end of the function; giving the
+        name another value, or a data-flow finding for it, drops the note."""
+        if state.silent or state.debugging or not isinstance(target, (ast.Name, ast.Attribute)):
+            return
+        where = target.id if isinstance(target, ast.Name) else ast.unparse(target)
+        name = where.rsplit(".", 1)[-1]
+        # an attribute given a fixed value while an object is set up or torn down is a placeholder
+        unset = isinstance(target, ast.Attribute) and self.UNSET.search(
+            state.scope.rsplit(".", 1)[-1]) and state.guarded != where and (
+                self._decoded(value) is value)
+        if self._fixed_secret(name, value) and not unset and not state.in_test():
+            state.literal_keys[where] = ast.Assign(
+                targets=[target], value=value, lineno=target.lineno, col_offset=target.col_offset)
+        else:
+            state.literal_keys.pop(where, None)
+
+    GENERATOR = re.compile(r"(?:^|_)(?:generate|gen|random|rand|create|make|new|fresh)(?:_|$)|_generator$")
+    RANDOM_HELPER = re.compile(r"(?:^|_)(?:random|rand|urandom)_(?:bytes|string|str|data|octets)$")
+
+    def _fixed_generator(self, node: ast.Return, state: _AnalysisState) -> None:
+        """`def generate_nonce(self): return b"\\x00" * 12`: a function whose name promises a fresh
+        key, nonce or random bytes hands out a fixed value on this path."""
+        name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", state.scope.rsplit(".", 1)[-1]).lower()
+        if state.silent or state.debugging or node.value is None or state.in_test() or re.search(
+                r"mock|fake|dummy|test|example", state.scope, re.IGNORECASE):
+            return
+        helper = bool(self.RANDOM_HELPER.search(name))
+        if not helper and not self.GENERATOR.search(name):
+            return
+        name = name.removesuffix("_generator")
+        parts = (node.value.elts if isinstance(node.value, ast.Tuple) else [node.value])
+        for part in parts:
+            own = part.id if isinstance(part, ast.Name) and len(parts) > 1 else name
+            kind = "random" if helper else self._secret_kind(own)
+            value = self._eval(part, state)
+            sizes = self.KEY_SIZES if kind == "key" else self.NONCE_SIZES | self.KEY_SIZES
+            if (not kind or value.provenance not in {Provenance.LITERAL, Provenance.CONSTANT}
+                    or value.origin == "integer" or not self._made_of_bytes(part, state)
+                    or (isinstance(part, ast.Constant) and isinstance(part.value, bytes)
+                        and self.IDENTIFIER.match(part.value))
+                    or (value.byte_length is not None and value.byte_length not in sizes)):
+                continue
+            rule = {"key": "KN001", "nonce": "KN003"}.get(kind, "KN002")
+            state.literal_keys.pop(getattr(part, "id", ""), None)
+            state.report(rule, node, {"api": f"{state.scope}()", "source_kind": "constant",
+                                      "reason_codes": ["GENERATOR_RETURNS_FIXED_VALUE"]},
+                         Confidence.MEDIUM)
+
+    def _made_of_bytes(self, node: ast.expr, state: _AnalysisState) -> bool:
+        """The fixed value is a byte string, not a label such as `"user:"` for a cache key."""
+        while isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            node = node.func.value  # FIXED.hex(), FIXED.encode("hex")
+        if self._fixed_size(node) is not None:
+            return True
+        return isinstance(node, ast.Name) and node.id in state.fixed_bytes
 
     def _assign_unpacked(self, target: ast.Tuple | ast.List, value_node: ast.expr,
                          state: _AnalysisState, *, in_loop: bool) -> None:
@@ -990,7 +1221,42 @@ class CryptoAnalyzer:
             if short == "algorithms.ChaCha20" and nonce is not None:
                 self._check_nonce(nonce, node, short, state, in_loop=in_loop)
 
+    def _mode_cipher(self, node: ast.Call, state: _AnalysisState, *, in_loop: bool) -> None:
+        """`cipher = CIPHERS[name]; cipher.new(key, cipher.MODE_CBC, iv)`: the class is picked at
+        run time, but the mode constant shows that this builds a cipher."""
+        mode = self._positional(node, 1) or self._keyword(node, "mode")
+        if not (isinstance(node.func, ast.Attribute) and node.func.attr == "new"
+                and isinstance(mode, ast.Attribute) and mode.attr.startswith("MODE_")):
+            return
+        key = self._key_arg(node)
+        if key is not None:
+            self._check_key(key, node, "cipher.new", state)
+        iv = self._positional(node, 2) or next(
+            (k.value for k in node.keywords if k.arg in {"iv", "IV", "nonce"}), None)
+        if iv is not None and mode.attr != "MODE_ECB":
+            self._check_nonce(iv, node, "cipher.new", state, in_loop=in_loop)
+
+    def _xor_keys(self, expr: ast.expr, state: _AnalysisState) -> None:
+        """A home-made stream cipher: `bytes(a ^ b for a, b in zip(data, key))`, or
+        `data[i] ^ key[i % len(key)]`."""
+        for node in _nodes(expr, ast.BinOp, ast.GeneratorExp, ast.ListComp):
+            found: list[ast.expr] = []
+            if isinstance(node, ast.BinOp):
+                found = [x.value for x in (node.left, node.right)
+                         if isinstance(node.op, ast.BitXor) and isinstance(x, ast.Subscript)
+                         and isinstance(x.slice, ast.BinOp) and isinstance(x.slice.op, ast.Mod)]
+            elif (isinstance(node.elt, ast.BinOp) and isinstance(node.elt.op, ast.BitXor)
+                    and isinstance(node.generators[0].iter, ast.Call)
+                    and state.qualname(node.generators[0].iter.func) == "zip"):
+                found = [a.args[0] if isinstance(a, ast.Call) and a.args and state.qualname(
+                    a.func).endswith("cycle") else a for a in node.generators[0].iter.args]
+            for part in found:
+                name = part.attr if isinstance(part, ast.Attribute) else getattr(part, "id", "")
+                if self._secret_kind(name) == "key":
+                    self._check_key(part, node, "xor", state)
+
     def _inspect_expr(self, expr: ast.expr, state: _AnalysisState, *, in_loop: bool) -> None:
+        self._xor_keys(expr, state)
         for node in _nodes(expr, ast.Call):
             api = state.qualname(node.func)
             self._hazmat(node, api, state, in_loop=in_loop)
@@ -1005,6 +1271,12 @@ class CryptoAnalyzer:
                            if key_at is not None else None)
                 if key_arg is not None:
                     self._check_key(key_arg, node, api, state)
+            self._fixed_argument(node, api, state)
+            token = api.startswith(("jwt.", "jose.", "authlib.", "itsdangerous.", "pyotp."))
+            for mac_key in ([] if token and state.is_test_file() else self._mac_keys(node, api)):
+                extract = not token and not re.search(r"\.keywrap\.|\.twofactor\.", api)
+                if not self._labels(mac_key, node, extract=extract):
+                    self._check_key(mac_key, node, api, state, sink="mac")
             key_node = self._key_arg(node)
             if api in self.KEY_ONLY and key_node is not None:
                 self._check_key(key_node, node, api, state)
@@ -1029,6 +1301,8 @@ class CryptoAnalyzer:
                         nonce_node = start
                 if nonce_node:
                     self._check_nonce(nonce_node, node, api, state, in_loop=in_loop)
+            else:
+                self._mode_cipher(node, state, in_loop=in_loop)
 
             if (isinstance(node.func, ast.Attribute) and node.func.attr == "encrypt"
                     and isinstance(node.func.value, ast.Attribute)):
@@ -1066,6 +1340,11 @@ class CryptoAnalyzer:
                     if arg is not None:
                         self._check_key(arg, node, f"{summary.name}()", state, via=summary.name,
                                         dispatch=summary.dispatch)
+                for param in summary.mac_params:
+                    arg = self._argument(node, summary.params, param)
+                    if arg is not None and not self._labels(arg, node, extract=False):
+                        self._check_key(arg, node, f"{summary.name}()", state, via=summary.name,
+                                        dispatch=summary.dispatch, sink="mac")
 
             # High-level AEAD APIs are commonly used as a one-shot chain, for example
             # AESGCM(key).encrypt(nonce, data, aad), without assigning the object first.
@@ -1099,6 +1378,101 @@ class CryptoAnalyzer:
                             },
                         )
 
+    def _fixed_argument(self, node: ast.Call, api: str, state: _AnalysisState) -> None:
+        """`Session(key_material=bytes(32))`: fixed bytes passed under a key-like or nonce-like
+        name to a call whose inside is not known to use it as such."""
+        if state.silent or state.in_test() or self._is_key_constructor(api):
+            return
+        # `key=b"..."` names an entry of a table as often as a secret: ask for more than the word
+        named = [(k.arg, k.value) for k in node.keywords if k.arg
+                 and not (k.arg == "key" and isinstance(k.value, ast.Constant))]
+        summary = state.summary_for(node.func, api, node)
+        params: tuple[str, ...] = ()
+        if summary is not None:
+            params = summary.params if summary.name.endswith("__init__") else ()
+        elif isinstance(node.func, ast.Name) and node.func.id == "cls" and state.scope_prefix:
+            summary = state.resolve_method(state.scope_prefix[:-1], "__init__")
+            params = summary.params if summary is not None else ()
+        named += [(n, a) for n, a in zip(params, node.args, strict=False)
+                  if not isinstance(a, ast.Starred)]
+        known = summary.key_params | summary.nonce_params | summary.mac_params if summary else ()
+        for name, value in named:
+            if name not in known and self._fixed_secret(name, value) and not re.search(
+                    r"decrypt|decode|unseal|open|verify|dummy|mock", f"{api} {state.scope}",
+                    re.IGNORECASE):
+                state.report_fixed(name, value, value)
+
+    # function -> position of the key; `key=` is accepted everywhere
+    MAC_KEYS: ClassVar[dict[str, int]] = {
+        "hmac.new": 0, "hmac.HMAC": 0, "hmac.digest": 0,
+        "cryptography.hazmat.primitives.hmac.HMAC": 0,
+        "cryptography.hazmat.primitives.poly1305.Poly1305": 0,
+        "Crypto.Hash.HMAC.new": 0, "Cryptodome.Hash.HMAC.new": 0,
+        "Crypto.Hash.CMAC.new": 0, "Cryptodome.Hash.CMAC.new": 0,
+        "Crypto.Hash.Poly1305.new": 9, "Cryptodome.Hash.Poly1305.new": 9,
+        "hashlib.blake2b": 9, "hashlib.blake2s": 9,
+        "cryptography.hazmat.primitives.twofactor.totp.TOTP": 0,
+        "cryptography.hazmat.primitives.twofactor.hotp.HOTP": 0,
+        "jwt.encode": 1, "jose.jwt.encode": 1, "authlib.jose.jwt.encode": 2,
+        **{f"itsdangerous.{c}": 0 for c in (
+            "Signer", "TimestampSigner", "Serializer", "TimedSerializer", "URLSafeSerializer",
+            "URLSafeTimedSerializer")},
+        "pyotp.TOTP": 0, "pyotp.HOTP": 0, "pyotp.totp.TOTP": 0, "pyotp.hotp.HOTP": 0,
+        "cryptography.hazmat.primitives.keywrap.aes_key_wrap": 0,
+        "cryptography.hazmat.primitives.keywrap.aes_key_wrap_with_padding": 0}
+    SECRET_INPUT = re.compile(r"seed|ikm|entropy|prk|pre_?master|shared_?(?:secret|key)",
+                              re.IGNORECASE)
+    # public text used in place of an HMAC key: "Bitcoin seed" (BIP 32), "ed25519 seed" (SLIP-10),
+    # "WebAppData" (Telegram), "Tor safe cookie authentication server-to-controller hash"
+    KDF_LABEL = re.compile(r"seed$|^WebAppData$|^(?!.*(?:key|secret|pass))(?:[a-z-]+ ){3,}[a-z-]+$",
+                           re.IGNORECASE)
+
+    @classmethod
+    def _label_text(cls, value: object) -> bool:
+        text = value.decode("latin-1") if isinstance(value, bytes) else value
+        # One byte is no key: ratchets separate their chains with b"\x01" and b"\x02".
+        return isinstance(text, str) and (len(text) == 1 or bool(cls.KDF_LABEL.search(text)))
+
+    def _mac_keys(self, node: ast.Call, api: str) -> list[ast.expr]:
+        at = self.MAC_KEYS.get(api)
+        if at is None:
+            return []
+        if ".keywrap." in api:  # a wrapped key is a key as well
+            found = [self._positional(node, 0) or self._keyword(node, "wrapping_key"),
+                     self._positional(node, 1) or self._keyword(node, "key_to_wrap")]
+        else:
+            found = [self._positional(node, at) or self._keyword(
+                node, {"pyotp": "s", "itsdangerous": "secret_key"}.get(
+                    api.split(".")[0], "key"))]
+        return [f for f in found if f is not None]
+
+    @classmethod
+    def _labels(cls, key: ast.expr, call: ast.Call, *, extract: bool = True) -> bool:
+        """HMAC used to extract or derive a key: the "key" is a public salt or label (HKDF-Extract
+        in RFC 5869, "Bitcoin seed" in BIP 32) and the secret is the message."""
+        def named(node: ast.expr) -> str:
+            return " ".join([n.id for n in _nodes(node, ast.Name)]
+                            + [n.attr for n in _nodes(node, ast.Attribute)])
+        text = key.func.value if (isinstance(key, ast.Call)
+                                  and isinstance(key.func, ast.Attribute)) else key
+        if isinstance(text, ast.Constant) and cls._label_text(text.value):
+            return True
+        choices = key.values if isinstance(key, ast.BoolOp) else [key]
+        if "salt" in named(key).lower() or extract and any(
+                isinstance(c, ast.BinOp) and isinstance(c.op, ast.Mult)
+                or isinstance(c, ast.Call) and ast.unparse(c.func) == "bytes" for c in choices):
+            return True  # HKDF-Extract: zero bytes written in the call are its default salt
+        for arg in [*call.args, *(k.value for k in call.keywords)]:
+            while isinstance(arg, ast.Call) and isinstance(arg.func, ast.Attribute):
+                arg = arg.func.value  # token.encode()
+            if arg is not key and isinstance(arg, ast.BinOp) and re.search(
+                    r"priv|seed", named(arg), re.IGNORECASE):
+                return True  # RFC 6979 and BIP 32 mix the private key into the message
+            if (arg is not key and isinstance(arg, (ast.Name, ast.Attribute, ast.Subscript))
+                    and cls.SECRET_INPUT.search(named(arg))):
+                return True
+        return False
+
     @staticmethod
     def _record_sink(value: AbstractValue, kind: str, state: _AnalysisState) -> None:
         if state.sinks is None or not value.origin:
@@ -1110,15 +1484,19 @@ class CryptoAnalyzer:
 
     def _check_key(
         self, value_node: ast.expr, node: ast.AST, api: str, state: _AnalysisState,
-        *, via: str | None = None, dispatch: str = "",
+        *, via: str | None = None, dispatch: str = "", sink: str = "key",
     ) -> None:
         value = self._eval(value_node, state)
-        self._record_sink(value, "key", state)
+        if sink == "mac" and value.origin == "label":
+            return
+        self._record_sink(value, sink, state)
         context = _context(value, via, dispatch)
         if value.byte_length == 0:
             return  # `self.key = b""`: not set yet
         if value.provenance in {Provenance.LITERAL, Provenance.CONSTANT}:
             state.literal_keys.pop(value.origin or "", None)
+            if isinstance(value_node, (ast.Name, ast.Attribute)):
+                state.literal_keys.pop(ast.unparse(value_node), None)
             reason = ("KEY_STATIC_DEFAULT_ARGUMENT" if (value.origin or "").startswith("default:")
                       else "KEY_STATIC_VALUE")
             state.report(
@@ -1168,10 +1546,13 @@ class CryptoAnalyzer:
             isinstance(value_node, ast.Name)
             and in_loop
             and not re.search(r"decrypt|decode|open|unseal", state.scope.rsplit(".", 1)[-1])
+            and not re.search(r"decrypt|unseal", via or "")
             and not state.assignment_loop.get(value_node.id, False)
         ):
             reason.append("NONCE_LOOP_INVARIANT")
         if reason:
+            if isinstance(value_node, (ast.Name, ast.Attribute)):
+                state.literal_keys.pop(ast.unparse(value_node), None)
             state.report(
                 "KN003",
                 node,
@@ -1224,6 +1605,28 @@ class CryptoAnalyzer:
                     if name in cls.AUTH_CALLS:
                         return True
         return False
+
+    EXITS: ClassVar[set[str]] = {"exit", "quit", "sys.exit", "os._exit"}
+
+    def _effect_inside(self, node: ast.Try) -> bool:
+        """Everything done with the plaintext stands in the `try` after the check, and nothing runs
+        after the handler. A function that ends with a bare `verify()` is different: its caller
+        cannot tell success from failure."""
+        return not node.orelse and not node.finalbody and (
+            isinstance(node.body[-1], ast.Return) or not self._calls_auth(node.body[-1:]))
+
+    @classmethod
+    def _tails(cls, body: list[ast.stmt]) -> Iterator[int]:
+        """Statements after which the function has nothing left to run, by id()."""
+        last = body[-1] if body else None
+        if last is None:
+            return
+        yield id(last)
+        if isinstance(last, ast.If):
+            yield from cls._tails(last.body)
+            yield from cls._tails(last.orelse)
+        elif isinstance(last, (ast.With, ast.AsyncWith)):
+            yield from cls._tails(last.body)
 
     def _check_invalid_tag_handler(self, node: ast.Try, state: _AnalysisState,
                                    block: list[ast.stmt], *, in_loop: bool) -> None:
@@ -1284,10 +1687,13 @@ class CryptoAnalyzer:
                         and not any(isinstance(x, ast.Return) for s in after
                                     for x in ast.walk(s))))):
                 continue  # this item is dropped, the next key or record is tried
-            signals_failure = all(isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant)
-                                  and (s.value.value is False or s.value.value is None)
-                                  for s in handler.body)
-            fail_closed = (any(isinstance(x, (ast.Raise, ast.Return)) for x in ast.walk(handler))
+            given = [s.value.value for s in handler.body
+                     if isinstance(s, ast.Assign) and isinstance(s.value, ast.Constant)]
+            signals_failure = len(given) == len(handler.body) and not any(given) and any(
+                g is False or g is None for g in given)
+            leaves = any(state.qualname(c.func) in self.EXITS for c in _nodes(handler, ast.Call))
+            fail_closed = (leaves or (id(node) in state.function_tails and self._effect_inside(node)
+                                      ) or any(isinstance(x, (ast.Raise, ast.Return)) for x in ast.walk(handler))
                            or self._calls_auth(handler.body) or signals_failure or skips)
             if not fail_closed:
                 state.report(
@@ -1305,7 +1711,8 @@ class CryptoAnalyzer:
             if isinstance(node.value, int):
                 return AbstractValue(Provenance.LITERAL, None, "integer")
             length = len(node.value) if isinstance(node.value, (bytes, str)) else None
-            return AbstractValue(Provenance.LITERAL, length, "literal")
+            return AbstractValue(Provenance.LITERAL, length,
+                                 "label" if self._label_text(node.value) else "literal")
         if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
             return _either([self._eval(v, state) for v in node.values])
         if isinstance(node, ast.IfExp):
@@ -1314,9 +1721,16 @@ class CryptoAnalyzer:
             value = state.values.get(node.id, UNKNOWN)
             if value.provenance == Provenance.LITERAL:
                 return AbstractValue(Provenance.CONSTANT, value.byte_length,
-                                     "integer" if value.origin == "integer" else node.id)
+                                     value.origin if value.origin in {"integer", "label"}
+                                     else node.id)
             return value
         if isinstance(node, ast.Attribute):
+            hit = state.imports.get(state.qualname(node)) if isinstance(
+                node.value, ast.Name) and node.value.id in state.aliases else None
+            if hit is not None and isinstance(hit[1], AbstractValue):  # settings.KEY
+                kind = (Provenance.CONSTANT if hit[1].provenance == Provenance.LITERAL
+                        else hit[1].provenance)
+                return AbstractValue(kind, hit[1].byte_length, f"import:{hit[0]}")
             value = state.attribute_value(node)
             if isinstance(node.value, ast.Name) and node.value.id == "self":
                 here = state.values.get(f"self.{node.attr}", UNKNOWN)  # assigned just above
@@ -1581,6 +1995,11 @@ class _AnalysisState:
         self.attr_objects: dict[str, str] = {}
         self.instance_types: dict[str, str] = {}
         self.literal_keys: dict[str, ast.AST] = {}
+        self.settled: list[tuple[str, ast.AST]] = []
+        self.fixed_bytes: set[str] = set()
+        self.function_tails: set[int] = set()
+        self.debugging = False  # inside `if dry_run:`, `if debug:`
+        self.guarded = ""  # `self._key` while inside `if not self._key:`
         self.mode_calls: dict[str, ast.Call] = {}
 
     def child_scope(self, scope: str | None = None, *, prefix: str = "",
@@ -1592,6 +2011,7 @@ class _AnalysisState:
         child.method_index = self.method_index
         child.imported = self.imported
         child.boxes = set(self.boxes)
+        child.fixed_bytes = set(self.fixed_bytes)
         child.imports = self.imports
         child.class_bases = self.class_bases
         child.attr_values = self.attr_values
@@ -1639,6 +2059,9 @@ class _AnalysisState:
             if receiver.id in self.instance_types:
                 return self.resolve_method(self.instance_types[receiver.id], func.attr)
         direct = self.summaries.get(api)
+        if direct is None and "." in api and chain.id in self.aliases:
+            hit = self.imports.get(api)  # `from . import crypto; crypto.seal(...)`
+            direct = hit[1] if hit is not None and isinstance(hit[1], FunctionSummary) else None
         if direct is not None or call is None:
             return direct
         if isinstance(func, ast.Name) and self.is_class(api):
@@ -1699,7 +2122,8 @@ class _AnalysisState:
             return FunctionSummary(
                 name=method, params=(), dispatch="class_hierarchy",
                 nonce_params=frozenset(p for s in accepting for p in s.nonce_params & named),
-                key_params=frozenset(p for s in accepting for p in s.key_params & named))
+                key_params=frozenset(p for s in accepting for p in s.key_params & named),
+                mac_params=frozenset(p for s in accepting for p in s.mac_params & named))
         if (not candidates or any(isinstance(a, ast.Starred) for a in call.args)
                 or any(len(s.params) != arity or s.params != candidates[0].params
                        for s in candidates)):
@@ -1721,7 +2145,8 @@ class _AnalysisState:
             # may-analysis: a constant reaching a nonce/key parameter of any implementation the
             # receiver can be is a flaw on that path; return values must agree across all
             nonce_params=frozenset.union(*(s.nonce_params for s in candidates)),
-            key_params=frozenset.union(*(s.key_params for s in candidates)))
+            key_params=frozenset.union(*(s.key_params for s in candidates)),
+            mac_params=frozenset.union(*(s.mac_params for s in candidates)))
 
     def _attribute_owner(self, node: ast.Attribute) -> str | None:
         if (isinstance(node.value, ast.Name) and node.value.id in {"self", "cls"}
@@ -1844,23 +2269,34 @@ class _AnalysisState:
                 },
             )
 
+    def report_fixed(self, name: str, value: ast.expr, node: ast.AST) -> None:
+        nonce = CryptoAnalyzer._secret_kind(name.rsplit(".", 1)[-1]) == "nonce"
+        size = CryptoAnalyzer()._fixed_size(CryptoAnalyzer._decoded(value))
+        self.report("KN003" if nonce else "KN001", node, {
+            "name": name, "byte_length": size or None, "source_kind": "literal",
+            "reason_codes": ["NONCE_LITERAL_ASSIGNED" if nonce else "KEY_LITERAL_ASSIGNED"],
+            "heuristic": "key-like or nonce-like name bound to fixed bytes of that size"},
+            confidence=Confidence.MEDIUM)
+
+    def in_test(self) -> bool:
+        """Test files, and test functions kept next to the code they test."""
+        return self.is_test_file() or bool(re.match(r"(?:.*\.)?(?:_*test_|_*self_?test|Test)",
+                                                    self.scope))
+
     def is_test_file(self) -> bool:
         path = PurePosixPath(self.path)
         return (bool({"tests", "test", "testing"} & set(path.parts[:-1]))
                 or path.name.startswith("test_") or path.name.endswith("_test.py")
-                or path.name == "conftest.py")
+                or path.name in {"conftest.py", "tests.py"})
 
     def finish(self) -> None:
         # the name/size heuristic is not applied to test code, where fixed vectors are expected;
         # sink-based rules still are
-        for name, node in ({} if self.is_test_file() else self.literal_keys).items():
-            value = node.value  # type: ignore[attr-defined]
-            self.report("KN001", node, {
-                "name": name, "byte_length": len(value.value), "source_kind": "literal",
-                "reason_codes": ["KEY_LITERAL_ASSIGNED"],
-                "heuristic": "key-like name bound to a key-sized bytes literal"},
-                confidence=Confidence.MEDIUM)
+        notes = [*self.settled, *self.literal_keys.items()]
+        for name, node in ([] if self.in_test() else notes):
+            self.report_fixed(name, node.value, node)  # type: ignore[attr-defined]
         self.literal_keys.clear()
+        self.settled.clear()
         for name, obj in self.objects.items():
             if (obj.decrypted_line is not None and not obj.verified
                     and obj.api.endswith(("AES.new", "ChaCha20_Poly1305.new"))):

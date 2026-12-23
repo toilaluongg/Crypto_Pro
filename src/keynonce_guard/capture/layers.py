@@ -7,15 +7,20 @@ the traffic to be judged. Unknown wrappers leave the outer packet as it is.
 from __future__ import annotations
 
 import struct
+from dataclasses import dataclass, replace
 
 import dpkt
 
 LINK_NULL, LINK_ETHERNET, LINK_PPP, LINK_BSD_RAW, LINK_PPP_HDLC, LINK_PPPOE = 0, 1, 9, 12, 50, 51
 LINK_RAW, LINK_WIFI, LINK_LOOP, LINK_SLL, LINK_RADIOTAP = 101, 105, 108, 113, 127
 LINK_IPV4, LINK_IPV6, LINK_SLL2 = 228, 229, 276
+LINK_CISCO_HDLC, LINK_FRAME_RELAY, LINK_ENC, LINK_PFLOG, LINK_MPACKET = 104, 107, 109, 117, 274
+LINK_PRISM, LINK_AVS, LINK_PPI, LINK_NFLOG = 119, 163, 192, 239
+LINK_PKTAP = (149, 258)  # macOS: `tcpdump -i any` and Xcode
 
 VLAN_TAGS = (0x8100, 0x88A8, 0x9100)
 MPLS = (0x8847, 0x8848)
+EAPOL, WIFI_PREAUTH = 0x888E, 0x88C7
 PPPOE_SESSION, PPP, ETHERNET_IN_GRE = 0x8864, 0x880B, 0x6558
 ERSPAN_2, ERSPAN_3 = 0x88BE, 0x22EB
 SNAP = b"\xaa\xaa\x03\0\0\0"
@@ -27,7 +32,18 @@ L2TP_PORT = 1701  # RFC 2661
 MAX_DEPTH = 8
 MAX_FRAGMENTED = 4096
 
-IpPacket = dpkt.ip.IP | dpkt.ip6.IP6
+
+
+@dataclass(frozen=True)
+class Below:
+    """A message that ends below IP but says how a password or a key is used."""
+
+    kind: str  # pap | chap | wifi | eapol
+    data: bytes
+    ends: tuple[str, str] = ("", "")
+
+
+IpPacket = dpkt.ip.IP | dpkt.ip6.IP6 | Below
 BROKEN = (dpkt.dpkt.Error, ValueError, IndexError, struct.error)
 
 
@@ -51,16 +67,26 @@ def _ppp(data: bytes) -> IpPacket | None:
         kind, data = data[0], data[1:]
     else:
         kind, data = _u16(data, 0), data[2:]
+    if kind in (0xC023, 0xC223):  # RFC 1334 and RFC 1994
+        return Below("pap" if kind == 0xC023 else "chap", data)
     return _raw_ip(data) if kind in (0x21, 0x57) else None
 
 
 def _ethernet(data: bytes) -> IpPacket | None:
+    ends = data[6:12], data[:6]
     kind, data = _u16(data, 12), data[14:]
     if kind < 0x600:  # a length: IEEE 802.3 with LLC and SNAP
         if data[:6] != SNAP:
             return None
         kind, data = _u16(data, 6), data[8:]
-    return _typed(kind, data)
+    return _named(_typed(kind, data), ends)
+
+
+def _named(found: IpPacket | None, ends: tuple[bytes, bytes]) -> IpPacket | None:
+    """EAPOL has no address of its own."""
+    if isinstance(found, Below) and found.kind == "eapol":
+        return replace(found, ends=(ends[0].hex(":"), ends[1].hex(":")))
+    return found
 
 
 def _typed(kind: int, data: bytes) -> IpPacket | None:
@@ -69,6 +95,8 @@ def _typed(kind: int, data: bytes) -> IpPacket | None:
         kind, data = _u16(data, 2), data[4:]
     if kind in (0x0800, 0x86DD):
         return _raw_ip(data)
+    if kind in (EAPOL, WIFI_PREAUTH):
+        return Below("eapol", data)
     if kind == PPPOE_SESSION:
         return _ppp(data[6:])
     if kind == PPP:
@@ -86,14 +114,18 @@ def _typed(kind: int, data: bytes) -> IpPacket | None:
 
 
 def _wifi(data: bytes) -> IpPacket | None:
-    """An unencrypted 802.11 data frame."""
+    """The packet of an unencrypted 802.11 data frame; other frames tell how it is protected."""
     control, flags = data[0], data[1]
-    if control & 0x0C != 0x08 or control & 0x40 or flags & 0x40:
+    if control in (0x80, 0x50) or control == 0xB0 and flags & 0x40:  # beacon, probe response, WEP
+        return Below("wifi", data)
+    if control & 0x0C != 0x08 or control & 0x40:
         return None
     size = 24 + (6 if flags & 3 == 3 else 0) + (2 if control & 0x80 else 0)
+    if flags & 0x40:  # WEP has no extended IV; TKIP, CCMP and GCMP do
+        return None if data[size + 3] & 0x20 else Below("wifi", data)
     if data[size : size + 6] != SNAP:
         return None
-    return _typed(_u16(data, size + 6), data[size + 8 :])
+    return _named(_typed(_u16(data, size + 6), data[size + 8 :]), (data[10:16], data[4:10]))
 
 
 def link_payload(linktype: int, data: bytes) -> IpPacket | None:
@@ -116,7 +148,55 @@ def link_payload(linktype: int, data: bytes) -> IpPacket | None:
         return _wifi(data)
     if linktype == LINK_RADIOTAP:
         return _wifi(data[struct.unpack_from("<H", data, 2)[0] :])
+    if linktype == LINK_CISCO_HDLC:
+        return _typed(_u16(data, 2), data[4:])
+    if linktype == LINK_FRAME_RELAY:
+        return _frame_relay(data)
+    if linktype == LINK_ENC:
+        return _raw_ip(data[12:])
+    if linktype == LINK_PFLOG:
+        return _raw_ip(data[(data[0] + 3) & ~3 :])
+    if linktype == LINK_MPACKET:
+        return _ethernet(data[8:])
+    if linktype in (LINK_PRISM, LINK_AVS):
+        order = ">" if linktype == LINK_AVS or data[:2] == b"\x80\x21" else "<"
+        return _wifi(data[struct.unpack_from(order + "I", data, 4)[0] :])
+    if linktype == LINK_PPI:
+        size, inside = struct.unpack_from("<xxHI", data)
+        return None if inside == LINK_PPI else link_payload(inside, data[size:])
+    if linktype in LINK_PKTAP:
+        size, _, inside = struct.unpack_from("<III", data)
+        if inside in LINK_PKTAP or not 12 <= size <= 1024:
+            raise LookupError(linktype)
+        return link_payload(inside, data[size:])
+    if linktype == LINK_NFLOG:
+        return _nflog(data)
     raise LookupError(linktype)
+
+
+def _frame_relay(data: bytes) -> IpPacket | None:
+    """RFC 2427: address, control, padding, then the number of the network protocol."""
+    at = 2
+    while not data[at - 1] & 1:
+        at += 1
+    if data[at] != 3:
+        return _typed(_u16(data, at), data[at + 2 :])  # the older encapsulation of Cisco
+    at += 1 if data[at + 1] else 2
+    if data[at] in (0xCC, 0x8E):
+        return _raw_ip(data[at + 1 :])
+    return _typed(_u16(data, at + 4), data[at + 6 :]) if data[at] == 0x80 else None
+
+
+def _nflog(data: bytes) -> IpPacket | None:
+    at = 4
+    while at + 4 <= len(data):
+        size, kind = struct.unpack_from("<HH", data, at)
+        if size < 4:
+            return None
+        if kind & 0x7FFF == 9:  # NFULA_PAYLOAD
+            return _raw_ip(data[at + 4 : at + size])
+        at += (size + 3) & ~3
+    return None
 
 
 def _gre(data: bytes) -> IpPacket | None:
@@ -211,8 +291,8 @@ def _payload(ip: IpPacket) -> bytes:
 def innermost(ip: IpPacket | None, fragments: Fragments) -> IpPacket | None:
     """Follow the tunnels to the last IP packet. None: an incomplete fragment, or no IP."""
     for _ in range(MAX_DEPTH):
-        if ip is None:
-            return None
+        if ip is None or isinstance(ip, Below):
+            return ip
         raw = _payload(ip)
         if isinstance(ip, dpkt.ip.IP) and (ip.mf or ip.offset):
             ip = fragments.join(ip, raw)

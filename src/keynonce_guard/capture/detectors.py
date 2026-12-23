@@ -5,6 +5,7 @@ Every finding states its evidence scope: it was observed in the supplied capture
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -491,9 +492,10 @@ def _name_matches(cert: x509.Certificate, host: str) -> bool:
     return not names
 
 
-def detect_exchanges(found: list[WeakExchange], builder: FindingBuilder) -> None:
+def detect_exchanges(found: list[WeakExchange], builder: FindingBuilder,
+                     rule_id: str = "KN038") -> None:
     for item in found:
-        group = builder.group("KN038", f"{item.server}:{item.reason}",
+        group = builder.group(rule_id, f"{item.server}:{item.reason}",
                               None if item.confirmed else FindingStatus.NEEDS_REVIEW)
         group.reason_codes.add(item.reason)
         group.details.setdefault("server", item.server)
@@ -517,8 +519,11 @@ def detect_ssh(sessions: list[SshSession], builder: FindingBuilder) -> None:
             group.add(_conn.file, frame, _conn.flow, server_banner=_banner[:80], **extra)
 
         for label, value in (("server", session.server_banner), ("client", session.client_banner)):
-            if value and not value.startswith(("SSH-2.0-", "SSH-1.99-")):
+            if value and re.match(r"SSH-1\.\d", value) and not value.startswith("SSH-1.99"):
                 add("version", f"SSH_PROTOCOL_1_{label.upper()}", session.server_banner_frame)
+        if banner.startswith("SSH-1.99"):  # RFC 4253, 5.1: version 2, and version 1 as well
+            add("version-1-kept", "SSH_SERVER_STILL_ACCEPTS_PROTOCOL_1",
+                session.server_banner_frame, FindingStatus.NEEDS_REVIEW)
         server_kex = session.server_kex
         if server_kex is None:
             continue
