@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:b3d2171c2adeb2d10242e171e7d591493e953682082641de7c1aa6b1b49250f2",
+  "corpus_digest": "sha256:81af9b02c5482b4b02e454a45687d83a4b99324d9876cd401faa0ba750593452",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
@@ -33,6 +33,7 @@
     "blackbox-captures.json": "sha256:1b9cc82aad1e2c5a771a5452560bcee287f030a3e16202b73b8bfe6378d5d59c",
     "blind-exploitability.json": "sha256:727156b689451b7a7fee268b2fba3ac69d3ff80dc94ac178f4d5b41b7500fc2d",
     "blind-round-10-protocol.json": "sha256:0632354199aa0cc7c6899e9a6570b38c53d2c68f002a3e98b4b1951991d2f651",
+    "blind-round-11-protocol.json": "sha256:245d56e63380fa787e03447e668c56c125e76770e5e89631b6eded1945480dac",
     "capture-evaluation.json": "sha256:544a4dcebd931be85fc7353ef144918e584e636d83b2920b8aea68e32ac545ef",
     "corpus-evaluation.json": "sha256:a0b7454e4732f754a3b87bb135c7924798fef55047793fcfbe6fd9cc67a30539",
     "cosign-sbom-coverage.json": "sha256:3987e10038ee6dbd23f9cd088b2e03afc01519f5d44082676e26e9ba16f1031a",

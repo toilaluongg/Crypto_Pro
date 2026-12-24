@@ -22,6 +22,7 @@ from xml.etree import ElementTree as ET  # DOCTYPE/ENTITY rejected before parsin
 
 # canonical operations
 SECRET_READ = "secret.read"
+SECRET_CREATE = "secret.create"  # context for KN022, raises nothing by itself
 KEY_USE = "key.use"
 KEY_DESTROY = "key.destroy"
 KEYFILE_READ = "keyfile.read"
@@ -87,6 +88,8 @@ CLOUDTRAIL_OPS = {
     ("secretsmanager.amazonaws.com", "GetSecretValue"): SECRET_READ,
     ("secretsmanager.amazonaws.com", "BatchGetSecretValue"): SECRET_READ,
     ("secretsmanager.amazonaws.com", "DeleteSecret"): KEY_DESTROY,
+    ("secretsmanager.amazonaws.com", "CreateSecret"): SECRET_CREATE,
+    ("ssm.amazonaws.com", "PutParameter"): SECRET_CREATE,
     ("ssm.amazonaws.com", "GetParameter"): SECRET_READ,
     ("ssm.amazonaws.com", "GetParameters"): SECRET_READ,
     ("kms.amazonaws.com", "Decrypt"): KEY_USE,
@@ -125,6 +128,11 @@ def _cloudtrail(record: dict, path: str, line: int) -> AuditEvent:
     several = [n for n in several[:100] if isinstance(n, str)] if isinstance(several, list) else []
     if several:
         resource = several[0]
+    if operation == SECRET_CREATE:  # later calls may name the secret by its ARN
+        if params.get("overwrite") is True:
+            operation = OTHER  # the parameter can be older than this log
+        arn = (record.get("responseElements") or {}).get("arn")
+        several = [resource, arn] if isinstance(arn, str) and arn else []
     rtype = "secret" if "secret" in source or "ssm" in source else (
         "kms-key" if "kms" in source else "other")
     return AuditEvent("cloudtrail", _ts(record.get("eventTime")), operation,
@@ -212,6 +220,8 @@ def _vault_operation(engine: str, verb: str, route: str) -> tuple[str, str]:
     if engine == "kv":
         if verb == "read" and head != "metadata":
             return SECRET_READ, "secret"
+        if verb == "create" and head != "metadata":
+            return SECRET_CREATE, "secret"
         if verb == "delete" or (verb == "update" and head == "destroy"):
             return KEY_DESTROY, "secret"
         return OTHER, "secret"

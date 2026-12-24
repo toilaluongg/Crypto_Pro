@@ -9,7 +9,8 @@ in the learned case only events after that training window are judged.
 from __future__ import annotations
 
 import fnmatch
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -22,6 +23,7 @@ from .adapters import (
     KEY_USE,
     KEYFILE_READ,
     KEYFILE_WRITE,
+    SECRET_CREATE,
     SECRET_READ,
     SUCCESS,
     AuditEvent,
@@ -165,6 +167,44 @@ def outside_baseline(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
     return list(grouped.values())
 
 
+KNOWN_TOOLS = re.compile(r"(?i)terraform|pulumi|cloudformation|ansible|aws-cli|boto3|gcloud|"
+                         r"azure-cli|external-secrets")
+FIRST_PRODUCT = re.compile(r"[A-Za-z][A-Za-z.-]{1,39}")
+
+
+def caller_tool(event: AuditEvent) -> str:
+    """Short name of the program a caller claims to be. Anyone can claim any name."""
+    agent = event.extra.get("user_agent") or event.extra.get("client") or ""
+    found = KNOWN_TOOLS.search(agent) or FIRST_PRODUCT.match(agent)
+    return found.group().lower().strip(".-") if found else "không rõ"
+
+
+def _burst_context(events: list[AuditEvent], burst: list[AuditEvent]) -> dict[str, Any]:
+    """Facts that help a person tell a deployment from a mass read. They never drop the finding:
+    the tool name is the caller's own claim, and a thief can create decoys."""
+    created: dict[str, datetime] = {}
+    for event in events:
+        if event.operation == SECRET_CREATE and event.result == SUCCESS and \
+                event.principal == burst[0].principal:
+            for name in event.resources:
+                created[name] = min(event.timestamp, created.get(name, event.timestamp))
+    tools: dict[str, list[AuditEvent]] = defaultdict(list)
+    for event in burst:
+        tools[caller_tool(event)].append(event)
+
+    def split(items: list[AuditEvent]) -> dict[str, int]:
+        names = {n for e in items for n in e.resources}
+        own = {n for e in items for n in e.resources
+               if n in created and created[n] <= e.timestamp}
+        return {"resources": len(names), "created_by_same_principal": len(own)}
+
+    order = Counter({tool: len(items) for tool, items in tools.items()}).most_common(10)
+    return {"created_by_same_principal": split(burst)["created_by_same_principal"],
+            "caller_tools": [{"tool": tool, "events": count, **split(tools[tool])}
+                             for tool, count in order],
+            "caller_tool_count": len(tools)}
+
+
 def retrieval_burst(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
     """KN022: one principal touches many distinct secrets/keys within a short window."""
     window = timedelta(seconds=baseline.burst_window_seconds)
@@ -176,20 +216,39 @@ def retrieval_burst(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
     hits = []
     for principal, items in by_principal.items():
         items.sort(key=lambda e: e.timestamp)
-        best: tuple[int, int, int] = (0, 0, 0)
-        start = 0
-        for end in range(len(items)):
-            while items[end].timestamp - items[start].timestamp > window:
+        peak = start = 0
+        inside: Counter[str] = Counter()
+        spans: list[list[int]] = []  # every stretch above the threshold; a large one hides no other
+        for end, event in enumerate(items):
+            inside.update(event.resources)
+            while event.timestamp - items[start].timestamp > window:
+                for name in items[start].resources:
+                    inside[name] -= 1
+                    if not inside[name]:
+                        del inside[name]
                 start += 1
-            distinct = len({r for e in items[start:end + 1] for r in e.resources})
-            if distinct > best[0]:
-                best = (distinct, start, end)
-        if best[0] >= baseline.burst_threshold:
-            hit_events = items[best[1]:best[2] + 1]
+            if len(inside) < baseline.burst_threshold:
+                continue
+            peak = max(peak, len(inside))
+            if spans and start <= spans[-1][1]:
+                spans[-1][1] = end
+            else:
+                spans.append([start, end])
+        if spans:
+            stretches = [items[a:b + 1] for a, b in spans]
+            hit_events = [e for stretch in stretches for e in stretch]
             hits.append(Hit("KN022", {"DISTINCT_SECRETS_IN_WINDOW_ABOVE_THRESHOLD"}, hit_events,
-                            principal, {"distinct_resources": best[0],
+                            principal, {"distinct_resources": peak,
                                         "window_seconds": baseline.burst_window_seconds,
-                                        "threshold": baseline.burst_threshold}))
+                                        "threshold": baseline.burst_threshold,
+                                        "burst_count": len(spans),
+                                        "bursts": [{
+                                            "first_seen": s[0].timestamp.isoformat(),
+                                            "last_seen": s[-1].timestamp.isoformat(),
+                                            "events": len(s), "first_event_id": s[0].event_id,
+                                            "resources": len({r for e in s for r in e.resources}),
+                                        } for s in stretches[:20]],
+                                        **_burst_context(events, hit_events)}))
     return hits
 
 

@@ -39,7 +39,7 @@ def log(*pairs: list[dict]) -> bytes:
     ("read", "secret/data/app", "kv", "secret.read"),
     ("read", "old/x", "kv", "secret.read"),
     ("read", "secret/metadata/app", "kv", "other"),
-    ("create", "secret/data/app", "kv", "other"),
+    ("create", "secret/data/app", "kv", "secret.create"),
     ("delete", "secret/metadata/app", "kv", "key.destroy"),
     ("update", "secret/destroy/app", "kv", "key.destroy"),
     ("update", "transit/decrypt/k1", "transit", "key.use"),
