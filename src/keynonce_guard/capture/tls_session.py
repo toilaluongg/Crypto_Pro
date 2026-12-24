@@ -104,6 +104,7 @@ class TlsSession:
     protocol: str = "TLS"
     sslv2_server: bool = False  # the server answered in SSLv2
     dtls_version: int | None = None
+    unfinished: bool = False  # both ends are in the capture and neither ever turned encryption on
     # (direction, frame) of TLS 1.2 AES-GCM records whose explicit nonce repeats in-direction
     explicit_nonce_repeats: list[tuple[str, int]] = field(default_factory=list)
 
@@ -221,6 +222,10 @@ def analyze_tls(conn: Connection, keylog: KeyLog) -> TlsSession:
         session.connection = conn
     client_records = parse_records(conn.to_server.data)
     server_records = parse_records(conn.to_client.data)
+
+    session.unfinished = bool(client_records) and not any(
+        half.gaps or half.truncated for half in (conn.to_server, conn.to_client)) and not any(
+        r.content_type in (CT_CCS, CT_APPDATA) for r in client_records + server_records)
 
     for msg_type, body, offset in _plain_handshake(client_records):
         if msg_type == HS_CLIENT_HELLO and session.client_hello is None:

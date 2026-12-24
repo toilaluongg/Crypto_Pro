@@ -17,6 +17,7 @@ from typing import Any
 from ..evidence import Fingerprinter
 from .http import HttpMessage
 from .secret_stores import SecretStores, StoredValue
+from .values import is_attack, is_placeholder
 
 # Field names are compared after normalize(): lowercase with "_", "-" and spaces removed, so
 # keyId / key_id / key-id / X-Key-Id all match.
@@ -31,6 +32,8 @@ KEY_FIELDS = {"key", "rawkey", "secret", "secretkey", "privatekey", "dek", "data
               "encryptionkey", "sessionkey", "signingkey", "keymaterial"}
 CREDENTIAL_FIELDS = {"password", "passwd", "pwd", "apikey", "accesstoken", "refreshtoken",
                      "clientsecret", "secretaccesskey", "xapikey"}
+PASSWORDS = {"password", "passwd", "pwd"}
+LOGIN_PART = re.compile(r"user|login|mail|name|account|pass|pwd|secret|token|^id$|^uid$|apikey")
 # A header that carries the caller's credential is named after it: X-Vault-Token, X-Auth-Token,
 # X-Amz-Security-Token, Private-Token, Api-Key. CSRF, paging and tracing tokens grant no access.
 CREDENTIAL_HEADER = re.compile(r"(?:token|apikey|secret|password|authkey)$")
@@ -88,7 +91,7 @@ class CiphertextBlob:
 class KeyMaterial:
     ctx: Context
     field_name: str
-    kind: str  # symmetric | named_in_url | pem_private | jwk_private
+    kind: str  # symmetric | named_in_url | named_in_form | pem_private | jwk_private
     length: int
     value_fp: str
 
@@ -121,7 +124,7 @@ class FieldCredential:
     ctx: Context
     field_name: str
     value_fp: str
-    doubt: str = ""  # why the value may open nothing: refused, form, signed or page
+    doubt: str = ""  # why the value may open nothing: refused, form, back, attack, signed or page
     answered: bool = True  # the capture holds the server's answer
 
 
@@ -225,6 +228,7 @@ class Extractor:
         self.fp = fingerprinter
         self.result = ObservationSet()
         self.stores = SecretStores()
+        self.issued: set[str] = set()  # cookies that a server handed out in these captures
 
     def add_exchange(
         self,
@@ -236,10 +240,13 @@ class Extractor:
         first = len(self.result.field_credentials)
         self._message(request, req_ctx, "request")
         doubt = "" if response is None else _login_doubt(request, response)
+        if response is not None:
+            for _, value in COOKIE_PAIR.findall(response.headers.get("set-cookie", "")):
+                self.issued.add(self.fp.fingerprint("source", value.encode()))
         signed = any(normalize(h).endswith("signature") and len(v) >= 20
                      for h, v in request.headers.items())
         self.result.field_credentials[first:] = [
-            replace(c, answered=response is not None, doubt=doubt or _token_doubt(c.field_name, signed, request)
+            replace(c, answered=response is not None, doubt=c.doubt or doubt or _token_doubt(c.field_name, signed, request)
                     or _password_unused(c.field_name, request, response))
             for c in self.result.field_credentials[first:]]
         resp_ctx = req_ctx if response is None else Context(
@@ -278,6 +285,11 @@ class Extractor:
         """Settle what could only be judged once every connection had been read."""
         for contexts, value in self.stores.pending():
             self._stored(value, contexts)
+        # Scanners send a made-up rememberMe to every host to find Apache Shiro.
+        self.result.session_cookies = [
+            replace(c, logged_in=False)
+            if c.name.lower() == "rememberme" and c.value_fp not in self.issued else c
+            for c in self.result.session_cookies]
 
     def _stored(self, value: StoredValue, contexts: dict[str, Context]) -> None:
         ctx, fingerprint = contexts[value.side], self.fp.fingerprint
@@ -298,29 +310,35 @@ class Extractor:
             self._walk(payload, ctx, direction, 0)
         content_type = message.headers.get("content-type", "")
         if "x-www-form-urlencoded" in content_type or _looks_like_form(message.body):
-            self._walk(_form(message.body.decode("latin-1")), ctx, direction, 0)
+            fields = _form(message.body.decode("latin-1"))
+            self._named_key(fields, "named_in_form", ctx)
+            self._walk(fields, ctx, direction, 0)
         if message.path and "?" in message.path:
             query = _form(message.path.split("?", 1)[1])
-            # `?key=` may be an access code, a public key or a secret one: the name does not tell
-            named = next((k for k in query if normalize(k) == "key"), None)
-            raw = decode_bytes(query.pop(named)) if named else None
-            if raw and len(raw) >= 16:
-                self.result.key_material.append(KeyMaterial(
-                    ctx, "key", "named_in_url", len(raw), self.fp.fingerprint("key", raw)))
+            self._named_key(query, "named_in_url", ctx)
             self._walk(query, ctx, direction, 0)
         if message.is_request and ctx.transport == "cleartext":
             for header, value in message.headers.items():
                 name = normalize(header)
                 if name in CREDENTIAL_FIELDS and header.lower().startswith("x-"):
                     continue  # _walk below reports it
-                if len(value) >= 8 and CREDENTIAL_HEADER.search(name) \
+                if len(value) >= 8 and not is_placeholder(value) and CREDENTIAL_HEADER.search(name) \
                         and not HARMLESS_HEADER.search(name) \
                         and not (name.endswith("token") and PARAMETER_LIST.search(value)):
                     self.result.field_credentials.append(FieldCredential(
-                        ctx, name, self.fp.fingerprint("source", value.encode())))
+                        ctx, name, self.fp.fingerprint("source", value.encode()),
+                        "attack" if is_attack(value) else ""))
         headers = {k: v for k, v in message.headers.items() if k.startswith("x-")}
         if headers:
             self._walk(headers, ctx, direction, 0)
+
+    def _named_key(self, fields: dict[str, str], kind: str, ctx: Context) -> None:
+        """`key=` may be an access code, a public key, a payload or a secret: the name does not tell."""
+        named = next((k for k in fields if normalize(k) == "key"), None)
+        raw = decode_bytes(fields.pop(named)) if named else None
+        if raw and len(raw) >= 16:
+            self.result.key_material.append(KeyMaterial(
+                ctx, "key", kind, len(raw), self.fp.fingerprint("key", raw)))
 
     def _walk(self, node: Any, ctx: Context, direction: str, depth: int) -> None:
         if depth > MAX_DEPTH:
@@ -368,12 +386,15 @@ class Extractor:
             names = CREDENTIAL_FIELDS & lowered.keys()
             if "roleid" in lowered:  # Vault AppRole login; alone, AWS SecretId is only a name
                 names |= {"secretid"} & lowered.keys()
+            attack = bool(names) and is_attack(*(
+                v[:2000] for k, v in lowered.items() if isinstance(v, str) and LOGIN_PART.search(k)))
             for name in names:
                 value = lowered[name]
-                if isinstance(value, str) and len(value) >= 4:
-                    self.result.field_credentials.append(
-                        FieldCredential(ctx, name, self.fp.fingerprint("source", value.encode()))
-                    )
+                if isinstance(value, str) and len(value) >= 4 and not (
+                        name not in PASSWORDS and is_placeholder(value)):
+                    self.result.field_credentials.append(FieldCredential(
+                        ctx, name, self.fp.fingerprint("source", value.encode()),
+                        "attack" if attack else ""))
         if key_ref_raw:
             expiry = next((_parse_time(lowered[k]) for k in EXPIRY_FIELDS if k in lowered), None)
             if expiry is not None:
@@ -476,6 +497,10 @@ BROKEN = re.compile(rb"(?i)(?:unable to|could not|can(?:no|')t|failed to) connec
                     rb"error in your SQL syntax")
 PASSWORD_INPUT = re.compile(rb"(?i)<input[^>]{0,300}type\s*=\s*[\"']?password")
 FORM_PAGE = 200_000
+# A good login goes on to a page of the account, not back to the form or to an error page.
+SENT_BACK = re.compile(r"(?i)(?:^|[/_-])(?:(?:log|sign)[_-]?(?:in|on)|error|denied|fail(?:ed|ure)?|"
+                       r"invalid|unauthori[sz]ed)(?:\.\w{2,5})?/?$")
+SENT_BACK_QUERY = re.compile(r"(?i)(?:^|[&_-])(?:error|err|fail(?:ed|ure)?|invalid|denied)(?:=|&|$)")
 
 
 COOKIE_PAIR = re.compile(r"([^=;\s]+)=\"?([^;\"\s]+)")
@@ -513,7 +538,7 @@ def _token_doubt(name: str, signed: bool, request: HttpMessage) -> str:
 def _password_unused(name: str, request: HttpMessage, response: HttpMessage | None) -> str:
     """A login that ends in 400, 404, 405 or 422 opened nothing. A token was taken all the same."""
     used = response is None or not 400 <= (response.status or 0) < 500
-    password = name in ("password", "passwd", "pwd") and request.method == "POST"
+    password = name in PASSWORDS and request.method == "POST"
     return "refused" if password and not used else ""
 
 
@@ -524,6 +549,10 @@ def _login_doubt(request: HttpMessage, response: HttpMessage) -> str:
         return "refused"
     if BROKEN.search(response.body[:FORM_PAGE]):
         return "error"
+    path, _, query = response.headers.get("location", "").partition("?")
+    if request.method == "POST" and response.status in (301, 302, 303, 307, 308) and (
+            SENT_BACK.search(path.split("#", 1)[0]) or SENT_BACK_QUERY.search(query)):
+        return "back"
     form = response.status == 200 and PASSWORD_INPUT.search(response.body[:FORM_PAGE])
     return "form" if request.method == "POST" and form else ""
 

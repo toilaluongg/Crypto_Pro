@@ -64,14 +64,14 @@ class LegacyProtocols:
             confirmed=confirmed, details=details))
 
     def _password(self, where: tuple[str, int, str, str], ts: float, protocol: str, kind: str,
-                  value: bytes) -> None:
+                  value: bytes, **verdict: bool) -> None:
         if protocol in ROUTING and not all(32 <= byte < 127 for byte in value.rstrip(b"\0")):
             return  # a damaged packet: people type these passwords into a configuration
         file, frame, flow, server = where
         self.out.credentials.append(Credential(
             Context(file=file, flow=flow, server=server, transport="cleartext", frame=frame,
                     ts=ts, path=f"<{protocol}>"),
-            protocol, kind, self.fp.fingerprint("source", value)))
+            protocol, kind, self.fp.fingerprint("source", value), **verdict))
 
     # ---- TCP ----------------------------------------------------------------------------
 
@@ -86,9 +86,9 @@ class LegacyProtocols:
                  **details: object) -> None:
             self._weak(where(half, offset), protocol, reason, confirmed, **details)
 
-        def password(offset: int, protocol: str, kind: str, value: bytes) -> None:
+        def password(offset: int, protocol: str, kind: str, value: bytes, **verdict: bool) -> None:
             self._password(where(conn.to_server, offset), conn.to_server.time_at(offset),
-                           protocol, kind, value)
+                           protocol, kind, value, **verdict)
 
         answers = _smb_answers(conn.to_client, server)
 
@@ -138,12 +138,17 @@ class LegacyProtocols:
         if not client:  # a capture that saw the answers only
             self._tacacs(server, port, lambda *found: weak(*found, conn.to_client),
                          lambda at, name, kind, _: None)
+        # rcmd(3), rexec(3): the server starts with a zero byte, or with 1 and an error message
+        taken = bool(server) and server[:1] != b"\x01"
+        trusted = ("R_COMMAND_TRUSTS_ADDRESS_WITHOUT_ENCRYPTION" if taken else
+                   "R_COMMAND_NOT_ACCEPTED_IN_CAPTURE")
         if port == 514 and RSH.match(client):
-            weak(0, "rsh", "R_COMMAND_TRUSTS_ADDRESS_WITHOUT_ENCRYPTION", True)
+            weak(0, "rsh", trusted, taken)
         if port == 513 and RLOGIN.match(client):
-            weak(0, "rlogin", "R_COMMAND_TRUSTS_ADDRESS_WITHOUT_ENCRYPTION", True)
+            weak(0, "rlogin", trusted, taken)
         if port == 512 and RSH.match(client):
-            password(0, "rexec", "REXEC_PASSWORD_CLEARTEXT", RSH.match(client)[2])
+            password(0, "rexec", "REXEC_PASSWORD_CLEARTEXT", RSH.match(client)[2],
+                     answered=bool(server), refused=bool(server) and not taken)
         for offset, protocol, value in _plain_logons(client):
             password(offset, protocol, f"{protocol.upper()}_SASL_PLAIN_CLEARTEXT", value)
         if port == 53:

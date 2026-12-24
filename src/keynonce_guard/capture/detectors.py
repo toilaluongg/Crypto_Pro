@@ -107,7 +107,8 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
     for item in obs.key_material:
         status = (
             FindingStatus.DYNAMIC_CONFIRMED
-            if item.ctx.transport == "cleartext" or item.kind not in ("symmetric", "named_in_url")
+            if item.ctx.transport == "cleartext" or item.kind not in (
+                "symmetric", "named_in_url", "named_in_form")
             else FindingStatus.NEEDS_REVIEW
         )
         reason = {
@@ -117,6 +118,8 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
         }.get(item.kind, "RAW_SYMMETRIC_KEY_ON_WIRE")
         if item.kind == "named_in_url":
             reason = "VALUE_NAMED_KEY_IN_URL"
+        elif item.kind == "named_in_form":
+            reason, status = "VALUE_NAMED_KEY_IN_FORM", FindingStatus.NEEDS_REVIEW
         elif item.kind == "pem_unreadable":
             status = FindingStatus.NEEDS_REVIEW
         elif item.ctx.transport == "cleartext":
@@ -134,7 +137,8 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
     _tokens(obs, builder)
 
 
-FIELD_DOUBTS = {"refused": "PASSWORD_REFUSED_BY_SERVER", "form": "PASSWORD_FORM_SHOWN_AGAIN",
+FIELD_DOUBTS = {"attack": "ATTACK_STRING_SENT_AS_LOGIN", "back": "LOGIN_SENT_BACK_BY_SERVER",
+                "refused": "PASSWORD_REFUSED_BY_SERVER", "form": "PASSWORD_FORM_SHOWN_AGAIN",
                 "error": "LOGIN_ANSWERED_WITH_AN_ERROR",
                 "signed": "TOKEN_OF_A_SIGNED_REQUEST", "page": "TOKEN_BESIDE_A_COOKIE"}
 
@@ -144,9 +148,13 @@ def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
         # Digest shows a hash, not the password: it can be guessed offline (RFC 7616, 5.12).
         digest = cred.kind == "HTTP_DIGEST_AUTH_CLEARTEXT"
         kind = ("HTTP_DIGEST_HASH_OPEN_TO_GUESSING" if digest else
-                "PASSWORD_REFUSED_BY_SERVER" if cred.refused else cred.kind)
-        open_question = digest or cred.refused or kind.endswith("_WITHOUT_ANSWER")
-        part = (":digest" if digest else ":refused" if cred.refused else
+                "ATTACK_STRING_SENT_AS_LOGIN" if cred.attack else
+                "PASSWORD_REFUSED_BY_SERVER" if cred.refused else
+                "PASSWORD_WITHOUT_ITS_ACCOUNT" if cred.nameless else cred.kind)
+        doubted = cred.attack or cred.refused or cred.nameless
+        open_question = digest or doubted or kind.endswith("_WITHOUT_ANSWER")
+        part = (":digest" if digest else ":attack" if cred.attack else
+                ":refused" if cred.refused else ":nameless" if cred.nameless else
                 ":prompt" if open_question else "")
         builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}{part}", cred.ctx, kind,
                         FindingStatus.NEEDS_REVIEW if open_question else None,
@@ -390,9 +398,13 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
             _server: str = server,
             _conn: Any = conn,
             _details: dict[str, str] = tls_details,
+            _unfinished: bool = session.unfinished,
             status: FindingStatus | None = None,
             **extra: Any,
         ) -> None:
+            if _unfinished and key in ("anon", "export", "cipher", "dh"):
+                # scanners ask for a weak suite and hang up: kept apart from real sessions
+                key, extra = f"{key}:unfinished", {**extra, "handshake": "not_finished"}
             group = builder.group(rule_id, f"{_server}:{key}", status)
             group.reason_codes.add(reason)
             group.details.setdefault("server", _server)

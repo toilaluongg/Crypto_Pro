@@ -1,0 +1,52 @@
+{
+ "round": 12,
+ "registered_on": "2026-12-24",
+ "status": "Viết và commit trước khi tìm và tải nguồn của vòng này",
+ "frozen_source_sha256": "dc12e5e7aa6188bd2c916a077c98dfb57498a1a0c6cec134da092af05b89fba1",
+ "hash_command": "find src -name '*.py' | LC_ALL=C sort | xargs sha256sum | sha256sum",
+ "questions": [
+  "Một mục 'Lỗi khai thác được' có đúng là điểm yếu dùng được không (precision)",
+  "Trong capture không có mục nào như vậy, có điểm yếu dùng được nào bị bỏ sót không",
+  "Bản mới có tốt hơn bản vòng 11 trên cùng tệp lạ không"
+ ],
+ "sources": "Kho GitHub công khai có tệp PCAP mà nhóm chưa từng tải. Tìm bằng công cụ tìm kiếm; nhận mọi kho mới tìm thấy, không chọn theo nội dung tệp. Chỉ tải tệp capture, bỏ tệp trùng nội dung với mọi nguồn cũ.",
+ "run": "Cài bản sạch, gửi qua HTTP bằng scripts/evaluate_blackbox.py với tên capture-NNNN. Chạy một lần. Nếu lệnh bị ngắt thì ghi lại và chạy tiếp với cùng mã.",
+ "unit": "Một phát hiện trong báo cáo của một capture",
+ "sampling": {
+  "seed": 20261225,
+  "target_minimum": 100,
+  "judge_all_up_to": 150,
+  "above_that": "rút ngẫu nhiên 150",
+  "per_repository_cap": 15,
+  "if_target_not_met": "Báo đúng số đạt được; không nới tiêu chí",
+  "pool": "Gộp mục của cả hai bản, bỏ trùng (cùng tệp, luật, mã lý do, vị trí), xáo trộn theo seed. Người chấm không thấy mục đến từ bản nào"
+ },
+ "correct_when": [
+  "Gói tin cho thấy đúng điều công cụ nói (giao thức, vị trí, loại điểm yếu)",
+  "Người nghe hoặc đứng giữa đường truyền trong capture dùng được nó ngay hoặc sau khi thử offline",
+  "Với mật khẩu: máy chủ không từ chối và có trả lời",
+  "Phiên không nằm trọn trong một máy",
+  "Với phiên TLS yếu: capture cho thấy bắt tay đã xong, hoặc chỉ ghi một chiều nên không biết"
+ ],
+ "wrong_when": [
+  "Không đạt một trong các điều trên",
+  "Không đủ dữ liệu trong capture để khẳng định",
+  "Giá trị là chuỗi tấn công của công cụ quét, chỗ trống mẫu hoặc tài khoản ẩn danh"
+ ],
+ "missed_check": {
+  "captures": 30,
+  "drawn_from": "capture đọc được nhưng bản mới không có mục 'Lỗi khai thác được', cùng seed",
+  "how": "Đọc tay bằng tshark, tìm điểm yếu khóa, xác thực hoặc kênh truyền đạt tiêu chí trên và thuộc phạm vi các luật KN001-KN039"
+ },
+ "interval": "Wilson 95%; thêm bootstrap theo kho vì các phát hiện trong cùng kho giống nhau",
+ "after": "Công bố số lần đầu của cả hai bản, kể cả khi bản mới không hơn",
+ "judge": "Nhóm làm công cụ; chưa phải người chấm độc lập",
+ "compared_with": {
+  "frozen_source_sha256": "6385a177ba90883fc43df163a78679385e3fe6eb91918a4f9a1750d0dcc40830",
+  "why": "Bản đã đo ở vòng 11. Cả hai bản chạy trên cùng tệp"
+ },
+ "comparison": "Báo tỉ lệ đúng của từng bản, số mục đúng và sai chỉ có ở một bản. Khoảng tin cậy chồng nhau thì nói là chưa đủ để kết luận",
+ "stop_rule": "Quy tắc dừng của vòng 11 đã bỏ theo quyết định của chủ dự án: các nhóm báo nhầm của vòng 11 được sửa rồi mới đo vòng này. Số vòng 11 giữ nguyên. Nếu sau vòng này lại sửa mã thì ghi rõ bản sửa chưa được đo mù",
+ "excluded_sources": "Mọi nguồn đã tải trước đây, và các kho mà việc tải đã bị từ chối",
+ "withheld": "Vị trí của thông tin đăng nhập thật hoặc điểm yếu chưa công bố không ghi vào bằng chứng"
+}

@@ -71,7 +71,7 @@ def test_a_refused_token_opens_nothing(tmp_path, status, code) -> None:
     (page(b"", b"302 Found", b"Location: /account/login?next=/\r\n"), "SESSION_COOKIE_IN_CLEARTEXT"),
     (page(b"", b"302 Found", b"Location: /home\r\n"), "LOGIN_COOKIE_IN_CLEARTEXT")])
 def test_a_login_cookie_the_server_does_not_know(tmp_path, answer, code) -> None:
-    found = web(tmp_path, b"GET / HTTP/1.1\r\nCookie: rememberMe=Canary77Canary77Canary77", answer)
+    found = web(tmp_path, b"GET / HTTP/1.1\r\nCookie: remember-me=Canary77Canary77Canary77", answer)
     assert set(found) == {code}
 
 

@@ -22,6 +22,7 @@ from .keyexchange import snmp_community
 from .observations import Context, KeyMaterial, ObservationSet
 from .reader import LinkMessage, UdpDatagram
 from .reassembly import Connection, HalfStream
+from .values import is_attack, is_placeholder
 
 PEM_PRIVATE = re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----")
 JWT = re.compile(rb"eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*")
@@ -56,6 +57,8 @@ class Credential:
     value_fp: str
     refused: bool = False  # the server's answer says that this password is wrong
     answered: bool = True  # the capture holds the server's answer to this login
+    attack: bool = False  # the user name or the password is an attack string, not an account
+    nameless: bool = False  # the capture never shows which account the password belongs to
 
 
 @dataclass(frozen=True)
@@ -155,9 +158,10 @@ def scan_stream(
             if not _is_credential(match.group(1).lower(), match.group(2).strip()):
                 continue
             kind = f"HTTP_{match.group(1).decode().upper()}_AUTH_CLEARTEXT"
+            pair = _basic_pair(match.group(2).strip()) if kind.startswith("HTTP_BASIC") else None
             out.credentials.append(Credential(
                 _ctx(conn, half, match.start(), transport, f"<{protocol}>"), protocol, kind,
-                fp.fingerprint("source", match.group(2).strip()),
+                fp.fingerprint("source", match.group(2).strip()), attack=is_attack(pair or b""),
             ))
         for match in AWS_KEY_ID.finditer(data):
             out.credentials.append(Credential(
@@ -210,13 +214,17 @@ def _said_after(frame: int, answers: HalfStream, size: int) -> bytes:
 
 def _is_credential(scheme: bytes, value: bytes) -> bool:
     if scheme == b"basic":  # RFC 7617: base64 of "user:password"; "Og==" is ":" alone
-        if not re.fullmatch(rb"[A-Za-z0-9+/_\-]+=*", value):
-            return False
-        pair = _b64url(value.rstrip(b"=").replace(b"+", b"-").replace(b"/", b"_"))
+        pair = _basic_pair(value)
         return pair is not None and b":" in pair and pair != b":"
     if scheme == b"bearer":  # attack strings such as ${jndi:...} travel in this header too
-        return b"${" not in value and value.lower() not in (b"null", b"undefined")
+        return b"${" not in value and not is_placeholder(value)
     return True
+
+
+def _basic_pair(value: bytes) -> bytes | None:
+    if not re.fullmatch(rb"[A-Za-z0-9+/_\-]+=*", value):
+        return None
+    return _b64url(value.rstrip(b"=").replace(b"+", b"-").replace(b"/", b"_"))
 
 
 # The first answer after the password, by how the password was sent (RFC 959, 1939, 2812, 3501,
@@ -360,6 +368,8 @@ def _pdu_kind(message: bytes) -> bytes:
 def _line_credentials(conn, half, data, protocol, transport, fp, out) -> None:
     offset = 0
     user = b""
+    # IRC names the account after the password, with NICK, or SERVER between two servers (RFC 2812)
+    names = {m[1].strip().upper() for m in re.finditer(rb"(?im)^(?:USER|NICK|SERVER) ([^\r\n]+)", data)}
     awaited = 0  # base64 lines until the one that holds the secret
     for line in data.split(b"\n")[:20000]:
         stripped = line.strip(b"\r")
@@ -385,19 +395,23 @@ def _line_credentials(conn, half, data, protocol, transport, fp, out) -> None:
         if irc:
             add("IRC_PASSWORD_CLEARTEXT", irc[1] or irc[2])
         for command, kind in LINE_CMDS.items():
-            if command == b"PASS" and user in ANONYMOUS_FTP:
+            # packets can be out of order: then the name stands elsewhere in the stream
+            named = {user} if user else names
+            if command == b"PASS" and named and named <= set(ANONYMOUS_FTP):
                 continue
             if upper.startswith(command + b" ") and len(stripped) > len(command) + 1:
                 value = stripped[len(command) + 1 :]
                 out.credentials.append(Credential(
                     _ctx(conn, half, offset, transport, f"<{protocol}>"), protocol, kind,
-                    fp.fingerprint("source", value),
+                    fp.fingerprint("source", value), attack=is_attack(user, value),
+                    nameless=command == b"PASS" and not named,
                 ))
         imap = IMAP_LOGIN.match(stripped)
         if imap and (re.search(rb"\d", imap[1]) or conn.to_client.data[:2] == b"* "):
             out.credentials.append(Credential(
                 _ctx(conn, half, offset, transport, f"<{protocol}>"), protocol,
                 "IMAP_LOGIN_CLEARTEXT", fp.fingerprint("source", stripped),
+                attack=is_attack(stripped.replace(b'" "', b" ")),
             ))
         offset += len(line) + 1
     for match in XMPP_PLAIN.finditer(data):
