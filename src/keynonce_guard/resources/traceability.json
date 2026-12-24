@@ -483,7 +483,15 @@
         "tests/test_blind_round_10.py::test_a_refused_token_opens_nothing",
         "tests/test_blind_round_10.py::test_a_login_cookie_the_server_does_not_know",
         "tests/test_blind_round_10.py::test_the_answer_is_read_however_it_is_sent",
-        "tests/test_blind_round_10.py::test_a_small_body_cannot_fill_the_memory"
+        "tests/test_blind_round_10.py::test_a_small_body_cannot_fill_the_memory",
+        "tests/test_blind_round_11.py::test_an_attack_in_basic_auth_is_no_account",
+        "tests/test_blind_round_11.py::test_sql_injection_in_a_login_form",
+        "tests/test_blind_round_11.py::test_a_login_that_is_sent_back",
+        "tests/test_blind_round_11.py::test_a_placeholder_token",
+        "tests/test_blind_round_11.py::test_a_remember_me_cookie_that_no_server_gave",
+        "tests/test_blind_round_11.py::test_ftp_password_and_its_account",
+        "tests/test_blind_round_11.py::test_r_commands_need_the_zero_byte_of_the_server",
+        "tests/test_blind_round_11.py::test_a_handshake_that_stops_is_no_session"
       ],
       "evidence": "docs/evidence/blind-exploitability.json"
     }

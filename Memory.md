@@ -63,9 +63,12 @@ Không làm trong task này: ML/P2, tài khoản người dùng riêng (ghi là 
 
 ## 4. Last completed work
 
-- 2026-12-24 — **G19**: vòng mù 11 đo đúng bản nộp: "Lỗi khai thác được" đúng **48/83 (58%, KTC 47–68%)**; đây là số để trích dẫn, không phải
-  34/42 hay 26/27. Bản vòng 10 trên cùng tệp: 47/82. **Không sửa `src/**/*.py`** (sha256 `6385a177…`) trừ lỗi hỏng dịch vụ hoặc lộ bí mật;
-  nếu user cho sửa các nhóm báo nhầm trong `blind-exploitability.json` thì phải đăng ký vòng 12 và lấy nguồn mới.
+- 2026-12-24 — **G20**: sửa các nhóm báo nhầm của vòng 11 rồi đo mù vòng 12 trên bản nộp: **59/70 (84%, KTC 74–91%)**, bản vòng 11 trên cùng tệp
+  59/71 (83%). Khi trích dẫn phải nêu cả vòng 11 (48/83, 58%) và nói rõ chênh lệch là do nguồn. Mã đã đo: sha256 `dc12e5e7…`; nếu sửa
+  `src/**/*.py` thì ghi là chưa đo mù. Không trích vị trí của các mục `withheld`.
+
+- 2026-12-24 — **G19**: vòng mù 11 đo đúng bản nộp: "Lỗi khai thác được" đúng **48/83 (58%, KTC 47–68%)**; bản vòng 10 trên cùng tệp: 47/82. Quy tắc dừng của vòng này đã được
+  user bỏ, xem G20.
 
 - 2026-12-23 — **G18**: vòng mù 10 có đăng ký trước: 938 PCAP mới, "Lỗi khai thác được" đúng 34/42 (81%, KTC 67–90%), bản mã trước G19. Tám ca sai đã sửa cùng bộ đọc HTTP (gzip, thân lớn, HEAD) ; bản sửa đã đo mù ở vòng 11. Log AWS thật: `docs/evidence/hunt-real-log.json`. Bộ chấm độc lập `scripts/label_kit.py` chờ người chấm.
 
@@ -227,7 +230,7 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 1308 passed + 1 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; G19 vong mu 11 48 tren 83; G19; G18; G18; G18; do lai 9569 capture cu 2274 tren 2305; do mu chin vong tren PCAP moi, 26 tren 27 o ban ma cuoi; loc bao nham PCAP; phân nhóm khai thác được, đo mù sáu vòng; đo hộp đen 10 vòng 1163 trên 1226, bộ H 57 trên 64, KN039, tệp nén, ghép mảnh IPv6; ba vòng đo mù với Wireshark, đọc TLS trong RDP-UDP2; G14 PCAP lạ chấm bằng nDPI, Suricata, Zeek; G13 secret đi vào và đi ra kho bí mật, sửa rồi kiểm tra lại với TLS; G12 ứng dụng thật thứ hai Barbican + Vault, KN037 khóa trong URL; G10 đo lại báo nhầm trên bộ G; G11 trọn luồng trên SnapPass, C06 đạt với telemetry thật; G10 recall và báo nhầm trên mã lạ; G9 dự án chưa từng thấy; G9 dự án chưa từng thấy; luồng đánh giá phát hành 10 bước; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 1367 passed + 1 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; G20 vong mu 12 59 tren 70; G19 vong mu 11 48 tren 83; G19; G18; G18; G18; do lai 9569 capture cu 2274 tren 2305; do mu chin vong tren PCAP moi, 26 tren 27 o ban ma cuoi; loc bao nham PCAP; phân nhóm khai thác được, đo mù sáu vòng; đo hộp đen 10 vòng 1163 trên 1226, bộ H 57 trên 64, KN039, tệp nén, ghép mảnh IPv6; ba vòng đo mù với Wireshark, đọc TLS trong RDP-UDP2; G14 PCAP lạ chấm bằng nDPI, Suricata, Zeek; G13 secret đi vào và đi ra kho bí mật, sửa rồi kiểm tra lại với TLS; G12 ứng dụng thật thứ hai Barbican + Vault, KN037 khóa trong URL; G10 đo lại báo nhầm trên bộ G; G11 trọn luồng trên SnapPass, C06 đạt với telemetry thật; G10 recall và báo nhầm trên mã lạ; G9 dự án chưa từng thấy; G9 dự án chưa từng thấy; luồng đánh giá phát hành 10 bước; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |

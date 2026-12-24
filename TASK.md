@@ -264,8 +264,13 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Vòng mù 11 (`blind-round-11-protocol.json`): 633 PCAP từ 63 kho mới, 0 bị từ chối, khớp Wireshark 169/172. "Lỗi khai thác được" đúng
     **48/83 (58%, KTC 47–68%)**; bản mã vòng 10 trên cùng tệp 47/82 (57%). 30 capture đọc thêm: không sót rõ ràng.
   - Mã `src` không đổi sau khi đo (sha256 `6385a177…`), theo quy tắc dừng.
-  - Còn lại, chỉ làm nếu user bỏ quy tắc dừng: chuỗi tấn công trong Basic, FTP ẩn danh khi gói sai thứ tự, máy quét, token giữ chỗ; sửa
-    xong phải đo mù vòng 12 bằng nguồn mới. Cần người chấm độc lập.
+- [x] **G20 — Sửa báo nhầm của vòng 11 rồi đo mù vòng 12** (2026-12-24, user bỏ quy tắc dừng của vòng 11).
+  - Sửa: chuỗi tấn công trong ô đăng nhập, FTP ẩn danh sai thứ tự, rsh/rlogin/rexec không được chấp nhận, bắt tay TLS bỏ dở, token giữ chỗ
+    (`capture/values.py`, `tests/test_blind_round_11.py`). 11.139 capture cũ: 692 → 654 mục, không mất lỗi thật.
+  - Vòng mù 12 (`blind-round-12-protocol.json`): 1.128 PCAP từ 54 kho mới, 0 bị từ chối, khớp Wireshark 528/534. "Lỗi khai thác được" đúng
+    **59/70 (84%, KTC 74–91%)**; bản vòng 11 trên cùng tệp 59/71 (83%), nên mức tăng so với 58% là do nguồn.
+  - Mã `src/**/*.py` không đổi sau khi đo (sha256 `dc12e5e7…`). Ca sai còn lại nằm trong `blind-exploitability.json`; sửa thì phải ghi là
+    chưa đo mù hoặc đo vòng 13 bằng nguồn mới. Cần người chấm độc lập.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

@@ -147,13 +147,26 @@ khi xác nhận hoặc báo cho dự án khác.
 Với PCAP, các trường hợp sau nằm ở nhóm "Cần xác minh": mật khẩu bị máy chủ từ chối hoặc capture không có câu trả lời
 của máy chủ, khóa API của trang web, community SNMP không ai trả lời, phiên nằm trọn trong một máy, cookie phiên chưa
 rõ đã đăng nhập hay chưa, token bị trả 401/403, đăng nhập SMB với tư cách khách, khối PEM không giải mã được thành khóa.
-Đo trên 633 capture chưa từng thấy, 48 trong 83 mục của nhóm đầu là điểm yếu thật (58%, khoảng tin cậy 47–68%;
+Vòng đo mù mới nhất, 1.128 capture chưa từng thấy: 59 trong 70 mục của nhóm đầu là điểm yếu thật (84%, khoảng tin cậy
+74–91%). Ở vòng trước, nguồn có nhiều máy quét và mã tấn công hơn, chỉ 48 trong 83 (58%;
 `docs/evidence/blind-exploitability.json`). Vì vậy **phải mở gói tin được chỉ ra trước khi kết luận**. Các kiểu báo nhầm đã gặp:
 
-- capture ghi lại một cuộc tấn công hoặc máy quét: tên đăng nhập, mật khẩu, cookie là do kẻ tấn công gửi thử;
-- FTP ẩn danh (`anonymous`) khi gói tin đến sai thứ tự;
-- máy chủ nhận bộ mã yếu do máy quét chào nhưng phiên không hoàn tất;
-- token giữ chỗ như `EMPTY`, hoặc trường tên `key` nhưng giá trị không phải khóa.
+- gói dựng sẵn để thử công cụ khác, ví dụ phản hồi NTLM toàn số 0;
+- chữ `BEGIN PRIVATE KEY` nằm trong một chương trình, không phải khóa;
+- một lần đoán mật khẩu bị từ chối, hoặc capture dừng trước câu trả lời;
+- đăng nhập vào một đường dẫn không tồn tại (404).
+
+Các trường hợp sau công cụ tự nhận ra và để ở "Cần xác minh":
+
+| Mã lý do | Nghĩa |
+|---|---|
+| `ATTACK_STRING_SENT_AS_LOGIN` | Ô đăng nhập chứa chuỗi tấn công (Log4Shell, SQL injection, XSS) |
+| `LOGIN_SENT_BACK_BY_SERVER` | Máy chủ chuyển về trang đăng nhập hoặc trang lỗi |
+| `PASSWORD_WITHOUT_ITS_ACCOUNT` | Có mật khẩu nhưng không thấy tài khoản, nên chưa loại trừ FTP ẩn danh |
+| `VALUE_NAMED_KEY_IN_FORM` | Trường tên `key`, chưa rõ giá trị có phải khóa không |
+| `R_COMMAND_NOT_ACCEPTED_IN_CAPTURE` | rsh, rlogin, rexec không được máy chủ chấp nhận |
+
+Bộ mã TLS yếu mà bắt tay bị bỏ dở cũng nằm ở nhóm này, vì chưa có phiên nào bị lộ.
 
 **Nhờ người khác chấm lại.** Cần có `tshark`:
 

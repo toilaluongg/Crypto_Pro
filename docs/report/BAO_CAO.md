@@ -181,7 +181,7 @@ Công cụ viết bằng Python, có giao diện web, API và dòng lệnh, đó
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1308 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1367 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -313,7 +313,7 @@ Nhãn này cũng được kiểm trên PCAP. Từ 9.568 capture, nhóm rút năm
 
 Hai mẫu cuối cộng lại đúng 231/240 (96%; KTC 93–98%). Nhóm "Lỗi khai thác được" giảm từ 823 xuống 669 phát hiện; phần còn nghi ngờ chuyển sang "Cần xác minh". Đo hộp đen lại trên 9.569 tệp thì khớp Wireshark 2.277/2.305 dịch vụ; so với bản trước chỉ lệch thêm ba chỗ, đều không phải mật khẩu thật. Các capture này đã dùng khi phát triển phần phát hiện, nên con số không thay cho phép đo trên nguồn mới. Ca sai còn lại chủ yếu là phiên dò mật khẩu mà capture dừng trước câu trả lời của máy chủ.
 
-**Đo mù trên capture mới.** Để có số trên tệp chưa từng thấy, nhóm chạy thêm mười một vòng (`docs/evidence/blind-exploitability.json`). Mỗi vòng đóng băng mã, tải nguồn mới, bỏ tệp trùng, cài bản sạch, gửi tệp qua HTTP một lần, rồi mới đọc từng phát hiện bằng `tshark`. Ngoại lệ: lần chạy đầu của vòng 9 bị ngắt vì đặt giới hạn thời gian quá ngắn; chưa kết quả nào được đọc, nên nhóm chạy lại từ đầu với cùng bản mã. Vòng 1 (63 tệp) chỉ so với Wireshark. Từ vòng 2, một phát hiện chỉ được tính đúng khi vừa có thật vừa dùng được.
+**Đo mù trên capture mới.** Để có số trên tệp chưa từng thấy, nhóm chạy thêm mười hai vòng (`docs/evidence/blind-exploitability.json`). Mỗi vòng đóng băng mã, tải nguồn mới, bỏ tệp trùng, cài bản sạch, gửi tệp qua HTTP một lần, rồi mới đọc từng phát hiện bằng `tshark`. Ngoại lệ: lần chạy đầu của vòng 9 bị ngắt vì đặt giới hạn thời gian quá ngắn; chưa kết quả nào được đọc, nên nhóm chạy lại từ đầu với cùng bản mã. Vòng 1 (63 tệp) chỉ so với Wireshark. Từ vòng 2, một phát hiện chỉ được tính đúng khi vừa có thật vừa dùng được.
 
 | Vòng | Số tệp | Khớp Wireshark | Lỗi khai thác được: đúng/tổng |
 |---|---|---|---|
@@ -327,21 +327,29 @@ Hai mẫu cuối cộng lại đúng 231/240 (96%; KTC 93–98%). Nhóm "Lỗi k
 | 8 | 201 | 19/22 | 14/14 (100%) |
 | 9 | 30 | 10/10 | 12/13 (92%) |
 | 10 | 938 | 631/637 | 34/42 (81%) |
-| **11 (bản nộp)** | **633** | **169/172** | **48/83 (58%)** |
+| 11 | 633 | 169/172 | 48/83 (58%) |
+| **12 (bản nộp)** | **1.128** | **528/534** | **59/70 (84%)** |
 
-Con số để trích dẫn là **vòng 11, đo đúng bản mã nộp: 48/83 mục "Lỗi khai thác được" là đúng (58%; KTC 95% Wilson 47–68%)**. Tiêu chí đúng/sai, cách rút mẫu, mã băm và quy tắc dừng được đăng trước khi tải nguồn (`docs/evidence/blind-round-11-protocol.json`). Nguồn là 63 kho GitHub mới. Không tệp nào bị từ chối. Đọc tay 30 capture không có lỗi thì không thấy điểm yếu nào bị sót rõ ràng.
+**Vòng 12 đo đúng bản mã nộp: 59/70 mục "Lỗi khai thác được" là đúng (84%; KTC 95% Wilson 74–91%).** Con số này phải đi kèm vòng 11: 48/83 (58%; KTC 47–68%). Cả hai vòng đều đăng tiêu chí đúng/sai, cách rút mẫu và mã băm trước khi tìm nguồn (`docs/evidence/blind-round-11-protocol.json`, `blind-round-12-protocol.json`), rồi chạy hai bản mã trên cùng tệp:
 
-Kết quả này thấp hơn 34/42 (81%) của vòng 10. Bản mã vòng 10 chạy trên cùng tệp được 47/82 (57%), nên khác biệt đến từ nguồn, không phải do bản mới kém hơn. Nó cũng cho thấy các bản sửa sau vòng 10 **chưa làm độ đúng tăng rõ**: bản mới chỉ thêm hai mục đúng và mất một mục đúng.
+| Trên cùng tệp | Bản trước | Bản sau |
+|---|---|---|
+| Vòng 11, 63 kho mới | bản vòng 10: 47/82 (57%) | bản vòng 11: 48/83 (58%) |
+| Vòng 12, 54 kho mới | bản vòng 11: 59/71 (83%) | bản nộp: 59/70 (84%) |
 
-| 35 ca sai của bản nộp | Số ca |
+Từ 58% lên 84% là **do nguồn khác nhau, không phải do bản sửa**: bản cũ trên tệp của vòng 12 cũng đạt 83%. Tỉ lệ đúng khi dùng thật phụ thuộc vào thứ có trong capture. Mục sai của vòng 11 phần lớn là dữ liệu do máy quét và mã tấn công gửi; mục được chấm ở vòng 12 phần lớn là đăng nhập được máy chủ chấp nhận.
+
+Sau vòng 11, nhóm sửa các nguyên nhân báo nhầm của vòng đó: chuỗi tấn công gửi vào ô đăng nhập, FTP ẩn danh khi gói sai thứ tự, máy quét không được trả lời, bắt tay TLS bỏ dở, token giữ chỗ. Chạy lại 11.139 capture đã biết, số mục "Lỗi khai thác được" từ 692 còn 654, không mất lỗi thật nào. Trên tệp mới của vòng 12, bản sửa hạ 6 mục xuống "Cần xác minh"; đọc cả sáu thì đều là báo nhầm: 5 mục mang chuỗi Log4Shell và 1 lần rexec bị từ chối.
+
+| 11 ca sai của bản nộp ở vòng 12 | Số ca |
 |---|---|
-| Đăng nhập HTTP Basic mà "tên" là chuỗi tấn công Log4Shell | 15 |
-| FTP ẩn danh, gói đến sai thứ tự nên không đọc được tên người dùng | 7 |
-| Máy quét chào bộ mã yếu, máy chủ nhận, nhưng bắt tay bỏ dở | 4 |
-| Máy quét gửi rexec, rsh, rlogin mà không có trả lời | 3 |
-| Khác: cookie của máy quét, token `EMPTY`, trường tên `key` chứa dữ liệu mã hóa, dữ liệu thử của CTF, trang lừa đảo | 6 |
+| Gói NTLM dựng sẵn, phản hồi toàn số 0 nên không có gì để dò (cùng một tệp) | 6 |
+| Đường dẫn đăng nhập trả 404, không đủ dữ liệu để kết luận | 2 |
+| Chữ "BEGIN PRIVATE KEY" nằm trong một chương trình được truyền, không có khóa | 1 |
+| Vị trí được chỉ ra là một lần đoán mật khẩu bị từ chối | 1 |
+| Mật khẩu Telnet không có trả lời của máy chủ | 1 |
 
-Có 31/35 ca sai nằm trong ba kho, nên tỉ lệ phụ thuộc mạnh vào nguồn. Lấy mẫu lại theo kho thì khoảng tin cậy là 30–91%. Nhóm bốn ca bắt tay bỏ dở có thể tranh luận, vì máy chủ thật sự nhận bộ mã yếu; nếu tính là đúng thì được 52/83 (63%). Theo quy tắc dừng, mã không được sửa sau khi thấy kết quả, để bản nộp chính là bản đã đo. Gộp mọi bản mã, vòng 2–11 là 227/309 (73%; KTC 68–78%).
+Có hai nhóm có thể tranh luận. Nếu tính hai ca 404 là đúng thì được 61/70 (87%). Bốn mục được tính đúng đến từ một kho mà tác giả đã thay mật khẩu bằng dấu sao trước khi đăng; nếu tính là sai thì còn 55/70 (79%). Kho `security-rule-generator` chiếm 755/1.128 tệp, nên mỗi kho chỉ được góp tối đa 15 mục; lấy mẫu lại theo kho thì khoảng tin cậy là 64–98%. Đọc tay 30 capture không có lỗi thì không thấy điểm yếu nào bị sót rõ ràng. Không tệp nào bị từ chối. Mã không đổi sau khi đo. Gộp mọi bản mã, vòng 2–12 là 286/379 (75%; KTC 71–80%).
 
 Tám ca sai của vòng 10 thuộc hai loại. Bốn ca máy chủ thực ra không chấp nhận: mã lỗi nằm trong nội dung trang 200, token hết hạn, lỗi cơ sở dữ liệu, phiên chưa đăng nhập. Bốn ca giá trị không dùng được: khóa PEM giả, `Basic no`, cookie tấn công Shiro, đăng nhập SMB với tư cách khách. Để đo bỏ sót, nhóm đọc tay 30 capture rút ngẫu nhiên trong số 906 capture không có lỗi khai thác được: không thấy điểm yếu nào bị sót rõ ràng, có một ca ranh giới là OSPF không bật xác thực.
 
@@ -529,7 +537,7 @@ Phép thử loại bỏ: lần lượt bỏ từng loại trong 9 loại đầu 
 ## 11.9. Rủi ro còn lại và giới hạn
 
 - **Nhãn chưa được người ngoài duyệt.** Corpus Python, D1 và 25 tình huống săn tìm do nhóm tự gắn nhãn. Nhãn của log AWS thật lấy từ tài liệu của công cụ tấn công, nhưng log chỉ dài gần một giờ.
-- **Báo nhầm khi capture chứa công cụ tấn công.** Ở vòng 11, 42% mục "Lỗi khai thác được" là sai, chủ yếu vì công cụ coi dữ liệu do kẻ tấn công hoặc máy quét gửi là mật khẩu thật. Người dùng phải mở gói tin được chỉ ra trước khi kết luận.
+- **Báo nhầm khi capture chứa công cụ tấn công hoặc gói dựng sẵn.** Tỉ lệ sai của mục "Lỗi khai thác được" là 42% ở vòng 11 và 16% ở vòng 12, tùy nguồn. Người dùng phải mở gói tin được chỉ ra trước khi kết luận.
 - **Kết quả test do nhóm phát triển nộp chưa được xác thực.** Công cụ chỉ đối chiếu với dữ liệu chạy thật.
 - **Luật KN036 chưa có ca dương tính thật.** Trên 139 gói nó không báo lần nào, nên chỉ mới được chứng minh bằng test và bản mẫu.
 - **Benchmark là ca ngắn.** Trên gói lạ, recall lần đo đầu chỉ từ 25% đến 59%. Không có cảnh báo từ analyzer không thay được telemetry và test lúc chạy.
