@@ -259,6 +259,13 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - `scripts/label_kit.py`: bộ chấm cho người ngoài nhóm (kappa, KTC). **Chưa có người chấm.**
   - Tập dượt từ bản clone GitHub: chạy được sau 13 giây (mạng nhanh), đi hết kịch bản demo trên trình duyệt, không lỗi giao diện.
   - Còn lại: một vòng mù mới cho bản sửa; người chấm độc lập.
+- [x] **G19 — Đo mù đúng bản nộp** (2026-12-24).
+  - KN022: báo mọi đợt vượt ngưỡng, kèm số secret do chính tài khoản vừa tạo và số secret từng công cụ đọc (`tests/test_hunt_burst_context.py`).
+  - Vòng mù 11 (`blind-round-11-protocol.json`): 633 PCAP từ 63 kho mới, 0 bị từ chối, khớp Wireshark 169/172. "Lỗi khai thác được" đúng
+    **48/83 (58%, KTC 47–68%)**; bản mã vòng 10 trên cùng tệp 47/82 (57%). 30 capture đọc thêm: không sót rõ ràng.
+  - Mã `src` không đổi sau khi đo (sha256 `6385a177…`), theo quy tắc dừng.
+  - Còn lại, chỉ làm nếu user bỏ quy tắc dừng: chuỗi tấn công trong Basic, FTP ẩn danh khi gói sai thứ tự, máy quét, token giữ chỗ; sửa
+    xong phải đo mù vòng 12 bằng nguồn mới. Cần người chấm độc lập.
 - [ ] **P0-INTEG-01** Tích hợp nhánh local `feat/review-compare-ci` của user (nếu được push) với bản
   cloud R4–R5, chạy lại toàn bộ từ bản clone sạch.
   - Đã làm (2026-12-21): clone sạch `9b8cb99` → `pip install -e .[dev]`, ruff sạch, 183 passed;

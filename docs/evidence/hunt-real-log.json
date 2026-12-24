@@ -57,5 +57,27 @@
   "Người tấn công và người dựng hệ thống là cùng một tài khoản",
   "Đặt Terraform vào danh sách tự động hóa của baseline sẽ bỏ báo nhầm, nhưng phải tách tài khoản triển khai và tài khoản người"
  ],
- "third_party_files": "Không lưu trong kho này"
+ "third_party_files": "Không lưu trong kho này",
+ "context_added_on_2026_12_24": {
+  "why": "Để người điều tra phân biệt tấn công với triển khai tự động cùng tài khoản",
+  "this_log_is": "dữ liệu phát triển, không phải phép đo mới",
+  "whole_log": {
+   "created_by_same_principal": 62,
+   "secrets_read_by_tool": {
+    "terraform": 62,
+    "stratus-red-team": 62,
+    "secretsmanager.amazonaws.com": 2,
+    "aws": 1
+   }
+  },
+  "attack_events_removed": {
+   "secrets_read_by_tool": {
+    "terraform": 62,
+    "secretsmanager.amazonaws.com": 2,
+    "aws": 1
+   }
+  },
+  "also_fixed": "Chỉ đợt lớn nhất của mỗi tài khoản được báo, nên đợt nhỏ hơn bị che; nay báo mọi đợt vượt ngưỡng",
+  "limit": "Tên công cụ do bên gọi tự khai. Nó không bỏ, không hạ mức cảnh báo"
+ }
 }

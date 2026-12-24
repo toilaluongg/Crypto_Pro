@@ -25,13 +25,13 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:81af9b02c5482b4b02e454a45687d83a4b99324d9876cd401faa0ba750593452",
+  "corpus_digest": "sha256:8b24918f123efdcd5e5bedb88e0303f6e90aaa206e6fc45757008fa7b99756f8",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
     "baseline-comparison.json": "sha256:bb2f4a35371a1c27cc9ac4eae9ae9700ad8f870489253274c7c76a6bd5b4305c",
     "blackbox-captures.json": "sha256:1b9cc82aad1e2c5a771a5452560bcee287f030a3e16202b73b8bfe6378d5d59c",
-    "blind-exploitability.json": "sha256:727156b689451b7a7fee268b2fba3ac69d3ff80dc94ac178f4d5b41b7500fc2d",
+    "blind-exploitability.json": "sha256:9e13ce0249becdc3883cc0e0568bb3024672435ff16ad4e6814a1d09bc954b17",
     "blind-round-10-protocol.json": "sha256:0632354199aa0cc7c6899e9a6570b38c53d2c68f002a3e98b4b1951991d2f651",
     "blind-round-11-protocol.json": "sha256:245d56e63380fa787e03447e668c56c125e76770e5e89631b6eded1945480dac",
     "capture-evaluation.json": "sha256:544a4dcebd931be85fc7353ef144918e584e636d83b2920b8aea68e32ac545ef",
@@ -45,7 +45,7 @@
     "held-out-benchmark.json": "sha256:2b4a6a05e959e076b2a7011e12d601bc6cc494e9dcd24edfe8f7c5c5ac65fcf0",
     "hunt-evaluation.json": "sha256:344a92a51b6dd3be40c91228ccd3d869174d36b393caada544d5a5a977d149ac",
     "hunt-real-log-protocol.json": "sha256:8d4ab381ed9173e156f3e81e57256dd4466c24e972b67b3c4c4319affdb36b84",
-    "hunt-real-log.json": "sha256:9293e13120d85bb69d0d1c7f9cd071bab511ec8d193ef11a7fc9c7b2dca3566d",
+    "hunt-real-log.json": "sha256:7e70800fee2670d01f13915098c66ec70b9c1f64644e4c9312d325c12a21eab7",
     "java-benchmark.json": "sha256:8dd8ec1f4d7b85699f22e3286c2b0d6c021f4a4770164a4694b9f3c08c6738df",
     "llm-evaluation.json": "sha256:38ee42e140c62d95e159d2e80fb16d32ef72add7494ff05b8e00dcc26e84788e",
     "mutation-benchmark.json": "sha256:ea8bfb3963c21d4e54cb74427848d48a80ee9c85371f6ebcf219a5195d65f5f2",

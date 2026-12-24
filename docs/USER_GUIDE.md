@@ -147,9 +147,13 @@ khi xác nhận hoặc báo cho dự án khác.
 Với PCAP, các trường hợp sau nằm ở nhóm "Cần xác minh": mật khẩu bị máy chủ từ chối hoặc capture không có câu trả lời
 của máy chủ, khóa API của trang web, community SNMP không ai trả lời, phiên nằm trọn trong một máy, cookie phiên chưa
 rõ đã đăng nhập hay chưa, token bị trả 401/403, đăng nhập SMB với tư cách khách, khối PEM không giải mã được thành khóa.
-Trên 938 capture chưa từng thấy, 34 trong 42 phát hiện của nhóm đầu là điểm yếu thật (81%, khoảng tin cậy 67–90%;
-`docs/evidence/blind-exploitability.json`). Nghĩa là cứ năm mục thì có thể một mục sai: hãy mở gói tin được chỉ ra trước khi
-kết luận.
+Đo trên 633 capture chưa từng thấy, 48 trong 83 mục của nhóm đầu là điểm yếu thật (58%, khoảng tin cậy 47–68%;
+`docs/evidence/blind-exploitability.json`). Vì vậy **phải mở gói tin được chỉ ra trước khi kết luận**. Các kiểu báo nhầm đã gặp:
+
+- capture ghi lại một cuộc tấn công hoặc máy quét: tên đăng nhập, mật khẩu, cookie là do kẻ tấn công gửi thử;
+- FTP ẩn danh (`anonymous`) khi gói tin đến sai thứ tự;
+- máy chủ nhận bộ mã yếu do máy quét chào nhưng phiên không hoàn tất;
+- token giữ chỗ như `EMPTY`, hoặc trường tên `key` nhưng giá trị không phải khóa.
 
 **Nhờ người khác chấm lại.** Cần có `tshark`:
 
@@ -513,7 +517,9 @@ Nguồn log hỗ trợ và cách lấy:
 Các analytic:
 
 - **KN021**: principal hoặc region ngoài baseline dùng secret/khóa.
-- **KN022**: một principal đọc ≥ N secret khác nhau trong cửa sổ thời gian.
+- **KN022**: một principal đọc ≥ N secret khác nhau trong cửa sổ thời gian. Báo mọi đợt vượt ngưỡng, kèm số secret do chính
+  principal đó vừa tạo và số secret từng công cụ đã đọc (Terraform, aws-cli…). Hãy tìm công cụ mà không đợt triển khai nào giải
+  thích được. Tên công cụ do bên gọi tự khai nên tool không dùng nó để bỏ hay hạ cảnh báo.
 - **KN023**: bị từ chối nhiều lần rồi thành công.
 - **KN024**: disable/xóa/purge khóa bởi principal không phải automation.
 - **KN025**: process ngoài danh sách được phép đọc hoặc ghi file private key.

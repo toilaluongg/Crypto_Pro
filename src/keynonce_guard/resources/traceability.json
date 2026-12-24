@@ -240,6 +240,8 @@
       "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
+        "tests/test_hunt_burst_context.py::test_a_thief_who_claims_to_be_terraform_is_still_reported",
+        "tests/test_hunt_burst_context.py::test_a_larger_burst_does_not_hide_a_later_one",
         "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
         "tests/test_blind_round_10.py::test_one_call_can_read_many_parameters"
       ],
@@ -674,7 +676,7 @@
         "docs/evidence/hunt-real-log.json"
       ],
       "result": "TP13/FP0/FN0/TN112 with benign controls; every hunting finding is needs_review with raw event IDs; on one real CloudTrail log with simulated attacks both in-scope techniques were inside KN022, 1 false alarm in 2,900 events",
-      "residual": "One real log of under an hour; KN022 cannot tell a mass read from deployment automation that uses the same account."
+      "residual": "One real log of under an hour; KN022 cannot decide between a mass read and deployment automation that uses the same account; it lists the calling tools and how many secrets that account had just created, for an investigator to decide."
     },
     {
       "sr": "SR-07",
