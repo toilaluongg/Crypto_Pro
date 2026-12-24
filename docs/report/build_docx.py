@@ -39,7 +39,7 @@ def element(tag: str, **attrs: str):
 
 def style_fonts(doc) -> None:
     sizes = {"Normal": 11.5, "Body Text": 11.5, "First Paragraph": 11.5, "Compact": 11.5,
-             "Title": 22, "Subtitle": 13, "Heading 1": 16, "Heading 2": 13}
+             "Title": 22, "Subtitle": 13, "Heading 1": 16, "Heading 2": 13, "Image Caption": 10.5}
     for name, size in sizes.items():
         style = next(s for s in doc.styles if s.name.lower() == name.lower())
         style.font.name, style.font.size = "Times New Roman", Pt(size)
@@ -58,10 +58,35 @@ def style_fonts(doc) -> None:
             style.paragraph_format.space_after = Pt(6)
         if name == "Heading 1":
             style.paragraph_format.space_before = Pt(18)
+        if name == "Heading 2":
+            style.paragraph_format.space_before = Pt(12)
+        if name == "Image Caption":
+            style.font.italic = True
+            style.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            style.paragraph_format.space_after = Pt(10)
+
+
+def format_code_and_figures(doc) -> None:
+    for paragraph in doc.paragraphs:
+        code = paragraph.style.name == "Source Code"
+        for run in paragraph.runs:
+            if code or run.style.name == "Verbatim Char":
+                run.font.name = "Courier New"
+                run.font.size = Pt(9 if code else 10)
+        if code:
+            paragraph.paragraph_format.space_after = Pt(8)
+            paragraph.paragraph_format.left_indent = Cm(0.3)
+            paragraph._p.pPr.find(qn("w:spacing")).addprevious(  # schema order
+                element("w:shd", val="clear", color="auto", fill="F3F5F4"))
+        if paragraph._p.findall(".//" + qn("w:drawing")):
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            paragraph.paragraph_format.keep_with_next = True
 
 
 def headings(doc) -> list:
-    return [p for p in doc.paragraphs if p.style.name.lower() == "heading 1"]
+    """Level one, plus the parts of the two design chapters (6 and 9)."""
+    return [p for p in doc.paragraphs if p.style.name.lower() == "heading 1"
+            or p.style.name.lower() == "heading 2" and p.text.startswith(("6.", "9."))]
 
 
 def add_contents(doc, pages: dict[str, int]) -> None:
@@ -74,12 +99,16 @@ def add_contents(doc, pages: dict[str, int]) -> None:
         line = first.insert_paragraph_before(f"{heading.text}\t{pages.get(heading.text, 1)}")
         line.paragraph_format.tab_stops.add_tab_stop(
             Cm(16.5), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
-        line.paragraph_format.space_after = Pt(3)
+        line.paragraph_format.space_after = Pt(0.5)
+        line.paragraph_format.keep_with_next = False
+        if heading.style.name.lower() == "heading 2":
+            line.paragraph_format.left_indent = Cm(0.7)
+            line.runs[0].font.size = Pt(10.5)
     first.paragraph_format.page_break_before = True
 
 
 def render() -> dict[str, int]:
-    """Write the PDF and return the page of each level-one heading."""
+    """Write the PDF and return the page of each heading listed in the contents."""
     subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", str(HERE),
                     str(OUT)], check=True, capture_output=True)
     text = subprocess.run(["pdftotext", "-layout", str(HERE / "BAO_CAO.pdf"), "-"], check=True,
@@ -107,6 +136,7 @@ def build(pages: dict[str, int]) -> None:
                     "--resource-path", str(HERE)], check=True)
     doc = Document(str(OUT))
     style_fonts(doc)
+    format_code_and_figures(doc)
     add_contents(doc, pages)
     for section in doc.sections:
         section.page_width, section.page_height = Cm(21), Cm(29.7)
