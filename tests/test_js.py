@@ -16,6 +16,7 @@ from keynonce_guard.config import Settings
 from keynonce_guard.exploitability import assess
 from keynonce_guard.js.analyzer import JsAnalyzer
 from keynonce_guard.js.facts import code_role
+from keynonce_guard.js.values import combine
 
 CRYPTO = 'const crypto = require("crypto");\n'
 CJS = 'const CryptoJS = require("crypto-js");\n'
@@ -366,3 +367,180 @@ def test_source_finding_is_never_confirmed_on_its_own() -> None:
 def test_wording_of_the_decision_fits_javascript() -> None:
     finding = analyze({"a.js": MISUSE["token_from_random"][0]})[0]
     assert "Python" not in str(assess(finding.rule_id, finding.evidence))
+
+
+# ---------------------------------------------------------------- causes found by blind round JS-1
+SEAL = ('const seal = (k, t, iv) => crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, t);\n')
+USE = "export const run = (k, t, s) => seal(k, t, make(s));"
+FILLED = {
+    "counter": "function make(n) { const b = new Uint8Array(12);"
+               " new DataView(b.buffer).setUint32(8, n); return b; }",
+    "counter_from_zero": "let sent = 0; function make() { const n = sent; sent += 1;"
+                         " const b = new Uint8Array(12);"
+                         " new DataView(b.buffer).setBigUint64(4, BigInt(n)); return b; }",
+    "base64": "function make(s) { const t = atob(s); const b = new Uint8Array(t.length);"
+              " for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b; }",
+    "base32": "function make(s) { const b = new Uint8Array(new ArrayBuffer(Math.floor(s.length * 5 / 8)));"
+              " let bits = 0, v = 0, i = 0; for (const c of s) { v = (v << 5) | T[c]; bits += 5;"
+              " if (bits >= 8) { b[i] = (v >>> (bits - 8)) & 255; i += 1; bits -= 8; } }"
+              " return b.subarray(0, i); }",
+    "empty_input": "function make(s) { if (!s.length) return new Uint8Array();"
+                   " return decode(s).slice(0, 12); }",
+    "copy": "const make = (b) => new Uint8Array(b.buffer.slice(b.byteOffset,"
+            " b.byteOffset + b.byteLength));",
+    "decrypted": "const make = (s) => new Uint8Array(unwrap({ iv: s.subarray(1, 1 + IV_BYTES) },"
+                 " s.subarray(1 + IV_BYTES)));",
+}
+STILL_FIXED = {
+    "zeros": "const make = () => new Uint8Array(12);",
+    "zeros_filled": "function make() { const b = new Uint8Array(12); b.fill(0); return b; }",
+    "sevens": "const make = () => new Uint8Array(12).fill(7);",
+    "one_byte": "function make() { const b = new Uint8Array(12); b[0] = 1; return b; }",
+    "written_number": "function make() { const b = new Uint8Array(12);"
+                      " new DataView(b.buffer).setUint32(0, 1); return b; }",
+    "positions": "function make() { const b = new Uint8Array(12);"
+                 " for (let i = 0; i < 12; i++) b[i] = i; return b; }",
+}
+
+
+@pytest.mark.parametrize("name", FILLED)
+def test_a_buffer_that_is_filled_later_is_not_a_constant(name: str) -> None:
+    assert scan(SEAL + FILLED[name] + USE, "a.mjs") == []
+
+
+@pytest.mark.parametrize("name", STILL_FIXED)
+def test_a_buffer_with_the_same_bytes_every_time_is_reported(name: str) -> None:
+    assert scan(SEAL + STILL_FIXED[name] + USE, "a.mjs") == [("KN003", "NONCE_CONSTANT")]
+
+
+def test_a_key_wiped_after_use_is_not_a_zero_key() -> None:
+    assert scan(CRYPTO + """function open(o) { const seed = Buffer.from(o.seed);
+      try { return crypto.createCipheriv("aes-256-gcm", seed, crypto.randomBytes(12)); }
+      finally { seed.fill(0); } }
+      exports.f = (o) => { const k = Buffer.alloc(32); k.set(o.key); const c = open({ seed: k });
+        k.fill(0); return c; };""") == []
+
+
+COMPILED = {
+    "typescript": """exports.f = function (k, t) { return __awaiter(this, void 0, void 0, function () {
+      var iv, key, c; return __generator(this, function (_a) { switch (_a.label) {
+      case 0: iv = IV; return [4 /*yield*/, load(k)];
+      case 1: key = _a.sent(); return [4 /*yield*/, crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: iv }, key, t)];
+      case 2: c = _a.sent(); return [2 /*return*/, c]; } }); }); };""",
+    "babel": """exports.f = function () { var _r = _asyncToGenerator(_regenerator().m(function _c(k, t) {
+      var iv, key; return _regenerator().w(function (_context) { while (1) switch (_context.n) {
+      case 0: _context.n = 1; return IV;
+      case 1: iv = _context.v; if (t) { _context.n = 2; break; } throw new Error("empty");
+      case 2: _context.n = 3; return load(k);
+      case 3: key = _context.v; _context.n = 4;
+        return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, t);
+      case 4: return _context.a(2, _context.v); } }, _c); }));
+      return function f(_x, _y) { return _r.apply(this, arguments); }; }();""",
+}
+
+
+@pytest.mark.parametrize("name", COMPILED)
+def test_async_code_compiled_for_old_engines_is_followed(name: str) -> None:
+    bad, good = "new Uint8Array(12)", "crypto.getRandomValues(new Uint8Array(12))"
+    assert scan(COMPILED[name].replace("IV", bad, 1)) == [("KN003", "NONCE_CONSTANT")]
+    assert scan(COMPILED[name].replace("IV", good, 1)) == []
+
+
+def test_a_fresh_key_is_seen_through_compiled_code() -> None:
+    finding = analyze({"a.js": """exports.f = function (t) {
+      return __awaiter(this, void 0, void 0, function () { var key;
+      return __generator(this, function (_a) { switch (_a.label) {
+      case 0: return [4, crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"])];
+      case 1: key = _a.sent(); return [2, crypto.subtle.encrypt(
+        { name: "AES-GCM", iv: new Uint8Array(12) }, key, t)]; } }); }); };"""})[0]
+    assert assess(finding.rule_id, finding.evidence)["class"] == "informational"
+
+
+BUILDING_BLOCKS = {
+    "extract": """const hmac = (k, d) => crypto.createHmac("sha256", k).update(d).digest();
+      const hkdfExtract = (d) => hmac("Example salt text", d); exports.f = hkdfExtract;""",
+    "cmac": """function aesEncryptBlock(k, b) { const c = crypto.createCipheriv("aes-128-ecb", k, null);
+      return c.update(b); } exports.f = aesEncryptBlock;""",
+    "path": """function cachePath(id) { return "/tmp/" +
+      crypto.createHmac("sha256", "cache-directory").update(id).digest("hex"); }
+      exports.f = cachePath;""",
+    "probe": """function isSupported() { return !!crypto.createCipheriv("aes-128-gcm",
+      Buffer.alloc(16), Buffer.alloc(12)); } exports.f = isSupported;""",
+    "prehash": """function prehash(password) { return crypto.createHash("sha256").update(password)
+      .digest("base64"); } exports.f = (p) => bcrypt.hash(prehash(p), 12);""",
+    "stream_without_tag": """exports.f = (k, iv, d) =>
+      crypto.createDecipheriv("chacha20", k, iv).update(d);""",
+    "public_dev_key": 'exports.DEV_SECRET_KEY = "f00dfeed1234f00dfeed1234";',
+}
+
+
+@pytest.mark.parametrize("name", BUILDING_BLOCKS)
+def test_correct_building_blocks_are_not_reported(name: str) -> None:
+    assert scan(CRYPTO + BUILDING_BLOCKS[name]) == []
+
+
+@pytest.mark.parametrize("source", [
+    'exports.sign = (d) => crypto.createHmac("sha256", "cache-directory").update(d).digest("hex");',
+    'exports.f = (k, d) => crypto.createCipheriv("aes-128-ecb", k, null).update(d);',
+    'exports.f = (k, iv, d) => crypto.createDecipheriv("chacha20-poly1305", k, iv).update(d);',
+    'exports.SECRET_KEY = "f00dfeed1234f00dfeed1234";',
+])
+def test_the_same_calls_elsewhere_are_reported(source: str) -> None:
+    assert len(scan(CRYPTO + source)) == 1
+
+
+def test_packages_that_stand_in_for_node_modules() -> None:
+    assert scan('const { Buffer } = require("safe-buffer"); const createHmac = require("create-hmac");'
+                'exports.f = (d) => createHmac("sha256", Buffer.from("0123456789abcdef")).update(d);'
+                ) == [("KN001", "KEY_CONSTANT")]
+    assert scan('import CryptoES from "crypto-es"; export const f = (d, k) => CryptoES.AES.encrypt('
+                'd, k, { iv: CryptoES.enc.Hex.parse("00000000000000000000000000000000") });', "a.mjs"
+                ) == [("KN003", "IV_CONSTANT")]
+
+
+def test_a_program_started_at_the_top_does_not_hide_what_follows() -> None:
+    work = "".join(f"x = step(x, {i});\n" for i in range(400))
+    source = (f"{CRYPTO}function step(x, n) {{ if (x) {{ x = other(n); }} else {{ x = n; }} return x; }}"
+              f"function main(x) {{ {work} {work} }} main(process.argv);\n"
+              'const KEY = "0123456789abcdef0123456789abcdef";\n'
+              'exports.f = (t) => crypto.createCipheriv("aes-256-gcm", KEY,'
+              " crypto.randomBytes(12)).update(t);")
+    result = JsAnalyzer().analyze([("a.js", source)], "S-t", 1_000_000)
+    assert result.incomplete
+    assert [f.rule_id for f in result.findings] == ["KN001"]
+
+
+def test_time_joined_with_random_is_named_by_the_random_part() -> None:
+    source = ('exports.newSessionId = () => { const sessionId = Date.now().toString(36) + "-" +'
+              ' Math.random().toString(16).slice(2, 8); return sessionId; };')
+    assert {reason for _, reason in scan(source)} == {"SECURITY_VALUE_FROM_PRNG"}
+
+
+def test_values_held_under_different_kinds_of_names_can_be_joined() -> None:
+    parts = [frozenset({("e", "env:KEY"), ("e", ("once", 7))}), frozenset({("e", ("once", 8))})]
+    assert all(atom[0] == "e" for atom in combine(parts))
+
+
+@pytest.mark.parametrize("line", [
+    "exports.f = (o) => { this.token = o.token || RANDOM; return this.token; };",
+    "exports.login = () => { const state = RANDOM; return AUTHORIZE + '?state=' + state; };",
+    "exports.pkce = () => { const codeVerifier = RANDOM; return codeVerifier; };",
+])
+def test_login_values_from_math_random_are_reported(line: str) -> None:
+    head = 'const AUTHORIZE = "https://id.example/oauth/authorize"; const crypto = require("crypto");\n'
+    weak, strong = "Math.random().toString(36)", 'crypto.randomBytes(16).toString("hex")'
+    assert scan(head + line.replace("RANDOM", weak)) == [("KN002", "SECURITY_VALUE_FROM_PRNG")]
+    assert scan(head + line.replace("RANDOM", strong)) == []
+
+
+def test_state_of_something_else_is_not_a_secret() -> None:
+    assert scan("exports.f = () => { const state = Math.random(); return state; };") == []
+
+
+def test_fixed_text_copied_byte_by_byte_is_still_fixed() -> None:
+    assert scan(CRYPTO + """function bytes(s) { const out = new Array(); let n = 0;
+      while (n < s.length) { out[n] = s.charCodeAt(n); n++; } return new Uint8Array(out); }
+      const SALT = bytes("a salt that is part of the program");
+      exports.f = (password) => crypto.pbkdf2Sync(password, SALT, 200000, 32, "sha256");"""
+                ) == [("KN033", "SALT_CONSTANT")]

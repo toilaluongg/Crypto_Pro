@@ -12,7 +12,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from itertools import product
+from itertools import chain, compress, count, islice, product
+from operator import is_not
 
 from ..java.values import (
     DATA,
@@ -72,6 +73,8 @@ class State:
 
 
 def _merge_objects(a: Obj, b: Obj) -> Obj:
+    if a.cls == b.cls == "Buf" and ("blank" in a.fields) != ("blank" in b.fields):
+        return b if "blank" in a.fields else a  # a loop or a branch filled it: not zeros
     fields = {}
     for key in a.fields.keys() | b.fields.keys():
         left, right = a.fields.get(key), b.fields.get(key)
@@ -87,14 +90,19 @@ def merge(states: Iterable[State]) -> State:
     result = live[0]
     for other in live[1:]:
         heap, base = dict(result.heap), result.base
-        for key, theirs in other.heap.items():
-            mine = heap.get(key)
+        ours, others = list(result.heap), list(other.heap)
+        # branches are copies of one state, so their first keys are the same and mostly unchanged
+        same = next(compress(count(), map(is_not, ours, others)), min(len(ours), len(others)))
+        changed = compress(islice(others, same),
+                           map(is_not, result.heap.values(), other.heap.values()))
+        for key in chain(changed, islice(others, same, None)):
+            theirs, mine = other.heap[key], heap.get(key)
             if mine is None:
                 mine = base.get(key)
             if mine is not theirs:
                 heap[key] = theirs if mine is None else _merge_objects(mine, theirs)
-        for key in result.heap.keys() - other.heap.keys():
-            theirs = base.get(key)
+        for key in islice(ours, same, None):
+            theirs = None if key in other.heap else base.get(key)
             if theirs is not None:
                 heap[key] = _merge_objects(heap[key], theirs)
         result = State(result.base, heap, truthy=result.truthy & other.truthy)
@@ -137,8 +145,8 @@ def combine(parts: list[frozenset[Atom]]) -> set[Atom]:
     if len(unique) > 5:
         unique = {frozenset().union(*unique)}
     out = set()
-    for combo in product(*[sorted(p) for p in unique]):
-        out.add(min(combo, key=lambda a: _RANK[a[0]]))
+    for combo in product(*[sorted(p, key=repr) for p in unique]):
+        out.add(min(combo, key=lambda a: (_RANK[a[0]], a == ("w", "time"), repr(a))))
         if len(out) > MAX_ALTERNATIVES:
             return {("u",)}
     return out

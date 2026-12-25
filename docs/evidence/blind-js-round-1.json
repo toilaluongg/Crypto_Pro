@@ -215,5 +215,315 @@
   "@profullstack/coinpay@0.34.0 77e0df3f3dcb7fe5",
   "@shgysk8zer0/aes-gcm@1.1.0 ccc81f7e60e33387",
   "@laplace.live/login-sync@1.2.1 872878e01324fb9a"
- ]
+ ],
+ "results": {
+  "source_sha256": "5dcb192b3fe87c87a5bd39c72126c2acad244d236fd3bdb1c069bda34e9b886f",
+  "scan": {
+   "packages": 200,
+   "files": 12938,
+   "crashes": 0,
+   "findings": 148,
+   "by_code": {
+    "product": 111,
+    "test": 35,
+    "example": 2
+   },
+   "product_by_class": {
+    "likely": 16,
+    "informational": 51,
+    "unproven": 44
+   },
+   "product_by_rule": {
+    "KN001": 28,
+    "KN032": 45,
+    "KN006": 4,
+    "KN033": 16,
+    "KN003": 14,
+    "KN005": 2,
+    "KN002": 1,
+    "KN013": 1
+   },
+   "slowest_seconds": [
+    173.41,
+    120.11,
+    44.34
+   ]
+  },
+  "precision": {
+   "described_correctly_all": {
+    "hit": 87,
+    "of": 111,
+    "share": 0.784,
+    "wilson95": [
+     0.698,
+     0.85
+    ],
+    "bootstrap95_by_package": [
+     0.607,
+     0.918
+    ],
+    "packages": 43
+   },
+   "described_correctly_likely_unproven": {
+    "hit": 37,
+    "of": 60,
+    "share": 0.617,
+    "wilson95": [
+     0.49,
+     0.729
+    ],
+    "bootstrap95_by_package": [
+     0.382,
+     0.836
+    ],
+    "packages": 29
+   },
+   "real_weakness_likely_unproven": {
+    "hit": 21,
+    "of": 60,
+    "share": 0.35,
+    "wilson95": [
+     0.242,
+     0.476
+    ],
+    "bootstrap95_by_package": [
+     0.116,
+     0.569
+    ],
+    "packages": 29
+   },
+   "described_likely": {
+    "hit": 2,
+    "of": 16,
+    "share": 0.125,
+    "wilson95": [
+     0.035,
+     0.36
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.571
+    ],
+    "packages": 7
+   },
+   "real_likely": {
+    "hit": 2,
+    "of": 16,
+    "share": 0.125,
+    "wilson95": [
+     0.035,
+     0.36
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.571
+    ],
+    "packages": 7
+   },
+   "described_unproven": {
+    "hit": 35,
+    "of": 44,
+    "share": 0.795,
+    "wilson95": [
+     0.655,
+     0.888
+    ],
+    "bootstrap95_by_package": [
+     0.586,
+     0.931
+    ],
+    "packages": 25
+   },
+   "real_unproven": {
+    "hit": 19,
+    "of": 44,
+    "share": 0.432,
+    "wilson95": [
+     0.297,
+     0.578
+    ],
+    "bootstrap95_by_package": [
+     0.133,
+     0.66
+    ],
+    "packages": 25
+   }
+  },
+  "recall_planted": {
+   "recall_zeros_nonce+key": {
+    "hit": 94,
+    "of": 117,
+    "share": 0.803,
+    "wilson95": [
+     0.722,
+     0.865
+    ],
+    "bootstrap95_by_package": [
+     0.709,
+     0.889
+    ],
+    "packages": 80
+   },
+   "recall_zeros_nonce": {
+    "hit": 81,
+    "of": 93,
+    "share": 0.871,
+    "wilson95": [
+     0.788,
+     0.925
+    ],
+    "bootstrap95_by_package": [
+     0.781,
+     0.946
+    ],
+    "packages": 68
+   },
+   "recall_zeros_key": {
+    "hit": 13,
+    "of": 24,
+    "share": 0.542,
+    "wilson95": [
+     0.351,
+     0.721
+    ],
+    "bootstrap95_by_package": [
+     0.304,
+     0.773
+    ],
+    "packages": 20
+   },
+   "recall_zeros_salt": {
+    "hit": 24,
+    "of": 41,
+    "share": 0.585,
+    "wilson95": [
+     0.434,
+     0.722
+    ],
+    "bootstrap95_by_package": [
+     0.425,
+     0.744
+    ],
+    "packages": 35
+   },
+   "recall_zeros_token": {
+    "hit": 1,
+    "of": 53,
+    "share": 0.019,
+    "wilson95": [
+     0.003,
+     0.099
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.062
+    ],
+    "packages": 37
+   },
+   "recall_math_random_nonce+key": {
+    "hit": 101,
+    "of": 117,
+    "share": 0.863,
+    "wilson95": [
+     0.789,
+     0.914
+    ],
+    "bootstrap95_by_package": [
+     0.78,
+     0.936
+    ],
+    "packages": 80
+   },
+   "recall_math_random_nonce": {
+    "hit": 82,
+    "of": 93,
+    "share": 0.882,
+    "wilson95": [
+     0.8,
+     0.933
+    ],
+    "bootstrap95_by_package": [
+     0.796,
+     0.949
+    ],
+    "packages": 68
+   },
+   "recall_math_random_key": {
+    "hit": 19,
+    "of": 24,
+    "share": 0.792,
+    "wilson95": [
+     0.595,
+     0.908
+    ],
+    "bootstrap95_by_package": [
+     0.571,
+     0.96
+    ],
+    "packages": 20
+   },
+   "recall_math_random_salt": {
+    "hit": 28,
+    "of": 41,
+    "share": 0.683,
+    "wilson95": [
+     0.53,
+     0.804
+    ],
+    "bootstrap95_by_package": [
+     0.512,
+     0.846
+    ],
+    "packages": 35
+   },
+   "recall_math_random_token": {
+    "hit": 23,
+    "of": 53,
+    "share": 0.434,
+    "wilson95": [
+     0.31,
+     0.567
+    ],
+    "bootstrap95_by_package": [
+     0.283,
+     0.593
+    ],
+    "packages": 37
+   }
+  },
+  "wrong_descriptions": {
+   "counter or chunk nonce read as constant": 4,
+   "decoder or copy of a buffer read as constant": 14,
+   "fixed key inside HKDF, DRBG or Noise": 2,
+   "other": 4
+  },
+  "njsscan_1.0.2_same_planted_files": {
+   "in_scope_zeros": [
+    0,
+    117
+   ],
+   "in_scope_math_random": [
+    99,
+    117
+   ],
+   "salt_math_random": [
+    29,
+    41
+   ],
+   "token_math_random": [
+    41,
+    53
+   ],
+   "note": "Báo mọi lời gọi Math.random bất kể dùng vào đâu; không phát hiện khóa hoặc nonce cố định nào."
+  },
+  "sha256": {
+   "bscan1.json": "4e68e5ff791a8139024dbb77bcc50562e8cbf6006a38036b008d6ff7e7d2096c",
+   "bmut1.json": "7ddc2a163ead9c283691477e62c8ea3e2babeda226fe539b6378a05f0341fcf0",
+   "judge1.json": "31002479e609450f615f85c3f8db6bdccdedcaf66b7d7dd3655d833d2b3e2a31",
+   "labels1_run.json": "0db3dc4bc06b19e5207fdf0940d9e18556ca47dd81b9aa9dc1ac08c6e80b163f"
+  },
+  "judged_by": "Nhóm tự đọc mã từng phát hiện; chưa có người chấm độc lập",
+  "withheld": "Không nêu gói nào có điểm yếu nào, vì chưa báo cho tác giả"
+ },
+ "deviation": "Lượt đo recall đầu tiên bị hủy trước khi có kết quả: tệp trong src/ đã bị sửa khi lượt đó còn chạy. Đo lại từ bản xuất của commit 1ae23f5, mã băm trùng với giao thức. Lượt quét tính độ đúng đã xong trước lần sửa đó. Phán quyết đúng/sai được chốt sau khi bắt đầu sửa nguyên nhân báo nhầm, nhưng dựa trên kết quả của mã đóng băng."
 }

@@ -34,7 +34,7 @@ Strategy JwtStrategy random crypto_secretbox_easy importPKCS8 decodeJwt after
 register registerAsync detached fromSeed getDiffieHellman start privateEncrypt privateDecrypt createECDH hash
 """.split())  # noqa: SIM905
 _LIBRARY = re.compile(
-    r"crypto|jsonwebtoken|['\"]jose|node-forge|\bforge\b|tweetnacl|\bnacl\b|express-session|"
+    r"crypto|create-hash|create-hmac|randombytes|jsonwebtoken|['\"]jose|node-forge|\bforge\b|tweetnacl|\bnacl\b|express-session|"
     r"libsodium|@noble/|aes-js|fastify|sodium-native|jwt-simple|@nestjs/jwt|cookie-session|cookie-parser|express-jwt|passport-jwt|koa-jwt|\bsubtle\b|Math\.random|"
     r"process\.env\.\w*(?:SECRET|KEY|PASSWORD)\w*\s*(?:\|\||\?\?)")
 

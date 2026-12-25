@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import operator
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from itertools import count, product
@@ -51,6 +52,7 @@ MAX_ELEMENTS = 12
 MAX_HELPER_DEPTH = 5  # nesting of calls that cannot reach a sink themselves
 STEPS_PER_ROOT = 12_000
 STEPS_PER_MODULE = 60_000
+STEPS_PER_STATEMENT = 8_000  # one statement at the top level, e.g. `main()`
 STEPS_IN_ALL = 1_200_000
 UNDEFINED = NULL
 _GLOBAL_OBJECTS = {"window", "globalThis", "self", "global"}
@@ -63,6 +65,8 @@ _ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", "b": "\b", "f": "\f", "v
 _PASS_THROUGH = {"__importDefault", "__importStar", "_interopRequireDefault", "__toESM",
                  "_interopRequireWildcard", "_interopDefault", "interopDefault", "__toCommonJS",
                  "_interopDefaultLegacy", "_interopNamespace", "__importStar2"}
+# the switch that TypeScript and Babel make of an async function for old JavaScript engines
+_MACHINE = re.compile(r"\(?(\w+)\.(?:label|next|n|prev\s*=\s*\w+\.next)\)?")
 _AWAITERS = {"__awaiter", "_asyncToGenerator", "__async", "asyncToGenerator"}
 
 
@@ -101,6 +105,7 @@ class Frame:
         self.continues: list[list[State]] = []
         self.name = function_name(node) if node.type in FUNCTIONS else "<module>"
         self.inline = False  # a callback handed to code that is not followed
+        self.machine: tuple[str, object, dict] | None = None  # see `_state_machine`
 
 
 class Interpreter:
@@ -694,10 +699,29 @@ class Interpreter:
                                                     "generator_function_declaration"):
                 self.declare(text(inner.child_by_field_name("name")), self.function(
                     inner, frame.scope, frame.module, None), state, frame)
+        top = node is frame.module.root
         for child in node.named_children:
             if not state.alive:
                 return
-            self.statement(child, state, frame)
+            if top:
+                self._top_statement(child, state, frame)
+            else:
+                self.statement(child, state, frame)
+
+    def _top_statement(self, node: Node, state: State, frame: Frame) -> None:
+        """A call that runs a whole program must not hide what the module declares after it."""
+        whole, scope, depth = self.limit, frame.scope, len(self.frames)
+        self.limit = min(whole, self.steps + STEPS_PER_STATEMENT)
+        try:
+            self.statement(node, state, frame)
+        except (BudgetExceeded, RecursionError):
+            if self.steps > whole:
+                raise
+            self.incomplete.append(f"{frame.module.path}:<module>")
+            del self.frames[depth:]
+            frame.scope, state.alive, state.owned = scope, True, set()
+        finally:
+            self.limit = whole
 
     def statement(self, node: Node, state: State, frame: Frame) -> None:
         self.tick()
@@ -1046,7 +1070,12 @@ class Interpreter:
 
     def _s_return_statement(self, node: Node, state: State, frame: Frame) -> None:
         values = [c for c in node.named_children if c.type != "comment"]
-        value = self.expr(values[0], state, frame) if values else UNDEFINED
+        if frame.machine is not None:
+            again, value = self._machine_return(values[0] if values else None, state, frame)
+            if again:
+                return
+        else:
+            value = self.expr(values[0], state, frame) if values else UNDEFINED
         self.library.named(self, frame.name, value, node, state, frame, returned=True)
         frame.returns.append((value, state.copy()))
         state.alive = False
@@ -1093,7 +1122,83 @@ class Interpreter:
             self.statement(final.child_by_field_name("body"), state, frame)
             state.alive = alive and state.alive
 
+    def _state_machine(self, name: str, node: Node, state: State, frame: Frame) -> None:
+        """`await x; y` compiled to `case 0: return [4, x]; case 1: _a.sent(); y`: its cases are
+        run in the order of the original statements."""
+        machine = self.new("{}", state, {})
+        self.store(name, machine, state, frame)
+        key = next(iter(machine))[1]
+        waiting: dict[object, list[State]] = {}
+        before, frame.machine = frame.machine, (name, key, waiting)
+        entry, through = state.copy(), state.copy()
+        for case in node.child_by_field_name("body").named_children:
+            if case.type not in ("switch_case", "switch_default"):
+                continue
+            label = concrete(self.expr(case.child_by_field_name("value"), entry, frame)) \
+                if case.type == "switch_case" else None
+            come = waiting.pop(label[0], []) if label and len(label) == 1 else []
+            come += waiting.pop("+1", [])
+            come += [through] if through.alive else []
+            now = merge(come) if come else entry.copy()  # a catch block, or a loop
+            exits: list[State] = []
+            frame.breaks.append(exits)
+            for part in case.children_by_field_name("body"):
+                if now.alive:
+                    self.statement(part, now, frame)
+            frame.breaks.pop()
+            for left in exits:
+                self._machine_wait(left, frame)
+            through = now
+        frame.machine = before
+        left = [s for states in waiting.values() for s in states]
+        state.become(merge([through, *left]))
+
+    def _machine_wait(self, state: State, frame: Frame) -> None:
+        """This path goes on at the case that `_context.n = 3` named, or at the next one."""
+        _, key, waiting = frame.machine
+        fields = state.get(key).fields
+        label = concrete(fields.get("n") or fields.get("next") or UNKNOWN)
+        waiting.setdefault(label[0] if label and len(label) == 1 else "+1", []).append(state)
+
+    def _machine_return(self, node: Node | None, state: State,
+                        frame: Frame) -> tuple[bool, Value]:
+        """Whether the function goes on after this `return`, and else what it returns."""
+        name, key, waiting = frame.machine
+        inner = [c for c in node.named_children if c.type != "comment"] if node is not None else []
+        code, value = None, UNDEFINED
+        if node is None:
+            return False, value
+        if node.type == "array" and inner and inner[0].type == "number":  # [4 /*yield*/, value]
+            code = {"2": "return", "3": "jump", "4": "wait", "5": "wait", "7": "wait"}.get(
+                text(inner[0]))
+            value = self.expr(inner[1], state, frame) if len(inner) > 1 else UNDEFINED
+        elif node.type == "call_expression" and re.match(
+                rf"{re.escape(name)}\.(?:a|abrupt|stop|f|finish)\(", text(node)):
+            args = self.args(node.child_by_field_name("arguments"), state, frame)
+            how = concrete(args[0]) if args else None
+            code = "return" if how and how[0] in (2, "return") else "jump" \
+                if how and how[0] in (3, "break", "continue") else "wait"
+            value = args[1] if len(args) > 1 else UNDEFINED
+        else:
+            code, value = "wait", self.expr(node, state, frame)
+        if code == "return":
+            return False, value
+        if code == "jump":
+            label = concrete(value)
+            waiting.setdefault(label[0] if label and len(label) == 1 else "+1", []).append(
+                state.copy())
+        else:
+            state.writable(key).fields.update({"v": value, "sent": value})
+            self._machine_wait(state.copy(), frame)
+        state.alive = False
+        return True, value
+
     def _s_switch_statement(self, node: Node, state: State, frame: Frame) -> None:
+        machine = _MACHINE.fullmatch(text(node.child_by_field_name("value")))
+        if machine and re.search(r"generator|_context|\.abrupt\(|\.sent\b|\.stop\(|\.a\(2",
+                                 text(node) + frame.name):
+            self._state_machine(machine[1], node, state, frame)
+            return
         subject = concrete(self.expr(node.child_by_field_name("value"), state, frame))
         cases = [c for c in node.child_by_field_name("body").named_children
                  if c.type in ("switch_case", "switch_default")]
@@ -1514,13 +1619,25 @@ class Interpreter:
                     for name in known:
                         obj.fields[name] = value
                 elif obj.cls == "Buf":
-                    self.fill(atom, value, state, whole=False)
+                    self.fill(atom, value if self.is_content(target, value) else UNKNOWN, state,
+                              whole=False)
                 elif obj.cls == "[]" and index and len(index) == 1:
                     obj.fields[index[0]] = value
                 elif obj.cls == "[]":
                     self.append(atom, value, state)
         elif kind in ("object_pattern", "array_pattern"):
             self.bind(target, value, state, frame, declare=False)
+
+    @staticmethod
+    def is_content(target: Node, value: Value) -> bool:
+        """`iv[11] = counter`: the number seen in one pass is not what a buffer always holds."""
+        numbers = concrete(value)
+        if not numbers or not all(isinstance(n, int | float) for n in numbers):
+            return True
+        source = target.parent.child_by_field_name("right") if target.parent is not None else None
+        if source is None or source.type in ("number", "subscript_expression", "call_expression"):
+            return source is not None
+        return text(source) == text(target.child_by_field_name("index"))  # iv[i] = i
 
     def _e_new_expression(self, node: Node, state: State, frame: Frame) -> Value:
         callee = self.expr(node.child_by_field_name("constructor"), state, frame)
@@ -1547,6 +1664,8 @@ class Interpreter:
             return self.args(arguments, state, frame)[-1]
         callee = callee_of(node)
         name = text(callee)
+        if frame.machine is not None and name == f"{frame.machine[0]}.sent":
+            return state.get(frame.machine[1]).fields.get("sent", UNKNOWN)
         if name in ("require", "import") and self.lookup(name, state, frame) is None:
             known = concrete(self.args(arguments, state, frame)[0]) if arguments.named_children \
                 else None

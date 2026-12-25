@@ -33,6 +33,9 @@ class JsResult:
     skipped: dict[str, int] = field(default_factory=dict)
     unread: list[str] = field(default_factory=list)  # the node budget ended before these
 
+# `isSupported()`, `selfTest()`: encrypts a fixed block to see whether that works
+_PROBES = re.compile(r"^(?:is|has|check|detect)\w*[sS]upport|^supports[A-Z]|self_?[tT]est")
+
 
 class JsAnalyzer:
     version = VERSION
@@ -65,6 +68,8 @@ class JsAnalyzer:
                    facts: dict, partial: bool = False, **extra: object) -> dict:
             path, line = original[frame.module.path], node.start_point[0] + 1
             key = (rule_id, reason, path, line)
+            if any(_PROBES.search(f.name or "") for f in it.frames):
+                return {}  # asks the engine what it can do; the values protect nothing
             callers = {role(p) for p, _ in it.sites} | {role(it.frames[0].module.path)
                                                         if it.frames else "product"}
             if key in found:

@@ -46,7 +46,9 @@ PACKAGES = {
     "express-session": "#session", "cookie-session": "#cookiesession",
     "cookie-parser": "#cookieparser", "express-jwt": "#expressjwt", "koa-jwt": "#expressjwt",
     "passport-jwt": "#passportjwt", "@nestjs/jwt": "#nestjwt", "randombytes": "crypto.randomBytes",
-    "util": "util", "buffer": "", "process": "process", "perf_hooks": "", "uuid": "#uuid",
+    "util": "util", "buffer": "", "buffer/": "", "safe-buffer": "", "safer-buffer": "",
+    "crypto-es": "#cryptojs", "crypto-browserify": "crypto", "create-hash": "crypto.createHash",
+    "create-hmac": "crypto.createHmac", "process": "process", "perf_hooks": "", "uuid": "#uuid",
     "aes-js": "#aesjs", "@fastify/jwt": "#fastify", "fastify-jwt": "#fastify",
     "@fastify/session": "#fastify", "@fastify/secure-session": "#fastify",
     "nanoid": "#nanoid", "@noble/ciphers": "#noble", "@noble/hashes": "#noble",
@@ -67,15 +69,24 @@ SMALL_CURVES = re.compile(r"(?:secp|sect|prime|brainpoolP|c2pnb|c2tnb|wap-wsg-id
                           r"(1[0-9]{2}|20[0-9])", re.IGNORECASE)
 PUBLIC = re.compile(r"BEGIN (?:\w+ )?PUBLIC KEY|BEGIN CERTIFICATE|^ssh-|\.pub(?:$|\W)|\.pem$|\.crt$")
 # a fixed HMAC key that only separates purposes: `HMAC("Bitcoin seed", seed)`, "app/keys/v1"
-LABEL = re.compile(r"\bseed\b|(?:^|[/:._ -])v\d+$|/v\d+/", re.IGNORECASE)
+# HMAC with a fixed key is how these derive keys: HKDF-Extract, the start of a DRBG, Noise
+DERIVES = re.compile(r"hkdf|drbg|extract|expand|mixkey|(?:^|_)prf", re.IGNORECASE)
+# HMAC under a fixed key that names a file or a row, not one that signs
+NAMES_A_THING = re.compile(r"(?:path|name|label|slug|fingerprint)$", re.IGNORECASE)
+# one block of a larger construction: CMAC, key wrap, header protection
+ONE_BLOCK = re.compile(r"cmac|subkey|(?:crypt|aes|cipher|ecb)\w*block|block\w*crypt|headerprotect",
+                       re.IGNORECASE)
+LABEL = re.compile(r"\bseed\b|^Noise_|(?:^|[/:._ -])v\d+$|/v\d+/", re.IGNORECASE)
 PLACEHOLDER = re.compile(r"^\s*(?:\{\{.*\}\}|\$?\{\w+\}|<[\w -]+>|%%\w+%%|__\w+__|<%.*%>)\s*$")
 ENCRYPTING = {"encrypt", "wrapKey"}
 SECRET_LAST = {"token", "password", "passwd", "passphrase", "secret", "otp", "passcode", "csrf",
-               "salt", "nonce", "apikey", "pwd", "totp"}
+               "salt", "nonce", "apikey", "pwd", "totp", "verifier"}
+LOGIN = re.compile(r"oauth|authorize|redirect_?uri|openid", re.IGNORECASE)  # `state` is a secret there
 SECRET_PAIRS = {("api", "key"), ("session", "id"), ("session", "key"), ("secret", "key"),
                 ("private", "key"), ("encryption", "key"), ("reset", "code"), ("otp", "code"),
                 ("verification", "code"), ("verify", "code"), ("auth", "code"), ("access", "key"),
-                ("recovery", "code"), ("backup", "code"), ("temp", "password")}
+                ("master", "key"), ("vault", "key"), ("signing", "key"), ("aes", "key"),
+                ("recovery", "code"), ("bootstrap", "code"), ("pairing", "code"), ("login", "code"), ("backup", "code"), ("temp", "password")}
 NOT_SECRET = {"cancel", "cache", "syntax", "last", "next", "prev", "current", "design", "css",
               "lexer", "parser", "sync", "page", "continuation", "count", "mention", "line"}
 CONFIG_LAST = {("jwt", "secret"), ("session", "secret"), ("token", "secret"), ("cookie", "secret"),
@@ -269,7 +280,9 @@ class Library:
         if does == "sign" and "hmac" in api.lower():
             named = texts + [t for o in it.objects(value, state)
                              for t in self.strings(o.fields.get("text"))]
-            if any(LABEL.search(t) for t in named):
+            if any(LABEL.search(t) for t in named) \
+                    or NAMES_A_THING.search(frame.name or "") \
+                    or any(DERIVES.search(f.name or "") for f in it.frames):
                 return None
         facts = None
         if "data" in kinds:
@@ -295,6 +308,9 @@ class Library:
         if not value:
             return None
         kinds = self.kinds(value, state)
+        if mode == "CBC" and kinds == {"data"} and any(
+                ONE_BLOCK.search(f.name or "") for f in it.frames[-2:]):
+            return None  # the block cipher itself, made from CBC with a zero IV
         facts = {"does": ["encrypt"], "key": self.lifetime(key, state), "mode": mode}
         if facts["key"] == "fresh" and kinds & {"once"}:
             return None
@@ -402,7 +418,8 @@ class Library:
             facts = {"does": [does], "mode": mode}
             if OLD_CIPHERS.match(low):
                 self.report(it, "KN031", "BROKEN_CIPHER", api, node, frame, facts, algorithm=name)
-            if mode == "ECB" and not re.match(r"rc4", low):
+            if mode == "ECB" and not re.match(r"rc4", low) \
+                    and not ONE_BLOCK.search(frame.name or ""):
                 self.report(it, "KN013", "ECB_MODE", api, node, frame, facts, algorithm=name)
         return mode
 
@@ -421,7 +438,7 @@ class Library:
         named = [text(n) for n in walk(argument) if n.type in ("identifier", "property_identifier")]
         if any(words(n) and words(n)[-1] in ("password", "passwd", "pwd") for n in named) \
                 and re.search(r"passw|pwd|login|user|auth|hash", frame.name, re.IGNORECASE) \
-                and not re.search(r"key|deriv|encrypt|decrypt|cipher|proof|scram|digest",
+                and not re.search(r"key|deriv|encrypt|decrypt|cipher|proof|scram|digest|prehash",
                                   frame.name, re.IGNORECASE):
             self.report(it, "KN033", "PASSWORD_FAST_HASH", api, node, frame, {"does": ["hash"]},
                         algorithm=names[0])
@@ -441,6 +458,9 @@ class Library:
             return
         parts = meaning(name)
         kind = secret_name(name)
+        if not kind and parts[-1:] == ("state",) and node.type != "pair" \
+                and LOGIN.search(frame.module.text):
+            kind = "state"
         if not kind and tuple(parts[-2:]) not in CONFIG_LAST:
             return
         source = next((c for c in node.named_children if c.type != "comment"), None) \
@@ -450,7 +470,9 @@ class Library:
             weak = "prng" if "prng" in kinds else "time" if "time" in kinds else ""
             if weak == "time" and kind in ("nonce", "csrf", "salt"):
                 weak = ""  # a counter for a request is meant to follow the clock
-            if weak and not kinds & {"unknown", "strong"}:
+            fallback = source is not None and source.type == "binary_expression" and text(
+                source.child_by_field_name("operator")) in ("||", "??")  # opts.token || random()
+            if weak and (fallback or not kinds & {"unknown", "strong"}):
                 key = (frame.node.id, weak)
                 plain = source is not None and source.type in (
                     "identifier", "shorthand_property_identifier", "member_expression")
@@ -470,7 +492,8 @@ class Library:
                 len(t) >= 8 and not re.search(r"[\s/{(]", t) and re.search(r"[a-z]", t)
                 and not (known and set(parts[-2:]) <= set(words(t)))
                 and (known or len(t) >= 12 and re.search(r"\d", t)) for t in texts)
-            if any(PUBLIC.search(t) for t in texts) or not any(texts):
+            if any(PUBLIC.search(t) for t in texts) or not any(texts) \
+                    or {"dev", "test", "example", "demo", "mock", "sample", "dummy"} & set(parts):
                 return
             started = [p for p, _ in it.sites] + [it.frames[0].module.path]
             if (fallback or literal) and not any(it.is_test(p) for p in started):
@@ -595,19 +618,32 @@ class Library:
             return self.buffer(it, state, derive(args[:1], state)) if args else UNKNOWN
         return it.unfollowed(args, state, node)
 
+    def _is_size(self, node: Node) -> bool:
+        """The argument is named or computed like a size; `b.slice(0, b.length)` is content."""
+        arguments = node.child_by_field_name("arguments")
+        first = next((a for a in arguments.named_children if a.type != "comment"), None) \
+            if arguments is not None else None
+        while first is not None and first.type in ("await_expression", "parenthesized_expression"):
+            first = first.named_children[-1]
+        if first is not None and first.type == "call_expression" and not re.match(
+                r"Math\.|Number|parseInt|\w*(?:[lL]en|[sS]ize)", text(
+                    first.child_by_field_name("function")).split("(")[0].replace("this.", "")):
+            return False
+        return SIZE.search(self._shown(node, 0)) is not None
+
     def _sized(self, it: Interpreter, args: list[Value], state: State, node: Node) -> Value:
         """`new Uint8Array(16)`, `new Uint8Array([1, 2])`, `new Uint8Array(ivLength)`"""
         first = self.arg(args, 0)
         if self.numbers(first) and len(first) == 1:
             return self.zeros(it, state, int(self.numbers(first)[0]))
         if first == NULL:
-            return self.zeros(it, state, None)
+            return self.zeros(it, state, None if args else 0)
         if any(a[0] in "wse" for a in first):
             return self.zeros(it, state, None)  # a size, not the content
         objects = it.objects(first, state)
         if not objects:
             # an unknown size gives zeros, an unknown array gives unknown bytes
-            sized = first == DATA or self.numbers(first) or SIZE.search(self._shown(node, 0))
+            sized = first == DATA or self.numbers(first) or self._is_size(node)
             return self.zeros(it, state, None) if sized else UNKNOWN
         size = objects[0].fields.get("length")
         value = self.buffer(it, state, derive([first], state))
@@ -824,9 +860,22 @@ class Library:
             return every
         return UNKNOWN if name in ("includes", "indexOf", "keys", "entries", "values") else None
 
+    def _varying(self, value: Value) -> Value:
+        return UNKNOWN if DATA <= value or self.numbers(value) else value
+
     def _on_buf(self, it: Interpreter, atom: Atom, obj: Obj, name: str, args: list[Value],
                 node: Node, state: State, frame: Frame) -> Value | None:
         value = frozenset({atom})
+        number = re.match(r"(set|write)(?:Big)?(?:U?[Ii]nt|Float|Double)", name)
+        if number:  # a counter or a length, unless the code spells the number
+            at = 1 if number[1] == "set" else 0
+            literal = re.fullmatch(r"-?\d[\dA-Fa-fx_]*n?", self._shown(node, at))
+            it.fill(atom, DATA if literal else self._varying(self.arg(args, at)), state, False)
+            return value
+        if name == "fill" and self.arg(args, 0) == const(0):
+            if "blank" not in obj.fields:  # wiped after use, or bytes that are not followed
+                it.fill(atom, UNKNOWN, state)
+            return value
         if name in ("write", "fill", "set", "copy") or name.startswith("write"):
             if name == "copy":
                 for target in self.arg(args, 0):
@@ -837,7 +886,7 @@ class Library:
             return value
         if name in ("slice", "subarray"):
             ends = [self.numbers(a) for a in args[:2]]
-            if not args:
+            if not args or obj.fields.get("length") == const(0):
                 return value
             part = self.buffer(it, state, derive([value], state))
             fields = state.writable(next(iter(part))[1]).fields
@@ -893,7 +942,7 @@ class Library:
                 facts.append(self.nonce(it, a[2], a[1], mode or "unknown", api, node, state, frame,
                                         what))
                 self._length(it, a[2], mode, api, node, state, frame)
-            sealed = mode in ("GCM", "OCB", "CHACHA20")
+            sealed = mode in ("GCM", "OCB") or any("poly1305" in n.lower() for n in names)
             cls = "Decipher" if does == "decrypt" and sealed else "Cipher"
             return it.new(cls, state, {"facts": [f for f in facts if f is not None], "mode": mode,
                                        "site": (frame, node)})
@@ -969,7 +1018,7 @@ class Library:
         """GCM takes any length; one below 12 bytes repeats or is guessed sooner."""
         for obj in it.objects(value, state):
             size = self.numbers(obj.fields.get("length"))
-            if mode in ("GCM", "CHACHA20") and len(size) == 1 and size[0] < 12:
+            if mode in ("GCM", "CHACHA20") and len(size) == 1 and 0 < size[0] < 12:
                 self.report(it, "KN008", "NONCE_LENGTH", api, node, frame, {"does": ["encrypt"]},
                             observed_length=size[0], required_length=12)
 
