@@ -12,7 +12,9 @@ from fastapi.testclient import TestClient
 
 from keynonce_guard.app import create_app
 from keynonce_guard.config import Settings
+from keynonce_guard.exploitability import assess
 from keynonce_guard.java.analyzer import JavaAnalyzer
+from keynonce_guard.source_facts import annotate_java
 
 KEY = 'new SecretKeySpec({}, "AES");'
 
@@ -156,9 +158,55 @@ def test_recursion_and_syntax_errors_do_not_stop_the_scan() -> None:
     assert [p for p, _ in result.syntax_errors] == ["B.java"]
 
 
-def test_node_budget_is_enforced() -> None:
-    with pytest.raises(ValueError, match="budget"):
-        JavaAnalyzer().analyze([("A.java", body("int a = 1;" * 200))], "S", 100)
+def test_large_project_is_read_in_part_with_crypto_first() -> None:
+    plain = [(f"P{i}.java", f"class P{i} {{ {'int a = 1;' * 50} }}") for i in range(6)]
+    result = JavaAnalyzer().analyze([*plain, ("Z.java", body('Cipher.getInstance("DES");'))], "S", 100)
+    assert [f.rule_id for f in result.findings] == ["KN031"]
+    assert result.unread and "Z.java" not in result.unread
+
+
+def test_initialiser_that_throws_does_not_stop_the_scan() -> None:
+    source = """class A {
+      static int made = 0;
+      static { throw new IllegalStateException(); }
+      static byte[] seal(byte[] key) throws Exception {
+        return Cipher.getInstance("DES").doFinal(key); } }"""
+    assert [f.rule_id for f in JavaAnalyzer().analyze([("A.java", source)], "S", 10**6).findings] == ["KN031"]
+
+
+@pytest.mark.parametrize("source", [
+    # a range fill keeps what the array already holds
+    """class A { void f(byte[] hash) { byte[] k = new byte[16];
+       System.arraycopy(hash, 0, k, 0, 8); java.util.Arrays.fill(k, 8, 16, (byte) 1);
+       new SecretKeySpec(k, "AES"); } }""",
+    # a field that is still null cannot be a constant password
+    """class A { private String pass; A() { this(null); } A(String p) { pass = p; }
+       void seal() { new PBEKeySpec(pass.toCharArray()); }
+       static void run() { new A().seal(); } }"""])
+def test_unknown_material_is_not_called_constant(source: str) -> None:
+    assert JavaAnalyzer().analyze([("A.java", source)], "S", 10**6).findings == []
+
+
+def _class_of(source: str) -> str:
+    found = JavaAnalyzer().analyze([("A.java", source)], "S", 10**6).findings
+    annotate_java(source, "A.java", found)
+    return assess(found[0].rule_id, found[0].evidence)["class"]
+
+
+def test_password_of_a_keystore_in_memory_protects_nothing() -> None:
+    source = """class A { void f(KeyStore s, Key k) throws Exception {
+      s.setKeyEntry("a", k, "changeit".toCharArray(), null); %s } }"""
+    assert _class_of(source % "") == "informational"
+    assert _class_of(source % 's.store(out, secret);') != "informational"
+
+
+def test_hkdf_without_salt_is_not_a_fixed_key() -> None:
+    source = """class %s { byte[] extract(byte[] salt, byte[] ikm) throws Exception {
+      Mac mac = Mac.getInstance("HmacSHA256");
+      if (salt == null) { mac.init(new SecretKeySpec(new byte[32], "HmacSHA256")); }
+      return mac.doFinal(ikm); } }"""
+    assert _class_of(source % "Hkdf") == "informational"
+    assert _class_of(source % "Other") != "informational"
 
 
 def test_upload_scans_java_and_python_together(tmp_path: Path) -> None:

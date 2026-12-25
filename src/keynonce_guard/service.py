@@ -134,7 +134,9 @@ class ScanService:
             parse_errors.extend({"path": item.rsplit(":", 1)[0], "line": 1, "message":
                                  f"Hết ngân sách phân tích ở {item.rsplit(':', 1)[-1]}"}
                                 for item in java.incomplete)
-            coverage = {"java_files": len(java_files),
+            parse_errors.extend({"path": path, "line": 1, "message":
+                                 "Hết ngân sách phân tích, chưa đọc tệp này"} for path in java.unread)
+            coverage = {"java_files": len(java_files) - len(java.unread),
                         "java_entry_points_without_calls": java.without_calls}
         if js_files:
             js = self.js.analyze(js_files, scan_id, self.settings.max_ast_nodes)

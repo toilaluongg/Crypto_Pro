@@ -13,6 +13,7 @@ from tree_sitter import Node
 from .values import (
     CONTENT,
     DATA,
+    NULL,
     PRNG,
     REST,
     STRONG,
@@ -233,7 +234,10 @@ class _Call:
         if kind == "Instant" and name == "now":
             return TIME
         if kind == "Arrays" and name == "fill" and len(args) >= 2:
-            self.fill(args[0], args[-1])
+            if len(args) == 4:  # a range only
+                self.copy(args[-1], args[0])
+            else:
+                self.fill(args[0], args[-1])
             return UNKNOWN
         if kind in ("Arrays", "List") and name in ("asList", "of"):
             return self.vm.new("List", self.state, dict(enumerate(args)))
@@ -305,7 +309,9 @@ class _Call:
 
     # ------------------------------------------------------------------ instance calls
     def instance(self) -> Value:
-        value = self.receiver
+        value = self.receiver - NULL  # a call on null throws: there is no result to judge
+        if not value:
+            return self.unmodelled()
         if self.name in ("getBytes", "toCharArray"):
             value = self.without_placeholder(value)
         known = concrete(value)

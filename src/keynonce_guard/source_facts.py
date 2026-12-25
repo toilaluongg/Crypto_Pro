@@ -619,4 +619,12 @@ def annotate_java(source: str, path: str, findings: list[Finding]) -> None:
         if re.search(pattern, source)]
     for finding in findings:
         if finding.location.path == path:
-            finding.evidence["facts"] = {"code": code_role(path), "does": does}
+            facts = finding.evidence["facts"] = {"code": code_role(path), "does": does}
+            line, reason = finding.location.line, finding.evidence["reason_codes"][0]
+            near = "\n".join(source.splitlines()[max(0, line - 9):line + 4])
+            if reason == "KEYSTORE_PASSWORD_CONSTANT" and not re.search(r"\.\s*store\s*\(", source) \
+                    and finding.evidence["api"] == "KeyStore.setKeyEntry":
+                facts["stated"] = "in_memory"
+            elif reason == "KEY_CONSTANT" and re.search(r"hkdf|5869", source, re.IGNORECASE) \
+                    and re.search(r"\bsalt\b", near) and re.search(r"new\s+byte\s*\[", near):
+                facts["stated"] = "no_salt"

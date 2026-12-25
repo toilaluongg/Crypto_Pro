@@ -194,17 +194,26 @@ class Interpreter:
                 if is_static != static:
                     continue
                 saved, state.env = state.env, {}
+                before = dict(state.heap)
                 if name is None:
                     self.block(node, state, frame)
-                    state.alive = True
+                    self._revive(state, before)
                 else:
                     value = (self.initial(node, type_name, state, frame) if node is not None
                              else self.default(type_name))
+                    self._revive(state, before)
                     target = (state.writable(("static", cls.key)) if static
                               else next(iter(self.objects(this, state)), None))
                     if target is not None:
                         target.fields[name] = value
                 state.env = saved
+
+    @staticmethod
+    def _revive(state: State, before: dict) -> None:
+        """An initialiser that always throws leaves no state: go on with what was there."""
+        if not state.alive:
+            state.heap, state.alive = {**before, **state.heap}, True
+            state.owned = set()
 
     def statics(self, info: ClassInfo, state: State) -> Obj:
         key = ("static", info.key)

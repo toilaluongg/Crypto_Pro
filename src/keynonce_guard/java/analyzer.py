@@ -9,12 +9,14 @@ from tree_sitter import Node
 
 from ..models import Confidence, Finding, FindingStatus, Location
 from ..rules import RULES
+from ..source_facts import code_role
 from .interpreter import Frame, Interpreter
 from .jca import call
-from .program import Program
+from .program import SINK_TYPES, Program
 
 VERSION = "0.2.0"
 TOOL_ID = "java-jca-analyzer"
+_SINKS = re.compile(rf"\b(?:{'|'.join(sorted(SINK_TYPES))})\b")
 _ALGORITHM = re.compile(r"[A-Za-z0-9/_.+-]{1,48}")
 
 
@@ -25,20 +27,32 @@ class JavaResult:
     incomplete: list[str] = field(default_factory=list)
     without_calls: int = 0
     nodes: int = 0
+    unread: list[str] = field(default_factory=list)  # the node budget ended before these
 
 
 class JavaAnalyzer:
     version = VERSION
 
-    def analyze(self, files: list[tuple[str, str]], scan_id: str, max_nodes: int) -> JavaResult:
-        result = JavaResult()
+    @staticmethod
+    def _index(files: list[tuple[str, str]], max_nodes: int, result: JavaResult) -> Program:
         program = Program()
-        for path, source in files:
+        for i, (path, source) in enumerate(files):
+            if program.nodes > max_nodes:
+                result.unread = [p for p, _ in files[i:]]
+                break
             line = program.add(path, source)
             if line is not None:
                 result.syntax_errors.append((path, line))
-            if program.nodes > max_nodes:
-                raise ValueError("AST node budget exceeded")
+        return program
+
+    def analyze(self, files: list[tuple[str, str]], scan_id: str, max_nodes: int) -> JavaResult:
+        result = JavaResult()
+        program = self._index(files, max_nodes, result)
+        if result.unread:  # too large: product files that name a crypto type first, tests last
+            files = sorted(files, key=lambda f: (code_role(f[0]) in ("test", "example"),
+                                                 not _SINKS.search(f[1])))
+            result = JavaResult()
+            program = self._index(files, max_nodes, result)
         result.nodes = program.nodes
         found: dict[tuple, Finding] = {}
 
