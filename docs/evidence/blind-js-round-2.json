@@ -1,0 +1,355 @@
+{
+ "title": "Vòng JS-2 (vòng cuối): gói, nhãn và kết quả lần chạy đầu",
+ "labelled_on": "2026-12-25",
+ "labels_sha256": "ed238dd7fdce10548c7c1ba49076269e17207530627e1680482796e398aec736",
+ "labels": {
+  "token": 74,
+  "nonce": 77,
+  "other": 148,
+  "salt": 22,
+  "key": 23
+ },
+ "sites": 344,
+ "packages_with_in_scope_sites": 63,
+ "looked_at": 768,
+ "packages": [],
+ "results": {
+  "commit": "21683942846af1ff3a8f29251ffa61179ac04e39",
+  "source_sha256": "c5bcf51e25cfbc1296139d72ee878b4ec9c2f46eb247533c0448e4333cd84331",
+  "scan": {
+   "packages": 200,
+   "files": 12487,
+   "crashes": 0,
+   "incomplete_packages": 48,
+   "findings": 177,
+   "by_code": {
+    "product": 134,
+    "test": 40,
+    "example": 2,
+    "tooling": 1
+   },
+   "product_by_class": {
+    "unproven": 84,
+    "informational": 41,
+    "likely": 9
+   },
+   "product_by_rule": {
+    "KN006": 38,
+    "KN003": 18,
+    "KN033": 17,
+    "KN032": 32,
+    "KN001": 15,
+    "KN002": 8,
+    "KN005": 2,
+    "KN013": 4
+   },
+   "slowest_seconds": [
+    23.46,
+    23.02,
+    20.61
+   ]
+  },
+  "precision": {
+   "described_correctly_all": {
+    "hit": 114,
+    "of": 134,
+    "share": 0.851,
+    "wilson95": [
+     0.781,
+     0.901
+    ],
+    "bootstrap95_by_package": [
+     0.737,
+     0.931
+    ],
+    "packages": 46
+   },
+   "described_correctly_likely_unproven": {
+    "hit": 74,
+    "of": 93,
+    "share": 0.796,
+    "wilson95": [
+     0.703,
+     0.865
+    ],
+    "bootstrap95_by_package": [
+     0.579,
+     0.916
+    ],
+    "packages": 32
+   },
+   "real_weakness_likely_unproven": {
+    "hit": 16,
+    "of": 93,
+    "share": 0.172,
+    "wilson95": [
+     0.109,
+     0.261
+    ],
+    "bootstrap95_by_package": [
+     0.049,
+     0.383
+    ],
+    "packages": 32
+   },
+   "described_likely": {
+    "hit": 6,
+    "of": 9,
+    "share": 0.667,
+    "wilson95": [
+     0.354,
+     0.879
+    ],
+    "bootstrap95_by_package": [
+     0.286,
+     0.933
+    ],
+    "packages": 7
+   },
+   "real_likely": {
+    "hit": 3,
+    "of": 9,
+    "share": 0.333,
+    "wilson95": [
+     0.121,
+     0.646
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.692
+    ],
+    "packages": 7
+   },
+   "described_unproven": {
+    "hit": 68,
+    "of": 84,
+    "share": 0.81,
+    "wilson95": [
+     0.713,
+     0.879
+    ],
+    "bootstrap95_by_package": [
+     0.567,
+     0.931
+    ],
+    "packages": 31
+   },
+   "real_unproven": {
+    "hit": 13,
+    "of": 84,
+    "share": 0.155,
+    "wilson95": [
+     0.093,
+     0.247
+    ],
+    "bootstrap95_by_package": [
+     0.035,
+     0.397
+    ],
+    "packages": 31
+   }
+  },
+  "recall_planted": {
+   "recall_zeros_nonce+key": {
+    "hit": 73,
+    "of": 100,
+    "share": 0.73,
+    "wilson95": [
+     0.636,
+     0.807
+    ],
+    "bootstrap95_by_package": [
+     0.617,
+     0.837
+    ],
+    "packages": 63
+   },
+   "recall_zeros_nonce": {
+    "hit": 67,
+    "of": 77,
+    "share": 0.87,
+    "wilson95": [
+     0.777,
+     0.928
+    ],
+    "bootstrap95_by_package": [
+     0.76,
+     0.963
+    ],
+    "packages": 53
+   },
+   "recall_zeros_key": {
+    "hit": 6,
+    "of": 23,
+    "share": 0.261,
+    "wilson95": [
+     0.125,
+     0.465
+    ],
+    "bootstrap95_by_package": [
+     0.08,
+     0.5
+    ],
+    "packages": 18
+   },
+   "recall_zeros_salt": {
+    "hit": 13,
+    "of": 22,
+    "share": 0.591,
+    "wilson95": [
+     0.387,
+     0.767
+    ],
+    "bootstrap95_by_package": [
+     0.381,
+     0.783
+    ],
+    "packages": 21
+   },
+   "recall_zeros_token": {
+    "hit": 2,
+    "of": 74,
+    "share": 0.027,
+    "wilson95": [
+     0.007,
+     0.093
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.072
+    ],
+    "packages": 54
+   },
+   "recall_math_random_nonce+key": {
+    "hit": 86,
+    "of": 100,
+    "share": 0.86,
+    "wilson95": [
+     0.779,
+     0.915
+    ],
+    "bootstrap95_by_package": [
+     0.765,
+     0.94
+    ],
+    "packages": 63
+   },
+   "recall_math_random_nonce": {
+    "hit": 70,
+    "of": 77,
+    "share": 0.909,
+    "wilson95": [
+     0.824,
+     0.955
+    ],
+    "bootstrap95_by_package": [
+     0.802,
+     0.987
+    ],
+    "packages": 53
+   },
+   "recall_math_random_key": {
+    "hit": 16,
+    "of": 23,
+    "share": 0.696,
+    "wilson95": [
+     0.491,
+     0.844
+    ],
+    "bootstrap95_by_package": [
+     0.474,
+     0.871
+    ],
+    "packages": 18
+   },
+   "recall_math_random_salt": {
+    "hit": 17,
+    "of": 22,
+    "share": 0.773,
+    "wilson95": [
+     0.566,
+     0.899
+    ],
+    "bootstrap95_by_package": [
+     0.591,
+     0.92
+    ],
+    "packages": 21
+   },
+   "recall_math_random_token": {
+    "hit": 43,
+    "of": 74,
+    "share": 0.581,
+    "wilson95": [
+     0.467,
+     0.687
+    ],
+    "bootstrap95_by_package": [
+     0.446,
+     0.711
+    ],
+    "packages": 54
+   }
+  },
+  "one_file_dominates": {
+   "what": "31 trong 93 phát hiện likely/unproven là cùng một luật trên một tệp vectơ kiểm thử được đóng gói trong sản phẩm của một gói. Mô tả đúng, không phải điểm yếu.",
+   "described_without_it": [
+    43,
+    62,
+    [
+     0.57,
+     0.794
+    ]
+   ],
+   "real_without_it": [
+    16,
+    62,
+    [
+     0.166,
+     0.379
+    ]
+   ],
+   "note": "Phép tính sau khi thấy dữ liệu, chỉ để giải thích. Số chính vẫn là 74/93 và 16/93."
+  },
+  "wrong_descriptions": {
+   "filled or pooled buffer read as constant": 3,
+   "derived IV, salt or key read as constant": 10,
+   "protocol or placeholder value read as constant": 4,
+   "clock step of TOTP read as a secret": 1,
+   "iteration count from the server read as fixed": 1,
+   "key array read as constant (informational)": 1
+  },
+  "njsscan_1.0.2_same_planted_files": {
+   "in_scope_zeros": [
+    0,
+    100
+   ],
+   "in_scope_math_random": [
+    81,
+    100
+   ],
+   "salt_math_random": [
+    17,
+    22
+   ],
+   "token_math_random": [
+    50,
+    74
+   ],
+   "token_zeros": [
+    1,
+    74
+   ],
+   "note": "Báo mọi lời gọi Math.random bất kể dùng vào đâu; không phát hiện khóa hoặc nonce cố định nào."
+  },
+  "sha256": {
+   "bscan2.json": "74946b85ada97d56f08b01dad175b26f7313be47bdfd58b565f0d5d5d460ce2b",
+   "bmut2.json": "22e8cb32009233da5a7f4f6c60507a7afb4062d9e6161537d276ae90dc6a508a",
+   "judge2.json": "f29a0b5854f31ca187175a1f9e3cf0b26907768417bd0e5a08439be052bd4a6d",
+   "labels2_run.json": "1967b4f265d8e9b13a72d3a5522710ef8edccc55c92eb51e6c68703a6259f0db"
+  },
+  "judged_by": "Nhóm tự đọc mã từng phát hiện; chưa có người chấm độc lập",
+  "withheld": "Không nêu gói nào có điểm yếu nào, vì chưa báo cho tác giả"
+ },
+ "notes": "Nhãn và mã băm của nhãn được ghi vào tệp trước khi chạy công cụ nhưng chỉ được đẩy lên GitHub cùng kết quả. Nhãn token có 74 vị trí vì bộ gói này nhiều thư viện đăng nhập hơn."
+}
