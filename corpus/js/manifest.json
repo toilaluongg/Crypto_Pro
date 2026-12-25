@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0",
+  "note": "Project-written Node.js service, weak and fixed version. The files of a project are analysed together.",
+  "cases": [
+    {
+      "case_id": "JS-1.0.0-CONFIG",
+      "project": "orders-service-1.0.0",
+      "path": "orders-service-1.0.0/src/config.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    },
+    {
+      "case_id": "JS-1.0.0-CARDS",
+      "project": "orders-service-1.0.0",
+      "path": "orders-service-1.0.0/src/cards.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": [
+        "KN001",
+        "KN003"
+      ]
+    },
+    {
+      "case_id": "JS-1.0.0-USERS",
+      "project": "orders-service-1.0.0",
+      "path": "orders-service-1.0.0/src/users.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": [
+        "KN002",
+        "KN033"
+      ]
+    },
+    {
+      "case_id": "JS-1.0.0-AUTH",
+      "project": "orders-service-1.0.0",
+      "path": "orders-service-1.0.0/src/auth.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": [
+        "KN001"
+      ]
+    },
+    {
+      "case_id": "JS-1.0.0-EXPORT",
+      "project": "orders-service-1.0.0",
+      "path": "orders-service-1.0.0/src/export.ts",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": [
+        "KN013"
+      ]
+    },
+    {
+      "case_id": "JS-1.0.0-SERVER",
+      "project": "orders-service-1.0.0",
+      "path": "orders-service-1.0.0/src/server.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    },
+    {
+      "case_id": "JS-1.1.0-CONFIG",
+      "project": "orders-service-1.1.0",
+      "path": "orders-service-1.1.0/src/config.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    },
+    {
+      "case_id": "JS-1.1.0-CARDS",
+      "project": "orders-service-1.1.0",
+      "path": "orders-service-1.1.0/src/cards.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    },
+    {
+      "case_id": "JS-1.1.0-USERS",
+      "project": "orders-service-1.1.0",
+      "path": "orders-service-1.1.0/src/users.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    },
+    {
+      "case_id": "JS-1.1.0-AUTH",
+      "project": "orders-service-1.1.0",
+      "path": "orders-service-1.1.0/src/auth.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    },
+    {
+      "case_id": "JS-1.1.0-EXPORT",
+      "project": "orders-service-1.1.0",
+      "path": "orders-service-1.1.0/src/export.ts",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    },
+    {
+      "case_id": "JS-1.1.0-SERVER",
+      "project": "orders-service-1.1.0",
+      "path": "orders-service-1.1.0/src/server.js",
+      "origin_type": "synthetic",
+      "license": "project-owned",
+      "split": "development",
+      "expected_rules": []
+    }
+  ]
+}

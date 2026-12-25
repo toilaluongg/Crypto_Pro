@@ -30,7 +30,7 @@ from .config import Settings
 from .deps.inventory import InventoryError
 from .deps.inventory import parse_inventory as parse_sbom
 from .exploitability import ORDER as CLASS_ORDER
-from .ingest import UploadRejected
+from .ingest import INSTALLED, JS_SUFFIXES, UploadRejected
 from .keylifecycle import KeyInventoryRejected
 from .keylifecycle import parse_inventory as parse_keys
 from .models import EvidenceRecord
@@ -69,7 +69,7 @@ def _c(control_id: str, sr: str, title: str, needs: tuple[str, ...], rules: set[
 
 CONTROLS: tuple[Control, ...] = (
     _c("C01", "SR-01", "Khóa, salt và token trong mã nguồn đến từ nguồn an toàn", ("source",),
-       {"KN001", "KN002", "KN009", "KN033"}, "Thư mục mã nguồn .py hoặc .java của bản build"),
+       {"KN001", "KN002", "KN009", "KN033"}, "Thư mục mã nguồn .py, .java, .js, .ts của bản build"),
     _c("C02", "SR-01", "Bộ sinh ngẫu nhiên lúc chạy đúng nguồn gốc và không lặp", ("telemetry",),
        {"KN001", "KN002", "KN027", "KN028", "KN030"},
        "Telemetry JSONL theo schema khóa/nonce (USER_GUIDE, mục Telemetry)"),
@@ -79,14 +79,14 @@ CONTROLS: tuple[Control, ...] = (
        ("telemetry",), {"KN006", "KN009", "KN029", "KN037"},
        "Telemetry có key_id_hash, lifecycle_state và expires_at", ("telemetry", "capture")),
     _c("C05", "SR-03", "Mã nguồn không dùng nonce cố định hoặc sai cách", ("source",),
-       NONCE_RULES, "Thư mục mã nguồn .py hoặc .java của bản build"),
+       NONCE_RULES, "Thư mục mã nguồn .py, .java, .js, .ts của bản build"),
     _c("C06", "SR-03", "Nonce không lặp qua khởi động lại hoặc nhiều tiến trình",
        ("capture", "telemetry"), NONCE_RULES | {"KN002"},
        "PCAP kèm TLS key log của ít nhất hai lần chạy (run1/, run2/), hoặc telemetry có hai boot_id",
        ("capture", "telemetry")),
     _c("C07", "SR-04", "Mã nguồn không dùng sai thuật toán, tham số hoặc bước xác thực",
        ("source",), {"KN005", "KN006", "KN013", "KN014", "KN031", "KN032", "KN034", "KN035"},
-       "Thư mục mã nguồn .py hoặc .java của bản build"),
+       "Thư mục mã nguồn .py, .java, .js, .ts của bản build"),
     _c("C08", "SR-04", "Kênh truyền và cấu hình thực tế đủ mạnh", ("capture", "config"),
        {"KN001", "KN005", "KN010", "KN011", "KN012", "KN013", "KN014", "KN015", "KN016", "KN017", "KN038",
         "KN039", "KN018", "KN031", "KN032", "KN034"},
@@ -135,6 +135,9 @@ CRYPTO_IMPORTS = {"cryptography": "cryptography", "Crypto": "pycryptodome",
                   "Cryptodome": "pycryptodomex", "nacl": "pynacl", "jwt": "pyjwt",
                   "jose": "python-jose", "jwcrypto": "jwcrypto", "authlib": "authlib",
                   "paramiko": "paramiko", "rsa": "rsa", "ecdsa": "ecdsa", "OpenSSL": "pyopenssl"}
+NPM_CRYPTO = re.compile(
+    r"(?:from\s*|require\(\s*|import\s*\(?\s*)['\"](crypto-js|jsonwebtoken|jose|node-forge|tweetnacl|"
+    r"aes-js|jwt-simple|libsodium-wrappers|express-jwt|passport-jwt|@fastify/jwt)(?=['\"/])")
 RETIRED = {"revoked", "revoked_enabled", "destroyed", "pending_deletion", "disabled"}
 
 
@@ -249,6 +252,8 @@ def collect_facts(files: list[tuple[str, bytes]], routing: dict[str, str]) -> di
                          and not node.level else [])
                 imports |= {CRYPTO_IMPORTS[n.split(".")[0]] for n in names
                             if n.split(".")[0] in CRYPTO_IMPORTS}
+        elif kind == "source" and path.lower().endswith(JS_SUFFIXES) and not INSTALLED.search(path):
+            imports |= set(NPM_CRYPTO.findall(data.decode("utf-8", "replace")))
         elif kind == "inventory":
             try:
                 components |= {c.name.lower().replace("_", "-")

@@ -227,13 +227,13 @@
 </section>
 
 <section id="tab-source" class="hidden">
-  <h1>Quét mã nguồn Python và Java</h1>
+  <h1>Quét mã nguồn Python, Java, JavaScript và TypeScript</h1>
   <p class="lead">Phân tích tĩnh (không import, không biên dịch, không chạy code) để tìm khóa hard-code, nonce/IV cố định,
     RNG yếu, ECB/DES/RC4, salt cố định, khóa RSA ngắn, bỏ qua kiểm tra tag AEAD…</p>
   <div class="card">
     <label class="drop" id="src-drop">
-      <input id="src-file" type="file" accept=".py,.java,.zip,.whl,.tar,.gz,.tgz,.bz2,.xz">
-      <b>Chọn một file .py, .java hoặc cả repo (.zip, .tar.gz, .whl)</b><br><span class="muted">tối đa 64 MiB, 5.000 file nguồn</span>
+      <input id="src-file" type="file" accept=".py,.java,.js,.mjs,.cjs,.jsx,.ts,.mts,.cts,.tsx,.zip,.whl,.tar,.gz,.tgz,.bz2,.xz">
+      <b>Chọn một file .py, .java, .js, .ts hoặc cả repo (.zip, .tar.gz, .whl)</b><br><span class="muted">tối đa 64 MiB, 5.000 file nguồn</span>
       <div class="files" id="src-list"></div>
     </label>
     <div class="row"><button class="btn" id="src-run">Quét mã</button></div>
@@ -389,7 +389,7 @@ $('#cap-run').onclick = async ev => {
   catch (e) { error($('#cap-note'), e); }
 };
 $('#src-run').onclick = async ev => {
-  const f = $('#src-file').files[0]; if (!f) return error($('#src-list'), 'Hãy chọn file .py, .java hoặc archive .zip, .tar.gz, .whl.');
+  const f = $('#src-file').files[0]; if (!f) return error($('#src-list'), 'Hãy chọn file .py, .java, .js, .ts hoặc archive .zip, .tar.gz, .whl.');
   const fd = new FormData(); fd.append('file', f);
   try { const b = await call(ev.target, '/api/v1/scans', {method:'POST', body:fd}); openScan(b.summary.scan_id); }
   catch (e) { error($('#src-list'), e); }

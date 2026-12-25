@@ -1,0 +1,2 @@
+{ "name": "orders-service", "version": "1.0.0", "private": true, "main": "src/server.js",
+  "dependencies": { "express": "^4.21.0", "jsonwebtoken": "^9.0.2" } }

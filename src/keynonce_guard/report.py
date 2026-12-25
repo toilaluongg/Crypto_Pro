@@ -227,6 +227,17 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
     if kind == "source" and metadata.get("java_entry_points_without_calls"):
         items.append(f"{metadata['java_entry_points_without_calls']} phương thức Java chỉ được phân tích "
                      "riêng lẻ, không lần theo lời gọi hàm (hết ngân sách).")
+    if kind == "source" and metadata.get("js_entry_points_without_calls"):
+        items.append(f"{metadata['js_entry_points_without_calls']} hàm JavaScript/TypeScript chỉ được "
+                     "phân tích riêng lẻ, không lần theo lời gọi hàm (hết ngân sách).")
+    if kind == "source" and (skipped := metadata.get("js_files_skipped")):
+        if skipped.get("minified"):
+            items.append(f"{skipped['minified']} tệp JavaScript đã minify hoặc đóng gói, chưa phân tích.")
+        names = {"vendored": "trong node_modules", "built": "bản biên dịch trùng với mã nguồn",
+                 "declarations": "chỉ khai báo kiểu"}
+        if any(skipped.get(k) for k in names):
+            items.append("Tệp JavaScript/TypeScript bỏ qua có chủ đích: " + ", ".join(
+                f"{skipped[k]} {names[k]}" for k in names if skipped.get(k)) + ".")
     return items
 
 
@@ -236,7 +247,7 @@ SCOPE_DISCLAIMER = ("Kết luận chỉ áp dụng cho input đã cung cấp; kh
 
 # True of every scan of that kind, so they say nothing about this input. Any other limitation is a
 # gap in what was supplied or read; the release assessment treats it as missing evidence.
-STANDING_LIMITATIONS = ("File cấu hình chỉ cho biết", "Chỉ dựa trên metadata khóa",
+STANDING_LIMITATIONS = ("Tệp JavaScript/TypeScript bỏ qua có chủ đích", "File cấu hình chỉ cho biết", "Chỉ dựa trên metadata khóa",
                         "Finding hunting là giả thuyết", "Chỉ đối chiếu component khai báo",
                         SCOPE_DISCLAIMER)
 

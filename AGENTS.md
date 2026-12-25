@@ -22,10 +22,17 @@ the safety invariants in `Memory.md`, `Architech.md` and `Context.md` and report
 - Deterministic rules, tests and oracles are the security authority. AI may only triage or explain.
 - Never import or execute uploaded source code.
 - Dynamic execution is limited to project-owned, allowlisted fixtures with resource limits.
+  One exception, approved by the owner on 2026-12-25: `scripts/run_npm_lab.py` may run open-source
+  npm packages, only inside an isolated namespace without network, as a non-root user, without the
+  environment, keys or files of the host, with RAM/CPU limits and 60 seconds. Install scripts never
+  run (`npm install --ignore-scripts`). If the isolation cannot be built, nothing runs. The product
+  never runs uploaded code.
 - Never send raw source, keys, nonces, secrets or credentials to an AI provider.
   One exception, approved by the owner on 2026-12-22: `scripts/evaluate_llm.py` may send the
-  project-owned corpus, project-written fixtures and public benchmarks (fake keys only). It must
-  never be used on user code, and the product code path keeps the rule without exception.
+  project-owned corpus, project-written fixtures and public benchmarks (fake keys only). Since
+  2026-12-25 it may also send open-source npm packages from a hashed list, with strings that look
+  like secrets removed, a cap on the number of calls, and no package whose weakness is undisclosed.
+  It must never be used on user code, and the product code path keeps the rule without exception.
 - AI output cannot change finding status, severity or confidence.
 - Do not claim production security or general accuracy from the controlled corpus.
 - Do not commit `.env`, credentials, runtime databases, private source or raw secrets.

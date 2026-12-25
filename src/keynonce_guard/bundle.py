@@ -40,7 +40,7 @@ PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/loc
 # read by the release assessment, never by an analyser
 ASSESSMENT_FILES = {"target.yaml": "target", "target.yml": "target", "target.json": "target",
                     "baseline.yaml": "baseline", "baseline.yml": "baseline"}
-IGNORED_SUFFIXES = (".md", ".rst", ".html", ".css", ".js", ".ts", ".png", ".jpg", ".svg", ".sh",
+IGNORED_SUFFIXES = (".md", ".rst", ".html", ".css", ".png", ".jpg", ".svg", ".sh",
                     ".ps1", ".toml", ".gitignore", ".pyc", ".class", ".jar")
 LOCKFILE_NAMES = ("poetry.lock", "pipfile.lock", "package-lock.json", "go.mod", "pom.xml")
 

@@ -3,18 +3,29 @@ from __future__ import annotations
 import ast
 import re
 import time
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import uuid4
 
 from .analyzer import CryptoAnalyzer, ModuleExports, digest_source, import_index, parse_module
 from .config import Settings
-from .ingest import SourceFile, load_upload
+from .ingest import JS_SUFFIXES, SourceFile, load_upload
 from .java.analyzer import TOOL_ID as JAVA_TOOL_ID
 from .java.analyzer import JavaAnalyzer
+from .js.analyzer import TOOL_ID as JS_TOOL_ID
+from .js.analyzer import JsAnalyzer
 from .models import EvidenceRecord, Finding, ScanSummary
 from .source_facts import annotate_java, note_project
 from .storage import EvidenceStore
+
+PYTHON_TOOL_ID = "python-ast-analyzer"
+_TOOLS = {".java": JAVA_TOOL_ID, **dict.fromkeys(JS_SUFFIXES, JS_TOOL_ID)}
+
+
+def tool_for(path: str) -> str:
+    """The analyzer that reads a source file, by its suffix."""
+    return _TOOLS.get("." + path.lower().rpartition(".")[2], PYTHON_TOOL_ID)
 
 
 @dataclass(frozen=True)
@@ -30,17 +41,25 @@ class ScanService:
         self.store = store
         self.analyzer = CryptoAnalyzer()
         self.java = JavaAnalyzer()
+        self.js = JsAnalyzer()
+
+    def version_for(self, path: str) -> str:
+        return {JAVA_TOOL_ID: self.java, JS_TOOL_ID: self.js}.get(
+            tool_for(path), self.analyzer).version
 
     def scan_upload(self, filename: str, content: bytes) -> ScanResult:
         notes: list[tuple[str, str]] = []
-        sources = load_upload(filename, content, self.settings, notes)
-        return self.scan_sources(sources, notes)
+        skipped: Counter = Counter()
+        sources = load_upload(filename, content, self.settings, notes, skipped)
+        return self.scan_sources(sources, notes, skipped)
 
     def scan_sources(self, sources: list[SourceFile],
-                     notes: Iterable[tuple[str, str]] = ()) -> ScanResult:
-        """`notes`: files of the upload that could not be read, reported as not analysed."""
+                     notes: Iterable[tuple[str, str]] = (),
+                     skipped: Counter | None = None) -> ScanResult:
+        """`notes`: files of the upload that could not be read, reported as not analysed.
+        `skipped`: how many JavaScript files were left out because they are installed packages."""
         try:
-            return self._scan_sources(sources, notes)
+            return self._scan_sources(sources, notes, skipped or Counter())
         finally:
             parse_module.cache_clear()  # do not keep uploaded source in memory after the scan
 
@@ -70,7 +89,7 @@ class ScanService:
         return [s for s in sources if s.path in chosen], total
 
     def _scan_sources(self, sources: list[SourceFile],
-                      notes: Iterable[tuple[str, str]]) -> ScanResult:
+                      notes: Iterable[tuple[str, str]], skipped: Counter) -> ScanResult:
         started = time.perf_counter()
         scan_id = f"S-{uuid4().hex[:12]}"
         findings: list[Finding] = []
@@ -78,8 +97,9 @@ class ScanService:
             {"path": path, "line": 1, "message": message} for path, message in notes]
         source_digests = {s.path: digest_source(s.text) for s in sources}
         file_count = len(sources)
-        java_files = [(s.path, s.text) for s in sources if s.path.lower().endswith(".java")]
-        sources = [s for s in sources if not s.path.lower().endswith(".java")]
+        java_files = [(s.path, s.text) for s in sources if tool_for(s.path) == JAVA_TOOL_ID]
+        js_files = [(s.path, s.text) for s in sources if tool_for(s.path) == JS_TOOL_ID]
+        sources = [s for s in sources if tool_for(s.path) == PYTHON_TOOL_ID]
         sources, total_nodes = self._within_budget(sources, parse_errors)
         # pass 1: what each file exports (module constants, helper/wrapper summaries), so a key or
         # nonce defined in config.py and used in app.py is still traced. Two rounds let a wrapper
@@ -116,6 +136,20 @@ class ScanService:
                                 for item in java.incomplete)
             coverage = {"java_files": len(java_files),
                         "java_entry_points_without_calls": java.without_calls}
+        if js_files:
+            js = self.js.analyze(js_files, scan_id, self.settings.max_ast_nodes)
+            findings.extend(js.findings)
+            parse_errors.extend({"path": path, "line": line, "message":
+                                 "Lỗi cú pháp JavaScript/TypeScript; phần đọc được vẫn được phân tích"}
+                                for path, line in js.syntax_errors)
+            parse_errors.extend({"path": item.rsplit(":", 1)[0], "line": 1, "message":
+                                 f"Hết ngân sách phân tích ở {item.rsplit(':', 1)[-1]}"}
+                                for item in js.incomplete)
+            parse_errors.extend({"path": path, "line": 1, "message":
+                                 "Hết ngân sách phân tích, chưa đọc tệp này"} for path in js.unread)
+            coverage |= {"js_files": len(js.analyzed),
+                         "js_entry_points_without_calls": js.without_calls,
+                         "js_files_skipped": dict(Counter(js.skipped) + skipped)}
         elapsed_ms = int((time.perf_counter() - started) * 1000)
         summary = ScanSummary(
             scan_id=scan_id,
@@ -123,12 +157,14 @@ class ScanService:
             file_count=file_count,
             finding_count=len(findings),
             elapsed_ms=elapsed_ms,
-            analyzer_version=(self.analyzer if sources else self.java).version,
+            analyzer_version=(self.analyzer if sources or not java_files + js_files
+                              else self.java if java_files else self.js).version,
         )
         self.store.save_scan(summary, findings)
         self.store.save_scan_metadata(scan_id, {
-            "kind": "source", "tool_id": "+".join([*(["python-ast-analyzer"] if sources else []),
-                                 *([JAVA_TOOL_ID] if java_files else [])]),
+            "kind": "source", "tool_id": "+".join([*([PYTHON_TOOL_ID] if sources else []),
+                                 *([JAVA_TOOL_ID] if java_files else []),
+                                 *([JS_TOOL_ID] if js_files else [])]),
             "target_digests": source_digests, "parse_errors": len(parse_errors), **coverage,
         })
         for finding in findings:
@@ -138,12 +174,11 @@ class ScanService:
                 "rule_id": finding.rule_id,
                 **finding.evidence,
             }
-            is_java = finding.location.path.lower().endswith(".java")
             record = EvidenceRecord(
                 run_id=scan_id,
                 target_digest=source_digests[finding.location.path],
-                tool_id=JAVA_TOOL_ID if is_java else "python-ast-analyzer",
-                tool_version=self.java.version if is_java else self.analyzer.version,
+                tool_id=tool_for(finding.location.path),
+                tool_version=self.version_for(finding.location.path),
                 rule_id=finding.rule_id,
                 observed=observed,
             )

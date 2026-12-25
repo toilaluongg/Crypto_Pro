@@ -8,6 +8,7 @@ from pathlib import Path
 from .ai_harness import run_ai_contract_harness
 from .analyzer import CryptoAnalyzer
 from .config import Settings
+from .js.analyzer import JsAnalyzer
 from .metrics import compute_metrics
 from .service import ScanService
 from .storage import EvidenceStore
@@ -18,9 +19,18 @@ def evaluate_corpus(path: Path) -> dict:
     manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
     tp = fp = fn = tn = 0
     cases = []
+    projects: dict[str, list] = {}
     for case in manifest["cases"]:
         source_path = path / case["path"]
-        findings = analyzer.analyze(source_path.read_text(encoding="utf-8"), case["path"], "eval")
+        if project := case.get("project"):  # JavaScript: the files of a project are read together
+            if project not in projects:
+                files = [(c["path"], (path / c["path"]).read_text(encoding="utf-8"))
+                         for c in manifest["cases"] if c.get("project") == project]
+                projects[project] = JsAnalyzer().analyze(files, "eval", 2_000_000).findings
+            findings = [f for f in projects[project] if f.location.path == case["path"]]
+        else:
+            findings = analyzer.analyze(source_path.read_text(encoding="utf-8"), case["path"],
+                                        "eval")
         observed = {item.rule_id for item in findings}
         expected = set(case["expected_rules"])
         case_tp = len(observed & expected)
