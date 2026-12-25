@@ -264,6 +264,16 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Vòng mù 11 (`blind-round-11-protocol.json`): 633 PCAP từ 63 kho mới, 0 bị từ chối, khớp Wireshark 169/172. "Lỗi khai thác được" đúng
     **48/83 (58%, KTC 47–68%)**; bản mã vòng 10 trên cùng tệp 47/82 (57%). 30 capture đọc thêm: không sót rõ ràng.
   - Mã `src` không đổi sau khi đo (sha256 `6385a177…`), theo quy tắc dừng.
+- [x] **G21 — Phân tích JavaScript/TypeScript (Node.js)** (2026-12-25, user duyệt plan).
+  - `js/`: cây cú pháp tree-sitter, diễn giải trừu tượng theo closure, đối tượng, bộ đệm và mô đun. Dùng lại luật có sẵn. Tests `tests/test_js.py`,
+    corpus `corpus/js`, mẫu `examples/node/`.
+  - Đo mù JS-1, JS-2 (`docs/evidence/blind-js-*.json`), mỗi vòng 200 gói npm: mô tả đúng 87/111 rồi 114/134; điểm yếu thật 21/60 rồi 16/93;
+    recall byte 0 94/117 rồi 73/100. Dừng ở hai vòng.
+  - Lab npm (`docs/evidence/npm-lab.json`): 8 xác nhận, 0 bác bỏ, 3 chưa ngã ngũ, 40 không gọi tới được.
+  - So với DeepSeek (`e2js` trong `llm-evaluation.json`): F1 0,853 và 0,854; LLM chỉ ra 3 điểm yếu luật bỏ sót, đã bổ sung.
+  - Hai kho capture từng bị từ chối: 0 và 2 capture, không có phát hiện (`docs/evidence/capture-declined-repos.json`).
+  - Chưa làm: KN036 cho JavaScript; người ngoài nhóm chấm nhãn. Dữ liệu JScamd không tìm thấy công khai.
+
 - [x] **G20 — Sửa báo nhầm của vòng 11 rồi đo mù vòng 12** (2026-12-24, user bỏ quy tắc dừng của vòng 11).
   - Sửa: chuỗi tấn công trong ô đăng nhập, FTP ẩn danh sai thứ tự, rsh/rlogin/rexec không được chấp nhận, bắt tay TLS bỏ dở, token giữ chỗ
     (`capture/values.py`, `tests/test_blind_round_11.py`). 11.139 capture cũ: 692 → 654 mục, không mất lỗi thật.

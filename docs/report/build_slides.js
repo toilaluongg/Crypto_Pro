@@ -90,7 +90,7 @@ s = content("Python: theo giá trị tới vị trí nonce, qua cả hàm và t�
 figure(s, "python-analysis", "Bốn bước phân tích Python trên một ví dụ có nonce hằng số nằm sau hàm bọc");
 source(s, "Ví dụ đã chạy thật qua công cụ. Nhãn \"không rõ\" không sinh cảnh báo");
 
-s = content("Java: diễn giải trừu tượng để biết đúng chuỗi thuật toán", "API mật mã Java nhận chuỗi, và chuỗi hay được ghép qua field, Map hoặc nhánh if. Vì vậy phần Java dùng kỹ thuật khác Python: một bộ diễn giải trừu tượng chạy trên cây cú pháp của tree-sitter, không cần JVM. Mỗi giá trị là tập tối đa 12 khả năng. Phương thức được mở tại từng nơi gọi với đúng đối số. Trong ví dụ, điều kiện chứa ECB là sai, nên nhánh DES không bao giờ chạy và không bị báo. Chỉ có một phát hiện: IV là mảng toàn số 0. Có ngân sách bước để không bùng nổ; hết ngân sách thì ghi rõ trong báo cáo.");
+s = content("Java: diễn giải trừu tượng để biết đúng chuỗi thuật toán", "API mật mã Java nhận chuỗi, và chuỗi hay được ghép qua field, Map hoặc nhánh if. Vì vậy phần Java dùng kỹ thuật khác Python: một bộ diễn giải trừu tượng chạy trên cây cú pháp của tree-sitter, không cần JVM. Mỗi giá trị là tập tối đa 12 khả năng. Phương thức được mở tại từng nơi gọi với đúng đối số. Trong ví dụ, điều kiện chứa ECB là sai, nên nhánh DES không bao giờ chạy và không bị báo. Chỉ có một phát hiện: IV là mảng toàn số 0. Có ngân sách bước để không bùng nổ; hết ngân sách thì ghi rõ trong báo cáo. JavaScript và TypeScript dùng cùng ý tưởng nhưng có bộ diễn giải riêng, theo closure, bộ đệm và mô đun; xem mục 9.2 của báo cáo.");
 s.addShape(pres.ShapeType.roundRect, { x: 0.6, y: 1.8, w: 7.3, h: 3.0, rectRadius: 0.05, fill: { color: "F3F5F4" }, line: { color: "D5DDDA" } });
 const code = [["private byte[] iv = new byte[12];"], ["byte[] seal(SecretKeySpec key, byte[] data) {"], ['  String mode = "AES/GCM/NoPadding";'], ['  if (mode.contains("ECB")) { mode = "DES"; }', MUTED], ["  Cipher c = Cipher.getInstance(mode);"], ["  c.init(Cipher.ENCRYPT_MODE, key,"], ["         new GCMParameterSpec(128, iv));", HOT], ["  return c.doFinal(data);"], ["}"]];
 text(s, code.map(([line, color], i) => ({ text: line, options: { color: color || INK, bold: color === HOT, breakLine: i < code.length - 1 } })), { x: 0.85, y: 1.98, w: 6.9, h: 2.7, fontSize: 15, fontFace: "Courier New" });
@@ -149,18 +149,19 @@ figure(s, "llm-boundary", "LLM nằm giữa bộ lọc đầu vào và bộ ki�
 text(s, "Một dòng comment giả danh làm LLM bỏ sót 7/41 lỗi. Luật không đổi trong 164 lần thử.", { x: 0.6, y: 6.25, w: 12.1, h: 0.45, fontSize: 18, bold: true });
 source(s, "Mô đun ai.py. Nguồn số liệu: llm-evaluation.json");
 
-s = content("Kết quả: đo mù một lần trên dữ liệu chưa từng thấy", "Quy trình chung: đóng băng mã, tải nguồn mới, chạy một lần rồi mới đọc kết quả. Ở PCAP phải đọc hai dòng cùng nhau: 84 phần trăm ở vòng 12 và 58 phần trăm ở vòng 11. Bản cũ trên cùng tệp vòng 12 cũng được 83 phần trăm, nên chênh lệch đến từ nguồn, không phải từ bản sửa. Người chấm là nhóm làm công cụ, chưa có người chấm độc lập. Ngoài ra: Superset 0.30.1 tìm lại đúng CVE-2023-27524; SnapPass và Barbican với Vault chạy trong lab đều ra FAIL; bật TLS nội bộ cho Barbican thì 5 phát hiện hết. Chi tiết từng vòng ở phụ lục C.");
+s = content("Kết quả: đo mù một lần trên dữ liệu chưa từng thấy", "Quy trình chung: đóng băng mã, tải nguồn mới, chạy một lần rồi mới đọc kết quả. Ở PCAP phải đọc hai dòng cùng nhau: 84 phần trăm ở vòng 12 và 58 phần trăm ở vòng 11. Bản cũ trên cùng tệp vòng 12 cũng được 83 phần trăm, nên chênh lệch đến từ nguồn, không phải từ bản sửa. Người chấm là nhóm làm công cụ, chưa có người chấm độc lập. JavaScript là phần thêm sau: khóa và nonce thay bằng byte 0 thì bắt 94 trên 117 rồi 73 trên 100; phát hiện còn mở chỉ 35 rồi 17 phần trăm là điểm yếu thật, nên chúng mang nhãn cần xác minh. Chạy thật trong lab cô lập thì 8 phát hiện được xác nhận, không phát hiện nào bị bác, 3 chưa ngã ngũ và 40 không gọi tới được. Ngoài ra: Superset 0.30.1 tìm lại đúng CVE-2023-27524; SnapPass và Barbican với Vault chạy trong lab đều ra FAIL; bật TLS nội bộ cho Barbican thì 5 phát hiện hết. Chi tiết từng vòng ở phụ lục C.");
 table(s, [["Phép đo", "Dữ liệu mới", "Kết quả lần đầu"],
   ["Recall với lỗi cấy vào mã", "1.729 gói PyPI rút ngẫu nhiên", "57/64 (89%)"],
   ["Điểm yếu thật, chỉ đọc mã", "18.333 gói, sáu vòng", "61/125 (49%)"],
   ["Điểm yếu thật từ PCAP, bản nộp", "1.128 capture, 54 kho", "59/70 (84%)"],
   ["Điểm yếu thật từ PCAP, nguồn khó hơn", "633 capture, 63 kho", "48/83 (58%)"],
+  ["JavaScript: recall với lỗi cấy", "200 gói npm mỗi vòng, 2 vòng", "80% rồi 73%"],
   ["Dịch vụ yếu, hộp đen qua HTTP", "4.054 capture, 11 vòng", "1.167/1.230 (95%)"],
   ["Đáp án của Zeek, Suricata, Arkime", "165 capture", "90/102, nhầm 1/132"]],
   0.6, 1.8, 12.1, [5.0, 4.0, 3.1]);
 card(s, 0.6, 5.45, 5.9, 1.3, "Ứng dụng thật", "Superset: tìm lại CVE-2023-27524. SnapPass, Barbican: FAIL.", { hs: 18, hh: 0.36 });
 card(s, 6.8, 5.45, 5.9, 1.3, "84% và 58% khác nhau do nguồn", "Bản cũ trên cùng tệp của vòng sau cũng đạt 83%.", { hs: 18, hh: 0.36, fill: "FBE9E0", hc: HOT });
-source(s, "Nguồn: held-out-benchmark.json, blind-exploitability.json, blackbox-captures.json, external-captures.json");
+source(s, "Nguồn: held-out-benchmark.json, blind-exploitability.json, blackbox-captures.json, external-captures.json, blind-js-round-1.json, blind-js-round-2.json");
 
 s = content("Những gì báo cáo này chưa chứng minh", "Nói thẳng các giới hạn trước khi hội đồng hỏi. Quan trọng nhất là nhãn chưa được người ngoài duyệt và chưa đo trên một tổ chức thật.");
 [["Nhãn tự gắn", "Corpus Python, D1 và log săn tìm chưa có người ngoài duyệt."], ["Chưa đo thực địa", "Chưa chạy với tài khoản cloud hay log của tổ chức thật."], ["Một LLM", "Chỉ thử một mô hình, có thể đã thấy benchmark khi huấn luyện."], ["Lời bác bỏ khéo", "LLM bị lừa vẫn có thể viết câu qua được bộ lọc."]].forEach(([h, b], i) =>
@@ -178,7 +179,7 @@ figure(s, "layers", "Năm lớp: giao diện, điều phối, phân tích, kết
 s = content("Dự phòng: truy vết từ mối đe dọa đến bằng chứng", "Hướng dẫn môn học yêu cầu chuỗi: đe dọa, yêu cầu bảo mật, yêu cầu mật mã, cơ chế, kiểm thử, bằng chứng. Đây là ba dòng tiêu biểu; ma trận đủ tám yêu cầu nằm ở phụ lục A.");
 table(s, [["Mối đe dọa", "Yêu cầu bảo mật", "Yêu cầu mật mã", "Kiểm soát", "Kết quả đo"],
   ["Nonce lặp sau khởi động lại", "SR-03: bất biến nonce giữ qua khởi động lại, song song, thử lại", "CR-03: quy tắc nonce theo từng thuật toán", "Đối chiếu nhiều lần chạy trên PCAP và telemetry", "9/9 kịch bản lỗi, 0/4 báo nhầm"],
-  ["Khóa nằm trong mã nguồn", "SR-01: khóa từ cơ chế được chấp nhận", "CR-01: CSPRNG hoặc DRBG", "Phân tích luồng giá trị Python, Java", "CamBench: 200 bắt đúng, 3 báo nhầm, 13 sót"],
+  ["Khóa nằm trong mã nguồn", "SR-01: khóa từ cơ chế được chấp nhận", "CR-01: CSPRNG hoặc DRBG", "Phân tích luồng giá trị Python, Java, JavaScript", "CamBench: 200 bắt đúng, 3 báo nhầm, 13 sót"],
   ["Thư viện có CVE", "SR-05: chỉ khẳng định khi đúng phiên bản", "CR-07: kiểm kê tới phiên bản", "SBOM, OSV, CISA KEV", "0 liên kết sai trên 1.291 cặp"]],
   0.6, 1.8, 12.1, [2.1, 2.9, 2.4, 2.5, 2.2]);
 source(s, "Đầy đủ: báo cáo, phụ lục A; docs/TRACEABILITY.md");

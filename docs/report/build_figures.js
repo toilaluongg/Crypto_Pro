@@ -45,7 +45,7 @@ const F = {};
 
 F["architecture"] = [1200, 560, [
   dashed(300, 10, 300, 548), label(312, 545, "B1, B2: biên đầu vào", { color: HOT, anchor: "start" }),
-  box(10, 14, 262, 78, "Mã nguồn", ["Python, Java"], "hot"),
+  box(10, 14, 262, 78, "Mã nguồn", ["Python, Java, JS, TS"], "hot"),
   box(10, 104, 262, 78, "PCAP, TLS key log", ["nhiều lần chạy"], "hot"),
   box(10, 194, 262, 78, "Telemetry, kết quả test", ["JSONL, JUnit XML"], "hot"),
   box(10, 284, 262, 78, "Cấu hình, khóa, SBOM", ["KMS export, lockfile"], "hot"),
@@ -69,7 +69,7 @@ F["architecture"] = [1200, 560, [
 F["layers"] = [1200, 590, [
   ["Giao diện", [["Web, API", "app.py, auth.py"], ["Dòng lệnh, CI", "cli.py"], ["Báo cáo", "report.py: HTML, JSON, SARIF"]], "soft"],
   ["Điều phối", [["Gói bằng chứng", "bundle.py, archives.py"], ["Luồng 10 bước", "assessment.py"], ["Duyệt, so sánh", "review.py"]], "soft"],
-  ["Phân tích", [["Mã nguồn", "analyzer.py, java/"], ["PCAP, RNG, khóa", "capture/, rng/, keylifecycle.py"], ["CVE, log, cấu hình", "deps/, hunt/, config_scan.py"]], "soft"],
+  ["Phân tích", [["Mã nguồn", "analyzer.py, java/, js/"], ["PCAP, RNG, khóa", "capture/, rng/, keylifecycle.py"], ["CVE, log, cấu hình", "deps/, hunt/, config_scan.py"]], "soft"],
   ["Kết luận", [["39 luật", "rules.py"], ["Khai thác được không", "exploitability.py"], ["Dữ kiện quanh dòng mã", "source_facts.py"]], "main"],
   ["Bằng chứng", [["Chuỗi băm", "storage.py"], ["Chữ ký", "checkpoint.py"], ["Fingerprint HMAC", "evidence.py"]], "dark"],
 ].flatMap(([head, cells, kind], i) => {

@@ -104,7 +104,7 @@ gói bằng chứng ─> 2 Kiểm kê (route theo loại) ─> 3 Kế hoạch: S
 | Agent Planner | `assessment.py`: bảng `CONTROLS` cố định, không phải mô hình |
 | Scope & Policy Guard | `parse_target`, audit; `probe/scope.py` cho thử nghiệm chủ động |
 | Asset/SBOM Collector | `bundle.route`, `collect_facts`, `deps/inventory.py` |
-| Crypto Misuse Analyzer | `analyzer.py`, `java/`, `config_scan.py`, `capture/` |
+| Crypto Misuse Analyzer | `analyzer.py`, `java/`, `js/`, `config_scan.py`, `capture/` |
 | RNG/Nonce Assurance | `rng/`, `telemetry.py`, nonce trong `capture/` |
 | Vulnerability Enricher | `deps/` |
 | Threat-Hunting Analyzer | `hunt/` |

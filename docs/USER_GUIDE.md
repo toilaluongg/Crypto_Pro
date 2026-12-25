@@ -5,7 +5,7 @@ KeyNonce Guard kiểm thử an toàn quản lý **khóa, nonce/IV, RNG và kênh
 | Input | Dùng khi | Kết quả |
 |---|---|---|
 | Nhiều file **PCAP/PCAPNG** (hoặc ZIP) bắt từ hệ thống, kèm `sslkeylog.txt` nếu có | Pentest hệ thống đang chạy: trao đổi khóa, mã hóa/giải mã, lưu khóa vào KMS, SSH, credential | Lỗ hổng quan sát trực tiếp trong traffic (`dynamic_confirmed`) hoặc cần review |
-| Mã nguồn **Python** và **Java** (`.py`, `.java`, hoặc gói `.zip`, `.whl`, `.tar.gz`) | Review trước khi đưa lên production | Nghi vấn tĩnh (`static_suspicion`) có vị trí dòng |
+| Mã nguồn **Python**, **Java**, **JavaScript/TypeScript** (`.py`, `.java`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`, hoặc gói `.zip`, `.whl`, `.tar.gz`) | Review trước khi đưa lên production | Nghi vấn tĩnh (`static_suspicion`) có vị trí dòng |
 | **Telemetry JSONL** (chỉ HMAC fingerprint) | Hệ thống production không được phép gửi traffic/secret | Xác nhận lặp cặp key/nonce |
 
 Nội dung tải lên chỉ được **parse**, không bao giờ được import hoặc thực thi. Key, nonce, mật khẩu,
@@ -79,7 +79,7 @@ Một thư mục hoặc ZIP. Tool nhận loại tệp theo tên và nội dung, 
 
 ```text
 target.yaml              hệ thống, phiên bản, commit, môi trường, người cho phép, hạn
-src/                     mã nguồn .py, .java
+src/                     mã nguồn .py, .java, .js, .ts
 requirements.txt         hoặc SBOM CycloneDX/SPDX, lockfile
 config/                  nginx.conf, ssl.conf, sshd_config
 keys/inventory.yaml      hoặc bản export KMS, chỉ metadata
@@ -222,10 +222,11 @@ Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
    Giới hạn: 200 file, tổng 256 MiB (đổi bằng `KNG_MAX_CAPTURE_MB`), 1 triệu gói. Tệp quá số gói vẫn
    được đọc tới giới hạn và báo cáo ghi rõ đã đọc bao nhiêu gói. Gói hoặc kết nối dị dạng chỉ mất chính nó và được nêu trong
    phần giới hạn.
-3. **Quét mã nguồn** — một `.py`, `.java`, `.zip`, `.whl` hoặc `.tar.gz` (tải lên ≤ 64 MiB, giải nén ≤ 256 MiB, ≤ 5.000 file
+3. **Quét mã nguồn** — một `.py`, `.java`, `.js`, `.ts`, `.zip`, `.whl` hoặc `.tar.gz` (tải lên ≤ 64 MiB, giải nén ≤ 256 MiB, ≤ 5.000 file
    nguồn; đổi bằng `KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`). Dự án quá lớn được phân tích một phần, mã test xếp sau, và các
    file chưa phân tích được liệt kê. Thử với
-   `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031.
+   `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031;
+   `examples/node/orders-service-1.0.0.zip` phải ra 9 phát hiện, còn bản 1.1.0 thì không.
 4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,
    key_fingerprint, nonce_fingerprint, source_id`; fingerprint dạng `hmac-sha256:<64 hex>`.
    Trường thô `key/nonce/iv/secret` bị từ chối. Mẫu: `corpus/telemetry/`.
@@ -269,7 +270,7 @@ keynonce-guard serve [--host 127.0.0.1] [--port 8000]       # giao diện web + 
 keynonce-guard assess goi-bang-chung/ [--previous AS-xxxx] [--html r.html] [--json r.json]  # luồng chính
 keynonce-guard demo [--output-dir reports]                    # scan 2 bundle demo, ghi report HTML
 keynonce-guard capture-scan a.pcapng b.pcap bundle.zip [--keylog sslkeylog.txt] [--topology t.json] [--no-store]
-keynonce-guard scan app.py | App.java | project.zip           # quét mã Python/Java
+keynonce-guard scan app.py | App.java | app.js | project.zip  # quét mã Python/Java/JavaScript/TypeScript
 keynonce-guard report --scan-id CS-xxxx --format html|json|sarif --output out.html
 keynonce-guard evaluate --corpus corpus/source                # đánh giá corpus mã nguồn
 keynonce-guard evaluate-captures --corpus corpus/pcap         # đánh giá corpus PCAP
@@ -289,6 +290,9 @@ keynonce-guard rng-corpus --out DIR [--scale 8]   # sinh lại corpus D1 (chỉ 
 keynonce-guard evaluate-rng [--output docs/evidence/rng-evaluation.json]  # E1; nhánh ML cần pip install -e '.[ml]'
 keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
 python scripts/evaluate_java.py CRYPTOAPI_DIR [CAMBENCH_DIR] --output docs/evidence/java-benchmark.json  # E2: benchmark Java
+python -I scripts/sample_npm.py PROTOCOL.json EXCLUDE.txt OUT_DIR LIST.json   # rút gói npm, chỉ tải và giải nén
+python scripts/evaluate_js.py scan|sites|mutants OUT_DIR OUT.json             # đo analyzer JavaScript, không chạy gói
+python scripts/run_npm_lab.py WORK OUT.json --scan SCAN.json --list LIST.json # chạy thử gói npm trong vùng cô lập (cần root)
 pip install -e '.[eval]' && python -I scripts/baseline_bandit.py docs/evidence/baseline-comparison.json [--benchmark DIR]  # E2: Bandit baseline
 keynonce-guard bundle-scan evidence/ [--offline] [--baseline b.yaml]  # PCAP + log + SBOM, ghép theo lần chạy (§4.2)
 keynonce-guard review --finding F-… --decision confirmed|false_positive|accepted_risk|fixed --reviewer … --reason … [--expires YYYY-MM-DD]
@@ -803,6 +807,32 @@ Kết quả đo trên benchmark do bên khác gắn nhãn (`docs/evidence/java-b
 
 Giới hạn: lời gọi qua reflection, framework DI, cấu hình ngoài file và thư viện không có mã nguồn đều cho giá
 trị "không biết", tức là không cảnh báo. Khi hết ngân sách, phần chưa lần theo lời gọi được ghi trong báo cáo.
+
+## Phân tích JavaScript và TypeScript (Node.js)
+
+Công cụ đọc `.js .mjs .cjs .jsx .ts .mts .cts .tsx` bằng `tree-sitter` rồi diễn giải trừu tượng. Không chạy mã, không cần
+Node, không chạy `npm install`. Giá trị được theo qua hàm, closure, lớp, `require`/`import` và giữa các tệp.
+
+| Rule | Bắt gì trong Node.js |
+|---|---|
+| KN001, KN006 | Khóa hoặc bí mật JWT cố định; giá trị dự phòng `process.env.X \|\| "..."` |
+| KN002 | `Math.random`, `Date.now` làm khóa, IV, token, mã khôi phục |
+| KN003, KN008 | IV hoặc nonce cố định, sinh một lần khi khởi động, suy từ khóa, sai độ dài |
+| KN005, KN035 | Giải mã GCM không kiểm tra tag; JWT không ký hoặc chỉ `decode` |
+| KN013, KN031, KN032 | ECB; DES, RC4; MD5, SHA-1 |
+| KN033, KN034 | Salt cố định, ít vòng lặp, khóa là một lần băm nhanh của mật khẩu; khóa RSA ngắn |
+
+Thư viện được hiểu: `node:crypto`, WebCrypto, `crypto-js`, `jsonwebtoken`, `jose`, `node-forge`, `tweetnacl`, `libsodium`,
+`@noble/ciphers`, `@noble/hashes`, `@stablelib`, `aes-js` và các thư viện phiên của Express, Fastify, Koa, Nest.
+
+`node_modules`, tệp khai báo `.d.ts`, bản đóng gói (`dist`, khi có mã gốc) và mã rút gọn được bỏ qua; số tệp bỏ qua có trong kết quả.
+
+Kết quả đo mù (`docs/evidence/blind-js-round-1.json`, `blind-js-round-2.json`): mô tả đúng mã 78% rồi 85%; khóa và nonce
+bị thay bằng byte 0 được bắt 80% rồi 73%. Chỉ 35% rồi 17% phát hiện còn mở là điểm yếu thật, nên hãy trả lời câu hỏi
+"Cần xác minh" trước khi coi là lỗi.
+
+Giới hạn: hàm tra theo tên tính lúc chạy, khóa ghi ra tệp rồi đọc lại và mã rút gọn cho giá trị "không biết". Bộ đếm
+trong RAM (KN036) chưa có cho JavaScript.
 
 ## Thuật toán và tham số trong mã Python
 

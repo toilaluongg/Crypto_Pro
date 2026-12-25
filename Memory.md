@@ -63,6 +63,11 @@ Không làm trong task này: ML/P2, tài khoản người dùng riêng (ghi là 
 
 ## 4. Last completed work
 
+- 2026-12-25 — **G21**: thêm phân tích JavaScript/TypeScript (`src/keynonce_guard/js/`), chi tiết ở TASK.md. Hai vòng mù JS-1, JS-2 đã xong và là
+  hai vòng cuối (quy tắc dừng định trước). Khi trích dẫn phải nêu cả hai: mô tả đúng 78% rồi 85%, recall byte 0 80% rồi 73%, điểm yếu thật 35% rồi 17%.
+  Mã JS đã sửa sau JS-2, nên bản hiện tại chưa đo mù. Python, Java, PCAP không đổi so với `7032e56`: 850/850 đầu vào cho kết quả giống hệt.
+  `scripts/run_npm_lab.py` cần root và vùng cô lập; không đưa vào sản phẩm. Không nêu tên gói npm có điểm yếu.
+
 - 2026-12-24 — **Báo cáo và slide viết lại, trọng tâm là thiết kế hệ thống (mục 6) và kỹ thuật (mục 9)**. Chi tiết đo từng vòng chuyển sang Phụ lục C.
   Hình sinh từ `docs/report/build_figures.js` (Node + Playwright, dừng nếu chữ tràn khung), rồi `build_docx.py`, `build_slides.js`. Không đổi mã trong `src`.
   Slide: 19 trang chính, 7 trang dự phòng. Còn thiếu họ tên và mã học viên.
@@ -219,7 +224,7 @@ báo cáo tự động và thí nghiệm cao học. Bản cập nhật tài li�
 
 ### Prototype implementation — 2026-09-11
 
-- FastAPI/Jinja2 app, upload guard, AST analyzer Python (KN001–KN008, KN013); analyzer Java/JCA ở `src/keynonce_guard/java/` (KN001–KN003, KN013, KN031–KN034).
+- FastAPI/Jinja2 app, upload guard, AST analyzer Python (KN001–KN008, KN013); analyzer Java/JCA ở `src/keynonce_guard/java/` (KN001–KN003, KN013, KN031–KN034); analyzer JavaScript/TypeScript ở `src/keynonce_guard/js/`.
 - Metadata JSONL detector cho reuse key/nonce fingerprint.
 - Allowlisted fixture harness, evidence chain verifier và deterministic state machine.
 - Remediation re-test loop và optional AI explanation với deterministic fallback.
@@ -234,7 +239,7 @@ xác minh trên main. Các số liệu dưới đây thuộc lần bàn giao tr�
 
 | Gate | Observed result | Status |
 |---|---|---|
-| Unit/integration + handoff contract tests | 1532 passed + 1 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; G21 JS lab; G21 JS lab; G21 JS; bao cao va slide trong tam thiet ke va ky thuat; G20 vong mu 12 59 tren 70; G19 vong mu 11 48 tren 83; G19; G18; G18; G18; do lai 9569 capture cu 2274 tren 2305; do mu chin vong tren PCAP moi, 26 tren 27 o ban ma cuoi; loc bao nham PCAP; phân nhóm khai thác được, đo mù sáu vòng; đo hộp đen 10 vòng 1163 trên 1226, bộ H 57 trên 64, KN039, tệp nén, ghép mảnh IPv6; ba vòng đo mù với Wireshark, đọc TLS trong RDP-UDP2; G14 PCAP lạ chấm bằng nDPI, Suricata, Zeek; G13 secret đi vào và đi ra kho bí mật, sửa rồi kiểm tra lại với TLS; G12 ứng dụng thật thứ hai Barbican + Vault, KN037 khóa trong URL; G10 đo lại báo nhầm trên bộ G; G11 trọn luồng trên SnapPass, C06 đạt với telemetry thật; G10 recall và báo nhầm trên mã lạ; G9 dự án chưa từng thấy; G9 dự án chưa từng thấy; luồng đánh giá phát hành 10 bước; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
+| Unit/integration + handoff contract tests | 1532 passed + 1 xfail (giới hạn đã ghi) trên `main` cloud (2026-12-22; G21 tai lieu; G21 JS; bao cao va slide trong tam thiet ke va ky thuat; G20 vong mu 12 59 tren 70; G19 vong mu 11 48 tren 83; G19; G18; G18; G18; do lai 9569 capture cu 2274 tren 2305; do mu chin vong tren PCAP moi, 26 tren 27 o ban ma cuoi; loc bao nham PCAP; phân nhóm khai thác được, đo mù sáu vòng; đo hộp đen 10 vòng 1163 trên 1226, bộ H 57 trên 64, KN039, tệp nén, ghép mảnh IPv6; ba vòng đo mù với Wireshark, đọc TLS trong RDP-UDP2; G14 PCAP lạ chấm bằng nDPI, Suricata, Zeek; G13 secret đi vào và đi ra kho bí mật, sửa rồi kiểm tra lại với TLS; G12 ứng dụng thật thứ hai Barbican + Vault, KN037 khóa trong URL; G10 đo lại báo nhầm trên bộ G; G11 trọn luồng trên SnapPass, C06 đạt với telemetry thật; G10 recall và báo nhầm trên mã lạ; G9 dự án chưa từng thấy; G9 dự án chưa từng thấy; luồng đánh giá phát hành 10 bước; bao cao va slide; LLM + Python analyzer 2; Java JCA + CamBench; E4-E5 retrieval, temporal; E8 prompt injection; D1/E1 KN026–KN030; CI 95% Wilson/bootstrap + baseline Bandit E2; tuple unpacking + constructor→thuộc tính; analyzer kế thừa/thuộc tính/dispatch/dict/encoding + AEAD PyNaCl/pycryptodome/Fernet/nacl.bindings, benchmark 9 thư viện 543 file 0 FP, lỗi chèn 6/7, mutation trong phạm vi 8/15; CLI e2e 10 test, cli.py 76%; ma trận traceability theo mã đề SR-01–08/CR-01–07; checkpoint ML-DSA-87; key lifecycle KL; Hypothesis; analyzer interprocedural/cross-file/hazmat; repo benchmark); bản local R4–R5 báo 175 nhưng chưa có trên `main` | verified (main) |
 | Ruff | `src`, `tests`, `scripts`, `lab` passed | verified |
 | Source corpus evaluator | 60 cases; TP=46, FP=0, FN=0, TN=19; macro-F1 1.0, case MCC 1.0 | verified on controlled corpus only |
 | Capture corpus — lab tổng (dev+heldout) | 52 cases; macro-F1 1.0, case MCC 1.0 | verified on controlled lab only |

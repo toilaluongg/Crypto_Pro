@@ -107,7 +107,7 @@ curl.exe -F "file=@corpus/telemetry/synthetic_nonce_reuse.jsonl" `
 
 ## Ranh giới an toàn
 
-- Chỉ parse mã Python; không import hoặc thực thi file người dùng tải lên.
+- Chỉ parse mã Python, Java, JavaScript, TypeScript; không import hoặc thực thi file người dùng tải lên.
 - Dynamic harness chỉ chạy fixture được liệt kê trong `corpus/fixtures/manifest.json`.
 - Source, key, nonce và secret không được lưu trong SQLite hoặc gửi tới AI.
 - AI không có shell, URL hoặc file tool tùy ý và không thể thay đổi trạng thái finding.
