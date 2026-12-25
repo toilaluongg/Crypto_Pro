@@ -42,6 +42,8 @@ ASSESSMENT_FILES = {"target.yaml": "target", "target.yml": "target", "target.jso
                     "baseline.yaml": "baseline", "baseline.yml": "baseline"}
 IGNORED_SUFFIXES = (".md", ".rst", ".html", ".css", ".png", ".jpg", ".svg", ".sh",
                     ".ps1", ".toml", ".gitignore", ".pyc", ".class", ".jar")
+# the settings of a Node project: no versions that were installed, no log
+PROJECT_FILES = ("license", "dockerfile", "package.json", "tsconfig.json", "jsconfig.json")
 LOCKFILE_NAMES = ("poetry.lock", "pipfile.lock", "package-lock.json", "go.mod", "pom.xml")
 
 
@@ -78,7 +80,7 @@ def route(path: str, data: bytes) -> str:
         return ASSESSMENT_FILES[base]
     if base.endswith(SOURCE_SUFFIXES):
         return "source"
-    if base.endswith(IGNORED_SUFFIXES) or base in ("license", "dockerfile"):
+    if base.endswith(IGNORED_SUFFIXES) or base in PROJECT_FILES:
         return "ignored"
     if base.endswith(".xml") and b"<testsuite" in data[:2000]:
         return "tests"  # JUnit results of the team's own crypto tests

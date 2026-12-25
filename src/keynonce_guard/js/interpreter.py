@@ -279,6 +279,8 @@ class Interpreter:
                 out.append(const(len(atom[1])))
             elif kind == "c" and atom[1] is None:
                 out.append(UNDEFINED)
+            elif kind == "u" and name == "subtle":  # getCrypto().subtle: only WebCrypto has it
+                out.append(frozenset({("m", "crypto.subtle")}))
             else:
                 out.append(derive([frozenset({atom})], state)
                            if kind in "swd" and name != "length" else UNKNOWN)
@@ -1619,8 +1621,8 @@ class Interpreter:
                     for name in known:
                         obj.fields[name] = value
                 elif obj.cls == "Buf":
-                    self.fill(atom, value if self.is_content(target, value) else UNKNOWN, state,
-                              whole=False)
+                    known = self.is_content(target, value) and ("u",) not in derive([value], state)
+                    self.fill(atom, value if known else UNKNOWN, state, whole=False)
                 elif obj.cls == "[]" and index and len(index) == 1:
                     obj.fields[index[0]] = value
                 elif obj.cls == "[]":

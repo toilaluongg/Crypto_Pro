@@ -80,13 +80,15 @@ LABEL = re.compile(r"\bseed\b|^Noise_|(?:^|[/:._ -])v\d+$|/v\d+/", re.IGNORECASE
 PLACEHOLDER = re.compile(r"^\s*(?:\{\{.*\}\}|\$?\{\w+\}|<[\w -]+>|%%\w+%%|__\w+__|<%.*%>)\s*$")
 ENCRYPTING = {"encrypt", "wrapKey"}
 SECRET_LAST = {"token", "password", "passwd", "passphrase", "secret", "otp", "passcode", "csrf",
-               "salt", "nonce", "apikey", "pwd", "totp", "verifier"}
+               "salt", "nonce", "apikey", "pwd", "totp", "verifier",
+               "dek", "kek", "cek"}
 LOGIN = re.compile(r"oauth|authorize|redirect_?uri|openid", re.IGNORECASE)  # `state` is a secret there
 SECRET_PAIRS = {("api", "key"), ("session", "id"), ("session", "key"), ("secret", "key"),
                 ("private", "key"), ("encryption", "key"), ("reset", "code"), ("otp", "code"),
                 ("verification", "code"), ("verify", "code"), ("auth", "code"), ("access", "key"),
                 ("master", "key"), ("vault", "key"), ("signing", "key"), ("aes", "key"),
-                ("recovery", "code"), ("bootstrap", "code"), ("pairing", "code"), ("login", "code"), ("backup", "code"), ("temp", "password")}
+                ("aead", "key"), ("recovery", "code"), ("bootstrap", "code"), ("pairing", "code"),
+                ("login", "code"), ("backup", "code"), ("temp", "password")}
 NOT_SECRET = {"cancel", "cache", "syntax", "last", "next", "prev", "current", "design", "css",
               "lexer", "parser", "sync", "page", "continuation", "count", "mention", "line"}
 CONFIG_LAST = {("jwt", "secret"), ("session", "secret"), ("token", "secret"), ("cookie", "secret"),
@@ -132,11 +134,31 @@ def meaning(name: str) -> tuple[str, ...]:
     return parts
 
 
+PASSWORDS = {("password",), ("passphrase",), ("passwd",), ("pwd",), ("pswrd",), ("passcode",)}
+ASKS = {"verify", "check", "validate", "is", "has", "compare"}  # verifyTotp() answers, it makes none
+CASES = re.compile(r"(?:test|known|conformance)?_?(?:vectors?|cases|fixtures?|tests|kats?)$",
+                   re.IGNORECASE)
+STORED_HASH = re.compile(r"\$?(?:scrypt|argon2(?:id|i|d)?|pbkdf2[\w-]*|2[abxy]|bcrypt|[156])\$")
+
+
+def in_test_data(node: Node | None) -> bool:
+    """An entry of `vectors: [...]` or `const testCases = [...]`: published to be compared with."""
+    listed = False
+    while node is not None:
+        if node.type == "array":
+            listed = True
+        elif listed and node.type in ("pair", "variable_declarator") and CASES.search(text(
+                node.child_by_field_name("key") or node.child_by_field_name("name")).strip("'\"")):
+            return True
+        node = node.parent
+    return False
+
+
 @lru_cache(maxsize=20_000)
 def secret_name(name: str) -> str:
     """The kind of secret that a name promises, or ''. `resetToken` yes, `tokenCount` no."""
     parts = meaning(name)
-    if not parts or set(parts) & NOT_SECRET:
+    if not parts or set(parts) & NOT_SECRET or parts[0] in ASKS:
         return ""
     if parts[-1] in SECRET_LAST:
         return parts[-1]
@@ -172,6 +194,8 @@ class Library:
             path = "#insecure" if "non-secure" in name else "#nanoid"
         elif name.startswith(("@noble/hashes/", "@noble/ciphers/")):
             path = "#noble"
+        elif re.fullmatch(r"@stablelib/x?chacha20poly1305", name):
+            path = "#stablelib"
         else:
             path = "#other." + re.sub(r"[^\w@/-]", "_", name)
         return frozenset({("m", path)})
@@ -277,6 +301,8 @@ class Library:
         if not value or any(PUBLIC.search(t) for t in texts):
             return None
         kinds = self.kinds(value, state)
+        if does == "encrypt" and "data" not in kinds:
+            self.from_password(it, value, api, node, state, frame)
         if does == "sign" and "hmac" in api.lower():
             named = texts + [t for o in it.objects(value, state)
                              for t in self.strings(o.fields.get("text"))]
@@ -398,10 +424,14 @@ class Library:
              state: State, frame: Frame) -> None:
         salt = self.filled(salt, state)
         kinds = self.kinds(salt, state) if salt else set()
+        self.from_password(it, salt, api, node, state, frame)
         if "data" in kinds:
             self.report(it, "KN033", "SALT_CONSTANT", api, node, frame, {"does": ["derive"]},
                         partial=bool(kinds - {"data"}))
-        low = [n for n in self.numbers(rounds) if n < MIN_ITERATIONS]
+        counts = self.numbers(rounds)
+        if any(a[0] == "u" for a in rounds or ()):  # `let rounds = 0`, read from the server later
+            counts = [n for n in counts if n > 0]
+        low = [n for n in counts if n < MIN_ITERATIONS]
         if low:
             self.report(it, "KN033", "ITERATIONS_TOO_LOW", api, node, frame, {"does": ["derive"]},
                         iterations=min(low))
@@ -443,6 +473,39 @@ class Library:
             self.report(it, "KN033", "PASSWORD_FAST_HASH", api, node, frame, {"does": ["hash"]},
                         algorithm=names[0])
 
+    @staticmethod
+    def only_password(argument: Node | None) -> bool:
+        """`password`, `Buffer.from(password)`, `encoder.encode(opts.password)`: nothing mixed in."""
+        from .program import walk
+        if argument is None or any(n.type in ("binary_expression", "template_substitution", "array",
+                                              "spread_element") for n in walk(argument)):
+            return False
+        while argument.type == "call_expression":
+            given = argument.child_by_field_name("arguments").named_children
+            if not given:
+                return False
+            argument = given[0]
+        last = words(text(argument).split(".")[-1])[-1:]
+        return argument.type in ("identifier", "member_expression") and last in PASSWORDS
+
+    def from_password(self, it: Interpreter, value: Value, api: str, node: Node, state: State,
+                      frame: Frame) -> None:
+        """The key, or the salt, is one fast hash of the password: equal passwords, equal keys."""
+        if any("password" in o.fields for o in it.objects(value, state)):
+            self.report(it, "KN033", "KEY_FROM_PASSWORD_WITHOUT_SALT", api, node, frame,
+                        {"does": ["derive"]})
+
+    def carry(self, it: Interpreter, source: Value, made: Value, state: State) -> Value:
+        """`hash(password).slice(0, 32)` is still a hash of the password."""
+        if not any("password" in o.fields for o in it.objects(source, state)):
+            return made
+        if not it.objects(made, state):
+            made = self.buffer(it, state, made)
+        for atom in made:
+            if atom[0] == "o":
+                state.writable(atom[1]).fields["password"] = const(True)
+        return made
+
     def finish(self, it: Interpreter, args: list[Value], result: Value, state: State,
                node: Node) -> Value:
         """Hands the result to a Node callback `(err, result)` when there is one."""
@@ -461,6 +524,10 @@ class Library:
         if not kind and parts[-1:] == ("state",) and node.type != "pair" \
                 and LOGIN.search(frame.module.text):
             kind = "state"
+        if not kind and parts[-1:] in (("key",), ("seed",)) and value and all(
+                o.cls == "Buf" for o in it.objects(value, state)) and it.objects(value, state) \
+                and self.kinds(value, state) == {"prng"}:
+            kind = "key"  # 32 bytes of Math.random(); a list key is a string
         if not kind and tuple(parts[-2:]) not in CONFIG_LAST:
             return
         source = next((c for c in node.named_children if c.type != "comment"), None) \
@@ -494,6 +561,8 @@ class Library:
                 and (known or len(t) >= 12 and re.search(r"\d", t)) for t in texts)
             if any(PUBLIC.search(t) for t in texts) or not any(texts) \
                     or {"dev", "test", "example", "demo", "mock", "sample", "dummy"} & set(parts):
+                return
+            if in_test_data(node):
                 return
             started = [p for p, _ in it.sites] + [it.frames[0].module.path]
             if (fallback or literal) and not any(it.is_test(p) for p in started):
@@ -593,6 +662,8 @@ class Library:
             for obj in it.objects(done, state):
                 resolved.append(obj.fields[REST])
             return join(*resolved) if resolved else UNKNOWN
+        if path in ("#stablelib.ChaCha20Poly1305", "#stablelib.XChaCha20Poly1305"):
+            return it.new("Stable", state, {"name": path[11:], "key": self.arg(args, 0)})
         if path == "#jose.SignJWT" or path == "#jose.UnsecuredJWT":
             if path.endswith("UnsecuredJWT"):
                 self.report(it, "KN035", "TOKEN_WITHOUT_SIGNATURE", "jose.UnsecuredJWT", node, frame,
@@ -640,20 +711,20 @@ class Library:
             return self.zeros(it, state, None if args else 0)
         if any(a[0] in "wse" for a in first):
             return self.zeros(it, state, None)  # a size, not the content
-        objects = it.objects(first, state)
+        objects = it.objects(self.filled(first, state), state) or it.objects(first, state)
         if not objects:
             # an unknown size gives zeros, an unknown array gives unknown bytes
             sized = first == DATA or self.numbers(first) or self._is_size(node)
             return self.zeros(it, state, None) if sized else UNKNOWN
         size = objects[0].fields.get("length")
-        value = self.buffer(it, state, derive([first], state))
+        value = self.buffer(it, state, derive([self.filled(first, state) or first], state))
         if objects[0].cls == "Buf" and len(first) == 1:
             made = state.writable(next(iter(value))[1])
             made.fields.update({k: v for k, v in objects[0].fields.items() if k == "blank"})
             made.fields["view"] = first
         if size is not None and len(objects) == 1:
             state.writable(next(iter(value))[1]).fields["length"] = size
-        return value
+        return self.carry(it, first, value, state)
 
     # ------------------------------------------------------------------ plain JavaScript
     def _Buffer(self, it: Interpreter, name: str, args: list[Value], node: Node, state: State,
@@ -759,7 +830,9 @@ class Library:
             handler = getattr(self, f"_on_{obj.cls.lower().strip('[]{}') or 'plain'}", None) \
                 if isinstance(obj.cls, str) else None
             if handler:
-                return handler(it, atom, obj, name, args, node, state, frame)
+                made = handler(it, atom, obj, name, args, node, state, frame)
+                return self.carry(it, value, made, state) if obj.cls == "Buf" and made \
+                    and name in _KEEPS else made
             return None
         if atom[0] in "cdwse":
             return self._scalar(it, value, name, args, node, state)
@@ -767,7 +840,14 @@ class Library:
 
     def _scalar(self, it: Interpreter, value: Value, name: str, args: list[Value], node: Node,
                 state: State) -> Value | None:
+        if name == "copy":  # bytes.copy(target): the target holds them now
+            for target in self.arg(args, 0):
+                if target[0] == "o":
+                    it.fill(target, value, state, whole=False)
+            return UNKNOWN
         known = concrete(value)
+        if name == "split" and any(STORED_HASH.match(t) for t in self.strings(value)):
+            return UNKNOWN  # a stored hash to compare with, its salt is not one that is chosen here
         if known and isinstance(known[0], str):
             word = known[0]
             plain = {"toLowerCase": word.lower, "toUpperCase": word.upper, "trim": word.strip,
@@ -882,7 +962,8 @@ class Library:
                     if target[0] == "o":
                         it.fill(target, derive([value], state), state, whole=False)
                 return UNKNOWN
-            it.fill(atom, derive(args[:1], state) if args else UNKNOWN, state, name == "fill")
+            it.fill(atom, derive(args[:1], state) if args else UNKNOWN, state,
+                    name == "fill" and len(args) == 1)  # fill(pad, start) leaves the rest
             return value
         if name in ("slice", "subarray"):
             ends = [self.numbers(a) for a in args[:2]]
@@ -955,7 +1036,8 @@ class Library:
             facts = self.secret(it, a[1], "PASSWORD", api, node, state, frame, does)
             return it.new("Cipher", state, {"facts": [facts] if facts else []})
         if name == "createHmac":
-            facts = None if self.blank(a[1], state) else self.secret(it, a[1], "KEY", api, node, state, frame, "sign")
+            facts = None if self.blank(a[1], state) else self.secret(
+                it, a[1], "KEY", api, node, state, frame, "sign")
             return it.new("Mac", state, {"facts": [facts] if facts else []})
         if name in ("createHash", "hash"):
             names = self.strings(a[0])
@@ -1102,7 +1184,11 @@ class Library:
             return it.new("CryptoKey", state, {"content": derive([content], state)})
         if name == "digest":
             self.hashed(it, algorithm(a[0]), api, node, frame)
-            return self.buffer(it, state, derive([a[1]], state))
+            made = self.buffer(it, state, derive([a[1]], state))
+            shown = node.child_by_field_name("arguments").named_children
+            if len(shown) == 2 and self.only_password(shown[1]):
+                state.writable(next(iter(made))[1]).fields["password"] = const(True)
+            return made
         if name == "generateKey":
             self._pair(it, algorithm(a[0]), self.option(it, a[0], "modulusLength", state), None,
                        api, node, frame)
@@ -1151,10 +1237,15 @@ class Library:
                 and arguments.named_children else None
             self.password_hash(it, obj.fields["names"], first, "crypto.createHash", node, state,
                                frame)
+            box.fields["password"] = const(self.only_password(first))
             return frozenset({atom})
         if name == "digest":
             parts = obj.fields["parts"]
-            return self.buffer(it, state, derive(parts, state)) if parts else UNKNOWN
+            made = self.buffer(it, state, derive(parts, state)) if parts else UNKNOWN
+            if len(parts) == 1 and obj.fields.get("password") == const(True) and all(
+                    n.lower() in FAST_HASHES for n in obj.fields["names"]) and obj.fields["names"]:
+                state.writable(next(iter(made))[1]).fields["password"] = const(True)
+            return made
         return frozenset({atom}) if name == "copy" else UNKNOWN
 
     def _on_mac(self, it: Interpreter, atom: Atom, obj: Obj, name: str, args: list[Value],
@@ -1498,6 +1589,19 @@ class Library:
                 facts.append(self.nonce(it, obj.fields["nonce"], obj.fields["key"], mode, api, node,
                                         state, frame, "IV" if mode == "CBC" else "NONCE"))
             self._input([f for f in facts if f], self.arg(args, 0), state)
+        return UNKNOWN
+
+    def _on_stable(self, it: Interpreter, atom: Atom, obj: Obj, name: str, args: list[Value],
+                   node: Node, state: State, frame: Frame) -> Value | None:
+        """@stablelib: `new ChaCha20Poly1305(key).seal(nonce, plaintext, associatedData)`"""
+        if name in ("seal", "open"):
+            api, does = f"stablelib.{obj.fields['name']}.{name}", \
+                "encrypt" if name == "seal" else "decrypt"
+            facts = [self.secret(it, obj.fields["key"], "KEY", api, node, state, frame, does)]
+            if name == "seal":
+                facts.append(self.nonce(it, self.arg(args, 0), obj.fields["key"], "CHACHA20", api,
+                                        node, state, frame, "NONCE"))
+            self._input([f for f in facts if f], self.arg(args, 1), state)
         return UNKNOWN
 
     def _sodium(self, it: Interpreter, name: str, args: list[Value], node: Node, state: State,

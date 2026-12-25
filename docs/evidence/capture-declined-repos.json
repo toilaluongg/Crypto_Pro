@@ -1,0 +1,22 @@
+{
+  "title": "Hai kho capture từng bị từ chối, đọc sau khi chủ dự án cho phép",
+  "measured_on": "2026-12-25",
+  "code": "7032e56 (bản nộp), chạy một lần",
+  "criteria": "như vòng 12",
+  "repositories": {
+    "skarim12/Session-Hijacking-and-Packet-Capture": {
+      "captures": 0
+    },
+    "JavedDal/secure-iot-mqtt": {
+      "captures": 2,
+      "rejected": 0,
+      "findings": 0,
+      "wrong_findings": 0,
+      "missed_weaknesses": 0
+    }
+  },
+  "notes": [
+    "Mẫu quá nhỏ, không gộp vào số 84% của vòng 12.",
+    "Kho thứ nhất không có capture. Vì danh sách tệp cần tải bị rỗng, lệnh tải đã lấy nhầm README, PDF và ảnh; thư mục đó được xóa mà không đọc."
+  ]
+}

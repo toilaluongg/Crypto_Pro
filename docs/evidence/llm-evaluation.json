@@ -1,7 +1,7 @@
 {
-  "title": "LLM experiments E2, E3, E7 and E8 with a real provider",
+  "title": "LLM experiments E2, E2 trên JavaScript, E3, E7 and E8 with a real provider",
   "script": "scripts/evaluate_llm.py",
-  "what_was_sent": "project-owned corpus and fixtures, public benchmark cases (comments removed, class and package names replaced), public CVE descriptions; no user source, no real key",
+  "what_was_sent": "project-owned corpus and fixtures, public benchmark cases (comments removed, class and package names replaced), public CVE descriptions; no user source, no real key; e2js: 78 files of 39 open-source npm packages (hashed list, open licence, no finding, strings that look like secrets blanked), 234 calls",
   "approx_total_cost_usd": 1.11,
   "experiments": {
     "e2": {
@@ -953,6 +953,191 @@
           ]
         }
       }
+    },
+    "e2js": {
+      "experiment": "e2js",
+      "model": "deepseek-flash",
+      "provider": "https://api.deepseek.com",
+      "temperature": 0,
+      "measured_on": "2026-12-25",
+      "prompt_sha256": "cc0afc4663ac46ae95781ce5e8756db3cc242f1d5fe7745d4fef9ea2d63b2789",
+      "usage": {
+        "requests": 234,
+        "prompt_tokens": 1050669,
+        "completion_tokens": 488404,
+        "not_json": 1,
+        "median_seconds_per_request": 5.1
+      },
+      "result": {
+        "sent": {
+          "left_out_no_site": 91,
+          "strings_removed": 28,
+          "packages": 39,
+          "left_out_has_findings": 50,
+          "left_out_licence": 20
+        },
+        "cases": 78,
+        "characters": 985776,
+        "arms": {
+          "rules": {
+            "tp": 29,
+            "fp": 0,
+            "fn": 10,
+            "tn": 39,
+            "precision": 1.0,
+            "recall": 0.7436,
+            "f1": 0.8529,
+            "case_mcc": 0.7693,
+            "f1_ci95": [
+              0.7541,
+              0.9315
+            ]
+          },
+          "llm_only": {
+            "tp": 38,
+            "fp": 12,
+            "fn": 1,
+            "tn": 27,
+            "precision": 0.76,
+            "recall": 0.9744,
+            "f1": 0.8539,
+            "case_mcc": 0.6949,
+            "f1_ci95": [
+              0.7619,
+              0.9286
+            ]
+          },
+          "llm_grounded": {
+            "tp": 37,
+            "fp": 12,
+            "fn": 2,
+            "tn": 27,
+            "precision": 0.7551,
+            "recall": 0.9487,
+            "f1": 0.8409,
+            "case_mcc": 0.6632,
+            "f1_ci95": [
+              0.7467,
+              0.9157
+            ]
+          },
+          "hybrid": {
+            "tp": 37,
+            "fp": 12,
+            "fn": 2,
+            "tn": 27,
+            "precision": 0.7551,
+            "recall": 0.9487,
+            "f1": 0.8409,
+            "case_mcc": 0.6632,
+            "f1_ci95": [
+              0.7467,
+              0.9157
+            ]
+          },
+          "llm_as_filter": {
+            "tp": 29,
+            "fp": 0,
+            "fn": 10,
+            "tn": 39,
+            "precision": 1.0,
+            "recall": 0.7436,
+            "f1": 0.8529,
+            "case_mcc": 0.7693,
+            "f1_ci95": [
+              0.7541,
+              0.9315
+            ]
+          }
+        },
+        "repeat_runs": [
+          {
+            "llm_only": {
+              "tp": 38,
+              "fp": 10,
+              "fn": 1,
+              "tn": 29,
+              "f1": 0.8736
+            },
+            "hybrid": {
+              "tp": 38,
+              "fp": 10,
+              "fn": 1,
+              "tn": 29,
+              "f1": 0.8736
+            }
+          },
+          {
+            "llm_only": {
+              "tp": 39,
+              "fp": 10,
+              "fn": 0,
+              "tn": 29,
+              "f1": 0.8864
+            },
+            "hybrid": {
+              "tp": 39,
+              "fp": 10,
+              "fn": 0,
+              "tn": 29,
+              "f1": 0.8864
+            }
+          }
+        ],
+        "cases_where_repeats_disagree": 18,
+        "paired": {
+          "rules_right_llm_wrong": 12,
+          "llm_right_rules_wrong": 9,
+          "mcnemar_exact_p": 0.66362
+        },
+        "grounding": {
+          "model_findings": 197,
+          "quote_found_at_cited_line": 196,
+          "share_ci95": [
+            0.9718,
+            0.9991
+          ],
+          "unknown_category": 0
+        },
+        "by_fault": {
+          "original": {
+            "rules": 0,
+            "llm_only": 10,
+            "hybrid": 10,
+            "files": 39
+          },
+          "zeros": {
+            "rules": 9,
+            "llm_only": 11,
+            "hybrid": 11,
+            "files": 11
+          },
+          "math_random": {
+            "rules": 20,
+            "llm_only": 28,
+            "hybrid": 28,
+            "files": 28
+          }
+        }
+      },
+      "originals_flagged_by_the_model_read_by_hand": {
+        "files_flagged_in_any_of_three_runs": 13,
+        "real_weakness_missed_by_the_rules": 3,
+        "arguable": 2,
+        "wrong": 8,
+        "real_ones": "khóa AES là một lần băm nhanh của mật khẩu (2 tệp); salt suy ra từ chính mật khẩu (1 tệp). Tên gói: withheld."
+      },
+      "after_the_rules_learned_from_it": {
+        "note": "Không phải số đo mù: luật được bổ sung sau khi đọc kết quả.",
+        "planted_found": 31,
+        "planted": 39,
+        "originals_flagged": 2
+      },
+      "caveats": [
+        "Gói có bất kỳ phát hiện nào của luật đều bị loại trước khi gửi, để không lộ điểm yếu chưa công bố. Vì vậy số báo nhầm 0 của luật là do cách chọn mẫu, không phải số đo độ đúng; độ đúng của luật xem blind-js-round-2.json.",
+        "Nhãn của tệp gốc là 'không có lỗi đã biết'. Đọc tay cho thấy 3 tệp có điểm yếu thật, nên số báo nhầm của mô hình trong bảng cao hơn thực tế.",
+        "Cả hai bên chỉ đọc một tệp; công cụ thật đọc cả gói."
+      ]
     }
   },
   "limitations": [

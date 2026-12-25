@@ -544,3 +544,102 @@ def test_fixed_text_copied_byte_by_byte_is_still_fixed() -> None:
       const SALT = bytes("a salt that is part of the program");
       exports.f = (password) => crypto.pbkdf2Sync(password, SALT, 200000, 32, "sha256");"""
                 ) == [("KN033", "SALT_CONSTANT")]
+
+
+# ------------------------------------------------------------------ causes found by blind round JS-2
+QUIET = {
+    "nonces cut from a pool of random bytes": """const pool = Buffer.allocUnsafeSlow(1200); let at = 1200;
+      function next() { if (at >= 1200) { crypto.randomFillSync(pool); at = 0; }
+        const out = Buffer.allocUnsafe(12); pool.copy(out, 0, at, at + 12); at += 12; return out; }
+      exports.f = (key, t) => { const iv = next();
+        const c = crypto.createCipheriv("aes-256-gcm", key, iv); return [iv, c.update(t)]; };""",
+    "an entry of published test vectors":
+        'exports.V = { cases: [{ name: "plain", secret: "whsec_9f8a7d6c5b4e3f2a1b0c" }] };',
+    "the salt of a stored hash": """const DUMMY = "scrypt$c2FsdHNhbHRzYWx0$aGFzaGhhc2g";
+      const check = (pw, hash) => crypto.scryptSync(pw, Buffer.from(hash.split("$")[1], "base64"), 64);
+      exports.login = (user, pw) => check(pw, user ? user.hash : DUMMY);""",
+    "the time step that a check returns": """function verifyTotp(code, at) {
+        const step = Math.floor((at ?? Date.now()) / 30000); return step; }
+      exports.f = (code) => { const step = verifyTotp(code); return step; };""",
+    "a count that the server sends": """exports.f = (pw, salt, reply, two, cb) => {
+        let rounds = 0; if (two) { rounds = reply[2].readUInt32BE(); }
+        crypto.pbkdf2(pw, salt, rounds, 32, "sha256", cb); };""",
+    "a buffer padded after its content": """function fit(b, n) { const out = new Uint8Array(n);
+        out.set(b, 0); out.fill(0x36, b.length); return out; }
+      exports.f = (key, iv, t) => crypto.createCipheriv("aes-256-cbc", key, fit(iv, 16)).update(t);""",
+    "a benchmark": """function seal(pw, t) { const key = crypto.scryptSync(pw, crypto.randomBytes(16), 32);
+        return crypto.createCipheriv("aes-256-gcm", key, crypto.randomBytes(12)).update(t); }
+      exports.benchmarkSeal = () => seal("password one", "data");""",
+}
+
+
+@pytest.mark.parametrize("name", QUIET)
+def test_what_round_two_reported_by_mistake(name: str) -> None:
+    assert scan(CRYPTO + QUIET[name]) == []
+
+
+@pytest.mark.parametrize(("source", "found"), [
+    ('exports.S = { webhook: { name: "plain", secret: "whsec_9f8a7d6c5b4e3f2a1b0c" } };',
+     ("KN006", "SECRET_KEY")),
+    ("""const SALT = "c2FsdHNhbHRzYWx0"; exports.f = (pw) =>
+        crypto.scryptSync(pw, Buffer.from(SALT, "base64"), 64);""", ("KN033", "SALT_CONSTANT")),
+    ("""exports.f = (pw, salt, cb) => { let rounds = 500;
+        crypto.pbkdf2(pw, salt, rounds, 32, "sha256", cb); };""", ("KN033", "ITERATIONS_TOO_LOW")),
+    ("""exports.f = (key, t) => { const iv = new Uint8Array(16); iv.fill(0x36);
+        return crypto.createCipheriv("aes-256-cbc", key, iv).update(t); };""",
+     ("KN003", "IV_CONSTANT")),
+    ("""const { getCrypto } = require("./platform"); exports.f = (k, b) =>
+        getCrypto().subtle.encrypt({ name: "AES-GCM", iv: new Uint8Array(12) }, k, b);""",
+     ("KN003", "NONCE_CONSTANT")),
+    ("""const { XChaCha20Poly1305 } = require("@stablelib/xchacha20poly1305");
+        exports.f = (k, b) => new XChaCha20Poly1305(k).seal(new Uint8Array(24), b);""",
+     ("KN003", "NONCE_CONSTANT")),
+    ('exports.f = (kms) => { const dek = String(Math.random()); return kms.wrap(dek); };',
+     ("KN002", "SECURITY_VALUE_FROM_PRNG")),
+])
+def test_the_near_twins_are_still_reported(source: str, found: tuple[str, str]) -> None:
+    assert found in scan(CRYPTO + source)
+
+
+WITH_K = """const iv = crypto.randomBytes(12); const c = crypto.createCipheriv("aes-256-gcm", k, iv);
+  return [iv, c.update(t)]; };"""
+
+
+@pytest.mark.parametrize("key", [
+    'crypto.createHash("sha256").update(password).digest()',
+    'crypto.createHash("sha256").update(String(password)).digest("base64").substr(0, 32)',
+    'Buffer.from(crypto.createHash("sha256").update(password).digest("hex"), "hex")',
+])
+def test_a_key_that_is_one_fast_hash_of_the_password(key: str) -> None:
+    assert ("KN033", "KEY_FROM_PASSWORD_WITHOUT_SALT") in scan(
+        f"{CRYPTO}exports.f = (t, password) => {{ const k = {key}; {WITH_K}")
+
+
+@pytest.mark.parametrize("key", [
+    'crypto.createHash("sha256").update(secret).digest()',  # may be 32 random bytes
+    'crypto.createHash("sha256").update(salt).update(password).digest()',
+    'crypto.createHash("sha256").update(salt + password).digest()',
+    'crypto.scryptSync(password, salt, 32)',
+])
+def test_other_keys_are_left_alone(key: str) -> None:
+    assert scan(f"{CRYPTO}exports.f = (t, password, secret, salt) => {{ const k = {key}; {WITH_K}") == []
+
+
+def test_a_salt_made_from_the_password_itself() -> None:
+    assert ("KN033", "KEY_FROM_PASSWORD_WITHOUT_SALT") in scan(
+        CRYPTO + """exports.f = (password) => {
+          const s = crypto.createHash("sha256").update(password).digest();
+          return crypto.pbkdf2Sync(password, s, 600000, 32, "sha256"); };""")
+
+
+def test_key_bytes_from_math_random_but_not_a_list_key() -> None:
+    made = "Buffer.from(Array.from({ length: 32 }, () => Math.floor(Math.random() * 256)))"
+    assert scan(f"{CRYPTO}exports.f = () => {{ const key = {made}; return key; }};") \
+        == [("KN002", "SECURITY_VALUE_FROM_PRNG")]
+    assert scan(CRYPTO + "exports.f = () => { const key = Math.random().toString(36); return key; };") == []
+
+
+def test_the_settings_of_a_node_project_are_not_a_log() -> None:
+    from keynonce_guard.bundle import route
+    assert route("app/package.json", b'{"name": "app", "dependencies": {"express": "^4"}}') == "ignored"
+    assert route("app/package-lock.json", b"{}") == "inventory"

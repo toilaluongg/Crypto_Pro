@@ -31,11 +31,11 @@ createPrivateKey createSecretKey importKey encrypt decrypt deriveKey deriveBits 
 decode MD5 SHA1 PBKDF2 EvpKDF HmacMD5 HmacSHA1 HmacSHA224 HmacSHA256 HmacSHA384 HmacSHA512 jwtVerify
 secretbox open box hmac pbkdf2Async scryptAsync session cookieSession expressSession cookieParser expressjwt expressJwt jwt
 Strategy JwtStrategy random crypto_secretbox_easy importPKCS8 decodeJwt after
-register registerAsync detached fromSeed getDiffieHellman start privateEncrypt privateDecrypt createECDH hash
+seal register registerAsync detached fromSeed getDiffieHellman start privateEncrypt privateDecrypt createECDH hash
 """.split())  # noqa: SIM905
 _LIBRARY = re.compile(
     r"crypto|create-hash|create-hmac|randombytes|jsonwebtoken|['\"]jose|node-forge|\bforge\b|tweetnacl|\bnacl\b|express-session|"
-    r"libsodium|@noble/|aes-js|fastify|sodium-native|jwt-simple|@nestjs/jwt|cookie-session|cookie-parser|express-jwt|passport-jwt|koa-jwt|\bsubtle\b|Math\.random|"
+    r"libsodium|@noble/|@stablelib/|aes-js|fastify|sodium-native|jwt-simple|@nestjs/jwt|cookie-session|cookie-parser|express-jwt|passport-jwt|koa-jwt|\bsubtle\b|Math\.random|"
     r"process\.env\.\w*(?:SECRET|KEY|PASSWORD)\w*\s*(?:\|\||\?\?)")
 
 

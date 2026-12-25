@@ -34,7 +34,7 @@ class JsResult:
     unread: list[str] = field(default_factory=list)  # the node budget ended before these
 
 # `isSupported()`, `selfTest()`: encrypts a fixed block to see whether that works
-_PROBES = re.compile(r"^(?:is|has|check|detect)\w*[sS]upport|^supports[A-Z]|self_?[tT]est")
+_PROBES = re.compile(r"^(?:is|has|check|detect)\w*[sS]upport|^supports[A-Z]|self_?[tT]est|^bench(?:mark)?(?:[A-Z_]|$)")
 
 
 class JsAnalyzer:

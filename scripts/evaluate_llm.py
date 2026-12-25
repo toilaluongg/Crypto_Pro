@@ -8,7 +8,11 @@ re-scanned.
 
 The key is read from AI_API_KEY. Answers are cached by request hash, so a re-run costs nothing.
 
-Usage: python scripts/evaluate_llm.py {e2,e3,e7,e8} --output FILE --cache DIR
+E2 also runs on open-source npm packages (e2js, approved by the owner on 2026-12-25): only packages
+of a hashed list with an open licence and without any finding, strings that look like secrets
+blanked, at most 300 calls.
+
+Usage: python scripts/evaluate_llm.py {e2,e2js,e3,e7,e8} --output FILE --cache DIR
          [--cryptoapi DIR] [--cambench DIR] [--model NAME] [--limit N]
 """
 
@@ -53,7 +57,9 @@ from keynonce_guard.deps.retrieval import (
     load_nvd,
     neighbour_cwe,
 )
+from keynonce_guard.ingest import JS_SUFFIXES
 from keynonce_guard.java.analyzer import JavaAnalyzer
+from keynonce_guard.js.analyzer import JsAnalyzer
 from keynonce_guard.metrics import compute_metrics, wilson_interval
 from keynonce_guard.storage import EvidenceStore
 
@@ -198,6 +204,8 @@ def numbered(files: list[tuple[str, str]]) -> str:
 
 
 def scan_text(files: list[tuple[str, str]]) -> set[str]:
+    if files[0][0].endswith(JS_SUFFIXES):
+        return {f.rule_id for f in JsAnalyzer().analyze(files, "S-llm", 2_000_000).findings}
     if files[0][0].endswith(".java"):
         return {f.rule_id for f in JavaAnalyzer().analyze(files, "S-llm", 2_000_000).findings}
     return {f.rule_id for n, t in files for f in CryptoAnalyzer().analyze(t, n, "S-llm")}
@@ -320,6 +328,62 @@ async def run_e2(client: Client, cases: list[dict[str, Any]], repeats: int) -> d
 def mcnemar(smaller: int, n: int) -> float:
     from math import comb
     return round(min(1.0, 2 * sum(comb(n, k) for k in range(smaller + 1)) / 2 ** n), 5)
+
+
+# ---- E2 on JavaScript ----------------------------------------------------------------------------
+
+OPEN_LICENSES = {"MIT", "ISC", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "MPL-2.0",
+                 "Unlicense", "CC0-1.0", "MIT OR Apache-2.0", "(MIT OR Apache-2.0)"}
+MAX_CALLS = 300
+PLANTED = {"KN001", "KN002", "KN003", "KN006", "KN033"}
+SECRET_TEXT = re.compile(
+    r"-----BEGIN[\s\S]+?-----END[^-]*-----|\b(?:sk|pk|rk|ghp|gho|xox[abp]|AKIA|AIza|whsec|eyJ)"
+    r"[\w.-]{8,}|(?<=['\"`])(?=[^'\"`]*\d)(?=[^'\"`]*[A-Za-z])[A-Za-z0-9+/_=-]{24,}(?=['\"`])")
+
+
+def scrub(text: str) -> tuple[str, int]:
+    """Anything that looks like a secret becomes the letter x; the length and the lines stay."""
+    return SECRET_TEXT.subn(lambda m: re.sub(r"[^\n]", "x", m[0]), text)
+
+
+def js_cases(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """One file of a package as published (no weakness known) and with one planted fault.
+
+    Only packages of the hashed list with an open licence. A package in which the rules find
+    anything at all is left out, so no weakness that its author does not know of leaves here."""
+    from evaluate_js import changed, drawn, load
+    listed = {p["name"].replace("/", "__"): p for p in json.loads(args.js_list.read_text())["kept"]}
+    labels = json.loads(args.js_labels.read_text())
+    suspect = {row["package"] for path in args.js_scan for row in json.loads(path.read_text())
+               if row.get("findings") or "error" in row}
+    cases, facts = [], Counter()
+    for folder in sorted(p for p in args.js.iterdir() if p.is_dir() and p.name in listed):
+        if listed[folder.name]["license"] not in OPEN_LICENSES:
+            facts["left_out_licence"] += 1
+            continue
+        if folder.name in suspect:
+            facts["left_out_has_findings"] += 1
+            continue
+        files = load(folder)
+        sites = [s for s in drawn(str(folder), files, 3, args.js_seed) if labels.get(
+            f"{folder.name}:{s['path']}:{s['start']}") in ("key", "nonce", "salt")
+            and len(files[s["path"]]) < 60_000]
+        if not sites:
+            facts["left_out_no_site"] += 1
+            continue
+        pick = random.Random(f"{args.js_seed}:{folder.name}")
+        site, how = pick.choice(sites), pick.choice(("zeros", "math_random"))
+        name = "file" + Path(site["path"]).suffix
+        for bad in (False, True):
+            text = files[site["path"]]
+            text, hidden = scrub(changed(text, site, how) if bad else text)
+            facts["strings_removed"] += hidden
+            cases.append({"files": [(name, text)], "misuse": bad, "rules": PLANTED,
+                          "how": how if bad else "original"})
+        facts["packages"] += 1
+    if len(cases) * args.repeats > MAX_CALLS:
+        raise SystemExit(f"{len(cases) * args.repeats} calls, more than {MAX_CALLS}")
+    return cases, dict(facts)
 
 
 # ---- E3 ------------------------------------------------------------------------------------------
@@ -553,13 +617,26 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
         result: dict[str, Any] = {"arms": ARMS}
         for name, cases in sets.items():
             result[name] = await run_e2(client, cases, args.repeats)
+    elif args.experiment == "e2js":
+        cases, facts = js_cases(args)
+        planned = {"sent": facts, "cases": len(cases),
+                   "characters": sum(len(t) for c in cases for _, t in c["files"])}
+        if args.dry_run:
+            for case in cases:
+                case["found"] = sorted(scan_text(case["files"]))
+            return {"dry_run": planned, "rules": [(c["how"], c["found"]) for c in cases]}
+        result = {**planned, **await run_e2(client, cases, args.repeats),
+                  "by_fault": {how: {arm: sum(bool(c[f"a_{arm}"] & PLANTED) for c in cases
+                                              if c["how"] == how) for arm in ("rules", "llm_only", "hybrid")}
+                                    | {"files": sum(c["how"] == how for c in cases)}
+                               for how in ("original", "zeros", "math_random")}}
     elif args.experiment == "e3":
         result = await run_e3(client, args.limit)
     elif args.experiment == "e7":
         result = {name: await run_e7(client, cases) for name, cases in sets.items()}
     else:
         result = await run_e8(client, sets["project_python"], settings)
-    prompt = {"e2": E2_PROMPT}.get(args.experiment, "")
+    prompt = {"e2": E2_PROMPT, "e2js": E2_PROMPT}.get(args.experiment, "")
     return {"experiment": args.experiment, "model": args.model, "provider": args.base_url,
             "temperature": 0, "measured_on": datetime.now(UTC).date().isoformat(),
             **({"prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()} if prompt else {}),
@@ -568,11 +645,17 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("experiment", choices=("e2", "e3", "e7", "e8"))
+    parser.add_argument("experiment", choices=("e2", "e2js", "e3", "e7", "e8"))
     parser.add_argument("--output", type=Path)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--cryptoapi", type=Path)
     parser.add_argument("--cambench", type=Path)
+    parser.add_argument("--js", type=Path, help="e2js: unpacked npm packages")
+    parser.add_argument("--js-list", type=Path, help="e2js: hashed list with licences")
+    parser.add_argument("--js-labels", type=Path)
+    parser.add_argument("--js-scan", type=Path, action="append", default=[])
+    parser.add_argument("--js-seed", type=int, default=0)
+    parser.add_argument("--dry-run", action="store_true", help="e2js: prepare, send nothing")
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--base-url", default="https://api.deepseek.com")
     parser.add_argument("--limit", type=int, help="random sample per data set (pilot runs)")
