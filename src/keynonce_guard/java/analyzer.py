@@ -60,8 +60,8 @@ class JavaAnalyzer:
                    partial: bool = False, **extra: object) -> None:
             path, line = frame.cls.path, node.start_point[0] + 1
             key = (rule_id, reason, path, line)
-            if key in found:
-                return
+            if key in found or (machine.sample and code_role(path) not in ("test", "example")):
+                return  # a key written in a demo is not a key of the library it calls
             rule = RULES[rule_id]
             algorithm = extra.get("algorithm")
             if algorithm is not None and not _ALGORITHM.fullmatch(str(algorithm)):

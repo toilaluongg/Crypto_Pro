@@ -114,6 +114,8 @@ def merge(states: Iterable[State]) -> State:
     return result
 
 
+_ZERO: Value = frozenset({("c", 0)})
+_ABSENT: Value = frozenset({("c", ""), ("c", None)})
 _ORDER = ("unknown", "strong", "prng", "time", "const")
 
 
@@ -139,10 +141,21 @@ def origins(value: Value, heap: dict, depth: int = 0) -> set[str]:
 def _object_origins(obj: Obj, heap: dict, depth: int) -> set[str]:
     if obj.cls not in ("[]", "Text", "List"):
         return {"unknown"}
-    parts = [origins(v, heap, depth + 1) - {"null"} for k, v in obj.fields.items()
-             if k not in ("length", CONTENT)]
+    slots = [v for k, v in obj.fields.items() if k not in ("length", CONTENT)]
+    if obj.cls == "[]":  # `new byte[n]` filled on another path, or padded with zeros
+        slots = [written(v) for v in slots]
+    parts = [origins(v, heap, depth + 1) - {"null"} for v in slots]
     parts = [p for p in parts if p]
-    return combine(parts) if parts else {"const"}
+    if not parts:
+        return {"unknown" if obj.cls == "List" else "const"}
+    return combine(parts)
+
+
+def written(slot: Value) -> Value:
+    """The elements that someone wrote: zeros of a new array and fillers beside unknown data go."""
+    if ("u",) in slot:
+        slot = frozenset(a for a in slot if a[0] != "c")
+    return slot - _ZERO or slot
 
 
 def combine(parts: list[set[str]]) -> set[str]:
@@ -161,4 +174,6 @@ _ATOM = {"unknown": ("u",), "strong": ("s",), "prng": ("w", "prng"), "time": ("w
 
 
 def derive(values: Iterable[Value], heap: dict) -> Value:
-    return frozenset(_ATOM[o] for o in combine([origins(v, heap) or {"unknown"} for v in values]))
+    # `text == null ? "" : text`: the empty default stands for "no data", not for a fixed value
+    return frozenset(_ATOM[o] for o in combine([origins(v - _ABSENT or v, heap) or {"unknown"}
+                                                for v in values]))

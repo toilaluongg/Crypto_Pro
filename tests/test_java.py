@@ -193,6 +193,174 @@ def _class_of(source: str) -> str:
     return assess(found[0].rule_id, found[0].evidence)["class"]
 
 
+UNPROVEN = {
+    "empty_key_fallback": body(KEY.format("raw.length == 0 ? new byte[1] : raw")),
+    "decoder_with_padding": body(
+        "byte[] out = new byte[8]; for (int i = 0; i < raw.length; i++) "
+        "out[i] = i < 4 ? raw[i] : 0; " + KEY.format("out")),
+    "filled_by_native_method": body("byte[] k = new byte[32]; derive(raw, k); " + KEY.format("k"),
+                                    "native void derive(byte[] in, byte[] out);"),
+    "digest_into_array": body(
+        'MessageDigest d = MessageDigest.getInstance("SHA-256"); d.update(raw); '
+        "byte[] k = new byte[32]; d.digest(k, 0, 32); " + KEY.format("k")),
+    "empty_default_of_a_secret": body('String s = in == null ? "" : in; '
+                                      + KEY.format('(s + "-v1").getBytes()')),
+    "random_given_by_the_caller": "class A { Random r; A(Random r) { this.r = r; } void f() { "
+                                  "byte[] k = new byte[16]; r.nextBytes(k); "
+                                  + KEY.format("k") + " } }",
+    "library_decoder_beside_an_own_decode": """class Names { static List<String> decode(int flags) {
+        return List.of("A", "B"); } }
+        class A { void run(Settings s) { byte[] k = Base64.getDecoder().decode(s.jwt().secret());
+        Keys.hmacShaKeyFor(k); } }""",
+    "random_or_secure_random": """class A { final Random r; A() { r = new SecureRandom(); }
+        A(long seed) { r = new Random(seed); }
+        byte[] newKey() { byte[] k = new byte[16]; r.nextBytes(k); return k; } }""",
+    "key_bytes_spread_over_the_block": """class A { void run(byte[] secret) {
+        byte[] b = new byte[14]; System.arraycopy(secret, 0, b, 0, Math.min(secret.length, 14));
+        byte[] m = new byte[8]; m[0] = b[0]; m[1] = (byte) (b[0] << 7 | (b[1] & 0xff) >>> 1);
+        new SecretKeySpec(m, "AES"); } }""",
+    "copy_of_a_buffer_that_may_be_empty": """class A { byte[] all() {
+        return this.buffer != null ? this.buffer.array() : new byte[] {}; }
+        void run() { byte[] k = new byte[16]; System.arraycopy(all(), 0, k, 0, 16);
+        new SecretKeySpec(k, "AES"); } }""",
+    "hex_table_applied_to_a_secret": """class A { static final char[] HEX = {'0', '1', 'f'};
+        static char[] hex(byte[] b) { char[] c = new char[b.length * 2];
+            for (int i = 0; i < b.length; i++) { c[2 * i] = HEX[(b[i] >> 4) & 15]; c[2 * i + 1] = HEX[b[i] & 15]; }
+            return c; }
+        void run(byte[] secret, byte[] salt) { new PBEKeySpec(hex(secret), salt, 200000, 256); } }""",
+    "public_first_key_of_a_kdf": """class A { static byte[] kdf(byte[] seed) {
+        return mac("proto:key".getBytes(), seed); }
+        static byte[] mac(byte[] k, byte[] d) { Mac m = Mac.getInstance("HmacSHA256");
+        m.init(new SecretKeySpec(k, "HmacSHA256")); return m.doFinal(d); } }""",
+    "letters_drawn_at_random": body(
+        "char[] p = new char[8]; for (int i = 0; i < p.length; i++) p[i] = ABC[R.nextInt(3)]; "
+        + KEY.format("new String(p).getBytes()"),
+        "static final char[] ABC = {'a', 'b', 'c'}; static final SecureRandom R = new SecureRandom();"),
+    "words_of_a_phrase": body('List<String> w = new ArrayList<>(); for (char c : in.toCharArray()) '
+                              'w.add(String.valueOf(c)); String p = String.join(" ", w); '
+                              + KEY.format("p.getBytes()")),
+}
+
+
+@pytest.mark.parametrize("name", UNPROVEN)
+def test_value_from_outside_is_not_called_fixed(name: str) -> None:
+    assert not [r for r in scan(UNPROVEN[name]) if r[0] in ("KN001", "KN002")]
+
+
+REACHED = {
+    "made_on_first_use": ("""class A { private Cipher c; private final byte[] iv = new byte[16];
+        private Cipher cipher(Key k) { if (c == null) { Cipher d = Cipher.getInstance("AES/CBC/PKCS5Padding");
+        d.init(1, k, new IvParameterSpec(iv)); c = d; } return c; } }""", "KN003"),
+    "lambda": (body(KEY.format("make.get()"), "Supplier<byte[]> make = () -> new byte[16];"),
+               "KN001"),
+    "method_reference": ("""class A { IntFunction<byte[]> source;
+        A() { this(A::zeros); }  A(IntFunction<byte[]> s) { source = s; }
+        static byte[] zeros(int n) { return new byte[n]; }
+        static A make() { return new A(A::zeros); }
+        void run() { new GCMParameterSpec(128, source.apply(12)); } }""", "KN003"),
+    "object_that_keeps_its_key": ("""class Signer { private final byte[] key;
+        private Signer(byte[] k) { key = k; }
+        static Signer random() { byte[] k = new byte[32]; return new Signer(k); }
+        byte[] sign(String s) { mac.init(new SecretKeySpec(key, "HmacSHA256")); return null; } }""",
+                                  "KN001"),
+    "receiver_without_a_written_type": ("""class Box { void seal(byte[] nonce, byte[] text) {
+        new GCMParameterSpec(128, nonce); } }
+        class Use { Map<String, Box> boxes; void run(String id, byte[] text) {
+        boxes.get(id).seal(new byte[12], text); } }""", "KN003"),
+    "overload_by_array": ("""class A { static void enc(String a, String n) { }
+        static void enc(byte[] a, byte[] n) { new GCMParameterSpec(128, n); }
+        void run(byte[] raw) { enc(raw, new byte[12]); } }""", "KN003"),
+    "subclass_of_a_key": ("""class MyKey extends SecretKeySpec {
+        MyKey(byte[] k) { super(k, "AES"); } }
+        class Use { void run() { new MyKey(new byte[16]); } }""", "KN001"),
+    "bouncy_castle_nonce": (body("new AEADParameters(new KeyParameter(raw), 128, new byte[12]);"),
+                            "KN003"),
+    "jwt_library": (body('Keys.hmacShaKeyFor("0123456789".getBytes());'), "KN001"),
+    "java_jwt": (body('Algorithm.HMAC256("0123456789");'), "KN001"),
+    "scrypt_salt": (body("SCrypt.generate(raw, new byte[16], 16384, 8, 1, 32);"), "KN033"),
+    "token_method": ("""class A { String generateResetToken() { Random r = new Random();
+        return "" + r.nextInt(999999); }
+        void send() { String token = generateResetToken(); } }""", "KN002"),
+}
+
+
+@pytest.mark.parametrize("name", REACHED)
+def test_value_is_followed_to_where_it_is_used(name: str) -> None:
+    source, rule = REACHED[name]
+    assert rule in {r[0] for r in scan(source)}
+
+
+def test_iv_copied_into_the_header_is_still_the_iv_of_the_cipher() -> None:
+    found = scan("""class Out { private final byte[] iv; private final byte[] key;
+        Out(byte[] key) { this.key = key; this.iv = new byte[16]; }
+        void write(byte[] b) { Cipher c = Cipher.getInstance("AES/CBC/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new IvParameterSpec(iv)); }
+        byte[] header() { byte[] h = new byte[18]; System.arraycopy(iv, 0, h, 2, 16); return h; } }""")
+    assert "KN003" in str(found)
+
+
+def test_return_without_a_value_does_not_stop_the_scan() -> None:
+    assert scan("class A { void newKey() { if (x) { return; } new SecretKeySpec(new byte[16], \"AES\"); } }")
+
+
+def test_classes_with_their_own_main_are_all_read() -> None:
+    case = """class %s { static void go(String a) { Cipher.getInstance(a); }
+        public static void main(String[] a) { go("DES"); } }"""
+    assert len(scan(case % "A", case % "B")) == 2
+
+
+def test_weak_token_is_said_once() -> None:
+    assert len(scan(REACHED["token_method"][0])) == 1
+
+
+def test_unpacking_a_file_is_not_key_extraction() -> None:
+    source = """class A { static final byte[] K = {1, 2, 3};
+        void extractToPath(String p) { new SecretKeySpec(K, "AES"); } }"""
+    assert scan(source) == [("KN001", "KEY_CONSTANT")]
+
+
+def test_counter_is_not_a_fixed_nonce_and_a_wiped_key_is_not_zero() -> None:
+    assert scan("""class A { long sequence; void send() { byte[] n = new byte[12];
+        n[11] = (byte) sequence; sequence++; new GCMParameterSpec(128, n); }
+        static void run() { new A().send(); } }""") == []
+    assert scan("""class Box { private final byte[] key; Box(byte[] k) { key = k.clone(); }
+        void seal() { new SecretKeySpec(key, "AES"); }  void close() { Arrays.fill(key, (byte) 0); }
+        static void run(byte[] k) { Box b = new Box(k); b.seal(); b.close(); } }""") == []
+
+
+def test_field_set_by_a_framework_is_not_null() -> None:
+    assert scan("""class A { @Value("${jwt.secret}") private String secret;
+        Key key() { return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret)); } }""") == []
+
+
+def test_generator_that_forgets_to_draw() -> None:
+    found = scan("class A { static byte[] generateSalt(int n) { return new byte[n]; } "
+                 "static void f() { MessageDigest d; } static byte[] getSalt() { return new byte[8]; } }")
+    assert found == [("KN002", "SECURITY_VALUE_CONSTANT")]
+    assert scan("class A { byte[] newIv(int n) { byte[] iv = new byte[n]; new Random().nextBytes(iv); "
+                "return iv; } String newKey() { return \"name:\"; } }") == [
+        ("KN002", "SECURITY_VALUE_FROM_PRNG")]
+
+
+def test_random_that_is_no_secret_is_silent() -> None:
+    assert scan("""class A { int nextDelay() { return new Random().nextInt(100); }
+        String generateToken() { SecureRandom r = new SecureRandom(); return "" + r.nextLong(); } }"""
+                ) == []
+
+
+def test_key_written_in_a_demo_is_not_a_key_of_the_library() -> None:
+    library = """package a; public class Signer { public static void sign(byte[] key) {
+        new SecretKeySpec(key, "HmacSHA256"); } }"""
+    tried = library.replace("} }", "} public static void main(String[] a) "
+                            """{ sign("try-out".getBytes()); } }""")
+    caller = "package a; class B { void f(byte[] k) { Signer.sign(k); } }"
+    assert scan(tried, caller) == []
+    demo = """package a; class SignerDemo { public static void main(String[] a) {
+        Signer.sign("demo-key".getBytes()); } }"""
+    files = [("a/Signer.java", library), ("a/SignerDemo.java", demo)]
+    assert JavaAnalyzer().analyze(files, "S-t", 1_000_000).findings == []
+
+
 def test_password_of_a_keystore_in_memory_protects_nothing() -> None:
     source = """class A { void f(KeyStore s, Key k) throws Exception {
       s.setKeyEntry("a", k, "changeit".toCharArray(), null); %s } }"""
@@ -201,11 +369,12 @@ def test_password_of_a_keystore_in_memory_protects_nothing() -> None:
 
 
 def test_hkdf_without_salt_is_not_a_fixed_key() -> None:
-    source = """class %s { byte[] extract(byte[] salt, byte[] ikm) throws Exception {
+    source = """class %s { byte[] mac(byte[] salt, byte[] ikm) throws Exception {
       Mac mac = Mac.getInstance("HmacSHA256");
       if (salt == null) { mac.init(new SecretKeySpec(new byte[32], "HmacSHA256")); }
       return mac.doFinal(ikm); } }"""
     assert _class_of(source % "Hkdf") == "informational"
+    assert scan((source % "A").replace("mac(byte", "hkdfExtract(byte")) == []
     assert _class_of(source % "Other") != "informational"
 
 

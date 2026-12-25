@@ -37,8 +37,8 @@ TEST = re.compile(r"(?:^|/)(?:tests?|testing|t|testapp|testproject|test_project|
 EXAMPLE = re.compile(r"(?:^|/)(?:(?:[^/]*[_-])?examples?|samples?|demos?|docs?(?:_src)?|tutorials?|sandbox|"
                      r"example_?project|bench(?:es|marks?)?|practicals?|exercises?|lessons?|homeworks?|"
                      r"assignments?|challenges?|playground)/|"
-                     r"(?:^|/)(?:[^/]*_)?(?:example|demo|sample|benchmark|perf)s?\.(?:py|java)$",
-                     re.IGNORECASE)
+                     r"(?:^|/)(?:[^/]*_)?(?:example|demo|sample|benchmark|perf)s?\.(?:py|java)$|"
+                     r"(?-i:[a-z0-9](?:Demo|Example|Sample)s?\.java$)", re.IGNORECASE)
 TOOLING = re.compile(r"(?:^|/)(?:scripts?|tools?|bin|dev|\.github|ci)/", re.IGNORECASE)
 
 ENCRYPTS = re.compile(r"^(?:[a-z0-9_]*_)?(?:encrypt|encryptor|encipher|seal|secretbox|box_afternm)"

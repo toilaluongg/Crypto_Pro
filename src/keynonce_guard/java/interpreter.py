@@ -8,12 +8,16 @@ modelled in `jca.py`; an unmodelled call yields an unknown value, which never ra
 from __future__ import annotations
 
 import operator
+import re
 from collections.abc import Callable
 from itertools import count, product
 
 from tree_sitter import Node
 
-from .program import TYPE_NODES, ClassInfo, Method, Program, simple_type, text
+from ..naming import secret_name
+from ..source_facts import code_role
+from .jca import PURE
+from .program import TYPE_NODES, ClassInfo, Method, Program, makes_secret, simple_type, text, walk
 from .values import (
     CONTENT,
     DATA,
@@ -28,10 +32,15 @@ from .values import (
     derive,
     join,
     merge,
+    origins,
+    written,
 )
 
 MAX_DEPTH = 14
 MAX_UNROLL = 64
+MAX_BUILT = 12
+FUNCTION = "=>"
+_COMBINES = {"andThen", "compose", "negate", "and", "or", "identity", "hashCode", "equals"}
 MAX_HELPER_DEPTH = 4  # nesting of calls that cannot reach a sink themselves
 STEPS_PER_ROOT = 10_000
 STEPS_FOLLOWING_CALLS = 3_000_000  # whole scan; afterwards each method is read on its own
@@ -40,6 +49,7 @@ _COMPARE = {"==": operator.eq, "!=": operator.ne, "<": operator.lt, "<=": operat
             ">": operator.gt, ">=": operator.ge}
 _MATH = {"+": operator.add, "-": operator.sub, "*": operator.mul, "&": operator.and_,
          "|": operator.or_, "^": operator.xor, "<<": operator.lshift, ">>": operator.rshift}
+_EMPTY = re.compile(r"([\w.]+)\.length\s*==\s*0\s*\)?$")
 
 
 class BudgetExceeded(Exception):
@@ -63,14 +73,20 @@ class Interpreter:
         self.ids = count(1)
         self.visited: set[int] = set()
         self.stack: list[int] = []
+        self.method_names: dict[int, str] = {}
         self.steps = 0
         self.total_steps = 0
         self.incomplete: list[str] = []
         self.pending: dict[int, dict] = {}
+        self.functions: dict[int, tuple] = {}  # lambdas and method references, by object id
+        self.born: list[tuple[ClassInfo, Value]] = []  # project objects built by this entry point
+        self.examined: set[tuple] = set()
+        self.told: set[tuple] = set()
         self.sink_methods, self.sink_classes, self.direct = program.relevant()
         self.started: set[str] = set()  # classes whose initialisers were run
         self.helpers = 0
         self.max_depth = MAX_DEPTH
+        self.sample = False  # the entry point is a test or an example
         self.without_calls = 0  # entry points where calls could not be followed within budget
 
     # ------------------------------------------------------------------ entry points
@@ -80,12 +96,30 @@ class Interpreter:
                    if m.node.child_by_field_name("body") is not None
                    and m.node.id in self.sink_methods]
         called = self.program.called
+        samples = {p for p in {m.owner.path for m in methods}
+                   if code_role(p) in ("test", "example")}
+        self.mains = {m.node.id for m in methods if m.name == "main" and m.static and any(
+            other is not m and other.node.id in self.sink_methods
+            and self.program.only(name, len(other.params)) is other
+            and called.get((name, len(other.params)), set()) - {m.owner.path}
+            for name, ms in m.owner.methods.items() for other in ms)}
+        methods.sort(key=lambda m: m.owner.path in samples or m.node.id in self.mains)
         roots = [m for m in methods if m.node.type == "method_declaration"
                  and (m.name, len(m.params)) not in called]
         # callers first, so a helper is judged with the arguments it really receives;
         # whatever no caller reached is then analysed on its own with unknown arguments
-        for method in [*roots, *methods]:
-            if method.node.id not in self.visited:
+        def product(found: list[Method]) -> list[Method]:
+            return [m for m in found if m.owner.path not in samples and m.node.id not in self.mains]
+
+        tried: set[int] = set()
+        # a large project can use up the budget: files that call the libraries themselves come first
+        near = {m.owner.path for m in methods if m.node.id in self.direct}
+        own = sorted([*product(roots), *product(methods)], key=lambda m: m.owner.path not in near)
+        for method in [*own, *roots, *methods]:
+            if method.node.id not in self.visited and method.node.id not in tried:
+                tried.add(method.node.id)
+                # `main` of a class that others call is where its author tried it out
+                self.sample = method.owner.path in samples or method.node.id in self.mains
                 self._root(f"{method.owner.path}:{method.name}", method.node.id in self.direct,
                            lambda m=method: self._run_root(m))
         for key in sorted(self.sink_classes - self.started):
@@ -98,6 +132,7 @@ class Interpreter:
             return  # nothing in this body can raise a finding without following a call
         for self.max_depth in (1,) if exhausted else (MAX_DEPTH, 1):
             self.steps = self.helpers = 0
+            self.functions, self.born = {}, []
             self.stack = []
             try:
                 action()
@@ -146,7 +181,57 @@ class Interpreter:
         state = State()
         this = UNKNOWN if method.static else self.opaque(method.owner, state)
         args = [self.typed_unknown(t, method.owner, state) for _, t in method.params]
+        self.born = []
         self.invoke(method, this, args, state)
+        self._use_built(state)
+
+    def _use_built(self, state: State) -> None:
+        """`Signer.random()` hands out an object that holds its key: what do its methods do?
+
+        Only fields that nothing but the constructor sets are known by then.
+        """
+        if not state.alive:
+            return
+        for info, value in list(self.born):
+            methods = [m for ms in info.methods.values() for m in ms
+                       if m.node.id in self.sink_methods
+                       and m.node.child_by_field_name("body") is not None]
+            if not methods or not self.objects(value, state):
+                continue
+            changed, fixed = self._changed(info), self._kept(info, value, state)
+            if not fixed or (info.key, fixed) in self.examined:
+                continue
+            self.examined.add((info.key, fixed))
+            for method in methods:
+                branch = state.copy()
+                branch.env = {}
+                for obj in self.objects(value, branch):
+                    obj.fields.update({n: self.typed_unknown(info.types.get(n, ""), info, branch)
+                                       for n in changed})
+                args = [self.typed_unknown(t, info, branch) for _, t in method.params]
+                self.invoke(method, value, args, branch)
+
+    def _changed(self, info: ClassInfo) -> set[str]:
+        return {n for c in self.program.lineage(info) for n in c.changed - c.static_names}
+
+    def _kept(self, info: ClassInfo, value: Value, state: State) -> frozenset:
+        """Fields fixed by the constructor that hold constant or weakly random bytes."""
+        changed = self._changed(info)
+        fields = {n: v for o in self.objects(value, state) for n, v in o.fields.items()
+                  if n not in changed}
+        return frozenset(
+            [(n, k) for n, v in fields.items() if self._holds_bytes(v, state)
+             for k in origins(v, state.heap) & {"const", "prng"}]
+            # what a function returns is known only once it is called
+            + [(n, self.functions[a[1]][1].id) for n, v in fields.items() for a in v
+               if a[0] == "o" and a[1] in self.functions])
+
+    def _holds_bytes(self, value: Value, state: State, depth: int = 0) -> bool:
+        """An array, a function that may return one, or an object that holds one."""
+        return depth < 3 and any(
+            obj.cls in ("[]", FUNCTION) or obj.cls in self.program.by_key and any(
+                self._holds_bytes(v, state, depth + 1) for v in obj.fields.values())
+            for obj in (state.heap[a[1]] for a in value if a[0] == "o" and a[1] in state.heap))
 
     # ------------------------------------------------------------------ objects
     def new(self, cls: str, state: State, fields: dict | None = None) -> Value:
@@ -159,7 +244,8 @@ class Interpreter:
 
     def typed_unknown(self, type_name: str, scope: ClassInfo, state: State) -> Value:
         """Unknown value of a declared type: library objects keep their type."""
-        if type_name in ("SecureRandom", "Random", "Cipher", "MessageDigest", "KeyStore",
+        # a `Random` received from outside is often a SecureRandom, so its type says nothing
+        if type_name in ("SecureRandom", "Cipher", "MessageDigest", "KeyStore",
                          "KeyPairGenerator", "KeyGenerator"):
             return self.new(type_name, state)
         return UNKNOWN
@@ -183,10 +269,13 @@ class Interpreter:
         for cls in self.program.lineage(info):
             for obj in self.objects(value, state):
                 for name in cls.changed - cls.static_names:
-                    obj.fields[name] = self.typed_unknown(cls.types.get(name, ""), cls, state)
+                    # may still be null: `if (cipher == null) cipher = create();`
+                    obj.fields[name] = UNKNOWN | self.typed_unknown(
+                        cls.types.get(name, ""), cls, state)
         return value
 
     def _init_fields(self, info: ClassInfo, this: Value, state: State, static: bool) -> None:
+        alive = state.alive  # False inside an expression whose first part always throws
         for cls in reversed(self.program.lineage(info)) if not static else [info]:
             self.started.add(cls.key)
             frame = Frame(None, cls, this)
@@ -197,11 +286,13 @@ class Interpreter:
                 before = dict(state.heap)
                 if name is None:
                     self.block(node, state, frame)
-                    self._revive(state, before)
+                    self._revive(state, before, alive)
                 else:
                     value = (self.initial(node, type_name, state, frame) if node is not None
-                             else self.default(type_name))
-                    self._revive(state, before)
+                             else self.default(type_name) if static or name in cls.changed
+                             # nothing here sets it: a framework, or reflection, does
+                             else self.typed_unknown(type_name, cls, state))
+                    self._revive(state, before, alive)
                     target = (state.writable(("static", cls.key)) if static
                               else next(iter(self.objects(this, state)), None))
                     if target is not None:
@@ -209,10 +300,10 @@ class Interpreter:
                 state.env = saved
 
     @staticmethod
-    def _revive(state: State, before: dict) -> None:
+    def _revive(state: State, before: dict, alive: bool) -> None:
         """An initialiser that always throws leaves no state: go on with what was there."""
-        if not state.alive:
-            state.heap, state.alive = {**before, **state.heap}, True
+        if not (state.alive and alive):
+            state.heap, state.alive = {**before, **state.heap}, alive
             state.owned = set()
 
     def statics(self, info: ClassInfo, state: State) -> Obj:
@@ -221,7 +312,7 @@ class Interpreter:
             state.heap[key] = Obj(info.key)
             self._init_fields(info, UNKNOWN, state, static=True)
             for name in info.changed & info.static_names:
-                unknown = self.typed_unknown(info.types[name], info, state)
+                unknown = UNKNOWN | self.typed_unknown(info.types[name], info, state)
                 state.writable(key).fields[name] = unknown
         return state.writable(key)
 
@@ -234,16 +325,20 @@ class Interpreter:
     # ------------------------------------------------------------------ calls
     def invoke(self, method: Method, this: Value, args: list[Value], state: State) -> Value:
         body = method.node.child_by_field_name("body")
-        if body is None:
-            return UNKNOWN
+        if not state.alive:
+            return UNKNOWN  # an earlier part of the same expression always throws
+        if body is None:  # native or abstract: it may write to the arrays it receives
+            return self._skip(method, this, args, state)
         if method.node.id in self.stack or len(self.stack) >= self.max_depth:
             return self._skip(method, this, args, state)
         helper = method.node.id not in self.sink_methods
         if helper and self.helpers >= MAX_HELPER_DEPTH:
             return self._skip(method, this, args, state)
         self.helpers += helper
+        new = method.node.id not in self.visited
         self.visited.add(method.node.id)
         self.stack.append(method.node.id)
+        self.method_names[method.node.id] = method.name
         frame = Frame(method, method.owner, this)
         caller_env = state.env
         if method.varargs and (len(args) != len(method.params)
@@ -255,6 +350,10 @@ class Interpreter:
         frame.types.update(dict(method.params))
         try:
             self.block(body, state, frame)
+        except (BudgetExceeded, RecursionError):
+            if new:  # not read to its end: it still needs a run of its own
+                self.visited.discard(method.node.id)
+            raise
         finally:
             self.stack.pop()
             self.helpers -= helper
@@ -276,6 +375,10 @@ class Interpreter:
                 obj.fields.update(dict.fromkeys(cls.changed - cls.static_names, UNKNOWN))
         return UNKNOWN
 
+    def names(self) -> list[str]:
+        """Methods being followed, outermost first."""
+        return [self.method_names[i] for i in self.stack if i > 0]
+
     def kinds(self, value: Value, state: State) -> set[str]:
         return {o.cls for o in self.objects(value, state)}
 
@@ -287,10 +390,15 @@ class Interpreter:
             self.invoke(self._overload(fits, args, state), value, args, state)
         elif not info.constructors:
             self._super_constructor(info, value, [], state)
+        if state.alive and len(self.born) < MAX_BUILT and self._kept(info, value, state):
+            self.born.append((info, value))
         return value
 
-    def _super_constructor(self, info: ClassInfo, this: Value, args: list, state: State) -> None:
+    def _super_constructor(self, info: ClassInfo, this: Value, args: list, state: State,
+                           node: Node | None = None, frame: Frame | None = None) -> None:
         parent = self.program.resolve(info.parent, info)
+        if parent is None and info.parent and node is not None:  # class MyKey extends SecretKeySpec
+            self.library(self, None, info.parent, "new", args, node, state, frame)
         fits = [m for m in parent.constructors if len(m.params) == len(args)] if parent else []
         if fits:
             self.invoke(self._overload(fits, args, state), this, args, state)
@@ -313,6 +421,38 @@ class Interpreter:
     def _overload(self, methods: list[Method], args: list[Value], state: State) -> Method:
         from .program import pick_overload
         return pick_overload(methods, self.arg_types(args, state))
+
+    def promised(self, name: str, value: Value, node: Node, state: State, frame: Frame,
+                 returned: bool = False) -> None:
+        """`String generateResetToken()` or `String otp = ...` made by java.util.Random, or
+        `byte[] generateSalt()` that forgets to draw."""
+        source = node.named_children[0] if returned else node.child_by_field_name("value")
+        if source.type == "method_invocation" and secret_name(
+                text(source.child_by_field_name("name"))):
+            return  # said where that method draws it
+        if source.type == "field_access" or source.type == "identifier" \
+                and text(source) not in state.env:
+            return  # `getSessionId()` hands out a field: said where the field gets its value
+        made = returned and makes_secret(name) and self.arrays(value, state)
+        if not (made or secret_name(name)):
+            return
+        kinds, place = origins(value, state.heap) - {"null"}, (frame.cls.key, frame.name)
+        if place in self.told:
+            return
+        if made and kinds == {"const"}:
+            self.told.add(place)
+            self.report("KN002", "SECURITY_VALUE_CONSTANT", name, node, frame, name=name)
+        elif "prng" in kinds and not kinds & {"unknown", "strong"}:
+            self.told.add(place)
+            self.report("KN002", "SECURITY_VALUE_FROM_PRNG", "java.util.Random", node, frame,
+                        name=name)
+
+    def arrays(self, value: Value, state: State) -> bool:
+        """Only arrays (or null), none of them empty or made from a text."""
+        found = self.objects(value - NULL, state)
+        return bool(found) and len(found) == len(value - NULL) and all(
+            o.cls == "[]" and CONTENT not in o.fields and o.fields.get("length") != const(0)
+            for o in found)
 
     # ------------------------------------------------------------------ statements
     def tick(self) -> None:
@@ -352,6 +492,8 @@ class Interpreter:
             frame.types[name] = full
             state.env[name] = (self.initial(value, full, state, frame) if value is not None
                                else self.default(full))
+            if value is not None:
+                self.promised(name, state.env[name], declarator, state, frame)
 
     def initial(self, node: Node, type_name: str, state: State, frame: Frame) -> Value:
         value = self.expr(node, state, frame)
@@ -411,7 +553,6 @@ class Interpreter:
     def _loop_once(self, condition: Node | None, body: Node, update: list[Node], state: State,
                    frame: Frame) -> None:
         """Unknown iteration count: counters become unknown and the body runs once."""
-        from .program import walk
         for root in [body, *update]:
             for node in walk(root):
                 target = None
@@ -450,6 +591,8 @@ class Interpreter:
 
     def _s_return_statement(self, node: Node, state: State, frame: Frame) -> None:
         value = self.block_expr(node, state, frame)
+        if frame.method is not None and node.named_children:
+            self.promised(frame.method.name, value, node, state, frame, returned=True)
         frame.returns.append((value, state.copy()))
         state.alive = False
 
@@ -482,7 +625,7 @@ class Interpreter:
     def _s_explicit_constructor_invocation(self, node: Node, state: State, frame: Frame) -> None:
         args = self.args(node.child_by_field_name("arguments"), state, frame)
         if text(node.child_by_field_name("constructor")) == "super":
-            self._super_constructor(frame.cls, frame.this, args, state)
+            self._super_constructor(frame.cls, frame.this, args, state, node, frame)
         else:
             fits = [m for m in frame.cls.constructors if len(m.params) == len(args)]
             if fits:
@@ -624,6 +767,8 @@ class Interpreter:
 
     def field(self, this: Value, cls: ClassInfo, name: str, state: State) -> Value:
         values = [o.fields[name] for o in self.objects(this, state) if name in o.fields]
+        if values and name in cls.counters:
+            return UNKNOWN  # `nonceFor(sequence++)`: another value each time, not a fixed one
         if values:
             return join(*values)
         scope: ClassInfo | None = cls
@@ -661,8 +806,15 @@ class Interpreter:
 
     def _e_array_access(self, node: Node, state: State, frame: Frame) -> Value:
         array = self.expr(node.child_by_field_name("array"), state, frame)
-        index = concrete(self.expr(node.child_by_field_name("index"), state, frame))
-        return self.read_index(array, index, state)
+        index = node.child_by_field_name("index")
+        position = self.expr(index, state, frame)
+        value = self.read_index(array, concrete(position), state)
+        if concrete(position) is None and (
+                origins(position, state.heap) & {"strong", "prng", "time"}
+                or re.search(r">>|&", text(index))):
+            # LETTERS[random.nextInt(26)], HEX[b >> 4]: the index is the data, not the table
+            return derive([value, position], state.heap)
+        return value
 
     def read_index(self, array: Value, index: list | None, state: State) -> Value:
         out = []
@@ -674,7 +826,7 @@ class Interpreter:
                 out += [fields.get(i, fields.get(REST, UNKNOWN)) for i in index]
         if not out:
             return derive([array], state.heap)
-        return join(*out)
+        return written(join(*out))
 
     def write_index(self, array: Value, index: list | None, value: Value, state: State) -> None:
         for obj in self.objects(array, state):
@@ -684,6 +836,8 @@ class Interpreter:
             if index is not None and len(index) == 1:
                 obj.fields[index[0]] = value
             else:  # typically a fill loop: treat the whole array as rewritten
+                if ("u",) in value:  # a decoding table with constant entries, or padding
+                    value = UNKNOWN
                 size = obj.fields.get("length")
                 obj.fields = {REST: value, **({"length": size} if size else {})}
 
@@ -718,7 +872,12 @@ class Interpreter:
         return frozenset(("c", (int(k) + half) % (1 << bits) - half) for k in known)
 
     def _e_ternary_expression(self, node: Node, state: State, frame: Frame) -> Value:
-        yes, no = self.split(node.child_by_field_name("condition"), state, frame)
+        condition = node.child_by_field_name("condition")
+        yes, no = self.split(condition, state, frame)
+        if (empty := _EMPTY.search(text(condition))) and node.child_by_field_name(
+                "consequence").type == "array_creation_expression" and text(
+                node.child_by_field_name("alternative")) == empty.group(1) and no.alive:
+            yes = State(alive=False)  # `k.length == 0 ? new byte[1] : k`, as RFC 2104 allows
         values = []
         for branch, part in ((yes, "consequence"), (no, "alternative")):
             if branch.alive:
@@ -870,7 +1029,71 @@ class Interpreter:
             self.block(body, inner, sub)
         else:
             self.expr(body, inner, sub)
-        return UNKNOWN
+        # `text.chars().forEach(c -> out.append(c))`: it may run now and change what it closes over
+        after = merge([s for s in (state, inner, *(r for _, r in sub.returns)) if s.alive])
+        state.become(State(state.env, after.heap, state.alive))
+        return self.function(("lambda", node, dict(state.env), frame), state)
+
+    def function(self, what: tuple, state: State) -> Value:
+        value = self.new(FUNCTION, state, {"captured": UNKNOWN})
+        key = next(iter(value))[1]
+        self.functions[key] = what
+        if what[0] == "lambda":  # what the body closes over decides where its result comes from
+            names = {text(n) for n in walk(what[1]) if n.type == "identifier"}
+            held = [v for n, v in what[2].items() if n in names and self.objects(v, state)]
+            state.heap[key].fields["captured"] = join(*held) if held else UNKNOWN
+        return value
+
+    def _e_method_reference(self, node: Node, state: State, frame: Frame) -> Value:
+        return self.function(("reference", node, dict(state.env), frame), state)
+
+    def apply(self, key: int, args: list[Value], state: State) -> Value:
+        """Runs a lambda or a method reference that reached this call as a value."""
+        kind, node, env, frame = self.functions[key]
+        if len(self.stack) >= self.max_depth or self.stack.count(-key):
+            return UNKNOWN
+        self.stack.append(-key)
+        caller, state.env = state.env, dict(env)
+        try:
+            if kind == "reference":
+                return self._reference(node, args, state, frame)
+            params = node.child_by_field_name("parameters")
+            names = [text(p.child_by_field_name("name")) if p.type == "formal_parameter" else text(p)
+                     for p in (params.named_children if params.named_children else [params])
+                     ] if params is not None else []
+            state.env.update(zip(names, args, strict=False))
+            sub, body = Frame(frame.method, frame.cls, frame.this), node.child_by_field_name("body")
+            sub.types = dict(frame.types)
+            if body.type != "block":
+                return self.expr(body, state, sub)
+            self.block(body, state, sub)
+            ends = [s for _, s in sub.returns if s.alive] + ([state.copy()] if state.alive else [])
+            merged = merge(ends)
+            state.become(State(state.env, merged.heap, merged.alive))
+            return join(*[v for v, _ in sub.returns]) if sub.returns else UNKNOWN
+        finally:
+            self.stack.pop()
+            state.env = caller
+
+    def _reference(self, node: Node, args: list[Value], state: State, frame: Frame) -> Value:
+        target, name = node.children[0], text(node.children[-1])
+        if name == "new":
+            type_name = simple_type(target)
+            info = self.program.resolve(type_name, frame.cls)
+            if type_name.endswith("[]") or target.type == "array_type":
+                return self.new("[]", state, {REST: const(0)})
+            return self.instantiate(info, args, state) if info else self.library(
+                self, None, type_name, "new", args, node, state, frame)
+        info = frame.cls if target.type == "this" else self.type_reference(target, state, frame)
+        if info is not None:
+            method = self.program.find_method(info, name, len(args), self.arg_types(args, state))
+            this = frame.this if target.type == "this" else UNKNOWN
+            return self._call(method, this, args, state) if method else UNKNOWN
+        if target.type == "identifier" and text(target) not in state.env \
+                and text(target)[:1].isupper():
+            return self.library(self, None, text(target), name, args, node, state, frame)
+        return self.library(self, self.expr(target, state, frame), "", name, args, node, state,
+                            frame)
 
     def _e_object_creation_expression(self, node: Node, state: State, frame: Frame) -> Value:
         type_name = simple_type(node.child_by_field_name("type"))
@@ -922,6 +1145,9 @@ class Interpreter:
             is_type = self._e_field_access(target, state, frame) == UNKNOWN
         receiver = None if is_type else self.expr(target, state, frame)
         args = self.args(node.child_by_field_name("arguments"), state, frame)
+        functions = [a[1] for a in receiver or () if a[0] == "o" and a[1] in self.functions]
+        if functions and len(functions) == len(receiver) and name not in _COMBINES:
+            return join(*[self.apply(key, args, state) for key in functions])
         if is_type:
             return self.library(self, None, text(target).rsplit(".", 1)[-1], name, args, node,
                                 state, frame)
@@ -942,6 +1168,12 @@ class Interpreter:
                 found = self.program.implementations(declared, name, len(args))
                 if len(found) <= 3 and len(self.stack) < 6:
                     methods += [(m, self.opaque(m.owner, state)) for m in found]
+            elif self.declared(target, frame) in (None, "var") and receiver == UNKNOWN:
+                # `ciphers.get(id).seal(nonce, ...)`: the type is not written here
+                method = None if name in PURE or self.from_library(target, state, frame) \
+                    else self.program.only(name, len(args))
+                if method and method.node.id in self.sink_methods and len(self.stack) < 6:
+                    methods.append((method, self.opaque(method.owner, state)))
         if not methods:
             return self.library(self, receiver, "", name, args, node, state, frame)
         if len(methods) == 1:
@@ -956,6 +1188,20 @@ class Interpreter:
 
     def _call(self, method: Method, this: Value, args: list[Value], state: State) -> Value:
         return self.invoke(method, UNKNOWN if method.static else this, list(args), state)
+
+    def from_library(self, target: Node, state: State, frame: Frame) -> bool:
+        """`Base64.getDecoder()`: a chain that starts at a type outside the project."""
+        while target.type in ("method_invocation", "field_access"):
+            inner = target.child_by_field_name("object")
+            if inner is None:
+                return False
+            target = inner
+        name = text(target)
+        if target.type == "object_creation_expression":
+            name = simple_type(target.child_by_field_name("type"))
+        elif target.type != "identifier" or not name[:1].isupper() or name in state.env:
+            return False
+        return self.program.resolve(name, frame.cls) is None
 
     def declared(self, target: Node, frame: Frame) -> str | None:
         if target.type == "field_access" and target.child_by_field_name("object").type == "this":

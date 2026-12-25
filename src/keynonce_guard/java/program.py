@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -9,15 +10,30 @@ from functools import cached_property
 import tree_sitter_java
 from tree_sitter import Language, Node, Parser
 
+from ..naming import meaning, secret_name
+
 _LANGUAGE = Language(tree_sitter_java.language())
 # types whose constructor or methods can raise a finding (see jca.py)
 SINK_TYPES = {"SecretKeySpec", "DESKeySpec", "DESedeKeySpec", "IvParameterSpec", "GCMParameterSpec",
               "PBEKeySpec", "PBEParameterSpec", "RSAKeyGenParameterSpec", "ECGenParameterSpec",
               "SecureRandom", "Cipher", "KeyGenerator", "SecretKeyFactory", "MessageDigest",
-              "KeyStore", "KeyPairGenerator"}
+              "KeyStore", "KeyPairGenerator",
+              # Bouncy Castle, jjwt, java-jwt and Nimbus JOSE
+              "KeyParameter", "ParametersWithIV", "AEADParameters", "PKCS5S2ParametersGenerator",
+              "SCrypt", "BCrypt", "OpenBSDBCrypt", "Argon2Parameters", "Keys", "Algorithm",
+              "MACSigner", "MACVerifier"}
+MAKES = re.compile(r"(?:generate|gen|create|new|random|make|next|mint)(?=[A-Z_\d]|$)")
+WEAK_TYPES = {"Random", "ThreadLocalRandom", "Math", "RandomStringUtils", "SplittableRandom"}
+_SOURCES = {"Supplier", "Function", "IntFunction", "BiFunction", "UnaryOperator"}
 TYPE_NODES = {"class_declaration", "interface_declaration", "enum_declaration",
               "record_declaration"}
 _FILLS = {"nextBytes", "arraycopy", "read", "readFully", "get", "fill"}
+
+
+def makes_secret(name: str) -> bool:
+    """`generateSalt()`, `newIv()`, `makeSessionKey()`: the result has to be random."""
+    return bool(MAKES.match(name)) and bool(secret_name(name) or meaning(name)[-1:] in (
+        ("iv",), ("key",)))
 
 
 def text(node: Node | None) -> str:
@@ -55,6 +71,7 @@ class ClassInfo:
     parent: str | None
     outer: ClassInfo | None
     interfaces: list[str] = field(default_factory=list)
+    counters: set[str] = field(default_factory=set)  # fields that `x++` moves on
     methods: dict[str, list[Method]] = field(default_factory=lambda: defaultdict(list))
     constructors: list[Method] = field(default_factory=list)
     # (name, type, value node or None, static) and initializer blocks, in source order
@@ -72,10 +89,11 @@ class Program:
     def __init__(self) -> None:
         self.by_name: dict[str, list[ClassInfo]] = defaultdict(list)
         self.by_key: dict[str, ClassInfo] = {}
-        self.called: set[tuple[str, int]] = set()
+        self.called: dict[tuple[str, int], set[str]] = defaultdict(set)  # and in which files
         self.nodes = 0
         self._lineages: dict[str, list[ClassInfo]] = {}
         self._implementations: dict[tuple, list[Method]] = {}
+        self._by_call: dict[tuple, list[Method]] | None = None
 
     def add(self, path: str, source: str) -> int | None:
         """Index one file; returns the line of the first syntax error, if any."""
@@ -90,8 +108,8 @@ class Program:
                 package = text(node)[len("package"):].strip(" ;\n")
             elif node.type == "method_invocation":
                 args = node.child_by_field_name("arguments")
-                self.called.add((text(node.child_by_field_name("name")),
-                                 len(args.named_children) if args else 0))
+                self.called[text(node.child_by_field_name("name")),
+                            len(args.named_children) if args else 0].add(path)
         for child in tree.root_node.named_children:
             if child.type in TYPE_NODES:
                 self._add_class(child, path, package, None)
@@ -108,10 +126,14 @@ class Program:
         reached: set[tuple] = set()
         found: set[object] = set()
 
-        def scan(owner: object, answers_to: tuple, roots: list[Node]) -> None:
+        def scan(owner: object, answers_to: tuple, roots: list[Node], promise: str = "") -> None:
             names[answers_to].append(owner)
+            sinks = SINK_TYPES | WEAK_TYPES if secret_name(promise) else SINK_TYPES
+            if makes_secret(promise):  # `generateSalt()`
+                found.add(owner)
+                reached.add(answers_to)
             for node in (n for root in roots for n in walk(root)):
-                if node.type in ("identifier", "type_identifier") and text(node) in SINK_TYPES:
+                if node.type in ("identifier", "type_identifier") and text(node) in sinks:
                     found.add(owner)
                     reached.add(answers_to)
                 elif node.type == "method_invocation":
@@ -126,11 +148,22 @@ class Program:
             scan(info.key, ("new", info.name), [m[2] for m in info.members if m[2] is not None])
             for method in info.constructors:
                 scan(method.node.id, ("new", info.name), [method.node])
+                if info.parent in SINK_TYPES:  # `class MyKey extends SecretKeySpec`
+                    found.add(method.node.id)
+                    reached.add(("new", info.name))
             for methods in info.methods.values():
                 for method in methods:
                     argc = "var" if method.varargs else len(method.params)
-                    scan(method.node.id, (method.name, argc), [method.node])
+                    scan(method.node.id, (method.name, argc), [method.node], method.name)
         direct = set(found)
+        # an object that keeps a key: whoever builds it decides what its methods use
+        keeps = {m.node.id: ("new", info.name) for info in self.by_key.values()
+                 if any(t.endswith("[]") or t in _SOURCES or t in self.by_name
+                        for c in info.constructors for _, t in c.params)
+                 for ms in info.methods.values() for m in ms if not m.static}
+        for owner in direct:
+            if owner in keeps:
+                reached.add(keeps[owner])
         queue = list(reached)
         while queue:
             target = queue.pop()
@@ -139,9 +172,10 @@ class Program:
                 for s in found_sites]
             for answers_to, owner in sites:
                 found.add(owner)
-                if answers_to not in reached:
-                    reached.add(answers_to)
-                    queue.append(answers_to)
+                for next_one in (answers_to, keeps.get(owner)):
+                    if next_one is not None and next_one not in reached:
+                        reached.add(next_one)
+                        queue.append(next_one)
         return ({f for f in found if isinstance(f, int)}, {f for f in found if isinstance(f, str)},
                 direct)
 
@@ -229,10 +263,16 @@ class Program:
             if node.type == "assignment_expression":
                 mark(node.child_by_field_name("left"))
             elif node.type == "update_expression":
-                mark(node.named_children[0] if node.named_children else None)
+                target = node.named_children[0] if node.named_children else None
+                mark(target)
+                if text(target).removeprefix("this.") in info.types:
+                    info.counters.add(text(target).removeprefix("this."))
             elif node.type == "method_invocation" and text(
                     node.child_by_field_name("name")) in _FILLS:
-                for arg in node.child_by_field_name("arguments").named_children:
+                args = node.child_by_field_name("arguments").named_children
+                # arraycopy(source, from, target, ...): the source stays as it is
+                for arg in args[2:3] if text(node.child_by_field_name("name")) == "arraycopy" \
+                        else args:
                     mark(arg)
 
     # ------------------------------------------------------------------ lookup
@@ -266,6 +306,18 @@ class Program:
                 return pick_overload(fits, arg_types)
         return None
 
+    def only(self, name: str, argc: int) -> Method | None:
+        """The one method of the project with this name and number of parameters."""
+        if self._by_call is None:
+            self._by_call = defaultdict(list)
+            for info in self.by_key.values():
+                for methods in info.methods.values():
+                    for method in methods:
+                        if method.node.child_by_field_name("body") is not None:
+                            self._by_call[method.name, len(method.params)].append(method)
+        found = self._by_call.get((name, argc), ())
+        return found[0] if len(found) == 1 else None
+
     def implementations(self, info: ClassInfo, name: str, argc: int) -> list[Method]:
         cached = self._implementations.get((info.key, name, argc))
         if cached is not None:
@@ -283,6 +335,11 @@ class Program:
 
 def pick_overload(methods: list[Method], arg_types: list[str | None]) -> Method:
     def score(method: Method) -> int:
-        return sum(a is not None and a == t for (_, t), a in
-                   zip(method.params, arg_types, strict=False)) - method.varargs
+        points = 0
+        for (_, wanted), given in zip(method.params, arg_types, strict=False):
+            if given == "[]" or (given == "String" and wanted.endswith("[]")):
+                points += 1 if wanted.endswith("[]") and given == "[]" else -1
+            else:
+                points += given is not None and given == wanted
+        return points - method.varargs
     return max(methods, key=score)

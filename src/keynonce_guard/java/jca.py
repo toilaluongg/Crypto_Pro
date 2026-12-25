@@ -42,8 +42,9 @@ MIN_BITS = {"RSA": 2048, "DSA": 2048, "DH": 2048, "DIFFIEHELLMAN": 2048, "RSASSA
 _CURVE_BITS = re.compile(r"(?:secp|sect|prime|brainpoolP|P-)(\d{3})", re.IGNORECASE)
 _RANDOM_OUTPUT = {"nextInt", "nextLong", "nextDouble", "nextFloat", "nextBoolean", "nextGaussian",
                   "ints", "longs", "doubles", "generateSeed", "next"}
+_EXTRACTS = re.compile(r"hkdf|rfc_?6979|drbg|^kdf$|^(?:hmac)?_?extract(?:_?prk)?$", re.IGNORECASE)
 # methods whose result depends only on their inputs
-_PURE = {"decode", "decodeHex", "decodeBase64", "parseHexBinary", "parseBase64Binary", "parseHex",
+PURE = {"decode", "decodeHex", "decodeBase64", "parseHexBinary", "parseBase64Binary", "parseHex",
          "encode", "encodeToString", "encodeHex", "encodeHexString", "encodeBase64",
          "encodeBase64String", "printHexBinary", "formatHex", "toHexString", "copyOf",
          "copyOfRange", "valueOf", "toString", "getBytes", "toCharArray", "clone", "toByteArray",
@@ -115,15 +116,26 @@ class _Call:
             self.fill(value, UNKNOWN)
         return UNKNOWN
 
+    def _array(self, atom: tuple) -> Obj | None:
+        obj = self.state.heap.get(atom[1]) if atom[0] == "o" else None
+        return obj if obj is not None and obj.cls == "[]" else None
+
+    def empty(self, atom: tuple) -> bool:
+        obj = self._array(atom)
+        return atom == ("c", "") or obj is not None and (
+            obj.fields.get("length") == const(0) or obj.fields.get(CONTENT) == const(""))
+
     def without_placeholder(self, value: Value) -> Value:
         """Drop an empty default (`password == null ? new char[0] : ...`) if anything else is left."""
-        def empty(atom: tuple) -> bool:
-            if atom == ("c", ""):
-                return True
-            obj = self.state.heap.get(atom[1]) if atom[0] == "o" else None
-            return obj is not None and obj.cls == "[]" and (
-                obj.fields.get("length") == const(0) or obj.fields.get(CONTENT) == const(""))
-        return frozenset(a for a in value if not empty(a)) or value
+        return frozenset(a for a in value if not self.empty(a)) or value
+
+    def usable(self, value: Value) -> Value:
+        """Keys and IVs the library accepts: it refuses empty ones."""
+        value = frozenset(a for a in value if not self.empty(a))
+        if any(_EXTRACTS.search(name) for name in self.vm.names()[-3:]):
+            # the first HMAC key of HKDF is its salt: public, often fixed or all zeros (RFC 5869)
+            value = frozenset(a for a in value if self.origin(frozenset({a})) != {"const"})
+        return value or UNKNOWN
 
     def check(self, value: Value, const_rule: str, reason: str, api: str) -> None:
         found = self.origin(self.without_placeholder(value))
@@ -143,11 +155,11 @@ class _Call:
     def construct(self) -> Value:
         kind, args = self.type, self.args
         if kind == "SecretKeySpec" and args:
-            self.check(args[0], "KN001", "KEY", "SecretKeySpec")
+            self.check(self.usable(args[0]), "KN001", "KEY", "SecretKeySpec")
         elif kind in ("DESKeySpec", "DESedeKeySpec") and args:
             self.check(args[0], "KN001", "KEY", kind)
         elif kind == "IvParameterSpec" and args:
-            self.check(args[0], "KN003", "IV", "IvParameterSpec")
+            self.check(self.usable(args[0]), "KN003", "IV", "IvParameterSpec")
         elif kind == "GCMParameterSpec" and len(args) >= 2:
             self.check(args[1], "KN003", "NONCE", "GCMParameterSpec")
         elif kind == "PBEKeySpec" and args:
@@ -158,6 +170,16 @@ class _Call:
         elif kind == "PBEParameterSpec" and len(args) >= 2:
             self.check(args[0], "KN033", "SALT", "PBEParameterSpec")
             self.check_iterations(args[1], "PBEParameterSpec")
+        elif kind == "KeyParameter" and args:  # Bouncy Castle
+            self.check(self.usable(args[0]), "KN001", "KEY", kind)
+        elif kind == "ParametersWithIV" and len(args) >= 2:
+            self.check(self.usable(args[1]), "KN003", "IV", kind)
+        elif kind == "AEADParameters" and len(args) >= 3:
+            self.check(self.usable(args[2]), "KN003", "NONCE", kind)
+        elif kind in ("MACSigner", "MACVerifier") and args:  # Nimbus JOSE
+            self.check(self.usable(args[0]), "KN001", "KEY", kind)
+        elif kind == "PKCS5S2ParametersGenerator":
+            return self.vm.new(kind, self.state)
         elif kind == "RSAKeyGenParameterSpec" and args:
             self.key_size({"RSA"}, args[0], kind)
         elif kind == "ECGenParameterSpec" and args:
@@ -223,6 +245,14 @@ class _Call:
                 self.copy(args[0], args[2])
                 return UNKNOWN
             return TIME if name in ("currentTimeMillis", "nanoTime") else UNKNOWN
+        if kind == "SCrypt" and name == "generate" and len(args) == 6:  # Bouncy Castle
+            self.check(args[1], "KN033", "SALT", "SCrypt.generate")
+        elif kind in ("BCrypt", "OpenBSDBCrypt") and name == "generate" and len(args) == 3:
+            self.check(args[1], "KN033", "SALT", f"{kind}.generate")
+        elif kind == "Keys" and name == "hmacShaKeyFor" and args:  # jjwt
+            self.check(self.usable(args[0]), "KN001", "KEY", "Keys.hmacShaKeyFor")
+        elif kind == "Algorithm" and name in ("HMAC256", "HMAC384", "HMAC512") and args:  # java-jwt
+            self.check(self.usable(args[0]), "KN001", "KEY", f"Algorithm.{name}")
         if kind == "Math" and name == "random":
             return PRNG
         if kind == "ThreadLocalRandom" and name == "current":
@@ -243,7 +273,7 @@ class _Call:
             return self.vm.new("List", self.state, dict(enumerate(args)))
         if kind == "Base64" and name.startswith("get"):
             return UNKNOWN  # an encoder or decoder: `decode` depends on its argument only
-        if name in _PURE and args:
+        if name in PURE and args:
             known = concrete(args[0])
             if kind == "String" and name in ("valueOf", "copyValueOf") and (
                     text := self.content(args[0])) is not None:
@@ -298,6 +328,7 @@ class _Call:
                 self.later(target, "KN013", "ECB_MODE", api, algorithm=transformation)
 
     def copy(self, source: Value, target: Value) -> None:
+        source = self.without_placeholder(source)
         content = self.pure(source)
         for obj in self.vm.objects(target, self.state):
             current = origins(frozenset({("o", k) for k, o in self.state.heap.items()
@@ -317,6 +348,12 @@ class _Call:
         known = concrete(value)
         if known and all(isinstance(k, str) for k in known):
             return self.string(known)
+        if self.name == "withSalt" and self.args:  # Argon2Parameters.Builder
+            self.check(self.args[0], "KN033", "SALT", "Argon2Parameters.withSalt")
+        if self.name == "nextBytes" and self.vm.kinds(value, self.state) >= {
+                "Random", "SecureRandom"}:  # which one depends on the constructor that ran
+            self.fill(self.arg(0), join(PRNG, STRONG))
+            return UNKNOWN
         results = [r for obj in self.vm.objects(value, self.state)
                    if (r := self.on_object(obj)) is not None]
         if results:
@@ -324,7 +361,7 @@ class _Call:
         if self.name in ("decode", "decodeHex", "decodeBase64", "encodeToString", "encode",
                          "parseHex", "formatHex", "encodeHexString") and self.args:
             return self.array(self.pure(*self.args[:1]))
-        if self.name in _PURE:
+        if self.name in PURE:
             if value == UNKNOWN:
                 self.unmodelled()
                 return UNKNOWN
@@ -402,6 +439,13 @@ class _Call:
                            f"KeyStore.{self.name}")
         return UNKNOWN
 
+    def _on_PKCS5S2ParametersGenerator(self, _: Obj) -> Value:
+        if self.name == "init" and len(self.args) == 3:
+            self.check(self.args[0], "KN001", "PASSWORD", "PKCS5S2ParametersGenerator.init")
+            self.check(self.args[1], "KN033", "SALT", "PKCS5S2ParametersGenerator.init")
+            self.check_iterations(self.args[2], "PKCS5S2ParametersGenerator.init")
+        return UNKNOWN
+
     def _on_KeyPairGenerator(self, obj: Obj) -> Value:
         if self.name == "initialize" and self.args:
             algorithms = set(self.strings(obj.fields.get("algorithm", UNKNOWN)))
@@ -411,6 +455,10 @@ class _Call:
     def _on_MessageDigest(self, obj: Obj) -> Value:
         if self.name == "update" and self.args:
             obj.fields["data"] = self.pure(obj.fields.get("data", DATA), self.args[0])
+            return UNKNOWN
+        if self.name == "digest" and len(self.args) == 3:  # digest(output, offset, length)
+            self.fill(self.args[0], obj.fields.get("data", DATA))
+            obj.fields["data"] = DATA
             return UNKNOWN
         if self.name == "digest":
             content = self.pure(obj.fields.get("data", DATA), *self.args[:1])
