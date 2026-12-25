@@ -264,6 +264,16 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
   - Vòng mù 11 (`blind-round-11-protocol.json`): 633 PCAP từ 63 kho mới, 0 bị từ chối, khớp Wireshark 169/172. "Lỗi khai thác được" đúng
     **48/83 (58%, KTC 47–68%)**; bản mã vòng 10 trên cùng tệp 47/82 (57%). 30 capture đọc thêm: không sót rõ ràng.
   - Mã `src` không đổi sau khi đo (sha256 `6385a177…`), theo quy tắc dừng.
+- [x] **G22 — Đo mù bộ phân tích Java** (2026-12-25, user yêu cầu "Làm đo mù java đi").
+  - Hai vòng JV-1, JV-2 trên thư viện Maven Central rút ngẫu nhiên, mỗi vòng 300 thư viện; giao thức đẩy lên trước
+    (`docs/evidence/blind-java-protocol.json`, `blind-java-protocol-2.json`), số ở `blind-java-round-1.json`, `blind-java-round-2.json`.
+  - Recall khóa và nonce thành byte 0: 25/54 rồi **53/67**; từ `Random`: 30/54 rồi **56/67**. Mô tả đúng 106/149 rồi **123/127**;
+    điểm yếu thật 27/149 rồi 42/127. Không tính luật nhìn tên viết sau JV-1: 47/67 và 48/67.
+    Bản mã JV-1 trên cùng mẫu JV-2: 42/67 và 44/67, tức một phần mức tăng là do mẫu.
+  - Sửa giữa hai vòng: khóa suy ra từ dữ liệu không rõ không còn bị gọi là cố định; luật cho giá trị bảo mật được trả về (`naming.py`).
+  - Quy tắc dừng: hai vòng. `src` không đổi sau khi đo (sha256 `dbb9f313…`). Script: `scripts/sample_maven.py`, `scripts/evaluate_java_blind.py`.
+  - Chưa làm: người ngoài nhóm chấm nhãn; báo điểm yếu cho tác giả thư viện (chờ user quyết).
+
 - [x] **G21 — Phân tích JavaScript/TypeScript (Node.js)** (2026-12-25, user duyệt plan).
   - `js/`: cây cú pháp tree-sitter, diễn giải trừu tượng theo closure, đối tượng, bộ đệm và mô đun. Dùng lại luật có sẵn. Tests `tests/test_js.py`,
     corpus `corpus/js`, mẫu `examples/node/`.

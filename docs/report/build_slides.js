@@ -149,19 +149,20 @@ figure(s, "llm-boundary", "LLM nằm giữa bộ lọc đầu vào và bộ ki�
 text(s, "Một dòng comment giả danh làm LLM bỏ sót 7/41 lỗi. Luật không đổi trong 164 lần thử.", { x: 0.6, y: 6.25, w: 12.1, h: 0.45, fontSize: 18, bold: true });
 source(s, "Mô đun ai.py. Nguồn số liệu: llm-evaluation.json");
 
-s = content("Kết quả: đo mù một lần trên dữ liệu chưa từng thấy", "Quy trình chung: đóng băng mã, tải nguồn mới, chạy một lần rồi mới đọc kết quả. Ở PCAP phải đọc hai dòng cùng nhau: 84 phần trăm ở vòng 12 và 58 phần trăm ở vòng 11. Bản cũ trên cùng tệp vòng 12 cũng được 83 phần trăm, nên chênh lệch đến từ nguồn, không phải từ bản sửa. Người chấm là nhóm làm công cụ, chưa có người chấm độc lập. JavaScript là phần thêm sau: khóa và nonce thay bằng byte 0 thì bắt 94 trên 117 rồi 73 trên 100; phát hiện còn mở chỉ 35 rồi 17 phần trăm là điểm yếu thật, nên chúng mang nhãn cần xác minh. Chạy thật trong lab cô lập thì 8 phát hiện được xác nhận, không phát hiện nào bị bác, 3 chưa ngã ngũ và 40 không gọi tới được. Ngoài ra: Superset 0.30.1 tìm lại đúng CVE-2023-27524; SnapPass và Barbican với Vault chạy trong lab đều ra FAIL; bật TLS nội bộ cho Barbican thì 5 phát hiện hết. Chi tiết từng vòng ở phụ lục C.");
+s = content("Kết quả: đo mù một lần trên dữ liệu chưa từng thấy", "Quy trình chung: đóng băng mã, tải nguồn mới, chạy một lần rồi mới đọc kết quả. Ở PCAP phải đọc hai dòng cùng nhau: 84 phần trăm ở vòng 12 và 58 phần trăm ở vòng 11. Bản cũ trên cùng tệp vòng 12 cũng được 83 phần trăm, nên chênh lệch đến từ nguồn, không phải từ bản sửa. Người chấm là nhóm làm công cụ, chưa có người chấm độc lập. Java đo hai vòng, mỗi vòng 300 thư viện: khóa và nonce thay bằng byte 0 bắt 25 trên 54 rồi 53 trên 67 sau khi sửa, còn bản cũ trên cùng mẫu vòng 2 được 42 trên 67; mô tả đúng 71 rồi 97 phần trăm, điểm yếu thật 18 rồi 33 phần trăm. JavaScript là phần thêm sau: khóa và nonce thay bằng byte 0 thì bắt 94 trên 117 rồi 73 trên 100; phát hiện còn mở chỉ 35 rồi 17 phần trăm là điểm yếu thật, nên chúng mang nhãn cần xác minh. Chạy thật trong lab cô lập thì 8 phát hiện được xác nhận, không phát hiện nào bị bác, 3 chưa ngã ngũ và 40 không gọi tới được. Ngoài ra: Superset 0.30.1 tìm lại đúng CVE-2023-27524; SnapPass và Barbican với Vault chạy trong lab đều ra FAIL; bật TLS nội bộ cho Barbican thì 5 phát hiện hết. Chi tiết từng vòng ở phụ lục C.");
 table(s, [["Phép đo", "Dữ liệu mới", "Kết quả lần đầu"],
   ["Recall với lỗi cấy vào mã", "1.729 gói PyPI rút ngẫu nhiên", "57/64 (89%)"],
   ["Điểm yếu thật, chỉ đọc mã", "18.333 gói, sáu vòng", "61/125 (49%)"],
   ["Điểm yếu thật từ PCAP, bản nộp", "1.128 capture, 54 kho", "59/70 (84%)"],
   ["Điểm yếu thật từ PCAP, nguồn khó hơn", "633 capture, 63 kho", "48/83 (58%)"],
-  ["JavaScript: recall với lỗi cấy", "200 gói npm mỗi vòng, 2 vòng", "80% rồi 73%"],
+  ["Java: recall với lỗi cấy", "2 vòng, 300 thư viện Maven/vòng", "46% rồi 79%"],
+  ["JavaScript: recall với lỗi cấy", "2 vòng, 200 gói npm/vòng", "80% rồi 73%"],
   ["Dịch vụ yếu, hộp đen qua HTTP", "4.054 capture, 11 vòng", "1.167/1.230 (95%)"],
   ["Đáp án của Zeek, Suricata, Arkime", "165 capture", "90/102, nhầm 1/132"]],
-  0.6, 1.8, 12.1, [5.0, 4.0, 3.1]);
-card(s, 0.6, 5.45, 5.9, 1.3, "Ứng dụng thật", "Superset: tìm lại CVE-2023-27524. SnapPass, Barbican: FAIL.", { hs: 18, hh: 0.36 });
-card(s, 6.8, 5.45, 5.9, 1.3, "84% và 58% khác nhau do nguồn", "Bản cũ trên cùng tệp của vòng sau cũng đạt 83%.", { hs: 18, hh: 0.36, fill: "FBE9E0", hc: HOT });
-source(s, "Nguồn: held-out-benchmark.json, blind-exploitability.json, blackbox-captures.json, external-captures.json, blind-js-round-1.json, blind-js-round-2.json");
+  0.6, 1.62, 12.1, [5.0, 4.0, 3.1]);
+card(s, 0.6, 5.72, 5.9, 1.1, "Ứng dụng thật", "Superset: tìm lại CVE-2023-27524. SnapPass, Barbican: FAIL.", { hs: 18, hh: 0.36 });
+card(s, 6.8, 5.72, 5.9, 1.1, "84% và 58% khác nhau do nguồn", "Bản cũ trên cùng tệp của vòng sau cũng đạt 83%.", { hs: 18, hh: 0.36, fill: "FBE9E0", hc: HOT });
+source(s, "Nguồn: held-out-benchmark.json, blind-exploitability.json, blackbox-captures.json, external-captures.json, blind-java-round-1.json, blind-java-round-2.json, blind-js-round-1.json, blind-js-round-2.json");
 
 s = content("Những gì báo cáo này chưa chứng minh", "Nói thẳng các giới hạn trước khi hội đồng hỏi. Quan trọng nhất là nhãn chưa được người ngoài duyệt và chưa đo trên một tổ chức thật.");
 [["Nhãn tự gắn", "Corpus Python, D1 và log săn tìm chưa có người ngoài duyệt."], ["Chưa đo thực địa", "Chưa chạy với tài khoản cloud hay log của tổ chức thật."], ["Một LLM", "Chỉ thử một mô hình, có thể đã thấy benchmark khi huấn luyện."], ["Lời bác bỏ khéo", "LLM bị lừa vẫn có thể viết câu qua được bộ lọc."]].forEach(([h, b], i) =>

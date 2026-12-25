@@ -1,0 +1,345 @@
+{
+  "title": "Đo mù bộ phân tích Java, vòng JV-2",
+  "protocol": "blind-java-protocol-2.json",
+  "protocol_commit": "b608b3a1c1552b7ef61bd91b124284af37149392",
+  "frozen_source_sha256": "dbb9f313b6fad541e723409d8ff311be4efdae9a9ef13b1884c2f460cb694140",
+  "sample": {
+    "packages": 300,
+    "looked_at": 4416,
+    "java_files": 79288,
+    "list_sha256": "ea14f66ff473c669e87686f79d0a0c953e3718756d54dc7304be393eb1ce4f04"
+  },
+  "scan": {
+    "crashed_packages": 0,
+    "files_not_read_out_of_budget": 4990,
+    "files_with_syntax_errors": 380,
+    "slowest_seconds": 48.23,
+    "findings": {
+      "product/informational": 123,
+      "product/likely": 9,
+      "product/unproven": 118,
+      "test/informational": 29,
+      "tooling/informational": 5,
+      "tooling/unproven": 8
+    }
+  },
+  "precision": {
+    "judged_likely_and_unproven": 127,
+    "described_correctly": {
+      "hits": 123,
+      "total": 127,
+      "rate": 0.969,
+      "wilson_95": [
+        0.922,
+        0.988
+      ],
+      "bootstrap_by_package_95": [
+        0.921,
+        1.0
+      ],
+      "packages": 45
+    },
+    "real_weakness": {
+      "hits": 42,
+      "total": 127,
+      "rate": 0.331,
+      "wilson_95": [
+        0.255,
+        0.416
+      ],
+      "bootstrap_by_package_95": [
+        0.21,
+        0.461
+      ],
+      "packages": 45
+    },
+    "by_class": {
+      "likely": {
+        "described_correctly": {
+          "hits": 8,
+          "total": 9,
+          "rate": 0.889,
+          "wilson_95": [
+            0.565,
+            0.98
+          ],
+          "bootstrap_by_package_95": [
+            0.625,
+            1.0
+          ],
+          "packages": 7
+        },
+        "real_weakness": {
+          "hits": 4,
+          "total": 9,
+          "rate": 0.444,
+          "wilson_95": [
+            0.189,
+            0.733
+          ],
+          "bootstrap_by_package_95": [
+            0.1,
+            0.8
+          ],
+          "packages": 7
+        }
+      },
+      "unproven": {
+        "described_correctly": {
+          "hits": 115,
+          "total": 118,
+          "rate": 0.975,
+          "wilson_95": [
+            0.928,
+            0.991
+          ],
+          "bootstrap_by_package_95": [
+            0.939,
+            1.0
+          ],
+          "packages": 42
+        },
+        "real_weakness": {
+          "hits": 38,
+          "total": 118,
+          "rate": 0.322,
+          "wilson_95": [
+            0.244,
+            0.411
+          ],
+          "bootstrap_by_package_95": [
+            0.2,
+            0.455
+          ],
+          "packages": 42
+        }
+      }
+    },
+    "informational_sample_described_correctly": {
+      "hits": 49,
+      "total": 50,
+      "rate": 0.98,
+      "wilson_95": [
+        0.895,
+        0.996
+      ],
+      "bootstrap_by_package_95": [
+        0.944,
+        1.0
+      ],
+      "packages": 32
+    },
+    "wrong_by_reason": {
+      "SECURITY_VALUE_FROM_PRNG": 1,
+      "KEY_CONSTANT": 1,
+      "IV_CONSTANT": 1,
+      "KDF_ITERATIONS_TOO_LOW": 1
+    },
+    "verdicts_sha256": "5b5175d33ec9929b8986c6eba248f6d9be7f4f85af34e454e972140766f5317e"
+  },
+  "recall_planted": {
+    "labels": {
+      "other": 68,
+      "key": 25,
+      "nonce": 42,
+      "token": 45,
+      "salt": 16
+    },
+    "labels_sha256_before_run": "9fefe5aec80ba541cbbb42dbdc7bf8f6f30b8b8f7fe066ba11bc81bed54f12a2",
+    "zeros": {
+      "in_scope_key_and_nonce": {
+        "hits": 53,
+        "total": 67,
+        "rate": 0.791,
+        "wilson_95": [
+          0.679,
+          0.871
+        ],
+        "bootstrap_by_package_95": [
+          0.689,
+          0.886
+        ],
+        "packages": 50
+      },
+      "key": {
+        "hits": 17,
+        "total": 25,
+        "rate": 0.68,
+        "wilson_95": [
+          0.484,
+          0.828
+        ],
+        "bootstrap_by_package_95": [
+          0.5,
+          0.833
+        ],
+        "packages": 22
+      },
+      "nonce": {
+        "hits": 36,
+        "total": 42,
+        "rate": 0.857,
+        "wilson_95": [
+          0.722,
+          0.933
+        ],
+        "bootstrap_by_package_95": [
+          0.718,
+          0.974
+        ],
+        "packages": 36
+      },
+      "salt_separate": {
+        "hits": 11,
+        "total": 16,
+        "rate": 0.688,
+        "wilson_95": [
+          0.444,
+          0.858
+        ],
+        "bootstrap_by_package_95": [
+          0.438,
+          0.889
+        ],
+        "packages": 13
+      },
+      "token_separate": {
+        "hits": 11,
+        "total": 45,
+        "rate": 0.244,
+        "wilson_95": [
+          0.142,
+          0.387
+        ],
+        "bootstrap_by_package_95": [
+          0.128,
+          0.375
+        ],
+        "packages": 36
+      }
+    },
+    "random": {
+      "in_scope_key_and_nonce": {
+        "hits": 56,
+        "total": 67,
+        "rate": 0.836,
+        "wilson_95": [
+          0.729,
+          0.906
+        ],
+        "bootstrap_by_package_95": [
+          0.746,
+          0.923
+        ],
+        "packages": 50
+      },
+      "key": {
+        "hits": 18,
+        "total": 25,
+        "rate": 0.72,
+        "wilson_95": [
+          0.524,
+          0.857
+        ],
+        "bootstrap_by_package_95": [
+          0.56,
+          0.875
+        ],
+        "packages": 22
+      },
+      "nonce": {
+        "hits": 38,
+        "total": 42,
+        "rate": 0.905,
+        "wilson_95": [
+          0.779,
+          0.962
+        ],
+        "bootstrap_by_package_95": [
+          0.783,
+          1.0
+        ],
+        "packages": 36
+      },
+      "salt_separate": {
+        "hits": 13,
+        "total": 16,
+        "rate": 0.812,
+        "wilson_95": [
+          0.57,
+          0.934
+        ],
+        "bootstrap_by_package_95": [
+          0.556,
+          1.0
+        ],
+        "packages": 13
+      },
+      "token_separate": {
+        "hits": 17,
+        "total": 45,
+        "rate": 0.378,
+        "wilson_95": [
+          0.251,
+          0.524
+        ],
+        "bootstrap_by_package_95": [
+          0.244,
+          0.532
+        ],
+        "packages": 36
+      }
+    }
+  },
+  "judge": "Bên làm công cụ, chưa phải người chấm độc lập",
+  "withheld": "Tên gói và vị trí của điểm yếu không ghi ở đây",
+  "only_rules_written_after_round_1": {
+    "why": "Luật \"giá trị bảo mật từ nguồn yếu hoặc cố định\" viết sau khi thấy các ca sót của JV-1, nên phần chỉ nhờ luật đó được tách ra",
+    "zeros_key_and_nonce": {
+      "hits_only_from_new_rules": 6,
+      "hits_without_them": 47,
+      "total": 67
+    },
+    "random_key_and_nonce": {
+      "hits_only_from_new_rules": 8,
+      "hits_without_them": 48,
+      "total": 67
+    },
+    "findings": {
+      "reported": 10,
+      "described_correctly": 9,
+      "real_weakness": 7
+    }
+  },
+  "old_build_on_same_sample": {
+    "why": "Chạy sau khi đã chốt số, không đăng ký trước: tách phần tăng do bản sửa khỏi phần do mẫu khác",
+    "old_build_sha256": "d7b96cca021eb9ffd501e267b77883c012ae10d384e5ff9aeee2256c39b01fa4",
+    "recall_key_and_nonce": {
+      "zeros": {
+        "old": 42,
+        "new": 53,
+        "total": 67,
+        "gained": 11,
+        "lost": 0,
+        "sign_test_p": 0.00098
+      },
+      "random": {
+        "old": 44,
+        "new": 56,
+        "total": 67,
+        "gained": 12,
+        "lost": 0,
+        "sign_test_p": 0.00049
+      }
+    },
+    "findings": {
+      "likely_and_unproven": 132,
+      "shared_with_new_build": 102,
+      "shared_described_correctly": 101,
+      "shared_real_weakness": 31,
+      "only_in_old_build": 30,
+      "only_in_old_build_real_weakness": 0,
+      "note": "30 mục chỉ bản cũ báo được đọc nhanh sau khi biết kết quả, không chấm mù; tính cả 30 là mô tả sai thì bản cũ đúng 101/132"
+    }
+  }
+}

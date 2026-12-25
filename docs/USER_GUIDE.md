@@ -792,7 +792,7 @@ lần theo qua biến, field, mảng, `Map`, tham số và giá trị trả về
 | Rule | Bắt gì |
 |---|---|
 | KN001 | Khóa, mật khẩu PBE hoặc mật khẩu keystore cố định |
-| KN002 | Khóa/IV/salt/seed lấy từ `Random`, `Math.random` hoặc thời gian; `SecureRandom` có seed cố định |
+| KN002 | Khóa/IV/salt/seed lấy từ `Random`, `Math.random` hoặc thời gian; `SecureRandom` có seed cố định; hàm có tên như `generateKey`, `newSalt`, `createToken` trả về giá trị từ nguồn yếu hoặc cố định |
 | KN003 | IV hoặc nonce GCM cố định |
 | KN013 | AES chế độ ECB, kể cả `getInstance("AES")` (mặc định là ECB) |
 | KN031, KN032 | DES, 3DES, RC2, RC4, Blowfish, IDEA; MD2, MD4, MD5, SHA-1 |
@@ -803,6 +803,9 @@ Kết quả đo trên benchmark do bên khác gắn nhãn (`docs/evidence/java-b
 - CamBench_Cap: TP 200, FP 3, FN 13, TN 353 (recall 0,94; precision 0,99). Người viết chưa đọc mã các ca này.
 - CryptoAPI-Bench: lần chạy đầu trên các nhóm chưa đọc là 85/10/19/11 (TP/FP/FN/TN). Sau khi đọc lỗi và sửa,
   toàn bộ 157 ca trong phạm vi cho 122/0/3/32; đây là số của tập phát triển.
+- Đo mù trên thư viện Maven Central lạ, hai vòng, mỗi vòng 300 thư viện (`blind-java-round-1.json`, `blind-java-round-2.json`):
+  khóa và nonce bị thay bằng byte 0 bắt được 25/54 rồi 53/67; phát hiện còn mở mô tả đúng mã 106/149 rồi 123/127; là điểm yếu
+  thật 27/149 rồi 42/127. Vì vậy phải đọc mã ở chỗ được chỉ ra trước khi kết luận. Bản hiện tại là bản đã đo ở vòng 2.
 - 5 dự án thật (3.062 file): 27 cảnh báo, mỗi dự án không quá 30 giây. Không có nhãn nên không tính được recall.
 
 Giới hạn: lời gọi qua reflection, framework DI, cấu hình ngoài file và thư viện không có mã nguồn đều cho giá

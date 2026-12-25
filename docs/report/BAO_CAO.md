@@ -543,6 +543,9 @@ Benchmark quen thuộc không nói được công cụ làm gì với tệp lạ
 | Điểm yếu thật, chỉ đọc mã | 18.333 gói, sáu vòng | 61/125 (49%; KTC 40–57%) |
 | Điểm yếu thật từ PCAP, bản nộp | 1.128 capture, 54 kho (vòng 12) | 59/70 (84%; KTC 74–91%) |
 | Điểm yếu thật từ PCAP, nguồn khó hơn | 633 capture, 63 kho (vòng 11) | 48/83 (58%; KTC 47–68%) |
+| Java: recall với khóa và nonce bị thay bằng byte 0 | 300 thư viện Maven mỗi vòng, hai vòng | 25/54 (46%) rồi 53/67 (79%) |
+| Java: mô tả đúng mã | như trên | 106/149 (71%) rồi 123/127 (97%) |
+| Java: điểm yếu thật trong phát hiện còn mở | như trên | 27/149 (18%) rồi 42/127 (33%) |
 | JavaScript: recall với khóa và nonce bị thay bằng byte 0 | 200 gói npm mỗi vòng, hai vòng | 94/117 (80%) rồi 73/100 (73%) |
 | JavaScript: mô tả đúng mã | như trên | 87/111 (78%) rồi 114/134 (85%) |
 | JavaScript: điểm yếu thật trong phát hiện còn mở | như trên | 21/60 (35%) rồi 16/93 (17%) |
@@ -551,7 +554,9 @@ Benchmark quen thuộc không nói được công cụ làm gì với tệp lạ
 
 Phải đọc hai dòng 84% và 58% cùng nhau. Bản cũ chạy trên cùng tệp của vòng 12 cũng đạt 83%, nên chênh lệch đến từ nguồn dữ liệu, không phải từ bản sửa. Vòng 11 có nhiều capture ghi lại máy quét và mã tấn công.
 
-Ở JavaScript, công cụ đọc mã đúng phần lớn trường hợp nhưng chỉ 17–35% phát hiện còn mở là điểm yếu thật. Phần còn lại là chỗ do giao thức quy định, mã mẫu hoặc giá trị không bảo vệ gì. Vì vậy chúng mang nhãn "Nghi là lỗi" hoặc "Cần xác minh", không phải "Lỗi khai thác được".
+Với Java, vòng 1 lộ ra hai lỗi của công cụ: báo nhầm "khóa cố định" khi khóa được suy ra từ dữ liệu không rõ, và bỏ sót khóa được trả về cho nơi khác dùng. Nhóm sửa trên một tập phát triển riêng, ghi mã băm rồi đo vòng 2 trên 300 thư viện khác. Bản mã đã đo ở vòng 2 chính là bản nộp phần Java. Mẫu vòng 2 cũng dễ hơn: bản cũ chạy trên đúng 300 thư viện đó bắt 42/67 (63%), nên chỉ phần từ 63% lên 79% là do sửa.
+
+Ở Java và JavaScript, công cụ đọc mã đúng phần lớn trường hợp nhưng chỉ 17–35% phát hiện còn mở là điểm yếu thật. Phần còn lại là chỗ do giao thức quy định, mã mẫu hoặc giá trị không bảo vệ gì. Vì vậy chúng mang nhãn "Nghi là lỗi" hoặc "Cần xác minh", không phải "Lỗi khai thác được".
 
 Recall của bộ H cũng là số tốt nhất sau nhiều vòng sửa. Ba bộ lạ trước đó chỉ đạt 25%, 55% và 59% ở lần đo đầu.
 
@@ -608,6 +613,7 @@ Phép thử loại bỏ: lần lượt bỏ từng loại trong 9 loại đầu 
 - **Báo nhầm khi capture chứa công cụ tấn công hoặc gói dựng sẵn.** Tỉ lệ sai của mục "Lỗi khai thác được" là 42% ở vòng 11 và 16% ở vòng 12, tùy nguồn. Người dùng phải mở gói tin được chỉ ra trước khi kết luận.
 - **Kết quả test do nhóm phát triển nộp chưa được xác thực.** Công cụ chỉ đối chiếu với dữ liệu chạy thật.
 - **Luật KN036 chưa có ca dương tính thật.** Trên 139 gói nó không báo lần nào, nên chỉ mới được chứng minh bằng test và bản mẫu.
+- **Java còn sót khóa đi qua chỗ công cụ không theo được.** Ở vòng 2, khóa thành byte 0 bị bắt 17/25. Tám ca sót gồm khóa trong trường của đối tượng cấu hình, khóa giao cho mã gốc C và khóa của giao thức thẻ. Token phiên bị thay bằng byte 0 chỉ bị bắt 11/45.
 - **JavaScript động nên có chỗ không theo được.** Hàm tra qua khóa tính lúc chạy, khóa ghi ra tệp rồi đọc lại và mã rút gọn cho giá trị "không rõ". Khóa bị thay bằng byte 0 chỉ bị bắt 6/23 ở vòng cuối. Luật bộ đếm trong RAM (KN036) chưa có cho JavaScript.
 - **Benchmark là ca ngắn.** Trên gói lạ, recall lần đo đầu chỉ từ 25% đến 59%. Không có cảnh báo từ analyzer không thay được telemetry và test lúc chạy.
 - **LLM có thể đã thấy benchmark công khai** khi huấn luyện, nên kết quả LLM có thể cao hơn thực lực. Chỉ thử một mô hình.
@@ -641,7 +647,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 
 | Mối đe dọa | SR | CR | Công cụ | Kết quả | Bằng chứng | Rủi ro còn lại |
 |---|---|---|---|---|---|---|
-| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); npm 73/100 (JS-2) | python-benchmark, java-benchmark, held-out-benchmark, blind-js-round-2 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
+| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 53/67 (JV-2); npm 73/100 (JS-2) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-2, blind-js-round-2 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
 | TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
 | TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 9/9 lỗi, 0/4 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
 | TH‑01, TH‑02, TH‑03, TH‑05, TH‑06 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
@@ -680,7 +686,7 @@ Lệnh cho từng thí nghiệm, kèm commit và SHA-256 của benchmark, nằm 
 
 # Phụ lục C. Chi tiết các phép đo
 
-Phụ lục này giữ nguyên số liệu của từng vòng, kể cả các lần đo kém và mọi thay đổi sau khi đo. "Bản nộp" là bản mã có SHA-256 trong `docs/evidence/blind-round-12-protocol.json`. Phần JavaScript được thêm sau bản đó và không sửa mô đun Python, Java hay PCAP nào: hai bản cho phát hiện giống hệt nhau trên cả 850 đầu vào cũ (gói PyPI, tệp Java, PCAP).
+Phụ lục này giữ nguyên số liệu của từng vòng, kể cả các lần đo kém và mọi thay đổi sau khi đo. "Bản nộp" là bản mã có SHA-256 trong `docs/evidence/blind-round-12-protocol.json`. Phần JavaScript và bản sửa phần Java được thêm sau bản đó. Trên 850 đầu vào cũ, 350 đầu vào Python và PCAP cho phát hiện giống hệt nhau; 25 trong 500 đầu vào Java khác đi vì bản sửa sau vòng JV-1. Kết quả hai benchmark Java không đổi.
 
 ## C.1. Benchmark và so sánh với công cụ khác
 
@@ -757,6 +763,28 @@ Các điểm rút ra từ bảng:
 - Bộ H đo lại recall sau khi đọc mọi ca sót của các bộ trước. Bản cũ ở hàng này là analyzer của đợt đo bộ G. Bản mới bắt thêm 13 lỗi, không mất lỗi nào (kiểm định dấu, p = 0,0002): đây là mức tăng đầu tiên có ý nghĩa thống kê. Trong 57 ca, 46 ca do luồng dữ liệu chỉ ra, 11 ca do tên biến hoặc tên tham số và ở mức cần duyệt. Sau khi đọc các ca sót, công cụ bắt 61/64.
 
 Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc luồng, khóa ở biến module, hoặc giá trị đi qua hàm bọc của thư viện khác.
+
+**Java, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, rút ngẫu nhiên 300 thư viện từ chỉ mục hằng tuần của Maven Central, mỗi nhóm một thư viện, chạy một lần. Chỉ giữ thư viện có dùng API mật mã. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước.
+
+| Phép đo, lần chạy đầu | Vòng JV-1 | Vòng JV-2 |
+|---|---|---|
+| Tệp nguồn; phát hiện trong mã sản phẩm | 87.071; 285 | 79.288; 250 |
+| Mô tả đúng mã, nhóm còn mở | 106/149 (71%; KTC 63–78%) | 123/127 (97%; KTC 92–99%) |
+| Điểm yếu thật, nhóm còn mở | 27/149 (18%; KTC 13–25%) | 42/127 (33%; KTC 25–42%) |
+| Điểm yếu thật, nhóm "Nghi là lỗi" | 3/36 | 4/9 |
+| Recall, khóa và nonce thành byte 0 | 25/54 (46%; KTC 34–59%) | 53/67 (79%; KTC 68–87%) |
+| Recall, khóa và nonce từ `java.util.Random` | 30/54 (56%; KTC 42–68%) | 56/67 (84%; KTC 73–91%) |
+| Riêng salt: byte 0; `Random` | 2/21; 2/21 | 11/16; 13/16 |
+| Riêng token: byte 0; `Random` | 0/45; 0/45 | 11/45; 17/45 |
+
+Các điểm cần đọc kèm:
+
+- Không phải toàn bộ mức tăng là do sửa. Sau khi chốt số, nhóm chạy bản mã vòng 1 trên đúng mẫu vòng 2: recall 42/67 và 44/67, mô tả đúng 101/132 nếu tính mọi mục chỉ bản cũ báo là sai. Bản mới bắt thêm 11 và 12 ca, không mất ca nào (kiểm định dấu, p = 0,001 và 0,0005).
+- Sau vòng 1, nhóm viết một luật mới: giá trị trả về từ hàm có tên như `generateKey` hay `newSalt` mà lấy từ nguồn yếu hoặc cố định. Luật này nhìn vào tên. Không tính các ca chỉ bắt được nhờ luật đó thì recall vòng 2 là 47/67 (70%) và 48/67 (72%).
+- 42 điểm yếu thật nằm ở 22 thư viện. Nhiều nhất là chế độ ECB (11), khóa cố định (7) và giá trị bảo mật lấy từ `Random` (7). Tên thư viện không được ghi vì nhóm chưa báo cho tác giả.
+- Phần còn mở nhưng không phải điểm yếu chủ yếu do giao thức cũ quy định, ví dụ NTLM và hộ chiếu điện tử.
+- Một thư viện làm công cụ dừng ở vòng 1; vòng 2 không có ca nào.
+- Người gán nhãn và chấm là nhóm làm công cụ.
 
 **JavaScript, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, tải 200 gói npm chưa từng dùng, chạy một lần. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước.
 
