@@ -804,7 +804,7 @@ Kết quả đo trên benchmark do bên khác gắn nhãn (`docs/evidence/java-b
 - CryptoAPI-Bench: lần chạy đầu trên các nhóm chưa đọc là 85/10/19/11 (TP/FP/FN/TN). Sau khi đọc lỗi và sửa,
   toàn bộ 157 ca trong phạm vi cho 122/0/3/32; đây là số của tập phát triển.
 - Đo mù trên thư viện Maven Central lạ, ba vòng, mỗi vòng 300 thư viện (`blind-java-round-1.json` tới `blind-java-round-3.json`):
-  khóa và nonce bị thay bằng byte 0 bắt được 25/54, 53/67 rồi (đang đo ZN); phát hiện còn mở mô tả đúng mã 106/149, 123/127 rồi 95/110;
+  khóa và nonce bị thay bằng byte 0 bắt được 25/54, 53/67 rồi 52/76 (68%); phát hiện còn mở mô tả đúng mã 106/149, 123/127 rồi 95/110;
   là điểm yếu thật 27/149, 42/127 rồi 42/110. Vì vậy phải đọc mã ở chỗ được chỉ ra trước khi kết luận. Bản hiện tại là bản đã đo
   ở vòng 3. Vòng này nằm ngoài kế hoạch hai vòng đã đăng ký.
 - Chỗ chỉ dùng để giải mã, và thuật toán do giao thức công bố quy định (NTLM, ICAO 9303, SNMPv3, PDF…), được xếp "Ghi nhận" kèm lý do.

@@ -64,7 +64,9 @@ Không làm trong task này: ML/P2, tài khoản người dùng riêng (ghi là 
 ## 4. Last completed work
 
 - 2026-12-26 — **G23**: đổi cách phân loại Java, đo mù vòng 3 (JV-3), viết lại báo cáo và slide; chi tiết ở TASK.md. Khi trích dẫn phải nêu cả ba
-  vòng và nói vòng 3 phá quy tắc dừng: recall byte 0 25/54, 53/67, (đang đo ZN); mô tả đúng 71%, 97%, 86%; điểm yếu thật 18%, 33%, 38%.
+  vòng và nói vòng 3 phá quy tắc dừng: recall byte 0 25/54, 53/67, 52/76 (68%); mô tả đúng 71%, 97%, 86%; điểm yếu thật 18%, 33%, 38%.
+- PX (hạ tầng, chứng chỉ, Solidity, TLS client trên gói npm): PX-1 "Nghi là lỗi" đúng 5/28, PX-2 6/12; lỗi cấy trên tệp đọc được 79/79 ở PX-2. PX-2 là vòng cuối (quy tắc hai vòng). Sửa sau PX-2 chỉ kiểm trên mẫu đã thấy (`blind-posture-round-2.json`).
+- JV-3: bản JV-2 trên cùng mẫu cũng bắt 52/76, nên recall giảm so với JV-2 là do mẫu.
   **Mã `src` hiện tại chính là bản đã đo ở JV-3** (sha256 `b429ec0c…`): sửa `src/keynonce_guard/java/` thì ghi là chưa đo mù. Bản của JV-2 là `da8f74f`.
   Lỗi đã biết, chưa sửa để giữ đúng bản đã đo: khóa của người gọi được đệm byte 0 bị gọi là "cố định"; `RandomStringUtils.random(..., SecureRandom)`
   bị coi là nguồn yếu.

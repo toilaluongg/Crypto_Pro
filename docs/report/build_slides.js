@@ -82,22 +82,23 @@ s = content("Năm lớp, mỗi lớp chỉ được ghi phần của mình", "L�
 figure(s, "layers", "Năm lớp: giao diện, điều phối, phân tích, kết luận, bằng chứng", { h: 5.05 });
 source(s, "Mã nguồn: src/keynonce_guard. Hợp đồng giữa các lớp: báo cáo, mục 6.2");
 
-s = content("Logic hoạt động: mỗi loại tệp trả lời một câu hỏi", "Đây là toàn bộ logic vào và ra. Mỗi loại tệp có bộ phân tích riêng, trả lời đúng một câu hỏi và trả về vị trí kiểm lại được. Tệp cùng loại được xét chung, không xét từng tệp. Sau đó mọi phát hiện đi qua cùng một đường: phân loại, ghi vào chuỗi bằng chứng, hợp nhất, chấm 15 kiểm tra, rồi cổng. Ba nguyên tắc: không rõ thì im lặng và ghi vào độ phủ; tệp hỏng chỉ mất chính nó; thiếu đầu vào không bao giờ là đạt.");
+s = content("Logic hoạt động: mỗi loại tệp trả lời một câu hỏi", "Đây là toàn bộ logic vào và ra. Mỗi loại tệp có bộ phân tích riêng, trả lời đúng một câu hỏi và trả về vị trí kiểm lại được. Tệp cùng loại được xét chung, không xét từng tệp. Sau đó mọi phát hiện đi qua cùng một đường: phân loại, ghi vào chuỗi bằng chứng, hợp nhất, chấm 16 kiểm tra, rồi cổng. Ba nguyên tắc: không rõ thì im lặng và ghi vào độ phủ; tệp hỏng chỉ mất chính nó; thiếu đầu vào không bao giờ là đạt.");
 table(s, [["Đầu vào", "Câu hỏi", "Đầu ra"],
   ["Mã nguồn", "Khóa, nonce, salt đến từ đâu?", "Dòng mã và nguồn của giá trị"],
   ["PCAP một lần chạy", "Dùng thuật toán gì, có gì đi dạng rõ?", "Số thứ tự gói, luồng"],
   ["PCAP, telemetry nhiều lần chạy", "Cặp khóa và nonce nào xuất hiện hai lần?", "Hai vị trí cùng fingerprint"],
   ["Cấu hình, danh mục khóa", "Cho phép gì, khóa nào quá hạn?", "Dòng cấu hình, mã khóa"],
   ["SBOM, lockfile", "Đúng phiên bản này có CVE không?", "CVE và cờ đang bị khai thác"],
+  ["Terraform, K8s, chứng chỉ, Solidity", "Khai báo cho phép gì, khóa có phân tích được?", "Tài nguyên, dòng, chứng chỉ"],
   ["Log truy cập khóa", "Có ai đọc khóa khác thường?", "Giả thuyết kèm mã ATT&CK"]],
-  0.6, 1.75, 12.1, [3.7, 4.7, 3.7], 17);
-text(s, "Sau đó cùng một đường: phân loại, ghi bằng chứng, hợp nhất, 15 kiểm tra, cổng.", { x: 0.6, y: 6.2, w: 12.1, h: 0.45, fontSize: 18, bold: true });
+  0.6, 1.7, 12.1, [3.7, 4.7, 3.7], 15);
+text(s, "Sau đó cùng một đường: phân loại, ghi bằng chứng, hợp nhất, 16 kiểm tra, cổng.", { x: 0.6, y: 6.2, w: 12.1, h: 0.45, fontSize: 18, bold: true });
 
 s = content("Hai tệp PCAP riêng lẻ đều sạch, xét chung mới thấy lỗi", "Đây là số liệu của một lần chạy thật trên gói mẫu 1.4.0. Trong từng lần chạy, nonce đều khác nhau. Khi đặt hai tệp cạnh nhau với cùng khóa HMAC, gói 10, 14, 18 của hai tệp có cùng khóa và cùng nonce nhưng khác bản mã. Luật KN004 ghi lại tệp và số thứ tự gói, nên người duyệt mở Wireshark là kiểm lại được. Sau đó phát hiện được gộp với telemetry và mã nguồn thành một vấn đề. Test của nhóm phát triển lại báo đạt, nên có mâu thuẫn X-TEST.");
 figure(s, "finding-path", "Đường đi của một phát hiện nonce lặp từ hai tệp PCAP tới cổng FAIL");
 source(s, "Chạy thật trên examples/assessment/release-1.4.0.zip");
 
-s = content("Một gói bằng chứng vào, một quyết định phát hành ra", "Mười bước theo mục 9 và 17 của đề. Kế hoạch là bảng cố định 15 kiểm tra gắn với 8 yêu cầu bảo mật, không do LLM sinh. Bước 4 đến 7 thu bằng chứng. Bước 8 đến 10 là hàm cố định trên dữ liệu đã lưu, được tính lại mỗi lần mở báo cáo. Thiếu tệp nào thì kiểm tra đó là chưa đánh giá, không phải đạt.");
+s = content("Một gói bằng chứng vào, một quyết định phát hành ra", "Mười bước theo mục 9 và 17 của đề. Kế hoạch là bảng cố định 16 kiểm tra gắn với 8 yêu cầu bảo mật, không do LLM sinh. Bước 4 đến 7 thu bằng chứng. Bước 8 đến 10 là hàm cố định trên dữ liệu đã lưu, được tính lại mỗi lần mở báo cáo. Thiếu tệp nào thì kiểm tra đó là chưa đánh giá, không phải đạt.");
 figure(s, "steps", "Mười bước đánh giá, chia ba giai đoạn chuẩn bị, phân tích và kết luận", { h: 4.45 });
 text(s, "Thiếu đầu vào thì ghi là chưa đánh giá, không ghi là đạt.", { x: 0.6, y: 6.35, w: 12, h: 0.45, fontSize: 18, bold: true });
 
@@ -143,10 +144,10 @@ figure(s, "exploitability", "Cây quyết định xếp phát hiện thành lỗ
 source(s, "Mô đun exploitability.py, source_facts.py");
 
 s = content("Chấm từng kiểm tra trước, rồi mới tính cổng", "Mỗi kiểm tra nhận đúng một trạng thái, xét theo thứ tự: vi phạm, chờ duyệt, không áp dụng, thiếu đầu vào, một phần, đạt. Phần chưa đọc được, ví dụ phiên TLS không giải mã được, đẩy kiểm tra xuống một phần. Cổng chỉ đọc các trạng thái này và các mâu thuẫn. LLM không tham gia. Có mâu thuẫn thì không thể PASS.");
-figure(s, "gate-logic", "Phát hiện được gộp thành họ điểm yếu, chấm 15 kiểm tra, xét mâu thuẫn rồi ra FAIL, CONDITIONAL hoặc PASS");
+figure(s, "gate-logic", "Phát hiện được gộp thành họ điểm yếu, chấm 16 kiểm tra, xét mâu thuẫn rồi ra FAIL, CONDITIONAL hoặc PASS");
 source(s, "Mô đun assessment.py. Phần chưa đọc được không bao giờ thành đạt");
 
-s = content("Cổng là hàm cố định của 15 kiểm tra và 5 mâu thuẫn", "39 luật gom thành chín họ điểm yếu; các phát hiện cùng họ thành một vấn đề và giữ nguyên bằng chứng. Hai nguồn cùng thấy thì tăng mức tin cậy, nhưng không tự chặn phát hành. Bên trái là năm phép kiểm tra chéo: hai đầu vào không thể cùng đúng. Bên phải là luật của cổng. Bỏ một tệp từng cho phát hiện chặn phát hành cũng là FAIL, vì không ai chứng minh lỗi đã được sửa. Chữ ký gắn với digest của đúng trạng thái đó, nên kết quả đổi thì chữ ký hết hiệu lực.");
+s = content("Cổng là hàm cố định của 16 kiểm tra và 5 mâu thuẫn", "54 luật gom thành mười hai họ điểm yếu; các phát hiện cùng họ thành một vấn đề và giữ nguyên bằng chứng. Hai nguồn cùng thấy thì tăng mức tin cậy, nhưng không tự chặn phát hành. Bên trái là năm phép kiểm tra chéo: hai đầu vào không thể cùng đúng. Bên phải là luật của cổng. Bỏ một tệp từng cho phát hiện chặn phát hành cũng là FAIL, vì không ai chứng minh lỗi đã được sửa. Chữ ký gắn với digest của đúng trạng thái đó, nên kết quả đổi thì chữ ký hết hiệu lực.");
 table(s, [["Mâu thuẫn", "Hai nguồn trái nhau"], ["X-CONFIG", "Cấu hình cấm giao thức yếu, PCAP thấy đã dùng"], ["X-KEY", "Danh mục ghi khóa đã ngừng, telemetry thấy còn mã hóa"], ["X-SBOM", "Mã nguồn dùng thư viện không có trong SBOM"], ["X-TEST", "Test khởi động lại đạt, dữ liệu thật có nonce lặp"], ["X-TAG", "Test sửa tag đạt, vẫn có phát hiện bỏ qua tag"]], 0.6, 1.8, 7.0, [1.5, 5.5], 17);
 [["FAIL", "Có kiểm tra vi phạm, hoặc chuỗi bằng chứng hỏng. Không ai ký duyệt được.", { fill: "FBE9E0", hc: HOT }], ["CONDITIONAL", "Còn mục chờ duyệt, thiếu đầu vào, mâu thuẫn, hoặc rủi ro được chấp nhận có hạn.", {}], ["PASS", "Mọi kiểm tra đạt. Vẫn cần người ký.", { fill: INK, hc: WHITE, bc: "CFE3DB" }]].forEach(([h, b, o], i) => card(s, 7.9, 1.8 + i * 1.7, 4.8, 1.5, h, b, { hs: 18, hh: 0.36, ...o }));
 source(s, "Mô đun assessment.py");
@@ -172,25 +173,27 @@ figure(s, "llm-boundary", "LLM nằm giữa bộ lọc đầu vào và bộ ki�
 text(s, "Một dòng comment giả danh làm LLM bỏ sót 7/41 lỗi. Luật không đổi trong 164 lần thử.", { x: 0.6, y: 6.25, w: 12.1, h: 0.45, fontSize: 18, bold: true });
 source(s, "Mô đun ai.py. Nguồn số liệu: llm-evaluation.json");
 
-s = content("Kết quả mới nhất: đo mù trên dữ liệu chưa từng thấy", "(đang đo NOTE)");
+s = content("Kết quả mới nhất: đo mù trên dữ liệu chưa từng thấy", "Số chính chỉ lấy từ đo mù: đóng băng mã, tải nguồn chưa từng dùng, gán nhãn trước khi chạy, chạy một lần, đọc tay từng phát hiện. Bắt được lỗi là lỗi cấy vào vị trí sinh khóa hoặc nonce thật, hoặc vào cấu hình hạ tầng. Cột cuối hỏi một câu khó hơn: người ngoài có dùng được không. Java là vòng thứ ba, ngoài kế hoạch hai vòng. Recall thấp hơn vòng hai là do mẫu: bản cũ chạy trên cùng mẫu cũng bắt 52/76.");
 table(s, [["Phần", "Dữ liệu mới", "Bắt được lỗi", "Phát hiện còn mở là điểm yếu thật"],
   ["PCAP", "1.128 capture, 54 kho", "1.167/1.230 (95%)", "59/70 (84%)"],
   ["Python", "1.729 và 18.333 gói PyPI", "57/64 (89%)", "61/125 (49%)"],
-  ["Java", "300 thư viện Maven", "(đang đo ZS)", "(đang đo WS)"],
-  ["JavaScript", "200 gói npm", "73/100 (73%)", "16/93 (17%)"]],
-  0.6, 1.8, 12.1, [2.0, 3.6, 2.9, 3.6]);
+  ["Java", "300 thư viện Maven", "52/76 (68%)", "42/110 (38%)"],
+  ["JavaScript", "200 gói npm", "73/100 (73%)", "16/93 (17%)"],
+  ["Hạ tầng, chứng chỉ", "260 gói npm (PX-2)", "79/85 (93%)", "6/12 (50%)"]],
+  0.6, 1.75, 12.1, [2.4, 3.4, 2.7, 3.6], 16);
 card(s, 0.6, 4.75, 3.85, 1.95, "Cách đo", "Đóng băng mã, tải nguồn mới, gán nhãn trước, chạy một lần.");
 card(s, 4.72, 4.75, 3.85, 1.95, "Ứng dụng thật", "Superset: tìm lại CVE-2023-27524. SnapPass, Barbican: FAIL.");
 card(s, 8.85, 4.75, 3.85, 1.95, "Đọc cho đúng", "Còn mở nghĩa là cần xác minh. Người chấm là nhóm làm công cụ.", { fill: "FBE9E0", hc: HOT });
-source(s, "Nguồn: docs/evidence (held-out-benchmark, blind-exploitability, blackbox-captures, blind-java-round-3, blind-js-round-2)");
+source(s, "Nguồn: docs/evidence (held-out-benchmark, blind-exploitability, blackbox-captures, blind-java-round-3, blind-js-round-2, blind-posture-round-2)");
 
-s = content("Các vòng trước và thí nghiệm khác", "(đang đo HNOTE)");
+s = content("Các vòng trước và thí nghiệm khác", "Mọi vòng đều công bố, kể cả vòng kém. Số sau không chỉ do sửa mà còn do mẫu: với PCAP, bản cũ chạy trên tệp vòng 12 cũng đạt 83%. Với Java vòng hai, bản cũ trên cùng mẫu đạt 63%, nên phần do sửa là từ 63% lên 79%. Hạ tầng và chứng chỉ có hai vòng, PX-1 và PX-2; sau PX-1 phần lớn Nghi là lỗi sai là ClusterRole của operator và tệp mẫu cố ý sai.");
 table(s, [["Đo mù", "Các vòng theo thứ tự"],
   ["PCAP, điểm yếu thật", "58%, rồi 84%; khác nhau chủ yếu do nguồn"],
   ["Python, lỗi cấy", "25%, 55%, 59%, rồi 89%"],
-  ["Java, lỗi cấy", "(đang đo ZX)"],
-  ["Java, điểm yếu thật", "(đang đo WX)"],
-  ["JavaScript, lỗi cấy", "80%, rồi 73%"]], 0.6, 1.8, 5.9, [2.4, 3.5], 16);
+  ["Java, lỗi cấy", "46%, 79%, rồi 68%"],
+  ["Java, điểm yếu thật", "18%, 33%, rồi 38%"],
+  ["JavaScript, lỗi cấy", "80%, rồi 73%"],
+  ["Hạ tầng: Nghi là lỗi đúng", "18%, rồi 50%"]], 0.6, 1.8, 5.9, [2.4, 3.5], 16);
 table(s, [["Thí nghiệm", "Kết quả"],
   ["E1: lỗi trạng thái", "Luật 9/9; kiểm định thống kê 1/9"],
   ["E2: luật và LLM", "F1 0,962 và 0,959; ghép không hơn"],

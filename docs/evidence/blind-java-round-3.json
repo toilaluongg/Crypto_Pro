@@ -186,8 +186,14 @@
   "recall_zeros_in_scope": "JV-2 53/67 (79%), JV-3 52/76 (68%)",
   "recall_random_in_scope": "JV-2 56/67 (84%), JV-3 57/76 (75%)",
   "real_weakness": "JV-2 42/127 (33%), JV-3 42/110 (38%)",
-  "reading": "Recall thấp hơn JV-2, tỉ lệ điểm yếu thật cao hơn một chút. Khoảng tin cậy hai vòng chồng nhau và mẫu khác nhau, nên chưa kết luận được bản mới kém hơn. 10 gói chạy lỗi ở mỗi kiểu cấy, tính là sót"
+  "reading": "Recall thấp hơn JV-2 do mẫu: bản JV-2 chạy trên cùng vị trí của JV-3 cũng chỉ 52/76. Tỉ lệ điểm yếu thật cao hơn một chút; khoảng tin cậy chồng nhau. 10 gói chạy lỗi ở mỗi kiểu cấy, tính là sót"
  },
- "old_build_on_same_sample": "Đang chạy: bản JV-2 trên cùng các vị trí cấy của JV-3, để tách ảnh hưởng của mẫu khỏi ảnh hưởng của bản sửa",
+ "old_build_on_same_sample": {
+  "build": "JV-2 (dbb9f313…)",
+  "zeros_in_scope": "52/76",
+  "random_in_scope": "57/76",
+  "run_errors": 10,
+  "reading": "Bản cũ bắt đúng bằng bản mới trên cùng vị trí cấy. Recall thấp hơn JV-2 là do mẫu khó hơn, không phải do bản sửa làm hỏng. Bản sửa của JV-3 chỉ đổi cách phân loại"
+ },
  "withheld": "Tên thư viện có điểm yếu chưa công bố được giữ kín"
 }

@@ -267,8 +267,8 @@ User yêu cầu: dự án dùng thực tế, không chỉ chạy trong lab. Kế
 - [x] **G23 — Đổi cách phân loại Java, đo mù vòng 3, viết lại báo cáo** (2026-12-26, user yêu cầu "Sửa rồi đo mù vòng 3 đi" và báo cáo
   bản cuối tập trung vào thiết kế, kỹ thuật, logic hoạt động).
   - Theo hướng dùng của từng `Cipher` và IV; bảng giao thức công bố; `java/` VERSION 0.3.0. Tests `tests/test_java.py`.
-  - Vòng JV-3 (`docs/evidence/blind-java-protocol-3.json`, `blind-java-round-3.json`): recall byte 0 **(đang đo ZN)**, từ `Random` **(đang đo RN)**;
-    mô tả đúng **95/110**; điểm yếu thật **42/110**. Bản JV-2 trên cùng mẫu: recall (đang đo OZ) và (đang đo OR); điểm yếu thật 42/204.
+  - Vòng JV-3 (`docs/evidence/blind-java-protocol-3.json`, `blind-java-round-3.json`): recall byte 0 **52/76 (68%)**, từ `Random` **57/76 (75%)**;
+    mô tả đúng **95/110**; điểm yếu thật **42/110**. Bản JV-2 trên cùng mẫu: recall 52/76 và 57/76; điểm yếu thật 42/204.
     94 phát hiện được hạ mức, 0 điểm yếu thật bị mất.
   - Vòng này **phá quy tắc dừng hai vòng** đã đăng ký ở G22; mọi nơi trích dẫn phải nêu cả ba vòng và điều này.
   - Báo cáo chỉ nêu số mới nhất; các vòng cũ gọn trong Phụ lục C và một slide. Chi tiết từng vòng: `docs/evidence/CHI_TIET_PHEP_DO.md`.
