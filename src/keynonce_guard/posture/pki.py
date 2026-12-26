@@ -7,8 +7,11 @@ issuer is only noted: the bundle need not contain it.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import math
 import re
+import secrets
 import warnings
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -20,7 +23,8 @@ from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID as Eku
 
 PEM = re.compile(rb"-----BEGIN (CERTIFICATE|CERTIFICATE REQUEST|NEW CERTIFICATE REQUEST|X509 CRL|"
-                 rb"(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|(?:RSA )?PUBLIC KEY)-----.+?"
+                 rb"(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|(?:RSA )?PUBLIC KEY|"
+                 rb"(?:X9\.42 )?DH PARAMETERS)-----.+?"
                  rb"-----END \1-----", re.DOTALL)
 SSH_RSA = re.compile(rb"(?m)\bssh-rsa AAAA[0-9A-Za-z+/]+={0,3}")
 FERMAT_STEPS = 1_000
@@ -92,6 +96,8 @@ def read(files: list[tuple[str, bytes]]) -> tuple[list[_Item], list, list, list,
                         requests.append((path, line, x509.load_pem_x509_csr(block)))
                     elif kind == b"X509 CRL":
                         lists.append((path, line, x509.load_pem_x509_crl(block)))
+                    elif kind.endswith(b"DH PARAMETERS"):
+                        publics.append((path, line, _dh_numbers(block, kind.startswith(b"X9"))))
                     elif kind == b"SSH":
                         publics.append((path, line, serialization.load_ssh_public_key(block)))
                     elif kind.endswith(b"PUBLIC KEY"):
@@ -180,6 +186,8 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
                if isinstance(k := _csr_key(c), rsa.RSAPublicKey)]
     moduli += [(p, n, "public key", k) for p, n, k in publics if isinstance(k, rsa.RSAPublicKey)]
     found += rsa_weaknesses(moduli[:MAX_KEYS])
+    found += [r for p, n, k in publics if isinstance(k, DhNumbers)
+              for r in dh_weaknesses(p, n, k)]
     return sorted(set(found), key=lambda x: (x.path, x.line, x.reason))
 
 
@@ -213,6 +221,29 @@ def _fermat(n: int) -> int | None:
         if b * b == b2:
             return a - b if 1 < a - b < n else None
         a += 1
+    return None
+
+
+def _wiener(e: int, n: int) -> int | None:
+    """A factor when the private exponent is small (d < n^(1/4)/3, Wiener 1990): one of the
+    convergents k/d of e/n gives phi(n), and p, q are the roots of x^2 - (n - phi + 1)x + n."""
+    a, b = e, n
+    h0, h1, k0, k1 = 0, 1, 1, 0
+    for _ in range(2 * n.bit_length()):
+        if b == 0:
+            return None
+        q_, r = divmod(a, b)
+        a, b = b, r
+        h0, h1 = h1, q_ * h1 + h0
+        k0, k1 = k1, q_ * k1 + k0
+        k, d = h1, k1
+        if k and (e * d - 1) % k == 0:
+            s = n - (e * d - 1) // k + 1
+            disc = s * s - 4 * n
+            if disc >= 0 and (t := math.isqrt(disc)) * t == disc and (s + t) % 2 == 0:
+                p = (s + t) // 2
+                if 1 < p < n and n % p == 0:
+                    return p
     return None
 
 
@@ -254,6 +285,8 @@ def rsa_weaknesses(keys: list[tuple[str, int, str, rsa.RSAPublicKey]]) -> list[R
             factor, how = shared[n], "chung một số nguyên tố với khóa khác trong bộ tệp"
         elif (p := _fermat(n)) is not None:
             factor, how = p, "hai số nguyên tố quá gần nhau (Fermat)"
+        elif (p := _wiener(e, n)) is not None:
+            factor, how = p, "số mũ bí mật d quá nhỏ (Wiener)"
         if factor and n % factor == 0:
             found.append(Risk("RSA_MODULUS_FACTORED", path, line, subject,
                               f"{n.bit_length()} bit: {how}; đã kiểm tra p·q = n"))
@@ -270,3 +303,83 @@ def _readable(cert: x509.Certificate) -> bool:
     except (ValueError, UnsupportedAlgorithm):
         return False
     return True
+
+
+def probably_prime(n: int, rounds: int = 32) -> bool:
+    """Miller-Rabin with random bases (FIPS 186-5 B.3): a composite passes with chance 4^-rounds."""
+    if n < 2:
+        return False
+    for small in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        if n % small == 0:
+            return n == small
+    d, r = n - 1, 0
+    while d % 2 == 0:
+        d, r = d // 2, r + 1
+    for _ in range(rounds):
+        x = pow(2 + secrets.randbelow(n - 3), d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(r - 1):
+            x = pow(x, 2, n)
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+@dataclass(frozen=True)
+class DhNumbers:
+    p: int
+    g: int
+    q: int | None
+
+
+def _der_integers(data: bytes) -> list[int]:
+    """The INTEGERs of one DER SEQUENCE. A library refuses parameters it judges invalid, and those
+    are exactly the ones to report, so they are read by hand."""
+    def length(at: int) -> tuple[int, int]:
+        first = data[at]
+        if first < 0x80:
+            return first, at + 1
+        count = first & 0x7F
+        if not 1 <= count <= 4:
+            raise ValueError("length")
+        return int.from_bytes(data[at + 1 : at + 1 + count], "big"), at + 1 + count
+
+    if data[:1] != b"\x30":
+        raise ValueError("not a sequence")
+    size, at = length(1)
+    end, out = min(at + size, len(data)), []
+    while at < end and len(out) < 6:
+        if data[at] != 0x02:
+            raise ValueError("not an integer")
+        size, at = length(at + 1)
+        out.append(int.from_bytes(data[at : at + size], "big"))
+        at += size
+    return out
+
+
+def _dh_numbers(block: bytes, x942: bool) -> DhNumbers:
+    body = b"".join(line for line in block.splitlines() if not line.startswith(b"-----"))
+    try:
+        values = _der_integers(base64.b64decode(body))
+    except (binascii.Error, IndexError) as exc:
+        raise ValueError("DH parameters") from exc
+    if len(values) < 2 or values[0] < 5:
+        raise ValueError("DH parameters")
+    # PKCS #3: p, g [, length]; X9.42 (RFC 3279): p, g, q, ...
+    return DhNumbers(values[0], values[1], values[2] if x942 and len(values) > 2 else None)
+
+
+def dh_weaknesses(path: str, line: int, numbers: DhNumbers) -> list[Risk]:
+    p, q = numbers.p, numbers.q
+    out = []
+    if p.bit_length() < 2048:
+        out.append(Risk("DH_PARAMETERS_WEAK", path, line, "DH parameters", f"p {p.bit_length()} bit"))
+    if not probably_prime(p):
+        out.append(Risk("DH_MODULUS_NOT_PRIME", path, line, "DH parameters", "p là hợp số"))
+    elif not (q and (p - 1) % q == 0 and probably_prime(q)) and not probably_prime((p - 1) // 2):
+        out.append(Risk("DH_PRIME_NOT_SAFE", path, line, "DH parameters",
+                        "(p−1)/2 không nguyên tố và không có q của nhóm con"))
+    return out

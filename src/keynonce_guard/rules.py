@@ -557,6 +557,40 @@ RULES: dict[str, RuleDefinition] = {
         "Thu hồi khóa và chứng chỉ, sinh khóa mới bằng thư viện chuẩn với bộ sinh ngẫu nhiên an toàn "
         "và số mũ 65537.",
     ),
+    "KN052": RuleDefinition(
+        "KN052",
+        "overlay_not_encrypted",
+        "Lưu lượng overlay VXLAN/Geneve đọc được trên mạng underlay",
+        "CWE-319",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "Bọc đường hầm overlay bằng IPsec ESP (AES-256-GCM, có chống phát lại) hoặc MACsec; chỉnh "
+        "MTU cho phần header thêm; giữ underlay ngoài tầm với của tenant.",
+    ),
+    "KN053": RuleDefinition(
+        "KN053",
+        "unpinned_image",
+        "Image triển khai theo tag đổi được, không ghim digest",
+        "CWE-494",
+        Severity.MEDIUM,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Ghim image bằng digest (@sha256:...), ký image (cosign) và bắt buộc kiểm chữ ký khi "
+        "triển khai (policy admission).",
+    ),
+    "KN054": RuleDefinition(
+        "KN054",
+        "smart_contract_crypto_misuse",
+        "Hợp đồng thông minh dùng sai mật mã: ngẫu nhiên từ khối, chữ ký dùng lại được",
+        "CWE-347",
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.STATIC_SUSPICION,
+        "Lấy ngẫu nhiên từ VRF hoặc commit–reveal có salt; kiểm chữ ký bằng ECDSA của OpenZeppelin "
+        "(chặn s cao và địa chỉ 0), ký theo EIP-712 với chainId, địa chỉ hợp đồng và nonce; dùng "
+        "abi.encode thay abi.encodePacked khi có nhiều giá trị độ dài thay đổi.",
+    ),
 }
 
 

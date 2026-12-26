@@ -287,6 +287,8 @@ class Fragments:
     def __init__(self) -> None:
         self.waiting: dict[tuple, _Waiting] = {}
         self.now: tuple[int, float] = (0, 0.0)
+        # (outer source, outer target, port, frame) of every VXLAN or Geneve frame that was read
+        self.overlays: list[tuple[bytes, bytes, int, int]] = []
 
     def join(self, ip: IpPacket, raw: bytes) -> IpPacket | None:
         if isinstance(ip, dpkt.ip.IP):
@@ -356,5 +358,8 @@ def innermost(ip: IpPacket | None, fragments: Fragments) -> IpPacket | None:
             return ip
         if inside is None:
             return ip
+        if isinstance(ip.data, dpkt.udp.UDP) and ip.data.dport in (*VXLAN_PORTS, GENEVE_PORT):
+            fragments.overlays.append((bytes(ip.src), bytes(ip.dst), ip.data.dport,
+                                       fragments.now[0]))
         ip = inside
     return ip

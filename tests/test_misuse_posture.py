@@ -337,3 +337,190 @@ def test_a_setting_written_only_under_an_option_is_the_callers_choice(tmp_path: 
                 "facts": {"code": "product", "does": []}}
     assert assess("KN040", evidence)["class"] == "unproven"
     assert assess("KN040", {**evidence, "runs_only_when": ""})["class"] == LIKELY
+
+
+def test_more_infrastructure_risks_of_the_cloud_list() -> None:
+    terraform = '''
+resource "aws_iam_access_key" "ci" { user = "ci" }
+resource "aws_iam_role" "notify" {
+  assume_role_policy = jsonencode({ Statement = [{ Effect = "Allow",
+    Principal = { Service = "sns.amazonaws.com" }, Action = "sts:AssumeRole" }] })
+}
+resource "aws_iam_role" "scoped" {
+  assume_role_policy = jsonencode({ Statement = [{ Effect = "Allow",
+    Principal = { Service = "sns.amazonaws.com" }, Action = "sts:AssumeRole",
+    Condition = { ArnLike = { "aws:SourceArn" = "arn:aws:sns:eu-west-1:111122223333:t" } } }] })
+}
+'''
+    manifest = '''apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: by-ip}
+spec: {rules: [{from: [{source: {ipBlocks: [10.0.0.5/32]}}]}]}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: by-identity}
+spec: {rules: [{from: [{source: {principals: [cluster.local/ns/a/sa/b]}}]}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: web}
+spec: {containers: [{name: a, image: "nginx:1.27"}, {name: b, image: "nginx@sha256:0123abcd"}]}
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: old-token}
+type: kubernetes.io/service-account-token
+'''
+    docker = "FROM python:3.13\nENV DB_PASSWORD=Sup3rSecretPw\nARG API_TOKEN\nENV MODE=production\n"
+    found = {(r.resource, r.reason) for r in iac.audit([("main.tf", terraform),
+                                                        ("k8s.yaml", manifest),
+                                                        ("Dockerfile", docker)])}
+    assert found == {("aws_iam_access_key.ci", "LONG_LIVED_ACCESS_KEY"),
+                     ("aws_iam_role.notify", "CONFUSED_DEPUTY_NO_SOURCE_CONDITION"),
+                     ("k8s.AuthorizationPolicy.by-ip", "MESH_POLICY_BY_IP_ONLY"),
+                     ("k8s.Pod.web", "IMAGE_NOT_PINNED_BY_DIGEST"),
+                     ("k8s.Secret.old-token", "SERVICE_ACCOUNT_TOKEN_NEVER_EXPIRES"),
+                     ("Dockerfile", "SECRET_IN_IMAGE")}
+    assert route("deploy/Dockerfile", docker.encode()) == "posture"
+
+
+def _dh_pem(p: int, g: int = 2) -> bytes:
+    import base64
+
+    def length(n: int) -> bytes:
+        return bytes([n]) if n < 128 else bytes([0x80 | ((n.bit_length() + 7) // 8)]) + n.to_bytes(
+            (n.bit_length() + 7) // 8, "big")
+
+    def integer(n: int) -> bytes:
+        raw = n.to_bytes((n.bit_length() + 8) // 8, "big")
+        return b"\x02" + length(len(raw)) + raw
+
+    body = integer(p) + integer(g)
+    der = b"\x30" + length(len(body)) + body
+    return (b"-----BEGIN DH PARAMETERS-----\n" + base64.encodebytes(der)
+            + b"-----END DH PARAMETERS-----\n")
+
+
+FFDHE2048 = int(
+    "FFFFFFFFFFFFFFFFADF85458A2BB4A9AAFDC5620273D3CF1D8B9C583CE2D3695A9E13641146433FBCC939DCE249B3EF"
+    "97D2FE363630C75D8F681B202AEC4617AD3DF1ED5D5FD65612433F51F5F066ED0856365553DED1AF3B557135E7F57C9"
+    "35984F0C70E0E68B77E2A689DAF3EFE8721DF158A136ADE73530ACCA4F483A797ABC0AB182B324FB61D108A94BB2C8E3"
+    "FBB96ADAB760D7F4681D4F42A3DE394DF4AE56EDE76372BB190B07A7C8EE0A6D709E02FCE1CDF7E2ECC03404CD28342F"
+    "619172FE9CE98583FF8E4F1232EEF28183C3FE3B1B4C6FAD733BB5FCBC2EC22005C58EF1837D1683B2C6F34A26C1B2EF"
+    "FA886B423861285C97FFFFFFFFFFFFFFFF", 16)  # RFC 7919
+
+
+def test_dh_parameters_short_composite_or_not_safe() -> None:
+    files = [("ffdhe2048.pem", _dh_pem(FFDHE2048)), ("composite.pem", _dh_pem(P1 * P2)),
+             ("not-safe.pem", _dh_pem(P3)), ("short.pem", _dh_pem(2**521 - 1))]
+    found = {(r.path, r.reason) for r in pki.audit(files, NOW)}
+    assert found == {("composite.pem", "DH_MODULUS_NOT_PRIME"), ("not-safe.pem", "DH_PRIME_NOT_SAFE"),
+                     ("short.pem", "DH_PARAMETERS_WEAK"), ("short.pem", "DH_PRIME_NOT_SAFE")}
+
+
+LOTTERY = '''pragma solidity ^0.8.0;
+contract Lottery {
+  // uint r = block.timestamp % 10;
+  function draw() external {
+    uint w = uint256(keccak256(abi.encodePacked(block.timestamp, msg.sender))) % players.length;
+  }
+  function claim(bytes32 h, uint8 v, bytes32 r, bytes32 s) external {
+    address who = ecrecover(h, v, r, s);
+    require(who == owner);
+  }
+  function id(string memory a, string memory b) public pure returns (bytes32) {
+    return keccak256(abi.encodePacked(a, b));
+  }
+}
+'''
+SAFE_CONTRACT = '''pragma solidity ^0.8.0;
+contract Safe is EIP712 {
+  mapping(address => uint256) public nonces;
+  function claim(bytes32 h, bytes calldata sig) external {
+    address who = ECDSA.recover(_hashTypedDataV4(h), sig);
+    require(who != address(0) && who == owner);
+    nonces[who]++;
+  }
+  function id(string memory a, string memory b) public pure returns (bytes32) {
+    return keccak256(abi.encode(a, b));
+  }
+  function stamp() external { emit Stamped(block.timestamp); }
+}
+'''
+
+
+def test_solidity_randomness_signatures_and_packed_encoding(tmp_path: Path) -> None:
+    found = {(m.line, m.reason) for m in scan("Lottery.sol", LOTTERY)}
+    assert found == {(5, "SOL_RANDOMNESS_FROM_BLOCK"), (8, "SOL_ECRECOVER_ZERO_UNCHECKED"),
+                     (8, "SOL_SIGNATURE_MALLEABLE"), (8, "SOL_SIGNATURE_REPLAYABLE"),
+                     (12, "SOL_PACKED_DYNAMIC_COLLISION")}
+    assert scan("Safe.sol", SAFE_CONTRACT) == []
+    store = EvidenceStore(tmp_path / "db.sqlite")
+    service = ScanService(Settings(tmp_path / "db.sqlite", False, "", "", "", 1), store)
+    result = service.scan_sources([SourceFile("contracts/Lottery.sol", LOTTERY)])
+    assert {f.rule_id for f in result.findings} == {"KN054"} and not result.parse_errors
+
+
+def _overlay_and_metadata_capture() -> bytes:
+    import io
+    import socket
+    import struct
+
+    import dpkt
+
+    def eth(ip):
+        return dpkt.ethernet.Ethernet(src=b"\x02" * 6, dst=b"\x04" * 6, type=0x0800, data=ip)
+
+    def ipv4(src, dst, proto, data):
+        return dpkt.ip.IP(src=socket.inet_aton(src), dst=socket.inet_aton(dst), p=proto, data=data)
+
+    inner = eth(ipv4("10.0.0.5", "10.0.0.6", 17, dpkt.udp.UDP(sport=5000, dport=53, data=b"hi")))
+    vxlan = b"\x08\x00\x00\x00" + struct.pack(">I", 100 << 8) + bytes(inner)
+    out = io.BytesIO()
+    writer = dpkt.pcap.Writer(out)
+    writer.writepkt(bytes(eth(ipv4("192.168.1.1", "192.168.1.2", 17,
+                                   dpkt.udp.UDP(sport=40000, dport=4789, data=vxlan)))), ts=1.7e9)
+
+    def tcp(src, dst, sport, dport, seq, ack, flags, data=b""):
+        return bytes(eth(ipv4(src, dst, 6, dpkt.tcp.TCP(sport=sport, dport=dport, seq=seq, ack=ack,
+                                                         flags=flags, data=data))))
+
+    vm, imds = "10.0.0.5", "169.254.169.254"
+    request = (b"GET /latest/meta-data/iam/security-credentials/app HTTP/1.1\r\n"
+               b"Host: 169.254.169.254\r\n\r\n")
+    body = b'{"Code":"Success","AccessKeyId":"ASIAXXXXXXXXXXXXXXXX","SecretAccessKey":"s","Token":"t"}'
+    answer = b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body
+    syn, ack, push = dpkt.tcp.TH_SYN, dpkt.tcp.TH_ACK, dpkt.tcp.TH_PUSH
+    for i, packet in enumerate([
+            tcp(vm, imds, 50000, 80, 100, 0, syn), tcp(imds, vm, 80, 50000, 900, 101, syn | ack),
+            tcp(vm, imds, 50000, 80, 101, 901, ack), tcp(vm, imds, 50000, 80, 101, 901, ack | push, request),
+            tcp(imds, vm, 80, 50000, 901, 101 + len(request), ack | push, answer)]):
+        writer.writepkt(packet, ts=1.7e9 + 1 + i)
+    return out.getvalue()
+
+
+def test_capture_shows_open_overlay_and_role_keys_from_metadata_v1(tmp_path: Path) -> None:
+    from keynonce_guard.capture.service import CaptureScanService
+
+    settings = Settings(tmp_path / "db.sqlite", False, "", "", "", 1)
+    result = CaptureScanService(settings, None).scan_uploads([("vm.pcap",
+                                                               _overlay_and_metadata_capture())])
+    found = {(f.rule_id, f.evidence["reason_codes"][0]) for f in result.findings}
+    assert ("KN052", "OVERLAY_FRAMES_READABLE_ON_UNDERLAY") in found
+    assert ("KN047", "METADATA_V1_GAVE_ROLE_KEYS") in found
+    by_rule = {f.rule_id: f for f in result.findings}
+    assert assess("KN052", by_rule["KN052"].evidence)["class"] == "exploitable"
+    assert assess("KN047", by_rule["KN047"].evidence)["class"] == "unproven"
+
+
+def test_wiener_recovers_a_small_private_exponent() -> None:
+    from keynonce_guard.posture.pki import _wiener
+
+    p, q = 2**1279 - 1, 2**2203 - 1  # fixed primes
+    phi, d = (p - 1) * (q - 1), 2**127 - 1  # a prime d far below n^(1/4)/3
+    e = pow(d, -1, phi)
+    files = [("wiener.pem", _pem(p * q, e))]
+    assert {r.reason for r in pki.audit(files, NOW)} == {"RSA_MODULUS_FACTORED"}
+    assert "Wiener" in pki.audit(files, NOW)[0].detail
+    assert _wiener(65537, p * q) is None

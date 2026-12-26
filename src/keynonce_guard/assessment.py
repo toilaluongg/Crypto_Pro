@@ -86,11 +86,11 @@ CONTROLS: tuple[Control, ...] = (
        ("capture", "telemetry")),
     _c("C07", "SR-04", "Mã nguồn không dùng sai thuật toán, tham số hoặc bước xác thực",
        ("source",), {"KN005", "KN006", "KN013", "KN014", "KN031", "KN032", "KN034", "KN035",
-                     "KN040", "KN041", "KN042", "KN043", "KN044"},
+                     "KN040", "KN041", "KN042", "KN043", "KN044", "KN054"},
        "Thư mục mã nguồn .py, .java, .js, .ts của bản build"),
     _c("C08", "SR-04", "Kênh truyền và cấu hình thực tế đủ mạnh", ("capture", "config"),
        {"KN001", "KN005", "KN010", "KN011", "KN012", "KN013", "KN014", "KN015", "KN016", "KN017", "KN038",
-        "KN039", "KN018", "KN031", "KN032", "KN034"},
+        "KN039", "KN052", "KN018", "KN031", "KN032", "KN034"},
        "PCAP của phiên thật trên staging và tệp cấu hình TLS/SSH"),
     _c("C09", "SR-04", "Test vector đã biết (KAT) đạt", ("tests",), set(),
        "JUnit XML, khai báo tests.known_answer trong target.yaml"),
@@ -108,7 +108,7 @@ CONTROLS: tuple[Control, ...] = (
        "target.yaml có name, version, commit hoặc image_digest, environment, authorized_by, "
        "expires_at"),
     _c("C16", "SR-04", "Hạ tầng, service mesh và chứng chỉ không mở đường tới khóa và dữ liệu",
-       ("posture",), {"KN045", "KN046", "KN047", "KN048", "KN049", "KN050", "KN051"},
+       ("posture",), {"KN045", "KN046", "KN047", "KN048", "KN049", "KN050", "KN051", "KN053"},
        "Tệp Terraform (.tf), manifest Kubernetes/Istio (.yaml) và chứng chỉ, CSR, CRL, khóa công "
        "khai (.pem, .crt, .csr, .crl, .pub) của bản triển khai"),
     _c("C15", "SR-08", "Phát hiện nghiêm trọng đã được duyệt hoặc quét lại", (), set(), ""),
@@ -132,14 +132,14 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "algorithm": ("Thuật toán hoặc tham số yếu", frozenset(
         {"KN013", "KN031", "KN032", "KN033", "KN034"})),
     "channel": ("Kênh truyền yếu hoặc lộ thông tin đăng nhập", frozenset(
-        {"KN010", "KN011", "KN012", "KN015", "KN016", "KN018", "KN038", "KN039"})),
+        {"KN010", "KN011", "KN012", "KN015", "KN016", "KN018", "KN038", "KN039", "KN052"})),
     "dependency": ("Phụ thuộc có lỗ hổng đã công bố", frozenset({"KN019", "KN020"})),
     "access": ("Truy cập khóa hoặc secret bất thường", HUNT_RULES),
     "infrastructure": ("Hạ tầng mở đường tới khóa, secret hoặc dữ liệu", frozenset(
-        {"KN045", "KN046", "KN047", "KN048", "KN049"})),
+        {"KN045", "KN046", "KN047", "KN048", "KN049", "KN053"})),
     "pki": ("Chứng chỉ hoặc khóa công khai hỏng", frozenset({"KN050", "KN051"})),
     "misuse": ("Bước bảo vệ của giao thức bị tắt hoặc tự chế", frozenset(
-        {"KN040", "KN041", "KN042", "KN043", "KN044"})),
+        {"KN040", "KN041", "KN042", "KN043", "KN044", "KN054"})),
 }
 CRYPTO_IMPORTS = {"cryptography": "cryptography", "Crypto": "pycryptodome",
                   "Cryptodome": "pycryptodomex", "nacl": "pynacl", "jwt": "pyjwt",

@@ -9,7 +9,8 @@ from .archives import safe_path as _safe_path
 from .config import Settings
 
 JS_SUFFIXES = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx")
-SOURCE_SUFFIXES = (".py", ".java", *JS_SUFFIXES)
+SOLIDITY_SUFFIXES = (".sol",)
+SOURCE_SUFFIXES = (".py", ".java", *JS_SUFFIXES, *SOLIDITY_SUFFIXES)
 INSTALLED = re.compile(r"(?:^|/)(?:node_modules|bower_components|jspm_packages)/")
 CODING = re.compile(rb"(?s)(?:[^\n]*\n)?[ \t\f]*#[^\n]*?coding[:=][ \t]*([-\w.]+)")
 __all__ = ["SourceFile", "UploadRejected", "load_upload"]

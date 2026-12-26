@@ -35,6 +35,8 @@ def language(path: str) -> str:
         return "java"
     if name.endswith(JS_SUFFIXES):
         return "js"
+    if name.endswith(".sol"):
+        return "solidity"
     return "python"
 
 
@@ -42,6 +44,7 @@ _STRING = {
     "python": re.compile(r"(?s)(\"\"\"|\'\'\')(?:.*?)\1|#[^\n]*"),
     "java": re.compile(r"(?s)/\*.*?\*/|//[^\n]*"),
     "js": re.compile(r"(?s)/\*.*?\*/|(?<![:\\])//[^\n]*"),
+    "solidity": re.compile(r"(?s)/\*.*?\*/|//[^\n]*"),
 }
 
 
@@ -133,6 +136,47 @@ PATTERNS: dict[str, list[tuple[str, str, re.Pattern[str]]]] = {
     ],
 }
 
+PATTERNS["solidity"] = [
+    # block values are known to the validator and to any contract that calls in the same block
+    ("KN054", "SOL_RANDOMNESS_FROM_BLOCK",
+     P(r"keccak256\s*\(\s*abi\.encode(?:Packed)?\s*\([^;]*\b(?:block\.(?:timestamp|prevrandao|difficulty|"
+       r"number|coinbase)|blockhash\s*\()[^;]*\)\s*\)\s*\)?\s*%|"
+       r"\b(?:block\.(?:timestamp|prevrandao|difficulty)|uint256\s*\(\s*blockhash\s*\([^;]*\)\s*\))\s*%")),
+]
+SOL_RECOVER = P(r"\becrecover\s*\(")
+SOL_ANY_RECOVER = P(r"\becrecover\s*\(|\bECDSA\.(?:recover|tryRecover)\s*\(|\.recover\s*\(")
+SOL_ZERO_CHECK = P(r"address\s*\(\s*0\s*\)")
+SOL_LOW_S = P(r"(?i)0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0")
+SOL_REPLAY_GUARD = P(r"(?i)\bnonces?\b|\bchainid\b|DOMAIN_SEPARATOR|_hashTypedDataV4|\bEIP712\b|"
+                     r"\busedSignatures?\b|\bused\s*\[|\bexecuted\s*\[")
+SOL_DYNAMIC = P(r"\b(?:string|bytes)\s+(?:memory|calldata|storage)?\s*(\w+)\s*[,)=;]")
+SOL_PACKED = P(r"abi\.encodePacked\s*\(([^;]*?)\)\s*\)")
+
+
+def _solidity(clean: str, lines: list[str], path: str) -> list[Misuse]:
+    """Checks that need the whole contract file: what a signature check leaves out, and packed
+    encodings of two values of variable length (a,bc and ab,c give the same bytes)."""
+    out = []
+
+    def add(reason: str, at: int) -> None:
+        line = _line(clean, at)
+        out.append(Misuse("KN054", reason, path, line, lines[line - 1].strip()[:160]))
+
+    if first := SOL_RECOVER.search(clean):
+        if not SOL_ZERO_CHECK.search(clean):
+            add("SOL_ECRECOVER_ZERO_UNCHECKED", first.start())
+        if not SOL_LOW_S.search(clean):
+            add("SOL_SIGNATURE_MALLEABLE", first.start())
+    if (first := SOL_ANY_RECOVER.search(clean)) and not SOL_REPLAY_GUARD.search(clean):
+        add("SOL_SIGNATURE_REPLAYABLE", first.start())
+    dynamic = {m[1] for m in SOL_DYNAMIC.finditer(clean)}
+    for match in SOL_PACKED.finditer(clean):
+        names = [a.strip() for a in match[1].split(",")]
+        if sum(n in dynamic for n in names) >= 2:
+            add("SOL_PACKED_DYNAMIC_COLLISION", match.start())
+    return out
+
+
 # encryption whose result is never authenticated in the same file
 UNAUTHENTICATED = {
     "python": (P(r"\bmodes\.(?:CBC|CTR)\s*\(|\bAES\.MODE_(?:CBC|CTR)\b"),
@@ -157,6 +201,7 @@ COMPARE = {"python": r"\b{0}\s*(?:==|!=)(?!=)|(?<![=!<>])(?:==|!=)\s*{0}\b",
 
 
 HEADER = {"python": P(r"^\s*(?:if|elif|else|case)\b"),
+          "solidity": P(r"^\s*(?:\}\s*)?(?:else\b|if\s*\()"),
           "java": P(r"^\s*(?:\}\s*)?(?:else\b|if\s*\(|case\b)"),
           "js": P(r"^\s*(?:\}\s*)?(?:else\b|if\s*\(|case\b)")}
 
@@ -195,13 +240,17 @@ def scan(path: str, text: str) -> list[Misuse]:
             out.setdefault((rule_id, reason, line), Misuse(
                 rule_id, reason, path, line, lines[line - 1].strip()[:160] if line <= len(lines) else "",
                 _guard(blank_lines, line, lang) if line <= len(blank_lines) else ""))
-    for match in MAC_VALUE[lang].finditer(clean):
+    for match in MAC_VALUE[lang].finditer(clean) if lang in MAC_VALUE else ():
         compare = P(COMPARE[lang].format(re.escape(match[1])))
         for use in compare.finditer(clean, match.end()):
             line = _line(clean, use.start())
             out.setdefault(("KN042", "MAC_COMPARED_WITH_EQUALS", line), Misuse(
                 "KN042", "MAC_COMPARED_WITH_EQUALS", path, line, lines[line - 1].strip()[:160]))
             break
+    if lang == "solidity":
+        for item in _solidity(clean, lines, path):
+            out.setdefault((item.rule_id, item.reason, item.line), item)
+        return sorted(out.values(), key=lambda m: (m.line, m.rule_id, m.reason))
     encrypts, authenticates = UNAUTHENTICATED[lang]
     if not authenticates.search(clean):
         for match in encrypts.finditer(clean):

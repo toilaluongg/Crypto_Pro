@@ -11,7 +11,7 @@ from uuid import uuid4
 from . import misuse
 from .analyzer import CryptoAnalyzer, ModuleExports, digest_source, import_index, parse_module
 from .config import Settings
-from .ingest import JS_SUFFIXES, SourceFile, load_upload
+from .ingest import JS_SUFFIXES, SOLIDITY_SUFFIXES, SourceFile, load_upload
 from .java.analyzer import TOOL_ID as JAVA_TOOL_ID
 from .java.analyzer import JavaAnalyzer
 from .js.analyzer import TOOL_ID as JS_TOOL_ID
@@ -23,7 +23,8 @@ from .storage import EvidenceStore
 
 PYTHON_TOOL_ID = "python-ast-analyzer"
 MISUSE_TOOL_ID, MISUSE_VERSION = "crypto-misuse-patterns", "0.1.0"
-_TOOLS = {".java": JAVA_TOOL_ID, **dict.fromkeys(JS_SUFFIXES, JS_TOOL_ID)}
+_TOOLS = {".java": JAVA_TOOL_ID, **dict.fromkeys(JS_SUFFIXES, JS_TOOL_ID),
+          **dict.fromkeys(SOLIDITY_SUFFIXES, MISUSE_TOOL_ID)}  # contracts: patterns only
 
 
 def tool_for(path: str) -> str:
@@ -47,6 +48,8 @@ class ScanService:
         self.js = JsAnalyzer()
 
     def version_for(self, path: str) -> str:
+        if tool_for(path) == MISUSE_TOOL_ID:
+            return MISUSE_VERSION
         return {JAVA_TOOL_ID: self.java, JS_TOOL_ID: self.js}.get(
             tool_for(path), self.analyzer).version
 
@@ -169,6 +172,8 @@ class ScanService:
         self.store.save_scan(summary, findings)
         self.store.save_scan_metadata(scan_id, {
             "kind": "source", "tool_id": "+".join([*([PYTHON_TOOL_ID] if sources else []),
+                                 *([MISUSE_TOOL_ID] if any(f.evidence.get("tool") == MISUSE_TOOL_ID
+                                                           for f in findings) else []),
                                  *([JAVA_TOOL_ID] if java_files else []),
                                  *([JS_TOOL_ID] if js_files else [])]),
             "target_digests": source_digests, "parse_errors": len(parse_errors), **coverage,

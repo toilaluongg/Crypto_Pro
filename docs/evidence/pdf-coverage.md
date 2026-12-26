@@ -1,0 +1,121 @@
+# Đối chiếu danh sách rủi ro ôn thi NT2205 với khả năng phát hiện
+
+Tài liệu ôn thi có 16 mục (W1–W15) và 14 luật rủi ro cloud (R1–R14). Bảng dưới ghi, cho từng
+rủi ro: công cụ phát hiện nó từ **đầu vào nào**, bằng **luật nào**, và **test nào** chứng minh.
+Rủi ro mà không tệp nào cho thấy thì ghi rõ "không phát hiện được từ dữ liệu", kèm lý do. Không
+mục nào được ghi là phát hiện được chỉ vì có luật: mỗi dòng "có" đều có ca lỗi, ca an toàn gần
+giống và test trong `tests/`.
+
+Ghi chú về mức kết luận:
+
+- Phát hiện từ **mã nguồn** và **tệp hạ tầng** tối đa là "Nghi là lỗi": tệp không cho biết bản đang
+  chạy có dùng đúng chỗ đó hay không.
+- Phát hiện từ **PCAP** là "Lỗi khai thác được" khi chính lưu lượng cho thấy điểm yếu.
+- **Khóa RSA phân tích được** có bằng chứng số học (đã kiểm `p·q = n`). Thừa số không được lưu.
+
+Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ phát hiện được một số dạng.
+**Không**: không phát hiện được từ dữ liệu.
+
+## W1–W15
+
+| Mục | Rủi ro | Phát hiện | Đầu vào | Luật |
+|---|---|---|---|---|
+| W1 | Mã cổ điển, XOR lặp khóa | Một phần | Mã nguồn | KN043 `REPEATING_KEY_XOR`, KN031 |
+| W1 | Phân tích bản mã cổ điển (IC, tần suất) | Không | | Công cụ không nhận bản mã thô; đây là bài giải tay |
+| W2 | Phân tích tuyến tính, vi sai | Không | | Lý thuyết về thuật toán, không phải lỗi triển khai |
+| W3 | RC4 | Có | Mã nguồn, PCAP, cấu hình | KN031, KN010/KN011, cấu hình TLS/SSH |
+| W3 | Lặp keystream (cùng khóa và nonce) | Có | Mã nguồn, PCAP, telemetry | KN003, KN004, KN027, KN036 |
+| W3 | ChaCha20-Poly1305 lặp nonce | Có | Mã nguồn, telemetry | KN003, KN004 |
+| W4 | AES dùng sai chế độ (ECB) | Có | Mã nguồn, cấu hình | KN013 |
+| W4 | Kênh kề AES (cache, điện năng, fault) | Không | | Cần đo trên thiết bị đang chạy, không có trong tệp |
+| W5 | CBC/CTR không có MAC | Có | Mã nguồn | KN044 (Cần xác minh: tệp có thể được xác thực ở nơi khác) |
+| W5 | Padding oracle | Có | PCAP | KN014 |
+| W5 | IV CBC đoán được, nonce CTR lặp | Có | Mã nguồn, PCAP | KN003, KN002, KN004 |
+| W5 | Bỏ qua kiểm tra tag | Có | Mã nguồn | KN005 |
+| W6 | RSA không padding (textbook) | Có | Mã nguồn | KN041 `RSA_TEXTBOOK` |
+| W6 | PKCS#1 v1.5 khi mã hóa (Bleichenbacher) | Có | Mã nguồn | KN041 `RSA_PKCS1V15_ENCRYPTION` |
+| W6 | Số mũ e nhỏ (Håstad) | Có | Mã nguồn, chứng chỉ, khóa công khai | KN041, KN051 `RSA_EXPONENT_SMALL` |
+| W6 | Thừa số nhỏ, hai số nguyên tố gần nhau (Fermat) | Có | Chứng chỉ, CSR, khóa công khai, `authorized_keys` | KN051 (có chứng minh) |
+| W6 | Hai khóa chung một số nguyên tố | Có | Nhiều chứng chỉ hoặc khóa trong cùng lần quét | KN051 (batch GCD) |
+| W6 | d nhỏ (Wiener) | Có | Chứng chỉ, khóa công khai | KN051 (có chứng minh) |
+| W6 | Khóa RSA ngắn | Có | Mã nguồn, PCAP, chứng chỉ | KN034, KN015, KN050 |
+| W6 | Timing, lỗi CRT | Không | | Cần đo thời gian hoặc gây lỗi trên thiết bị |
+| W7 | Nhóm DH dưới 2048 bit | Có | PCAP, cấu hình, tệp tham số DH | KN012, KN038, KN051 `DH_PARAMETERS_WEAK` |
+| W7 | p không phải safe prime (Pohlig–Hellman) | Có | Tệp tham số DH | KN051 `DH_PRIME_NOT_SAFE` |
+| W7 | p là hợp số | Có | Tệp tham số DH | KN051 `DH_MODULUS_NOT_PRIME` (Miller–Rabin) |
+| W7 | DH tĩnh, khóa tạm dùng lại | Có | PCAP | KN012 |
+| W7 | MITM khi DH không xác thực | Có | PCAP, mã nguồn | KN010, KN011, KN040 |
+| W8 | Đường cong ngắn | Có | Mã nguồn, PCAP, chứng chỉ | KN034, KN015, KN050 |
+| W8 | ECDSA lặp hoặc đoán được nonce k | Có | Mã nguồn, telemetry | KN007, KN002 |
+| W8 | Điểm không nằm trên đường cong (invalid curve) | Không | | Cần chạy giao thức với điểm giả; công cụ không gửi gói tấn công |
+| W9 | MD5, SHA-1 cho chữ ký hoặc xác thực | Có | Mã nguồn, PCAP, chứng chỉ | KN032, KN015, KN050 |
+| W9 | `hash(khóa ‖ dữ liệu)` (length extension) | Có | Mã nguồn | KN043 `HASH_OF_SECRET_AND_MESSAGE` |
+| W9 | So sánh MAC không hằng thời gian | Có | Mã nguồn | KN042 |
+| W9 | Hash mật khẩu nhanh, KDF yếu | Có | Mã nguồn | KN033 |
+| W10 | Chữ ký: lặp nonce, khóa ngắn | Có | Mã nguồn, telemetry | KN007, KN034 |
+| W10 | JWT `none`, không kiểm chữ ký, khóa HS yếu | Có | Mã nguồn, PCAP | KN017, KN035, KN006 |
+| W10, W12 | Chưa dùng trao đổi khóa hậu lượng tử (lưu trước, giải sau) | Không | | Đây là kế hoạch chuyển đổi, không phải lỗi; công cụ chỉ ghi nhóm khóa thấy trong PCAP |
+| W11 | Tắt kiểm tra chứng chỉ hoặc tên máy chủ | Có | Mã nguồn | KN040 |
+| W11 | Chứng chỉ hết hạn, sai tên, khóa yếu (trên đường truyền) | Có | PCAP | KN015 |
+| W11 | Chuỗi chứng chỉ: chữ ký không khớp CA, CA giả, bị thu hồi, CRL quá hạn, CSR xin quyền CA, không SAN, EKU mọi mục đích | Có | Tệp chứng chỉ, CRL, CSR | KN050 |
+| W11 | TLS cũ, hạ cấp, bộ mã yếu | Có | PCAP, cấu hình, probe | KN010, KN011, KN016 |
+| W11 | Private key không mật khẩu đi kèm bản phát hành | Có | Tệp khóa | KN048 `PRIVATE_KEY_FILE_UNENCRYPTED` |
+| W13 | Dịch vụ gọi nhau không mTLS | Có | Manifest Istio, PCAP | KN049 `MESH_ACCEPTS_PLAINTEXT`, `MESH_CLIENT_SKIPS_PEER_CHECK`; KN018 |
+| W13 | Chính sách cho mọi dịch vụ gọi, chỉ lọc theo IP | Có | Manifest Istio | KN049 `MESH_POLICY_ALLOWS_ANY_CALLER`, `MESH_POLICY_BY_IP_ONLY` |
+| W13 | Token sống lâu, token phát lại | Một phần | PCAP, manifest | KN018, KN047 `SERVICE_ACCOUNT_TOKEN_NEVER_EXPIRES` |
+| W14 | Các luật R1–R14 | Xem bảng dưới | | |
+| W15 | Ngẫu nhiên lấy từ dữ liệu khối | Có | Hợp đồng `.sol` | KN054 `SOL_RANDOMNESS_FROM_BLOCK` |
+| W15 | `ecrecover` không chặn địa chỉ 0 | Có | Hợp đồng `.sol` | KN054 `SOL_ECRECOVER_ZERO_UNCHECKED` |
+| W15 | Chữ ký đổi được (s cao) | Có | Hợp đồng `.sol` | KN054 `SOL_SIGNATURE_MALLEABLE` |
+| W15 | Chữ ký phát lại (không nonce, chainId, EIP-712) | Có | Hợp đồng `.sol` | KN054 `SOL_SIGNATURE_REPLAYABLE` |
+| W15 | `abi.encodePacked` hai giá trị độ dài thay đổi | Có | Hợp đồng `.sol` | KN054 `SOL_PACKED_DYNAMIC_COLLISION` |
+| W15 | Merkle lá 64 byte, nhân đôi lá cuối, commit không salt | Không | | Cần hiểu cấu trúc dữ liệu riêng của từng hợp đồng; mẫu một dòng sẽ báo nhầm nhiều |
+| W15 | Đồng thuận, kinh tế, rogue key | Không | | Thuộc thiết kế giao thức, không có trong tệp |
+
+## R1–R14 (cloud)
+
+| Luật | Rủi ro | Phát hiện | Đầu vào | Luật của công cụ |
+|---|---|---|---|---|
+| R1 | Cổng quản trị mở ra Internet | Có | Terraform (AWS, GCP, OpenStack) | KN045 `ADMIN_PORT_OPEN_TO_INTERNET` |
+| R2 | Overlay không mã hóa | Có | PCAP (VXLAN, Geneve, flannel) | KN052, kết luận "Lỗi khai thác được" vì đọc được khung bên trong |
+| R2 | Tắt chống giả địa chỉ (allowed_address_pairs 0.0.0.0/0) | Có | Terraform OpenStack | KN045 `PORT_ANTI_SPOOFING_DISABLED` |
+| R3 | SSRF → metadata v1 → khóa role | Có | Terraform; PCAP | KN047: đủ ba điều kiện (IP public, có role, IMDSv1) là `PUBLIC_SERVER_ROLE_KEYS_VIA_METADATA_V1`; thiếu IP public thì chỉ hỏi. PCAP: `METADATA_V1_GAVE_ROLE_KEYS` khi máy trả khóa cho yêu cầu không có token |
+| R4 | Snapshot hoặc bucket công khai | Có | Terraform | KN046 |
+| R5 | Ổ đĩa, cơ sở dữ liệu không mã hóa | Có | Terraform | KN046 `STORAGE_NOT_ENCRYPTED` |
+| R6 | PassRole + RunInstances | Có | Terraform | KN047 `PASSROLE_PRIVILEGE_ESCALATION` |
+| R7 | Thuật toán bị cấm | Có | Mã nguồn, PCAP, cấu hình | KN031, KN032, KN013, KN010, KN041, KN043 |
+| R8 | Với tới khóa là với tới dữ liệu | Một phần | Terraform | KN047 `KMS_DECRYPT_ON_EVERY_KEY`, `EVERY_SECRET_READABLE`, `POLICY_GRANTS_EVERYTHING`. Chưa dựng đồ thị đường đi qua nhiều chính sách |
+| R9 | Credential sống lâu | Có | Terraform, manifest, inventory khóa | KN047 `LONG_LIVED_ACCESS_KEY`, `SERVICE_ACCOUNT_TOKEN_NEVER_EXPIRES`; KN029 |
+| R10 | Gọi không mTLS | Có | Manifest Istio | KN049 |
+| R11 | Hai dịch vụ chung máy, chỉ lọc theo IP | Có | Manifest Istio | KN049 `MESH_POLICY_BY_IP_ONLY` (Cần xác minh: tệp không cho biết dịch vụ nào chung máy) |
+| R12 | Secret trong image, env, user-data | Có | Dockerfile, manifest, Terraform | KN048 `SECRET_IN_IMAGE`, `SECRET_IN_CONTAINER_ENV`, `SECRET_IN_CONFIGMAP`, `SECRET_IN_USER_DATA` |
+| R12 | Secret trong Git | Có | Mã nguồn | KN001, KN006 |
+| R13 | Image không ký | Một phần | Manifest | KN053: image theo tag đổi được. Việc có chữ ký cosign hay không chỉ thấy ở registry |
+| R14 | Confused deputy | Có | Terraform | KN047 `CONFUSED_DEPUTY_NO_SOURCE_CONDITION` (thiếu `aws:SourceArn` hoặc `sts:ExternalId`) |
+
+## Không phát hiện được và lý do
+
+- **Kênh kề, lỗi phần cứng, điện năng**: cần thiết bị đo trên máy đang chạy.
+- **Phân tích bản mã cổ điển, phân tích tuyến tính và vi sai**: là bài toán phá mã, không phải lỗi
+  của hệ thống được kiểm.
+- **Điểm EC giả, Bleichenbacher chạy thật**: cần gửi gói tấn công. Công cụ chỉ probe đọc, theo quy
+  định dự án (AGENTS.md).
+- **Chuyển sang mật mã hậu lượng tử**: là kế hoạch, chưa phải điểm yếu khai thác được hôm nay.
+- **Đồng thuận, kinh tế blockchain, cấu trúc Merkle riêng**: thuộc thiết kế, không có mẫu chung.
+- **CloudFormation, Helm chưa render, Pulumi, Ansible**: chưa đọc. Báo cáo của mỗi lần quét ghi rõ
+  giới hạn này.
+
+## Kiểm chứng
+
+- `tests/test_misuse_posture.py`: mỗi mẫu trong mã nguồn có một ca lỗi và một ca an toàn gần giống.
+  Có thêm các ca: mẫu nằm trong chú thích, MAC giữ trong biến, tùy chọn của người gọi, Terraform và
+  Kubernetes cùng bản an toàn, chuỗi chứng chỉ, RSA (Fermat, batch GCD, thừa số nhỏ, Wiener), tham
+  số DH, Solidity, PCAP overlay và metadata.
+- Bộ mẫu mã nguồn có nhãn vẫn đạt 46/0/0/19. Bộ PCAP có nhãn cho kết quả giống hệt bản trước.
+- Chạy thử trên thư viện thật (không phải đo mù): mẫu TLS trên các gói Python đang cài cho 18 phát
+  hiện, không cái nào bị xếp "Nghi là lỗi". Các dòng đó nằm dưới tùy chọn `verify=False` của người
+  gọi hoặc tự kiểm tên máy chủ. Mẫu JavaScript trên các gói npm toàn cục ban đầu báo nhầm một chỗ
+  (`a ? b.rejectUnauthorized : false`); mẫu đã được sửa. Kiểm tra chứng chỉ trên kho CA của hệ điều
+  hành và certifi không báo gì sau khi chỉ coi e ≤ 257 là số mũ nhỏ.
+- Đo mù trên dữ liệu chưa từng thấy là bước tiếp theo, theo giao thức đăng ký trước như các vòng
+  trước.

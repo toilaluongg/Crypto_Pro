@@ -497,7 +497,8 @@
       "threat": "TH-12",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions"
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_more_infrastructure_risks_of_the_cloud_list"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -530,7 +531,32 @@
       "threat": "TH-01",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent"
+        "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent",
+        "tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN052": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_capture_shows_open_overlay_and_role_keys_from_metadata_v1"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN053": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_more_infrastructure_risks_of_the_cloud_list"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN054": {
+      "threat": "TH-02",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_solidity_randomness_signatures_and_packed_encoding"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     }

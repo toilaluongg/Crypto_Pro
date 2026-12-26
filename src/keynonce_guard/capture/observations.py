@@ -229,6 +229,9 @@ class Extractor:
         self.result = ObservationSet()
         self.stores = SecretStores()
         self.issued: set[str] = set()  # cookies that a server handed out in these captures
+        # (context, answered with keys, token header sent) of calls for role keys to the metadata
+        # service of a virtual machine
+        self.metadata_calls: list[tuple[Any, bool, bool]] = []
 
     def add_exchange(
         self,

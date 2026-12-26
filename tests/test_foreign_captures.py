@@ -183,8 +183,12 @@ def test_traffic_inside_tunnels_is_read(tmp_path, kind) -> None:
     frames = [wrap(kind, f) for _, f in talk(("c", b"USER bob\r\nPASS Canary-1\r\n"),
                                               port=21).frames]
     result = scan(tmp_path, raw_pcap([p for _, p in frames], frames[0][0]), "a.pcap")
-    assert reasons(result) == {"FTP_OR_POP3_PASS_COMMAND"}
-    assert result.findings[0].evidence["endpoints"] == [f"{B}:21<ftp>"]
+    # VXLAN and Geneve neither encrypt nor authenticate: reading the inner frames is the finding
+    overlay = {"OVERLAY_FRAMES_READABLE_ON_UNDERLAY"} if kind in (
+        "vxlan", "geneve", "vlan_vxlan_flannel") else set()
+    assert reasons(result) == {"FTP_OR_POP3_PASS_COMMAND"} | overlay
+    ftp = [f for f in result.findings if f.rule_id != "KN052"]
+    assert ftp[0].evidence["endpoints"] == [f"{B}:21<ftp>"]
 
 
 @pytest.mark.parametrize("kind", LAYERS)

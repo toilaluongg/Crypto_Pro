@@ -243,7 +243,24 @@ def _storage(r: Resource) -> Iterator[tuple[str, str]]:
         yield "STORAGE_NOT_ENCRYPTED", f"{off} = false"
 
 
+def _deputy(statement: dict[str, Any]) -> str:
+    """A trust statement that lets a service or another account act without saying for whom."""
+    who = statement.get("Principal")
+    if statement.get("Effect") != "Allow" or not isinstance(who, dict):
+        return ""
+    condition = json.dumps(statement.get("Condition") or {})
+    services = [x for x in _list(who.get("Service")) if isinstance(x, str)]
+    if services and not re.search(r"aws:Source(?:Arn|Account|OrgID)", condition):
+        return f"Service {services[0]} không kèm aws:SourceArn/SourceAccount"
+    accounts = [x for x in _list(who.get("AWS")) if isinstance(x, str) and x != "*"]
+    if accounts and "sts:ExternalId" not in condition and "aws:PrincipalOrgID" not in condition:
+        return f"AWS {accounts[0][:60]} không kèm sts:ExternalId"
+    return ""
+
+
 def _iam(r: Resource) -> Iterator[tuple[str, str]]:
+    if r.kind == "aws_iam_access_key":
+        yield "LONG_LIVED_ACCESS_KEY", "aws_iam_access_key: khóa không tự hết hạn"
     if r.kind in ("aws_iam_policy", "aws_iam_role_policy", "aws_iam_user_policy",
                   "aws_iam_group_policy"):
         statements = _policy(r.body.get("policy"))
@@ -262,6 +279,8 @@ def _iam(r: Resource) -> Iterator[tuple[str, str]]:
             if s.get("Effect") == "Allow" and not s.get("Condition") and "*" in (
                     _list(who.get("AWS")) if isinstance(who, dict) else _list(who)):
                 yield "ROLE_ASSUMABLE_BY_ANYONE", "Principal = *"
+            elif detail := _deputy(s):
+                yield "CONFUSED_DEPUTY_NO_SOURCE_CONDITION", detail
 
 
 def _secrets(r: Resource) -> Iterator[tuple[str, str]]:
@@ -275,7 +294,12 @@ def _secrets(r: Resource) -> Iterator[tuple[str, str]]:
             if (SECRET_NAME.search(str(name)) and isinstance(value, str) and "\n" not in value
                     and not PLACEHOLDER.match(value)):
                 yield "SECRET_IN_CONFIGMAP", str(name)
+    if r.kind == "k8s.Secret" and r.body.get("type") == "kubernetes.io/service-account-token":
+        yield "SERVICE_ACCOUNT_TOKEN_NEVER_EXPIRES", "Secret kiểu service-account-token"
     for box in _containers(r):
+        image = box.get("image")
+        if isinstance(image, str) and "@sha256:" not in image and "$" not in image:
+            yield "IMAGE_NOT_PINNED_BY_DIGEST", image[:100]
         for env in _list(box.get("env")):
             if (isinstance(env, dict) and SECRET_NAME.search(str(env.get("name")))
                     and isinstance(env.get("value"), str) and not PLACEHOLDER.match(env["value"])):
@@ -305,6 +329,13 @@ def _mesh(r: Resource) -> Iterator[tuple[str, str]]:
         tls = (spec.get("trafficPolicy") or {}).get("tls") or {}
         if tls.get("mode") == "DISABLE" or tls.get("insecureSkipVerify") is True:
             yield "MESH_CLIENT_SKIPS_PEER_CHECK", str(tls.get("mode"))
+    if r.kind == "k8s.AuthorizationPolicy" and spec.get("action", "ALLOW") == "ALLOW":
+        for rule in _list(spec.get("rules")):
+            froms = rule.get("from") if isinstance(rule, dict) else None
+            sources = [f.get("source") for f in _list(froms) if isinstance(f, dict)]
+            sources = [x for x in sources if isinstance(x, dict)]
+            if sources and all(set(x) <= {"ipBlocks", "remoteIpBlocks"} for x in sources):
+                yield "MESH_POLICY_BY_IP_ONLY", "from.source chỉ có ipBlocks"
     if (r.kind == "k8s.AuthorizationPolicy" and spec.get("action", "ALLOW") == "ALLOW"
             and any(rule == {} for rule in _list(spec.get("rules")))):
         yield "MESH_POLICY_ALLOWS_ANY_CALLER", "rules: [{}]"
@@ -333,11 +364,33 @@ def _metadata_path(resources: list[Resource]) -> Iterator[tuple[Resource, str, s
                       "ROLE_KEYS_VIA_METADATA_V1"), "http_tokens = optional, máy có IAM role"
 
 
+DOCKER_SECRET = re.compile(r"(?im)^\s*(?:ENV|ARG)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*=\s*|\s+)"
+                           r"[\"']?([^\s\"'$]{6,})")
+
+
+def is_dockerfile(path: str) -> bool:
+    base = path.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    return base == "dockerfile" or base.startswith("dockerfile.") or base.endswith(".dockerfile")
+
+
+def read_dockerfile(path: str, text: str) -> list[Risk]:
+    """ENV and ARG values stay in every layer and in `docker history` of the image."""
+    out = []
+    for match in DOCKER_SECRET.finditer(text):
+        if SECRET_NAME.search(match[1]) and not PLACEHOLDER.match(match[2]):
+            out.append(Risk("SECRET_IN_IMAGE", path, text.count("\n", 0, match.start()) + 1,
+                            "Dockerfile", match[1]))
+    return out
+
+
 def audit(files: list[tuple[str, str]]) -> list[Risk]:
     resources: list[Resource] = []
+    images: list[Risk] = []
     for path, text in files:
         name = path.lower()
-        if name.endswith(".tf"):
+        if is_dockerfile(path):
+            images += read_dockerfile(path, text)
+        elif name.endswith(".tf"):
             resources += read_terraform(path, text)
         elif name.endswith((".yaml", ".yml")):
             resources += read_kubernetes(path, text)
@@ -345,4 +398,5 @@ def audit(files: list[tuple[str, str]]) -> list[Risk]:
              for rule in (_network, _storage, _iam, _secrets, _mesh) for reason, detail in rule(r)}
     found |= {Risk(reason, r.path, r.line, f"{r.kind}.{r.name}", detail)
               for r, reason, detail in _metadata_path(resources)}
+    found |= set(images)
     return sorted(found, key=lambda x: (x.path, x.line, x.reason, x.detail))

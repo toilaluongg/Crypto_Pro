@@ -46,14 +46,18 @@ REASON_RULE = {
     "SECRET_IN_USER_DATA": "KN048", "SECRET_IN_CONFIGMAP": "KN048",
     "SECRET_IN_CONTAINER_ENV": "KN048", "PRIVATE_KEY_FILE_UNENCRYPTED": "KN048",
     "MESH_ACCEPTS_PLAINTEXT": "KN049", "MESH_CLIENT_SKIPS_PEER_CHECK": "KN049",
-    "MESH_POLICY_ALLOWS_ANY_CALLER": "KN049",
+    "MESH_POLICY_ALLOWS_ANY_CALLER": "KN049", "MESH_POLICY_BY_IP_ONLY": "KN049",
+    "LONG_LIVED_ACCESS_KEY": "KN047", "SERVICE_ACCOUNT_TOKEN_NEVER_EXPIRES": "KN047",
+    "CONFUSED_DEPUTY_NO_SOURCE_CONDITION": "KN047", "SECRET_IN_IMAGE": "KN048",
+    "IMAGE_NOT_PINNED_BY_DIGEST": "KN053", "DH_PARAMETERS_WEAK": "KN051",
+    "DH_PRIME_NOT_SAFE": "KN051", "DH_MODULUS_NOT_PRIME": "KN051",
     "RSA_MODULUS_FACTORED": "KN051", "RSA_EXPONENT_INVALID": "KN051",
     "RSA_EXPONENT_SMALL": "KN051",
 }  # every other certificate reason is KN050
 
 
 def is_iac(path: str, data: bytes) -> bool:
-    return path.lower().endswith(IAC_SUFFIXES)
+    return path.lower().endswith(IAC_SUFFIXES) or iac.is_dockerfile(path)
 
 
 def is_manifest(path: str, data: bytes) -> bool:
@@ -100,7 +104,8 @@ class PostureScanService:
                 recognized[path] = "certificate or key"
             elif is_iac(path, data) or is_manifest(path, data):
                 texts.append((path, data.decode("utf-8", "replace")))
-                recognized[path] = "terraform" if is_iac(path, data) else "kubernetes"
+                recognized[path] = ("dockerfile" if iac.is_dockerfile(path) else "terraform"
+                                    if is_iac(path, data) else "kubernetes")
             else:
                 recognized[path] = "not recognized"
         if not texts and not blobs:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -69,6 +70,33 @@ CLEARTEXT_LEVEL = "cleartext secret/credential pattern scan"
 
 VERSION = "0.1.0"
 TOOL_ID = "capture-protocol-analyzer"
+
+
+METADATA_KEYS_PATH = re.compile(r"^/latest/meta-data/iam/security-credentials/[^/?]+")
+
+
+def _overlay_exchanges(overlays: dict[str, dict[tuple[str, str, int], list[int]]]
+                       ) -> list[WeakExchange]:
+    """Tenant frames inside VXLAN (RFC 7348) or Geneve (RFC 8926) that this capture could read:
+    neither protocol encrypts or authenticates, so whoever sits on the underlay reads and injects
+    them unless IPsec or MACsec wraps the tunnel."""
+    found = []
+    for path, pairs in sorted(overlays.items()):
+        for (source, target, port), frames in sorted(pairs.items()):
+            name = "Geneve" if port == 6081 else "VXLAN"
+            found.append(WeakExchange(name, "OVERLAY_FRAMES_READABLE_ON_UNDERLAY",
+                                      f"{target}:{port}", path, frames[0],
+                                      f"{source}:{port}->{target}:{port}",
+                                      details={"inner_frames": len(frames)}))
+    return found
+
+
+def _metadata_exchanges(calls: list[tuple[Any, bool, bool]]) -> list[WeakExchange]:
+    """A machine handed out the keys of its role to a request without a session token (IMDSv1):
+    the step of the SSRF path in which a forged request reads the keys."""
+    return [WeakExchange("IMDS", "METADATA_V1_GAVE_ROLE_KEYS", ctx.server, ctx.file, ctx.frame,
+                         ctx.flow, details={"path": "/latest/meta-data/iam/security-credentials/"})
+            for ctx, answered, token in calls if answered and not token]
 
 
 @dataclass
@@ -218,6 +246,8 @@ class CaptureScanService:
         detect_ssh(ssh_sessions, builder)
         detect_exchanges(exchanges, builder)
         detect_exchanges(legacy.exchanges, builder, "KN039")
+        detect_exchanges(_overlay_exchanges(read_stats.overlays), builder, "KN052")
+        detect_exchanges(_metadata_exchanges(extractor.metadata_calls), builder, "KN047")
         detect_application(extractor.result, builder)
         stats.aead_files = sorted({m.ctx.file for m in extractor.result.aead})
         findings = builder.findings(scan_id)
@@ -344,6 +374,11 @@ class CaptureScanService:
             )
             base = stored_context(base, extractor.fp)
             urls.add_request(request.path or "", base)
+            if METADATA_KEYS_PATH.match(request.path or ""):
+                answered = response is not None and response.status == 200 and (
+                    b"SecretAccessKey" in response.body or b"AccessKeyId" in response.body)
+                token = any(k.lower() == "x-aws-ec2-metadata-token" for k in request.headers)
+                extractor.metadata_calls.append((base, answered, token))
             extractor.add_exchange(request, response, base)
             if response is not None and response.unpacked:
                 scan_unpacked(response.body, replace(base, frame=response.frame, ts=response.ts),

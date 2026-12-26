@@ -82,6 +82,9 @@ class ReadStats:
     file_times: dict[str, list[float]] = field(default_factory=dict)  # path -> [first, last]
     messages: list[LinkMessage] = field(default_factory=list, repr=False)
     signed: set[tuple] = field(default_factory=set, repr=False)  # flows with TCP MD5, named once
+    # path -> (outer source, outer target, port) -> [frames]: overlay frames read in the clear
+    overlays: dict[str, dict[tuple[str, str, int], list[int]]] = field(default_factory=dict,
+                                                                      repr=False)
 
 
 def read_segments(
@@ -247,6 +250,9 @@ def read_packets(
             stats.messages.append(packet)
         else:
             stats.ignored += 1
+    for source, target, port, number in fragments.overlays:
+        pair = (_address(source), _address(target), port)
+        stats.overlays.setdefault(capture.path, {}).setdefault(pair, []).append(number)
     for number, ts, ip in fragments.unfinished():
         packet = _transport(capture.path, number, ts, innermost(ip, Fragments()), stats)
         if isinstance(packet, TcpSegment):
@@ -254,6 +260,13 @@ def read_packets(
         elif isinstance(packet, UdpDatagram):
             datagrams.append(packet)
     return sorted(segments, key=lambda s: s.frame), sorted(datagrams, key=lambda d: d.frame)
+
+
+def _address(raw: bytes) -> str:
+    try:
+        return socket.inet_ntop(socket.AF_INET6 if len(raw) == 16 else socket.AF_INET, raw)
+    except (ValueError, OSError):
+        return raw.hex()
 
 
 def _decode(

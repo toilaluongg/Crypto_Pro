@@ -55,6 +55,9 @@
 | KN049 | `mesh_identity_not_enforced` | Service mesh nhận kết nối không mTLS hoặc cho mọi dịch vụ gọi | CWE-319 | high | high | static_suspicion | PeerAuthentication mode STRICT; DestinationRule ISTIO_MUTUAL; AuthorizationPolicy liệt kê đúng principals được phép gọi. |
 | KN050 | `certificate_chain_problem` | Chứng chỉ, CRL hoặc CSR sai: hết hạn, bị thu hồi, chữ ký không khớp, cấp sai quyền | CWE-295 | high | high | static_suspicion | Cấp lại chứng chỉ từ CA đúng, có SAN, EKU đúng mục đích, hạn ngắn; cập nhật CRL; CA chỉ ký CSR sau khi bỏ các phần mở rộng do người xin tự ghi. |
 | KN051 | `factorable_rsa_key` | Khóa RSA phân tích được thành thừa số hoặc số mũ công khai quá nhỏ | CWE-326 | critical | high | static_suspicion | Thu hồi khóa và chứng chỉ, sinh khóa mới bằng thư viện chuẩn với bộ sinh ngẫu nhiên an toàn và số mũ 65537. |
+| KN052 | `overlay_not_encrypted` | Lưu lượng overlay VXLAN/Geneve đọc được trên mạng underlay | CWE-319 | high | high | dynamic_confirmed | Bọc đường hầm overlay bằng IPsec ESP (AES-256-GCM, có chống phát lại) hoặc MACsec; chỉnh MTU cho phần header thêm; giữ underlay ngoài tầm với của tenant. |
+| KN053 | `unpinned_image` | Image triển khai theo tag đổi được, không ghim digest | CWE-494 | medium | high | static_suspicion | Ghim image bằng digest (@sha256:...), ký image (cosign) và bắt buộc kiểm chữ ký khi triển khai (policy admission). |
+| KN054 | `smart_contract_crypto_misuse` | Hợp đồng thông minh dùng sai mật mã: ngẫu nhiên từ khối, chữ ký dùng lại được | CWE-347 | high | medium | static_suspicion | Lấy ngẫu nhiên từ VRF hoặc commit–reveal có salt; kiểm chữ ký bằng ECDSA của OpenZeppelin (chặn s cao và địa chỉ 0), ký theo EIP-712 với chainId, địa chỉ hợp đồng và nonce; dùng abi.encode thay abi.encodePacked khi có nhiều giá trị độ dài thay đổi. |
 
 ## CVE ứng viên (import từ CVE List chính thức)
 
