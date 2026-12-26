@@ -195,5 +195,16 @@
   "run_errors": 10,
   "reading": "Bản cũ bắt đúng bằng bản mới trên cùng vị trí cấy. Recall thấp hơn JV-2 là do mẫu khó hơn, không phải do bản sửa làm hỏng. Bản sửa của JV-3 chỉ đổi cách phân loại"
  },
- "withheld": "Tên thư viện có điểm yếu chưa công bố được giữ kín"
+ "withheld": "Tên thư viện có điểm yếu chưa công bố được giữ kín",
+ "after_fix_on_seen_sample": {
+  "commit": "77eeee1",
+  "note": "Kiểm lại trên chính mẫu JV-3 đã đọc, không phải đo mù",
+  "change": "Vòng đệm byte 0 sau khi chép khóa không còn biến khóa của người gọi thành hằng số",
+  "likely": "21 → 16; 5 phát hiện mô tả sai biến mất, 4 còn lại (2 hàm giải mã base64 tự viết, 2 khóa lấy từ tên kênh)",
+  "unproven_misdescribed_removed": 2,
+  "real_findings_lost": 0,
+  "new_findings": 0,
+  "described_correctly_likely_and_unproven": "95/103 (92%)",
+  "real_weakness": "42/103 (41%)"
+ }
 }
