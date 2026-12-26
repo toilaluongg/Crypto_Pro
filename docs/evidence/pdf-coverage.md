@@ -144,6 +144,12 @@ an toàn, và chạy lại trên các mẫu đã thấy.
 | 15 | Nhân đôi lá cuối (CVE-2012-2459), Pedersen, KZG, RANDAO, VRF, ZK | Không | | Là cấu trúc riêng của từng giao thức, không có mẫu chung trong tệp |
 | 15 | Bất đẳng thức Mosca | Không | | Là phép tính lập kế hoạch, cần biết thời gian dữ liệu phải giữ bí mật |
 
+Chạy lại trên mẫu đã thấy (không phải đo mù): hai mẫu npm của các vòng JS (14 383 tệp), ba dự án
+Java thật (3 974 tệp) và các gói Python đang cài (7 949 tệp). Ba luật mã nguồn mới không báo gì, nên
+không có báo nhầm. Nhưng cũng chưa có ca dương tính thật nào, nên độ nhạy trên mã thật còn chưa biết.
+Bộ có nhãn vẫn cho mã nguồn 46/0/0/19 và PCAP 20/0/0/8. CamBench vẫn 200/3/13, CryptoAPI-Bench vẫn
+122/0/3.
+
 ## Không phát hiện được và lý do
 
 - **Kênh kề, lỗi phần cứng, điện năng**: cần thiết bị đo trên máy đang chạy.
