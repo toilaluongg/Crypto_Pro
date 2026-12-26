@@ -723,3 +723,31 @@ def test_merkle_leaf_of_64_bytes() -> None:
     assert scan("Drop.sol", three) == []
     no_tree = DROP.replace("MerkleProof.verify(proof, root, leaf)", "leaf == root")
     assert scan("Drop.sol", no_tree) == []
+
+
+def test_self_signed_rsa_with_a_broken_signature() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from cryptography import x509 as cx
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa as crsa
+    from cryptography.x509.oid import NameOID
+
+    from keynonce_guard.posture.pki import audit
+
+    key = crsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = cx.Name([cx.NameAttribute(NameOID.COMMON_NAME, "root.example")])
+    now = datetime.now(UTC)
+    cert = (cx.CertificateBuilder().subject_name(name).issuer_name(name)
+            .public_key(key.public_key()).serial_number(1)
+            .not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=365))
+            .add_extension(cx.BasicConstraints(ca=True, path_length=None), True)
+            .sign(key, hashes.SHA256()))
+    der = cert.public_bytes(serialization.Encoding.DER)
+    reasons = {r.reason for r in audit([("root.crt", der)], now)}
+    assert "RSA_SIGNATURE_DOES_NOT_VERIFY" not in reasons  # a sound signature verifies
+
+    broken = bytearray(der)
+    broken[-1] ^= 0x01  # corrupt the last byte of the signature
+    reasons = {r.reason for r in audit([("root.crt", bytes(broken))], now)}
+    assert "RSA_SIGNATURE_DOES_NOT_VERIFY" in reasons

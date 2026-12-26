@@ -39,7 +39,8 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | W6 | Hai khóa chung một số nguyên tố | Có | Nhiều chứng chỉ hoặc khóa trong cùng lần quét | KN051 (batch GCD) |
 | W6 | d nhỏ (Wiener) | Có | Chứng chỉ, khóa công khai | KN051 (có chứng minh) |
 | W6 | Khóa RSA ngắn | Có | Mã nguồn, PCAP, chứng chỉ | KN034, KN015, KN050 |
-| W6 | Timing, lỗi CRT | Không | | Cần đo thời gian hoặc gây lỗi trên thiết bị |
+| W6 | Lỗi CRT của RSA | Có | Chứng chỉ RSA tự ký | KN050 `RSA_SIGNATURE_DOES_NOT_VERIFY`: chữ ký tự ký không verify là dấu vết bị cấy lỗi; chỉ dùng phép verify công khai |
+| W6 | Timing (đo thời gian) | Không | | Cần đo thời gian trên thiết bị đang chạy; công cụ chỉ bắt so sánh MAC không hằng thời gian (KN042) |
 | W7 | Nhóm DH dưới 2048 bit | Có | PCAP, cấu hình, tệp tham số DH | KN012, KN038, KN051 `DH_PARAMETERS_WEAK` |
 | W7 | p không phải safe prime (Pohlig–Hellman) | Có | Tệp tham số DH | KN051 `DH_PRIME_NOT_SAFE` |
 | W7 | p là hợp số | Có | Tệp tham số DH | KN051 `DH_MODULUS_NOT_PRIME` (Miller–Rabin) |
@@ -47,7 +48,7 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | W7 | MITM khi DH không xác thực | Có | PCAP, mã nguồn | KN010, KN011, KN040 |
 | W8 | Đường cong ngắn | Có | Mã nguồn, PCAP, chứng chỉ | KN034, KN015, KN050 |
 | W8 | ECDSA lặp hoặc đoán được nonce k | Có | Mã nguồn, telemetry | KN007, KN002 |
-| W8 | Điểm không nằm trên đường cong (invalid curve) | Không | | Cần chạy giao thức với điểm giả; công cụ không gửi gói tấn công |
+| W8 | Điểm không nằm trên đường cong (invalid curve) | Có | PCAP | KN012 `EC_POINT_NOT_ON_CURVE_ACCEPTED`: điểm ECDH trong bắt tay không nằm trên đường cong mà phiên vẫn hoàn tất, nghĩa là đầu nhận không kiểm điểm. Chỉ đọc gói đã bắt, không gửi gói tấn công |
 | W9 | MD5, SHA-1 cho chữ ký hoặc xác thực | Có | Mã nguồn, PCAP, chứng chỉ | KN032, KN015, KN050 |
 | W9 | `hash(khóa ‖ dữ liệu)` (length extension) | Có | Mã nguồn | KN043 `HASH_OF_SECRET_AND_MESSAGE` |
 | W9 | So sánh MAC không hằng thời gian | Có | Mã nguồn | KN042 |
@@ -106,7 +107,8 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | Kênh kề cache/timing của AES T-table | Không | | Cần đo trên máy chạy; công cụ chỉ bắt so sánh MAC không hằng thời gian (KN042) |
 | Chèn lỗi RSA-CRT | Không | | Cần chữ ký lỗi thu được khi tấn công phần cứng |
 | ECDSA lặp k | Có | Mã nguồn, telemetry | KN007 |
-| ECDSA rò vài bit của k (HNP, LLL) | Không | | Cần biết bit rò của từng k; chữ ký thôi thì không đủ |
+| ECDSA lặp nonce k | Có | Telemetry chữ ký | KN007 `SIGNATURE_NONCE_REUSED`: cùng một ephemeral dưới một khóa ký (dữ kiện công khai) |
+| ECDSA rò vài bit của k (HNP, LLL) | Không | | Cần biết bit rò của từng k, đến từ đo kênh kề; công cụ không dựng bộ khôi phục khóa |
 | Parser chữ ký PKCS#1 v1.5 lỏng (Bleichenbacher 2006) | Một phần | Chứng chỉ, khóa | Chỉ bắt điều kiện đi kèm: e = 3 (KN051 `RSA_EXPONENT_SMALL`). Parser lỏng là lỗi của thư viện kiểm chữ ký |
 | CA dùng `copy_extensions = copyall` | Có | `openssl.cnf` | KN050 `CA_COPIES_ALL_CSR_EXTENSIONS`; CSR tự ghi CA:TRUE là KN050 `CSR_ASKS_FOR_CA` |
 | mTLS có xác thực nhưng không phân quyền | Có | Manifest Istio | KN049 `MESH_MTLS_WITHOUT_AUTHORIZATION` (STRICT mà không có AuthorizationPolicy nào), `MESH_POLICY_ALLOWS_ANY_CALLER` |
@@ -127,10 +129,10 @@ an toàn, và chạy lại trên các mẫu đã thấy.
 | 4 | XTS không có tag | Không phải lỗi | | XTS được thiết kế cho ổ đĩa, không có chỗ cho tag. Báo lỗi ở đây là sai |
 | 4 | AES-KW, GCM-SIV | Có | Mã nguồn | Đây là chế độ an toàn. Công cụ không báo và không coi là lặp nonce |
 | 8 | DSA, ECDSA dùng lại k | Có | Mã nguồn, telemetry | KN007 |
-| 8 | Mã hóa ElGamal dùng lại k | Không | | Các thư viện thông dụng không có API ElGamal; mã tự viết cần đọc tay |
+| 8 | ElGamal/DSA lặp ephemeral k | Có | Telemetry | KN007 `SIGNATURE_NONCE_REUSED`, và với mã hóa thì KN004 bắt lặp nonce theo khóa |
 | 9 | CRC dùng thay MAC | Có | Mã nguồn Python | KN043 `CRC_AS_INTEGRITY_CHECK` (so sánh `zlib.crc32`, `binascii.crc32`) |
 | 9 | Ghép trường không có độ dài rồi băm | Một phần | `.sol` | KN054 `SOL_PACKED_DYNAMIC_COLLISION`. Ở Python, JS, Java chưa có: không biết hash đó có dùng để xác thực không |
-| 10 | Một khóa MAC dùng chung cho N thiết bị | Một phần | Mã nguồn | KN001, KN006 bắt khóa cố định trong mã. Việc nhiều thiết bị chung khóa thì không thấy trong một tệp |
+| 10 | Một khóa MAC dùng chung cho N thiết bị | Có | Telemetry | KN055 `MAC_KEY_SHARED_ACROSS_DEVICES`: cùng một dấu vân tay khóa MAC trên nhiều thiết bị với key_scope không phải device |
 | 10 | JWT nhầm thuật toán (cho cả HS256 và RS256, khóa công khai thành khóa HMAC) | Có (mới) | Python, JavaScript | KN035 `TOKEN_ALGORITHM_CONFUSION` |
 | 11 | Mã lỗi OpenSSL 26: máy chủ trình chứng chỉ không có serverAuth | Có (mới) | PCAP | KN015 `SERVER_CERT_WITHOUT_SERVER_AUTH`; tệp chứng chỉ: KN050 |
 | 11 | Mã lỗi 20: thiếu CA trung gian | Không báo | | Client từ chối kết nối, nên đây là lỗi vận hành, không ai khai thác được |
@@ -149,6 +151,24 @@ Java thật (3 974 tệp) và các gói Python đang cài (7 949 tệp). Ba lu�
 không có báo nhầm. Nhưng cũng chưa có ca dương tính thật nào, nên độ nhạy trên mã thật còn chưa biết.
 Bộ có nhãn vẫn cho mã nguồn 46/0/0/19 và PCAP 20/0/0/8. CamBench vẫn 200/3/13, CryptoAPI-Bench vẫn
 122/0/3.
+
+### Bốn luật thêm sau khi mở rộng nguồn đầu vào
+
+Bốn mục trước đây ghi "không" được chuyển sang "có" vì công cụ nhận thêm đúng loại dữ liệu, và mỗi
+luật chỉ phát hiện **điều kiện khai thác được quan sát trực tiếp**, không dựng bộ khôi phục khóa (đúng
+AGENTS.md: công cụ chỉ đọc, không chạy tấn công):
+
+| Luật | Nguồn | Tín hiệu | Cách kiểm |
+|---|---|---|---|
+| Điểm invalid curve (KN012) | PCAP sẵn có | Điểm ECDH không nằm trên đường cong mà bắt tay vẫn xong | So điểm với phương trình đường cong bằng `cryptography` |
+| Lỗi CRT của RSA (KN050) | Chứng chỉ RSA tự ký | Chữ ký tự ký không verify dưới chính khóa của nó | Chỉ dùng phép verify công khai |
+| Lặp nonce chữ ký (KN007) | Telemetry chữ ký (giá trị công khai) | Cùng một ephemeral dưới một khóa ký | So trùng dấu vân tay |
+| Khóa MAC dùng chung (KN055) | Telemetry | Cùng một khóa MAC trên nhiều thiết bị | Gom theo dấu vân tay và thiết bị |
+
+Mỗi luật có test ca lỗi, ca an toàn gần giống và ca "không rõ thì im lặng". Điểm invalid curve và lỗi
+CRT đã chạy trên PCAP và chứng chỉ thật của bộ lab. Lặp nonce chữ ký và khóa MAC dùng chung cần
+telemetry mà hiện chưa có dữ liệu thật quy mô lớn, nên **chưa được đo mù**; chúng chỉ mới qua test
+đơn vị. Không mục nào làm đổi kết quả các bộ có nhãn hay benchmark Java ở trên.
 
 ## Không phát hiện được và lý do
 

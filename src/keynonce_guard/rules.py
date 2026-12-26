@@ -591,6 +591,19 @@ RULES: dict[str, RuleDefinition] = {
         "(chặn s cao và địa chỉ 0), ký theo EIP-712 với chainId, địa chỉ hợp đồng và nonce; dùng "
         "abi.encode thay abi.encodePacked khi có nhiều giá trị độ dài thay đổi.",
     ),
+    "KN055": RuleDefinition(
+        "KN055",
+        "shared_symmetric_authenticator",
+        "Một khóa MAC/bí mật đối xứng dùng chung cho nhiều thiết bị (không xác thực được nguồn gốc)",
+        "CWE-321",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.DYNAMIC_CONFIRMED,
+        "MAC chỉ chứng minh người gửi biết khóa, không chứng minh là ai. Khi N thiết bị chung một "
+        "khóa thì bất kỳ thiết bị nào (hoặc kẻ đọc được khóa trên một thiết bị) cũng giả được mọi "
+        "thiết bị khác. Dùng chữ ký bất đối xứng (Ed25519/ECDSA) với khóa riêng cho từng thiết bị, "
+        "hoặc khóa MAC riêng từng cặp.",
+    ),
 }
 
 

@@ -32,6 +32,10 @@ NON_CRYPTO_PROVIDERS = {"python-random", "lcg-glibc-rand", "java.util.random", "
                         "mt19937", "rand", "lcg"}
 NONCE_MATERIAL = {"nonce", "iv"}
 GENERATED_MATERIAL = {"key", "token", "salt"}
+# schemes whose per-signature ephemeral must never repeat under one key (a repeat reveals the key)
+SIGNATURE_PROFILES = ("ecdsa", "dsa", "elgamal", "schnorr", "gost")
+# symmetric authenticators: one shared key gives no proof of which party sent a message
+MAC_PROFILES = ("hmac", "cmac", "gmac", "poly1305", "kmac", "siphash", "mac")
 
 
 @dataclass
@@ -86,6 +90,8 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
     nonce_seen: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     generated: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     device_keys: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    signing: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    mac_keys: dict[str, list[dict[str, Any]]] = defaultdict(list)
     short: list[dict[str, Any]] = []
     weak: dict[str, list[dict[str, Any]]] = defaultdict(list)
     expired: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
@@ -96,6 +102,14 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
         if material in NONCE_MATERIAL and event.get("key_id_hash") and event.get(
                 "operation", "encrypt") == "encrypt":
             nonce_seen[(event["key_id_hash"], fp)].append(event)
+        profile = str(event.get("algorithm_profile", "")).lower()
+        if (material in NONCE_MATERIAL and event.get("key_id_hash")
+                and event.get("operation") == "sign"
+                and any(name in profile for name in SIGNATURE_PROFILES)):
+            signing[(event["key_id_hash"], fp)].append(event)
+        if (material == "key" and any(name in profile for name in MAC_PROFILES)
+                and event.get("operation") in ("key_load", "sign", "encrypt")):
+            mac_keys[fp].append(event)
         if material in GENERATED_MATERIAL and event.get("operation") in {"key_generate",
                                                                          "token_issue"}:
             generated[(material, fp)].append(event)
@@ -145,6 +159,21 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
             found.append(Detection("KN001", "KEY_IDENTICAL_ACROSS_DEVICES",
                                    [e["event_id"] for e in group[:5]],
                                    {"devices": len(devices), "key_scope": "device"}))
+
+    for (key, _fp), group in signing.items():
+        if len(group) > 1:  # one ephemeral seen twice under one signing key
+            found.append(Detection("KN007", "SIGNATURE_NONCE_REUSED",
+                                   [e["event_id"] for e in group[:5]],
+                                   {"key_id_hash": key, "signatures": len(group),
+                                    "algorithm_profile": group[0].get("algorithm_profile")}))
+
+    for group in mac_keys.values():
+        devices = sorted({e["device_id"] for e in group})
+        if len(devices) > 2 and str(group[0].get("key_scope")) != "device":
+            found.append(Detection("KN055", "MAC_KEY_SHARED_ACROSS_DEVICES",
+                                   [e["event_id"] for e in group[:5]],
+                                   {"devices": len(devices),
+                                    "algorithm_profile": group[0].get("algorithm_profile")}))
 
     by_profile: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     for event in short:

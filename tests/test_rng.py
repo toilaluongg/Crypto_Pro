@@ -130,3 +130,38 @@ def test_e1_evidence_matches_a_fresh_run_and_reports_the_weak_arms() -> None:
     assert stored["dataset"]["digests_match_manifest"] is True
     assert "weak_prng" in stored["rules_without_declared_metadata"]["missed_families"]
     assert stored["ml_heldout"]["status"] == "run"
+
+
+def _base_event() -> dict:
+    return next(s for s in SCENARIOS if s.family == "good").events[0]
+
+
+def test_signature_nonce_reuse_reveals_the_signing_key() -> None:
+    base = _base_event()
+    fp = "hmac-sha256:" + "ab" * 32
+    sig = {**base, "operation": "sign", "algorithm_profile": "ecdsa-p256",
+           "key_id_hash": "kid-sign", "value_fingerprint": fp}
+    reused = [{**sig, "event_id": "s1"}, {**sig, "event_id": "s2"}]
+    hits = detect(reused)
+    assert {(h.rule_id, h.reason) for h in hits} == {("KN007", "SIGNATURE_NONCE_REUSED")}
+    # two distinct ephemerals under the same key: nothing to recover
+    distinct = [reused[0], {**sig, "event_id": "s2", "value_fingerprint": "hmac-sha256:" + "cd" * 32}]
+    assert detect(distinct) == []
+    # an RFC 6979 scheme still reuses nothing: two different keys, same-looking profile
+    two_keys = [reused[0], {**sig, "event_id": "s2", "key_id_hash": "kid-other"}]
+    assert detect(two_keys) == []
+
+
+def test_mac_key_shared_across_devices() -> None:
+    base = _base_event()
+    fp = "hmac-sha256:" + "11" * 32
+    mac = {**base, "operation": "sign", "material_type": "key", "algorithm_profile": "HMAC-SHA256",
+           "key_scope": "service", "value_fingerprint": fp}
+    shared = [{**mac, "event_id": f"m{i}", "device_id": f"dev{i}"} for i in range(3)]
+    hits = detect(shared)
+    assert {(h.rule_id, h.reason) for h in hits} == {("KN055", "MAC_KEY_SHARED_ACROSS_DEVICES")}
+    # a per-device key with the same profile on one device is fine
+    one = [{**mac, "event_id": "m0", "device_id": "dev0", "key_scope": "device"}]
+    assert detect(one) == []
+    # a shared key used by only two devices stays below the threshold here
+    assert detect(shared[:2]) == []

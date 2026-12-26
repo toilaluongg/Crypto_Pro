@@ -155,6 +155,11 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
             add(item, "CERT_RSA_KEY_SHORT", f"{key.key_size} bit")
         elif isinstance(key, ec.EllipticCurvePublicKey) and key.curve.key_size < 224:
             add(item, "CERT_EC_KEY_SHORT", key.curve.name)
+        # A self-signed RSA cert whose own signature fails verification is a corrupted or
+        # fault-injected signature. With RSA-CRT a single faulty signature can leak a prime factor
+        # (Boneh-DeMillo-Lipton 1997), so the key must be treated as compromised. Verify only.
+        if self_issued and isinstance(key, rsa.RSAPublicKey) and _signed_by(cert, cert) is False:
+            add(item, "RSA_SIGNATURE_DOES_NOT_VERIFY", "tự ký nhưng chữ ký không verify")
         issuers = [] if self_issued else by_subject.get(cert.issuer.public_bytes(), [])
         signers = [i for i in issuers if _signed_by(cert, i.cert)]
         if signers and not any(_is_ca(i.cert) for i in signers):

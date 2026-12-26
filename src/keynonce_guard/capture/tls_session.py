@@ -24,6 +24,7 @@ from .tls import (
     CT_HANDSHAKE,
     HS_CERTIFICATE,
     HS_CLIENT_HELLO,
+    HS_CLIENT_KEY_EXCHANGE,
     HS_SERVER_HELLO,
     HS_SERVER_KEY_EXCHANGE,
     ClientHello,
@@ -98,6 +99,8 @@ class TlsSession:
     certificate_frame: int | None = None
     server_key_exchange: ServerKeyExchange | None = None
     ske_frame: int | None = None
+    client_public: bytes | None = field(default=None, repr=False)  # the client's ECDH/DH point
+    client_public_frame: int | None = None
     decrypt_status: str = "no_keylog"  # no_keylog | decrypted | key_missing | failed | unsupported
     plaintext_to_server: HalfStream | None = field(default=None, repr=False)
     plaintext_to_client: HalfStream | None = field(default=None, repr=False)
@@ -234,6 +237,11 @@ def analyze_tls(conn: Connection, keylog: KeyLog) -> TlsSession:
                 session.client_hello_frame = conn.to_server.frame_at(offset)
             except Malformed:
                 pass
+        elif (msg_type == HS_CLIENT_KEY_EXCHANGE and session.client_public is None
+                and body and body[0] == len(body) - 1):
+            # TLS 1.2 ECDHE/DHE: the client's own public value, as one length-prefixed vector
+            session.client_public = body[1:]
+            session.client_public_frame = conn.to_server.frame_at(offset)
     for msg_type, body, offset in _plain_handshake(server_records):
         frame = conn.to_client.frame_at(offset)
         try:

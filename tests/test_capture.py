@@ -435,3 +435,35 @@ def test_server_presenting_a_client_certificate() -> None:
 def test_key_exchange_groups_are_recorded(tmp_path: Path) -> None:
     result = CaptureScanService(settings(tmp_path), None).scan_uploads(lab_items("aes-ecb"))
     assert result.stats.key_exchange_groups == {"X25519MLKEM768 (hậu lượng tử)": 4}
+
+
+def test_point_not_on_its_named_curve() -> None:
+    from types import SimpleNamespace
+
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    from keynonce_guard.capture.detectors import _off_curve, _point_checks
+
+    good = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+        Encoding.X962, PublicFormat.UncompressedPoint)
+    bad = bytearray(good)
+    bad[-1] ^= 1
+    assert not _off_curve(0x0017, good)
+    assert _off_curve(0x0017, bytes(bad))
+    assert not _off_curve(0x001D, bytes(bad))  # x25519 takes any string by design
+    assert not _off_curve(0x0017, good[:-1])  # wrong length: the parser may be at fault
+
+    def reasons(point: bytes, unfinished: bool) -> list[str]:
+        found: list[str] = []
+        session = SimpleNamespace(
+            client_hello=SimpleNamespace(key_shares=[(0x0017, point)]), client_hello_frame=1,
+            server_hello=SimpleNamespace(key_share_group=0x0017, key_share_public=good),
+            server_hello_frame=2, server_key_exchange=None, client_public=None,
+            client_public_frame=None, ske_frame=None, unfinished=unfinished)
+        _point_checks(session, lambda rule, key, reason, *a, **k: found.append(reason))
+        return found
+
+    assert reasons(bytes(bad), False) == ["EC_POINT_NOT_ON_CURVE_ACCEPTED"]
+    assert reasons(bytes(bad), True) == ["EC_POINT_NOT_ON_CURVE_REJECTED"]
+    assert reasons(good, False) == []

@@ -58,6 +58,7 @@
 | KN052 | `overlay_not_encrypted` | Lưu lượng overlay VXLAN/Geneve đọc được trên mạng underlay | CWE-319 | high | high | dynamic_confirmed | Bọc đường hầm overlay bằng IPsec ESP (AES-256-GCM, có chống phát lại) hoặc MACsec; chỉnh MTU cho phần header thêm; giữ underlay ngoài tầm với của tenant. |
 | KN053 | `unpinned_image` | Image triển khai theo tag đổi được, không ghim digest | CWE-494 | medium | high | static_suspicion | Ghim image bằng digest (@sha256:...), ký image (cosign) và bắt buộc kiểm chữ ký khi triển khai (policy admission). |
 | KN054 | `smart_contract_crypto_misuse` | Hợp đồng thông minh dùng sai mật mã: ngẫu nhiên từ khối, chữ ký dùng lại được | CWE-347 | high | medium | static_suspicion | Lấy ngẫu nhiên từ VRF hoặc commit–reveal có salt; kiểm chữ ký bằng ECDSA của OpenZeppelin (chặn s cao và địa chỉ 0), ký theo EIP-712 với chainId, địa chỉ hợp đồng và nonce; dùng abi.encode thay abi.encodePacked khi có nhiều giá trị độ dài thay đổi. |
+| KN055 | `shared_symmetric_authenticator` | Một khóa MAC/bí mật đối xứng dùng chung cho nhiều thiết bị (không xác thực được nguồn gốc) | CWE-321 | high | high | dynamic_confirmed | MAC chỉ chứng minh người gửi biết khóa, không chứng minh là ai. Khi N thiết bị chung một khóa thì bất kỳ thiết bị nào (hoặc kẻ đọc được khóa trên một thiết bị) cũng giả được mọi thiết bị khác. Dùng chữ ký bất đối xứng (Ed25519/ECDSA) với khóa riêng cho từng thiết bị, hoặc khóa MAC riêng từng cặp. |
 
 ## CVE ứng viên (import từ CVE List chính thức)
 

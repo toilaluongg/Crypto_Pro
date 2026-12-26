@@ -71,7 +71,7 @@ CONTROLS: tuple[Control, ...] = (
     _c("C01", "SR-01", "Khóa, salt và token trong mã nguồn đến từ nguồn an toàn", ("source",),
        {"KN001", "KN002", "KN009", "KN033"}, "Thư mục mã nguồn .py, .java, .js, .ts của bản build"),
     _c("C02", "SR-01", "Bộ sinh ngẫu nhiên lúc chạy đúng nguồn gốc và không lặp", ("telemetry",),
-       {"KN001", "KN002", "KN027", "KN028", "KN030"},
+       {"KN001", "KN002", "KN027", "KN028", "KN030", "KN055"},
        "Telemetry JSONL theo schema khóa/nonce (USER_GUIDE, mục Telemetry)"),
     _c("C03", "SR-02", "Mỗi khóa có chủ, mục đích, hạn dùng và lịch đổi khóa", ("keys",),
        {"KN006"}, "Bản export KMS hoặc inventory.yaml của các khóa dịch vụ dùng"),
@@ -125,7 +125,8 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
     "nonce": ("Nonce cố định, lặp hoặc bị đặt lại", NONCE_RULES),
     "randomness": ("Giá trị bí mật sinh từ nguồn yếu", frozenset(
         {"KN002", "KN027", "KN028", "KN030"})),
-    "key_exposure": ("Khóa bị lộ hoặc nằm cố định", frozenset({"KN001", "KN009", "KN037"})),
+    "key_exposure": ("Khóa bị lộ hoặc nằm cố định",
+                     frozenset({"KN001", "KN009", "KN037", "KN055"})),
     "key_lifecycle": ("Khóa sai vòng đời", frozenset({"KN006", "KN029"})),
     "authentication": ("Bỏ qua bước xác thực dữ liệu", frozenset(
         {"KN005", "KN014", "KN017", "KN035"})),

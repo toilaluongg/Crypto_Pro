@@ -444,6 +444,7 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
         if public:
             server_keys[f"{server}:{fp.fingerprint('public_key', public)}"].append(session)
         randoms[fp.fingerprint("random", hello_s.random)].append(session)
+        _point_checks(session, add)
         _certificate_checks(session, server, add)
 
     for key, items in server_keys.items():
@@ -461,6 +462,58 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
                 group.reason_codes.add("TLS_SERVER_RANDOM_REPEATED")
                 group.add(session.connection.file, session.server_hello_frame,
                           session.connection.flow)
+
+
+# Short Weierstrass curves need the peer to check that a point satisfies the curve equation. A point
+# off the curve lies on another curve whose order can be smooth, which leaks the static private key
+# one small factor at a time (Biehl-Meyer-Mueller). X25519/X448 accept any string by design, and the
+# hybrid ML-KEM groups carry their own encoding, so neither is checked here.
+WEIERSTRASS = {0x0017: ec.SECP256R1, 0x0018: ec.SECP384R1, 0x0019: ec.SECP521R1,
+               0x0015: ec.SECP192R1, 0x0016: ec.SECP224R1}
+
+
+def _off_curve(group: int, point: bytes) -> bool:
+    """True when `point` is an uncompressed point of the right length that is NOT on the curve."""
+    curve = WEIERSTRASS.get(group)
+    if curve is None or not point or point[0] != 4:
+        return False  # another group, a compressed point, or the identity: no claim
+    size = (curve().key_size + 7) // 8
+    if len(point) != 1 + 2 * size:
+        return False  # truncated or padded: the parser, not the peer, may be at fault
+    try:
+        ec.EllipticCurvePublicKey.from_encoded_point(curve(), point)
+    except ValueError:
+        return True
+    return False
+
+
+def _point_checks(session: TlsSession, add) -> None:
+    """An EC point that is not on its named curve, and who accepted it."""
+    seen: list[tuple[str, int, bytes, int | None]] = []
+    hello_c, hello_s = session.client_hello, session.server_hello
+    if hello_s is not None and hello_s.key_share_group is not None and hello_s.key_share_public:
+        seen.append(("server", hello_s.key_share_group, hello_s.key_share_public,
+                     session.server_hello_frame))
+    if hello_c is not None:
+        seen += [("client", group, point, session.client_hello_frame)
+                 for group, point in hello_c.key_shares]
+    ske = session.server_key_exchange
+    if ske is not None and ske.kind == "ECDHE" and ske.group.startswith("0x"):
+        seen.append(("server", int(ske.group, 16), ske.public, session.ske_frame))
+    if session.client_public is not None and ske is not None and ske.kind == "ECDHE" \
+            and ske.group.startswith("0x"):
+        seen.append(("client", int(ske.group, 16), session.client_public,
+                     session.client_public_frame))
+    for who, group, point, frame_no in seen:
+        if not _off_curve(group, point):
+            continue
+        peer = "server" if who == "client" else "client"
+        # The handshake finishing means the peer derived a shared secret from the bad point.
+        reason = "EC_POINT_NOT_ON_CURVE_ACCEPTED" if not session.unfinished \
+            else "EC_POINT_NOT_ON_CURVE_REJECTED"
+        add("KN012", f"point:{who}:{group:04x}", reason, frame_no or 0,
+            status=FindingStatus.NEEDS_REVIEW, sent_by=who, checked_by=peer,
+            group=f"0x{group:04X}")
 
 
 def _certificate_checks(session: TlsSession, server: str, add) -> None:

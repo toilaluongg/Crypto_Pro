@@ -16,6 +16,7 @@ HS_NEW_SESSION_TICKET = 4
 HS_ENCRYPTED_EXTENSIONS = 8
 HS_CERTIFICATE = 11
 HS_SERVER_KEY_EXCHANGE = 12
+HS_CLIENT_KEY_EXCHANGE = 16
 HS_FINISHED = 20
 
 EXT_SNI = 0
@@ -173,6 +174,7 @@ class ClientHello:
     suites: list[int]
     supported_versions: list[int]
     key_share_groups: list[int]
+    key_shares: list[tuple[int, bytes]] = field(default_factory=list, repr=False)
     sni: str | None = None
     extensions: frozenset[int] = frozenset()
 
@@ -228,11 +230,13 @@ def parse_client_hello(body: bytes) -> ClientHello:
         raw = Cursor(exts[EXT_SUPPORTED_VERSIONS]).vec(1)
         versions = [int.from_bytes(raw[i : i + 2], "big") for i in range(0, len(raw), 2)]
     groups: list[int] = []
+    shared: list[tuple[int, bytes]] = []
     if EXT_KEY_SHARE in exts:
         shares = Cursor(Cursor(exts[EXT_KEY_SHARE]).vec(2))
         while shares.remaining >= 4:
-            groups.append(shares.u16())
-            shares.vec(2)
+            group = shares.u16()
+            groups.append(group)
+            shared.append((group, shares.vec(2)))
     sni = None
     if EXT_SNI in exts:
         try:
@@ -241,7 +245,7 @@ def parse_client_hello(body: bytes) -> ClientHello:
             sni = names.vec(2).decode("ascii", "replace")[:253]
         except Malformed:
             sni = None
-    return ClientHello(legacy, random, suites, versions, groups, sni, frozenset(exts))
+    return ClientHello(legacy, random, suites, versions, groups, shared, sni, frozenset(exts))
 
 
 def parse_server_hello(body: bytes) -> ServerHello:

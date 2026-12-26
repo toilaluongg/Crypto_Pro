@@ -75,6 +75,7 @@
       "tests": [
         "tests/test_analyzer.py::test_invalid_tag_handler_must_fail_closed",
         "tests/test_harness.py::test_tampered_tag_is_rejected",
+        "tests/test_java.py::test_short_gcm_tag",
         "tests/test_js.py::test_misuse_is_reported",
         "tests/test_js.py::test_safe_code_is_quiet"
       ],
@@ -96,7 +97,8 @@
       "threat": "TH-02",
       "requirement": "SR-03",
       "tests": [
-        "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1"
+        "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1",
+        "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
     },
@@ -149,7 +151,8 @@
       "requirement": "SR-04",
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]",
-        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]"
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]",
+        "tests/test_capture.py::test_point_not_on_its_named_curve"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -532,7 +535,8 @@
       "requirement": "SR-04",
       "tests": [
         "tests/test_misuse_posture.py::test_certificate_chain_checks",
-        "tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension"
+        "tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension",
+        "tests/test_misuse_posture.py::test_self_signed_rsa_with_a_broken_signature"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -570,6 +574,14 @@
         "tests/test_misuse_posture.py::test_round_px1_causes_stay_fixed"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN055": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_rng.py::test_mac_key_shared_across_devices"
+      ],
+      "evidence": "tests/test_rng.py; docs/evidence/pdf-coverage.md"
     }
   },
   "controls": [
