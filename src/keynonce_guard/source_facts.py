@@ -29,7 +29,9 @@ from .models import Finding
 
 Scope = ast.FunctionDef | ast.AsyncFunctionDef
 
-VENDORED = re.compile(r"(?:^|/)(?:site-packages|dist-packages|node_modules|\.?[^/]*venv[^/]*)/", re.IGNORECASE)
+VENDORED = re.compile(r"(?:^|/)(?:site-packages|dist-packages|node_modules|\.?[^/]*venv[^/]*)/|"
+                      r"(?:^|/)lib/(?:forge-std|openzeppelin-contracts[^/]*|solmate|solady|ds-test)/",
+                      re.IGNORECASE)  # Foundry keeps dependencies as submodules under lib/
 TEST = re.compile(r"(?:^|/)(?:tests?|testing|t|testapp|testproject|test_project|runtests|fixtures|"
                   r"test_vectors|src/test|[^/]*_tests?|tests?_[^/]*|(?:[^/]*[_-])?(?:mock|fake)[^/]*)/|(?:^|/)(?:test_[^/]*|[^/]*_tests?|conftest|tests?|mock|"
                   r"testsettings|test_?settings|[^/]*_test_vectors)\.py$|Tests?\.java$",

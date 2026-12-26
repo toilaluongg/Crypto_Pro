@@ -22,7 +22,8 @@ ADMIN_PORTS = {22: "SSH", 3389: "RDP", 5985: "WinRM", 5986: "WinRM", 2375: "Dock
                6443: "Kubernetes API", 10250: "kubelet", 8200: "Vault", 3306: "MySQL",
                5432: "PostgreSQL", 6379: "Redis", 27017: "MongoDB"}
 SECRET_NAME = re.compile(r"(?i)(?:pass(?:word|wd)|secret|private_?key|api_?key|access_?key|token)$")
-PLACEHOLDER = re.compile(r"(?i)^(?:|change_?me.*|x{3,}|\*+|<.*>|\$[({].*|example.*|todo|your[-_].*)$")
+PLACEHOLDER = re.compile(r"(?i)^(?:|change_?(?:me|it).*|x{3,}|\*+|<.*>|\$[({].*|todo|your[-_].*|password|"
+                         r"secret|dummy.*|placeholder.*|replace.*|(.)\1*|.*example.*)$")
 SECRET_ASSIGN = re.compile(r"(?im)^\s*(?:export\s+)?([A-Z][A-Z0-9_]*(?:PASSWORD|SECRET|TOKEN|"
                            r"API_KEY|ACCESS_KEY|PRIVATE_KEY))=[\"']?([^\s\"'$`]{6,})")
 
@@ -224,7 +225,9 @@ def _network(r: Resource) -> Iterator[tuple[str, str]]:
         sources = _list(rule.get("cidr_blocks")) + _list(rule.get("ipv6_cidr_blocks"))
         if any(isinstance(s, str) and s in WORLD for s in sources):
             ports = _open_ports(rule.get("from_port"), rule.get("to_port"), rule.get("protocol"))
-            if ports:
+            if ports and BASTION.search(f"{r.path} {r.name} {b.get('name')} {b.get('description')}"):
+                yield "BASTION_SSH_OPEN_TO_INTERNET", ", ".join(f"{ADMIN_PORTS[p]} ({p})" for p in ports)
+            elif ports:
                 yield "ADMIN_PORT_OPEN_TO_INTERNET", ", ".join(
                     f"{ADMIN_PORTS[p]} ({p})" for p in ports)
     if r.kind == "openstack_networking_port_v2":
@@ -245,7 +248,8 @@ def _storage(r: Resource) -> Iterator[tuple[str, str]]:
             who = s.get("Principal")
             if (s.get("Effect") == "Allow" and not s.get("Condition")
                     and "*" in (_list(who.get("AWS")) if isinstance(who, dict) else _list(who))):
-                yield "BUCKET_PUBLIC", "Principal = *"
+                meant = PUBLIC_ON_PURPOSE.search(f"{r.name} {s.get('Sid')} {b.get('bucket')}")
+                yield ("BUCKET_PUBLIC_WEBSITE" if meant else "BUCKET_PUBLIC"), "Principal = *"
     off = {"aws_ebs_volume": "encrypted", "aws_db_instance": "storage_encrypted",
            "aws_efs_file_system": "encrypted", "aws_rds_cluster": "storage_encrypted",
            "aws_docdb_cluster": "storage_encrypted", "aws_neptune_cluster": "storage_encrypted",
@@ -265,6 +269,11 @@ def _storage(r: Resource) -> Iterator[tuple[str, str]]:
 EXECUTION = {"lambda.amazonaws.com", "edgelambda.amazonaws.com", "ec2.amazonaws.com",
              "ecs-tasks.amazonaws.com", "eks.amazonaws.com", "eks-fargate-pods.amazonaws.com",
              "batch.amazonaws.com"}
+
+
+# a jump host is open to SSH by design; a bucket named for public reading is public on purpose
+BASTION = re.compile(r"(?i)bastion|jump_?host|jumpbox")
+PUBLIC_ON_PURPOSE = re.compile(r"(?i)public|website|static|cdn|cloudfront|assets")
 
 
 def _deputy(statement: dict[str, Any]) -> str:

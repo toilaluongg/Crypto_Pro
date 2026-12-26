@@ -671,3 +671,33 @@ def test_trust_store_and_partly_known_moduli() -> None:
     composite = 3 * P1 * P2  # a small factor, the rest is not prime
     assert {r.reason for r in pki.audit([("k.pub", _pem(composite))], NOW)} == {"RSA_MODULUS_NOT_VALID"}
     assert {r.reason for r in pki.audit([("k.pub", _pem(3 * P1))], NOW)} == {"RSA_MODULUS_FACTORED"}
+
+
+def test_round_px2_causes_stay_fixed() -> None:
+    # a hand check that reads the flag it follows never runs
+    defeated = ("opts.rejectUnauthorized = false\nconst c = tls.connect(opts)\n"
+                "c.on('secureConnect', () => { if (opts.rejectUnauthorized && !c.authorized) c.end() })\n")
+    assert scan("tls.js", defeated)[0].guarded == ""
+    terraform = '''
+resource "aws_security_group" "bastion" {
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+resource "aws_s3_bucket_policy" "public_read_access" {
+  policy = jsonencode({ Statement = [{ Sid = "PublicRead", Effect = "Allow", Principal = "*",
+    Action = "s3:GetObject", Resource = "arn:aws:s3:::site/*" }] })
+}
+'''
+    found = {r.reason for r in iac.audit([("main.tf", terraform)])}
+    assert found == {"BASTION_SSH_OPEN_TO_INTERNET", "BUCKET_PUBLIC_WEBSITE"}
+    pod = ("apiVersion: v1\nkind: Pod\nmetadata: {name: p}\nspec:\n  containers:\n  - name: a\n"
+           "    image: x@sha256:" + "0" * 64 + "\n    env:\n    - {name: DB_PASSWORD, value: changeit}\n"
+           "    - {name: SESSION_SECRET, value: SHPfrs9nuSdutexampleAw2mn8}\n")
+    assert iac.audit([("pod.yaml", pod)]) == []
+    from keynonce_guard.source_facts import code_role
+
+    assert code_role("lib/forge-std/src/StdUtils.sol") == "vendored"

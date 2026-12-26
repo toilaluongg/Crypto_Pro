@@ -273,7 +273,10 @@ def scan(path: str, text: str) -> list[Misuse]:
     lines = text.splitlines()
     blank_lines = clean.splitlines()
     out: dict[tuple[str, str, int], Misuse] = {}
-    by_hand = lang in CHECKS_BY_HAND and bool(CHECKS_BY_HAND[lang].search(clean))
+    # a check that reads the flag it follows (opts.rejectUnauthorized && !authorized) never runs
+    by_hand = lang in CHECKS_BY_HAND and any(
+        CHECKS_BY_HAND[lang].search(text) and "rejectUnauthorized" not in text
+        for text in clean.splitlines())
     for rule_id, reason, pattern in PATTERNS[lang]:
         for match in pattern.finditer(clean):
             line = _line(clean, _start(clean, match))
