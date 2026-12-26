@@ -1,0 +1,193 @@
+{
+ "title": "Đo mù vòng JV-3: bộ phân tích Java trên 300 thư viện Maven Central lạ",
+ "protocol": "docs/evidence/blind-java-protocol-3.json",
+ "protocol_commit": "81e3af5",
+ "frozen_source_sha256": "b429ec0cabbb932f09ab15171eaa51721ffbea6d31702917193634343794c84f",
+ "breaks_the_two_round_rule": "Giao thức Java ban đầu đăng ký tối đa hai vòng. JV-3 là vòng thứ ba, làm theo yêu cầu của người dùng sau khi sửa nguyên nhân của JV-2. Số của JV-3 không thay thế số của JV-1 và JV-2: cả ba được công bố",
+ "sample": {
+  "packages": 300,
+  "list_sha256": "3e321347fb85f70db36fad8f66abdb001d7af7fb56b148d4023e4a2abfa89130"
+ },
+ "precision": {
+  "judged_likely_and_unproven": 110,
+  "described_correctly": {
+   "hits": 95,
+   "total": 110,
+   "rate": 0.864,
+   "wilson_95": [
+    0.787,
+    0.916
+   ]
+  },
+  "real_weakness": {
+   "hits": 42,
+   "total": 110,
+   "rate": 0.382,
+   "wilson_95": [
+    0.296,
+    0.475
+   ]
+  },
+  "by_class": {
+   "likely": {
+    "described_correctly": {
+     "hits": 12,
+     "total": 21,
+     "rate": 0.571,
+     "wilson_95": [
+      0.365,
+      0.755
+     ]
+    },
+    "real_weakness": {
+     "hits": 5,
+     "total": 21,
+     "rate": 0.238,
+     "wilson_95": [
+      0.106,
+      0.451
+     ]
+    }
+   },
+   "unproven": {
+    "described_correctly": {
+     "hits": 83,
+     "total": 89,
+     "rate": 0.933,
+     "wilson_95": [
+      0.861,
+      0.969
+     ]
+    },
+    "real_weakness": {
+     "hits": 37,
+     "total": 89,
+     "rate": 0.416,
+     "wilson_95": [
+      0.319,
+      0.52
+     ]
+    }
+   }
+  },
+  "informational": {
+   "n": 50,
+   "weak_after_reading": 3
+  }
+ },
+ "recall_planted": {
+  "labels": {
+   "other": 49,
+   "salt": 14,
+   "token": 45,
+   "nonce": 55,
+   "key": 21
+  },
+  "labels_sha256_before_run": "2f8001c141f8ccf8fc010704eece82713288d9d6057cf20346914d97184a964e",
+  "locked_at": "2026-12-26 04:54 UTC",
+  "zeros": {
+   "in_scope_key_and_nonce": {
+    "hits": 52,
+    "total": 76,
+    "rate": 0.684,
+    "wilson_95": [
+     0.573,
+     0.778
+    ]
+   },
+   "key": {
+    "hits": 8,
+    "total": 21,
+    "rate": 0.381,
+    "wilson_95": [
+     0.208,
+     0.591
+    ]
+   },
+   "nonce": {
+    "hits": 44,
+    "total": 55,
+    "rate": 0.8,
+    "wilson_95": [
+     0.676,
+     0.884
+    ]
+   },
+   "salt_separate": {
+    "hits": 8,
+    "total": 14,
+    "rate": 0.571,
+    "wilson_95": [
+     0.326,
+     0.786
+    ]
+   },
+   "token_separate": {
+    "hits": 8,
+    "total": 45,
+    "rate": 0.178,
+    "wilson_95": [
+     0.093,
+     0.313
+    ]
+   },
+   "run_errors_counted_as_missed": 10
+  },
+  "random": {
+   "in_scope_key_and_nonce": {
+    "hits": 57,
+    "total": 76,
+    "rate": 0.75,
+    "wilson_95": [
+     0.642,
+     0.834
+    ]
+   },
+   "key": {
+    "hits": 11,
+    "total": 21,
+    "rate": 0.524,
+    "wilson_95": [
+     0.324,
+     0.717
+    ]
+   },
+   "nonce": {
+    "hits": 46,
+    "total": 55,
+    "rate": 0.836,
+    "wilson_95": [
+     0.717,
+     0.911
+    ]
+   },
+   "salt_separate": {
+    "hits": 10,
+    "total": 14,
+    "rate": 0.714,
+    "wilson_95": [
+     0.454,
+     0.883
+    ]
+   },
+   "token_separate": {
+    "hits": 17,
+    "total": 45,
+    "rate": 0.378,
+    "wilson_95": [
+     0.251,
+     0.524
+    ]
+   },
+   "run_errors_counted_as_missed": 10
+  }
+ },
+ "compared_with_jv2": {
+  "recall_zeros_in_scope": "JV-2 53/67 (79%), JV-3 52/76 (68%)",
+  "recall_random_in_scope": "JV-2 56/67 (84%), JV-3 57/76 (75%)",
+  "real_weakness": "JV-2 42/127 (33%), JV-3 42/110 (38%)",
+  "reading": "Recall thấp hơn JV-2, tỉ lệ điểm yếu thật cao hơn một chút. Khoảng tin cậy hai vòng chồng nhau và mẫu khác nhau, nên chưa kết luận được bản mới kém hơn. 10 gói chạy lỗi ở mỗi kiểu cấy, tính là sót"
+ },
+ "old_build_on_same_sample": "Đang chạy: bản JV-2 trên cùng các vị trí cấy của JV-3, để tách ảnh hưởng của mẫu khỏi ảnh hưởng của bản sửa",
+ "withheld": "Tên thư viện có điểm yếu chưa công bố được giữ kín"
+}

@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:8452c86c215adac77c9f2e8322b98ca0d762b08bc0d4e05b76153393de56861f",
+  "corpus_digest": "sha256:00a1049fdf0fddb87b3e3af45227a8b3eb99354ce84a90a31e778b0c565c7f6f",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
@@ -37,6 +37,7 @@
     "blind-java-protocol.json": "sha256:73ada3592b92a465c3a77af157077f62ce754063df193b5d01f3b95247679b4f",
     "blind-java-round-1.json": "sha256:44e58dd0e6166839c50bc7906881396a8f6b89e3cffa788748ddcccd11ce22cb",
     "blind-java-round-2.json": "sha256:48be3f82f2594fda5a44592e8adce217422d9287d1921e3ff9ab41fe1e74fa74",
+    "blind-java-round-3.json": "sha256:67d7f4dc154f8ab127520b8dea689b5defdf108ff8070f417e65ba132df58ba4",
     "blind-js-protocol-2.json": "sha256:22725b0a8c8e16358342f29c87223209bc08037c76242aba3482d0b3a5981e1a",
     "blind-js-protocol.json": "sha256:ed6ebd1b83b194de03ce1f1e4281a8a2253ac76c01b0b7182d3d0f2cd52261bb",
     "blind-js-round-1.json": "sha256:c79312ba80ebfc45574204414386779f55b722021ae4b59f460958fe5c640a5f",
