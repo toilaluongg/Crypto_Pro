@@ -390,3 +390,48 @@ def test_mutated_captures_never_raise_unexpected_errors(tmp_path: Path) -> None:
             service.scan_uploads([("m.pcapng", bytes(data)), ("k.keylog", keylog)])
         except CaptureRejected:
             pass
+
+
+def _cert_with_usage(usage):
+    from datetime import timedelta
+
+    from cryptography import x509 as cx
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = cx.Name([cx.NameAttribute(NameOID.COMMON_NAME, "svc.example")])
+    now = datetime.now(UTC)
+    build = (cx.CertificateBuilder().subject_name(name).issuer_name(name)
+             .public_key(key.public_key()).serial_number(1)
+             .not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=30))
+             .add_extension(cx.SubjectAlternativeName([cx.DNSName("svc.example")]), False)
+             .add_extension(cx.ExtendedKeyUsage(usage), False))
+    return build.sign(key, hashes.SHA256()).public_bytes(serialization.Encoding.DER)
+
+
+def test_server_presenting_a_client_certificate() -> None:
+    from types import SimpleNamespace
+
+    from cryptography.x509.oid import ExtendedKeyUsageOID as Eku
+
+    from keynonce_guard.capture.detectors import _certificate_checks
+
+    def reasons(usage):
+        found = []
+        session = SimpleNamespace(
+            certificates=[_cert_with_usage(usage)], certificate_frame=3, server_hello_frame=2,
+            connection=SimpleNamespace(start_ts=datetime.now(UTC).timestamp()),
+            client_hello=SimpleNamespace(sni="svc.example"), unfinished=False)
+        _certificate_checks(session, "10.0.0.2:443", lambda rule, key, reason, *a, **k:
+                            found.append(reason))
+        return found
+
+    assert reasons([Eku.CLIENT_AUTH]) == ["SERVER_CERT_WITHOUT_SERVER_AUTH"]
+    assert reasons([Eku.SERVER_AUTH, Eku.CLIENT_AUTH]) == []
+
+
+def test_key_exchange_groups_are_recorded(tmp_path: Path) -> None:
+    result = CaptureScanService(settings(tmp_path), None).scan_uploads(lab_items("aes-ecb"))
+    assert result.stats.key_exchange_groups == {"X25519MLKEM768 (hậu lượng tử)": 4}

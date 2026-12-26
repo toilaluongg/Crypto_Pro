@@ -99,6 +99,14 @@ def _metadata_exchanges(calls: list[tuple[Any, bool, bool]]) -> list[WeakExchang
             for ctx, answered, token in calls if answered and not token]
 
 
+# IANA TLS supported groups; the hybrid ML-KEM groups are post-quantum (draft-ietf-tls-ecdhe-mlkem)
+GROUP_NAMES = {0x0017: "secp256r1", 0x0018: "secp384r1", 0x0019: "secp521r1", 0x001D: "x25519",
+               0x001E: "x448", 0x0100: "ffdhe2048", 0x0101: "ffdhe3072", 0x0102: "ffdhe4096",
+               0x11EB: "SecP256r1MLKEM768 (hậu lượng tử)", 0x11EC: "X25519MLKEM768 (hậu lượng tử)",
+               0x11ED: "SecP384r1MLKEM1024 (hậu lượng tử)", 0x6399: "X25519Kyber768Draft00 (thử nghiệm)",
+               0x0200: "MLKEM512 (hậu lượng tử)", 0x0201: "MLKEM768 (hậu lượng tử)",
+               0x0202: "MLKEM1024 (hậu lượng tử)"}
+
 @dataclass
 class CaptureStats:
     files: int = 0
@@ -121,6 +129,8 @@ class CaptureStats:
     warnings: list[str] = field(default_factory=list)
     file_packets: dict[str, int] = field(default_factory=dict)
     runs: dict[str, Any] = field(default_factory=dict)
+    # TLS 1.3 groups the servers chose: X25519MLKEM768 resists record-now-decrypt-later, X25519 not
+    key_exchange_groups: dict[str, int] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)
@@ -294,6 +304,10 @@ class CaptureScanService:
             session = analyze_tls(conn, keylog)
             sessions.append(session)
             stats.tls_sessions += 1
+            chosen = session.server_hello.key_share_group if session.server_hello else None
+            if chosen is not None:
+                name = GROUP_NAMES.get(chosen, f"0x{chosen:04X}")
+                stats.key_exchange_groups[name] = stats.key_exchange_groups.get(name, 0) + 1
             if session.decrypt_status == "decrypted":
                 stats.tls_decrypted += 1
                 assert session.plaintext_to_server is not None

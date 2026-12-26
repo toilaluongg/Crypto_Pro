@@ -500,6 +500,17 @@ def _certificate_checks(session: TlsSession, server: str, add) -> None:
     if EARLIEST_CLOCK < observed_at < not_before:
         add("KN015", f"cert:{digest}", "CERT_NOT_YET_VALID_AT_CAPTURE_TIME", frame,
             certificate_digest=digest)
+    # OpenSSL error 26: a certificate whose EKU leaves out serverAuth (a client certificate) must not
+    # end a server's chain. A finished handshake with it shows the client does not check purpose.
+    try:
+        usage = cert.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value
+    except (x509.ExtensionNotFound, ValueError):
+        usage = None
+    if usage is not None and x509.oid.ExtendedKeyUsageOID.SERVER_AUTH not in usage \
+            and x509.oid.ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE not in usage:
+        add("KN015", f"cert-purpose:{digest}", "SERVER_CERT_WITHOUT_SERVER_AUTH", frame,
+            status=FindingStatus.NEEDS_REVIEW, certificate_digest=digest,
+            handshake="finished" if not session.unfinished else "not_finished")
     sni = session.client_hello.sni if session.client_hello else None
     # An IP literal in SNI is invalid (RFC 6066) and tells us nothing about the intended name.
     if sni and not _is_ip(sni) and not _name_matches(cert, sni):

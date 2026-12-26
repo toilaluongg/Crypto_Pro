@@ -643,3 +643,15 @@ def test_the_settings_of_a_node_project_are_not_a_log() -> None:
     from keynonce_guard.bundle import route
     assert route("app/package.json", b'{"name": "app", "dependencies": {"express": "^4"}}') == "ignored"
     assert route("app/package-lock.json", b"{}") == "inventory"
+
+
+def test_algorithm_confusion_and_short_gcm_tags() -> None:
+    jwt = 'const jwt = require("jsonwebtoken");\n'
+    confused = jwt + 'exports.v = (t, pem) => jwt.verify(t, pem, { algorithms: ["RS256", "HS256"] });'
+    assert ("KN035", "TOKEN_ALGORITHM_CONFUSION") in scan(confused)
+    assert ("KN035", "TOKEN_ALGORITHM_CONFUSION") not in scan(confused.replace('"HS256"', '"ES256"'))
+    short = CRYPTO + """exports.run = function (text, key) {
+  const c = crypto.createCipheriv("aes-256-gcm", key, crypto.randomBytes(12), { authTagLength: 4 });
+  return c.update(text, "utf8", "hex") + c.final("hex"); };"""
+    assert ("KN005", "GCM_TAG_TOO_SHORT") in scan(short)
+    assert ("KN005", "GCM_TAG_TOO_SHORT") not in scan(short.replace("authTagLength: 4", "authTagLength: 16"))

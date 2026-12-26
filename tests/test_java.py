@@ -519,3 +519,11 @@ class Box {
     assert ("KN001", "KEY_CONSTANT") not in scan(padded)
     fixed = padded.replace("new SecretKeySpec(pad(key)", 'new SecretKeySpec(pad("0123456789".getBytes())')
     assert ("KN001", "KEY_CONSTANT") in scan(fixed)
+
+
+def test_short_gcm_tag() -> None:
+    short = body('Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); byte[] iv = new byte[12]; '
+                 'new java.security.SecureRandom().nextBytes(iv); '
+                 'c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(raw, "AES"), new GCMParameterSpec(32, iv));')
+    assert ("KN005", "GCM_TAG_TOO_SHORT") in scan(short)
+    assert ("KN005", "GCM_TAG_TOO_SHORT") not in scan(short.replace("GCMParameterSpec(32", "GCMParameterSpec(128"))

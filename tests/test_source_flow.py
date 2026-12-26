@@ -287,6 +287,31 @@ SAFE = {
 }
 
 
+# NT2205 review list: algorithm confusion and short GCM tags
+FLAWS.update({
+    "jwt_hmac_next_to_rsa": ("KN035", "TOKEN_ALGORITHM_CONFUSION", """
+        def f(token, public_pem):
+            return jwt.decode(token, public_pem, algorithms=['RS256', 'HS256'])"""),
+    "gcm_tag_of_four_bytes": ("KN005", "GCM_TAG_TOO_SHORT", """
+        def f(k, nonce, tag, d):
+            box = Cipher(algorithms.AES(k), modes.GCM(nonce, tag, min_tag_length=4)).decryptor()
+            return box.update(d) + box.finalize()"""),
+})
+SAFE.update({
+    "jwt_one_family": """
+        def f(token, public_pem):
+            return jwt.decode(token, public_pem, algorithms=['RS256', 'ES256'])""",
+    "gcm_full_tag": """
+        def f(k, nonce, tag, d):
+            box = Cipher(algorithms.AES(k), modes.GCM(nonce, tag)).decryptor()
+            return box.update(d) + box.finalize()""",
+    "gcm_tag_length_unknown": """
+        def f(k, nonce, tag, d, n):
+            box = Cipher(algorithms.AES(k), modes.GCM(nonce, tag, min_tag_length=n)).decryptor()
+            return box.update(d) + box.finalize()""",
+})
+
+
 def _found(source: str, path: str = "app.py") -> list[tuple[str, str]]:
     return [(f.rule_id, reason) for f in CryptoAnalyzer().analyze(HEAD + dedent(source) + "\n",
                                                                   path, "scan")

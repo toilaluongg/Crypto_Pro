@@ -165,6 +165,11 @@ class _Call:
             return self.vm.new(kind, self.state, {SITE: const(self.node.id)})
         elif kind == "GCMParameterSpec" and len(args) >= 2:
             self.check(args[1], "KN003", "NONCE", "GCMParameterSpec")
+            # a short tag: a forgery is guessed with probability 2^-t (NIST SP 800-38D allows 96+)
+            sizes = self.numbers(args[0])
+            bits = [v for v in sizes if 0 < v < 128]
+            if bits and len(bits) == len(sizes):
+                self.report("KN005", "GCM_TAG_TOO_SHORT", "GCMParameterSpec", tag_bits=min(bits))
             return self.vm.new(kind, self.state, {SITE: const(self.node.id)})
         elif kind == "PBEKeySpec" and args:
             self.check(args[0], "KN001", "PASSWORD", "PBEKeySpec")

@@ -701,3 +701,25 @@ resource "aws_s3_bucket_policy" "public_read_access" {
     from keynonce_guard.source_facts import code_role
 
     assert code_role("lib/forge-std/src/StdUtils.sol") == "vendored"
+
+
+DROP = '''pragma solidity ^0.8.0;
+contract Drop {
+  bytes32 public root;
+  function claim(address who, uint256 amount, bytes32[] calldata proof) external {
+    bytes32 leaf = keccak256(abi.encode(who, amount));
+    require(MerkleProof.verify(proof, root, leaf), "bad proof");
+  }
+}
+'''
+
+
+def test_merkle_leaf_of_64_bytes() -> None:
+    assert [(m.line, m.reason) for m in scan("Drop.sol", DROP)] == [(5, "SOL_MERKLE_LEAF_64_BYTES")]
+    twice = DROP.replace("keccak256(abi.encode(who, amount))",
+                         "keccak256(bytes.concat(keccak256(abi.encode(who, amount))))")
+    assert scan("Drop.sol", twice) == []
+    three = DROP.replace("abi.encode(who, amount)", "abi.encode(who, amount, block.chainid)")
+    assert scan("Drop.sol", three) == []
+    no_tree = DROP.replace("MerkleProof.verify(proof, root, leaf)", "leaf == root")
+    assert scan("Drop.sol", no_tree) == []

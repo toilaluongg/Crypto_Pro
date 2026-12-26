@@ -986,6 +986,11 @@ class Library:
                                         what))
                 self._length(it, a[2], mode, api, node, state, frame)
             sealed = mode in ("GCM", "OCB") or any("poly1305" in n.lower() for n in names)
+            # authTagLength 4 or 8: a forgery is guessed with probability 2^-32 or 2^-64
+            sizes = self.numbers(self.option(it, a[3], "authTagLength", state))
+            if mode == "GCM" and sizes and all(0 < n < 12 for n in sizes):
+                self.report(it, "KN005", "GCM_TAG_TOO_SHORT", api, node, frame,
+                            {"does": [does], "tag_bytes": min(sizes)})
             cls = "Decipher" if does == "decrypt" and sealed else "Cipher"
             return it.new(cls, state, {"facts": [f for f in facts if f is not None], "mode": mode,
                                        "site": (frame, node)})
@@ -1292,6 +1297,17 @@ class Library:
                       for s in self.strings(v)]
         return any(s.lower() == "none" for s in found)
 
+    def _confused(self, it: Interpreter, options: Value, state: State) -> bool:
+        """An HMAC algorithm allowed next to a public-key one (algorithm confusion)."""
+        value = self.option(it, options, "algorithms", state)
+        found = self.strings(value)
+        for obj in it.objects(value or frozenset(), state):
+            found += [s for v in obj.fields.values() if isinstance(v, frozenset)
+                      for s in self.strings(v)]
+        names = {s.upper() for s in found}
+        return any(n.startswith("HS") for n in names) and \
+            any(n[:2] in ("RS", "ES", "PS", "ED") for n in names)
+
     def _jwt(self, it: Interpreter, name: str, args: list[Value], node: Node, state: State,
              frame: Frame) -> Value | None:
         a = [self.arg(args, i) for i in range(4)]
@@ -1300,6 +1316,9 @@ class Library:
             self.verifies = self.verifies or name == "verify"
             if self._unsigned(it, a[2], "algorithm" if name == "sign" else "algorithms", state):
                 self.report(it, "KN035", "TOKEN_WITHOUT_SIGNATURE", api, node, frame,
+                            {"does": [name]})
+            elif name == "verify" and self._confused(it, a[2], state):
+                self.report(it, "KN035", "TOKEN_ALGORITHM_CONFUSION", api, node, frame,
                             {"does": [name]})
             key = self.option(it, a[1], "key", state) or a[1]
             if not (it.objects(key, state) and key == a[1]

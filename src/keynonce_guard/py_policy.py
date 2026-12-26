@@ -260,6 +260,13 @@ def _secret_name(name: str) -> bool:
                 or {"session", "id"} <= words)
 
 
+
+def _confusable(algorithms: list) -> bool:
+    """HMAC next to a public-key algorithm: the public key, which anyone has, becomes the HMAC
+    secret when an attacker picks HS256 (algorithm confusion, CVE-2022-29217 and kin)."""
+    names = {str(a).upper() for a in algorithms if isinstance(a, str)}
+    return any(n.startswith("HS") for n in names) and any(n[:2] in ("RS", "ES", "PS", "ED") for n in names)
+
 def _argument(call: ast.Call, position: int | None, *names: str) -> ast.expr | None:
     if position is not None and position < len(call.args) and not any(
             isinstance(a, ast.Starred) for a in call.args[:position + 1]):
@@ -394,6 +401,14 @@ class PolicyChecks:
             if any(n.split(".")[-1].rstrip("()").lower() in BROKEN_HASHES
                    for n in self._names(_argument(node, 0, "algorithm"))):
                 flag("KN032", "BROKEN_HASH")
+        elif (api.startswith("cryptography.hazmat.") and last == "GCM") or (
+                api.startswith("Crypto.Cipher.") and last == "new"):
+            # a tag of 4 or 8 bytes is forged with probability 2^-32 or 2^-64
+            size = _argument(node, 2, "min_tag_length") if last == "GCM" \
+                else _argument(node, None, "mac_len")
+            sizes = [v for v in self._constants(size) if isinstance(v, int)]
+            if sizes and all(0 < v < 12 for v in sizes):
+                flag("KN005", "GCM_TAG_TOO_SHORT")
         elif api.startswith("cryptography.hazmat.") and last == "PBKDF2HMAC":
             self._derivation(node, _argument(node, 2, "salt"), _argument(node, 3, "iterations"),
                              flag)
@@ -515,6 +530,8 @@ class PolicyChecks:
             off = off and not self._verified_before(node)
             if off or any(str(a).lower() == "none" for a in unsigned if a is not None):
                 flag("KN035", "TOKEN_SIGNATURE_NOT_VERIFIED")
+            elif api.endswith("decode") and _confusable(unsigned):
+                flag("KN035", "TOKEN_ALGORITHM_CONFUSION")
         elif api in ("hmac.new", "hmac.digest"):
             key = _argument(node, 0, "key")
             # HKDF-Extract uses a string of zero bytes as its default salt, passed as the HMAC key

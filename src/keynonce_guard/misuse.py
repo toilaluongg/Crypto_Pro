@@ -179,7 +179,20 @@ def _solidity(clean: str, lines: list[str], path: str) -> list[Misuse]:
         names = [a.strip() for a in match[1].split(",")]
         if sum(n in dynamic for n in names) >= 2:
             add("SOL_PACKED_DYNAMIC_COLLISION", match.start())
+    if SOL_MERKLE_VERIFY.search(clean):
+        for match in SOL_MERKLE_LEAF.finditer(clean):
+            names = [a.strip() for a in match[1].split(",")]
+            # abi.encode pads two static values to exactly 64 bytes: the size of an inner node
+            # wrapped in another hash or concat (`keccak256(bytes.concat(keccak256(...)))`): hashed twice
+            inside = re.search(r"\(\s*$", clean[max(0, match.start() - 40):match.start()])
+            if len(names) == 2 and not inside and not any(n in dynamic for n in names):
+                add("SOL_MERKLE_LEAF_64_BYTES", match.start())
     return out
+
+
+# a Merkle leaf hashed once from abi.encode of two values; double hashing is the usual fix
+SOL_MERKLE_VERIFY = P(r"\bMerkleProof\s*\.\s*(?:verify|verifyCalldata|processProof|multiProofVerify)\b")
+SOL_MERKLE_LEAF = P(r"\bkeccak256\s*\(\s*abi\.encode\s*\(([^()]*)\)\s*\)")
 
 
 # encryption whose result is never authenticated in the same file

@@ -115,6 +115,35 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | Overlay VXLAN/Geneve không mã hóa, giả VNI | Có | PCAP | KN052 |
 | Chưa chuyển sang ML-KEM, ML-DSA | Không | | Là lộ trình di trú, chưa phải điểm yếu dùng được hôm nay |
 
+## Đối chiếu tài liệu ôn tập 15 tuần (NT2205)
+
+Bảng này chỉ ghi các mục của tài liệu ôn tập mà các bảng trên chưa có, và các luật thêm sau lần đối
+chiếu này. Năm luật đánh dấu "mới" **chưa được đo mù**. Chúng chỉ được kiểm bằng test có ca lỗi và ca
+an toàn, và chạy lại trên các mẫu đã thấy.
+
+| Tuần | Rủi ro | Phát hiện | Đầu vào | Luật |
+|---|---|---|---|---|
+| 4 | Tag GCM ngắn (4 hoặc 8 byte): giả bản tin bằng cách đoán, mỗi lần trúng còn lộ thêm về khóa H | Có (mới) | Python, Java, JavaScript | KN005 `GCM_TAG_TOO_SHORT` (`min_tag_length`, `mac_len`, `GCMParameterSpec(t)`, `authTagLength` dưới 12 byte) |
+| 4 | XTS không có tag | Không phải lỗi | | XTS được thiết kế cho ổ đĩa, không có chỗ cho tag. Báo lỗi ở đây là sai |
+| 4 | AES-KW, GCM-SIV | Có | Mã nguồn | Đây là chế độ an toàn. Công cụ không báo và không coi là lặp nonce |
+| 8 | DSA, ECDSA dùng lại k | Có | Mã nguồn, telemetry | KN007 |
+| 8 | Mã hóa ElGamal dùng lại k | Không | | Các thư viện thông dụng không có API ElGamal; mã tự viết cần đọc tay |
+| 9 | CRC dùng thay MAC | Có | Mã nguồn Python | KN043 `CRC_AS_INTEGRITY_CHECK` (so sánh `zlib.crc32`, `binascii.crc32`) |
+| 9 | Ghép trường không có độ dài rồi băm | Một phần | `.sol` | KN054 `SOL_PACKED_DYNAMIC_COLLISION`. Ở Python, JS, Java chưa có: không biết hash đó có dùng để xác thực không |
+| 10 | Một khóa MAC dùng chung cho N thiết bị | Một phần | Mã nguồn | KN001, KN006 bắt khóa cố định trong mã. Việc nhiều thiết bị chung khóa thì không thấy trong một tệp |
+| 10 | JWT nhầm thuật toán (cho cả HS256 và RS256, khóa công khai thành khóa HMAC) | Có (mới) | Python, JavaScript | KN035 `TOKEN_ALGORITHM_CONFUSION` |
+| 11 | Mã lỗi OpenSSL 26: máy chủ trình chứng chỉ không có serverAuth | Có (mới) | PCAP | KN015 `SERVER_CERT_WITHOUT_SERVER_AUTH`; tệp chứng chỉ: KN050 |
+| 11 | Mã lỗi 20: thiếu CA trung gian | Không báo | | Client từ chối kết nối, nên đây là lỗi vận hành, không ai khai thác được |
+| 12 | mTLS chỉ xác thực mà không phân quyền | Có | Manifest Istio | KN049 `MESH_MTLS_WITHOUT_AUTHORIZATION` |
+| 12 | Ba lần thỏa thuận độc lập (phiên bản, nhóm khóa, chữ ký) | Có | PCAP | Phiên bản và bộ mã: KN010, KN011. Nhóm khóa đã chọn: ghi vào `key_exchange_groups` (mới) |
+| 13 | Chưa dùng ML-KEM (lưu trước, giải sau) | Ghi nhận (mới) | PCAP | `key_exchange_groups` đếm X25519 và X25519MLKEM768 (0x11EC) của từng capture. Không phải phát hiện: đây là lộ trình di trú |
+| 13 | ML-KEM implicit rejection, rejection sampling của ML-DSA, SLH-DSA | Không | | Là thuộc tính bên trong thư viện. Lỗi chỉ có khi thư viện tự viết sai, và cần chạy test vector |
+| 14 | M1–M10 (envelope, AAD, crypto-shredding, Vault, IaC có ký, nhật ký nối chuỗi băm) | Một phần | Terraform, manifest | Có luật cho phần thiếu sót thấy được: KN046, KN047, KN048, KN053. Phần còn lại là biện pháp phòng thủ, không phải lỗi |
+| 14 | Mã hóa AEAD không gắn AAD vào ngữ cảnh | Không | | Chỉ khai thác được khi kẻ tấn công ghi được vào cơ sở dữ liệu. Mẫu theo dòng sẽ báo nhầm hầu hết các chỗ dùng đúng |
+| 15 | Merkle lá 64 byte (một nút trong được nộp như một lá) | Có (mới) | `.sol` | KN054 `SOL_MERKLE_LEAF_64_BYTES`: lá là `keccak256(abi.encode(a, b))` của hai giá trị tĩnh, dùng với `MerkleProof`, không băm hai lần |
+| 15 | Nhân đôi lá cuối (CVE-2012-2459), Pedersen, KZG, RANDAO, VRF, ZK | Không | | Là cấu trúc riêng của từng giao thức, không có mẫu chung trong tệp |
+| 15 | Bất đẳng thức Mosca | Không | | Là phép tính lập kế hoạch, cần biết thời gian dữ liệu phải giữ bí mật |
+
 ## Không phát hiện được và lý do
 
 - **Kênh kề, lỗi phần cứng, điện năng**: cần thiết bị đo trên máy đang chạy.
