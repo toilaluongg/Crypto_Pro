@@ -524,3 +524,39 @@ def test_wiener_recovers_a_small_private_exponent() -> None:
     assert {r.reason for r in pki.audit(files, NOW)} == {"RSA_MODULUS_FACTORED"}
     assert "Wiener" in pki.audit(files, NOW)[0].detail
     assert _wiener(65537, p * q) is None
+
+
+def test_template_blanks_do_not_hide_a_manifest() -> None:
+    manifest = """apiVersion: batch/v1
+kind: CronJob
+metadata: {name: backup, namespace: {{NAMESPACE}}}
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: run
+              image: {{RUNNER_IMAGE}}
+              env:
+                - name: MODE
+                  value: '{{MODE}}'
+                - name: DB_PASSWORD
+                  value: Pl4in-Value-7319
+"""
+    assert {r.reason for r in iac.audit([("cron.yaml", manifest)])} == {"SECRET_IN_CONTAINER_ENV"}
+
+
+def test_old_signature_algorithms_are_named_not_fatal() -> None:
+    from cryptography.exceptions import UnsupportedAlgorithm
+
+    from keynonce_guard.posture.pki import _signature_hash
+
+    class OldCert:
+        signature_algorithm_oid = x509.ObjectIdentifier("1.3.14.3.2.27")  # dsaWithSHA1 (OIW)
+
+        @property
+        def signature_hash_algorithm(self):
+            raise UnsupportedAlgorithm("not recognized")
+
+    assert _signature_hash(OldCert()) == "sha1"

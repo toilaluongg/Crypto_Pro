@@ -129,13 +129,22 @@ class _Loader(yaml.SafeLoader):
 _Loader.add_multi_constructor("!", lambda loader, suffix, node: Unknown(suffix))
 
 
+TEMPLATE_BLANK = re.compile(r"\{\{[^{}\n]*\}\}")
+
+
+def _yaml(text: str) -> Any:
+    try:
+        return yaml.load(text, Loader=_Loader)
+    except (yaml.YAMLError, RecursionError, ValueError):
+        return None
+
+
 def read_kubernetes(path: str, text: str) -> list[Resource]:
     out, line = [], 1
     for part in re.split(r"(?m)^---.*$", text):
-        try:
-            doc = yaml.load(part, Loader=_Loader)
-        except (yaml.YAMLError, RecursionError, ValueError):
-            doc = None
+        doc = _yaml(part)
+        if doc is None and "{{" in part:  # a template: read it with its blanks left as blanks
+            doc = _yaml(TEMPLATE_BLANK.sub('"${template}"', part))
         items = doc.get("items") if isinstance(doc, dict) and doc.get("kind") == "List" else [doc]
         for item in items or []:
             if isinstance(item, dict) and item.get("kind") and item.get("apiVersion"):

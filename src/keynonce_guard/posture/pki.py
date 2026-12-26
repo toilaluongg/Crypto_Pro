@@ -140,10 +140,10 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
             add(item, "CERT_EXPIRED", f"hết hạn {cert.not_valid_after_utc:%Y-%m-%d}")
         elif cert.not_valid_before_utc > now:
             add(item, "CERT_NOT_YET_VALID", f"từ {cert.not_valid_before_utc:%Y-%m-%d}")
-        algorithm = cert.signature_hash_algorithm
+        algorithm = _signature_hash(cert)
         self_issued = cert.issuer == cert.subject
-        if algorithm and algorithm.name in ("md5", "sha1") and not self_issued:
-            add(item, "CERT_SIGNATURE_HASH_WEAK", algorithm.name)
+        if algorithm in ("md2", "md5", "sha1") and not self_issued:
+            add(item, "CERT_SIGNATURE_HASH_WEAK", algorithm)
         key = cert.public_key() if _readable(cert) else None
         if isinstance(key, rsa.RSAPublicKey) and key.key_size < 2048:
             add(item, "CERT_RSA_KEY_SHORT", f"{key.key_size} bit")
@@ -161,8 +161,7 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
         for _, _, crl in lists:
             if crl.issuer == cert.issuer and crl.get_revoked_certificate_by_serial_number(
                     cert.serial_number) and any(
-                        crl.is_signature_valid(i.cert.public_key()) for i in issuers
-                        if _readable(i.cert)):
+                        _crl_signed_by(crl, i.cert) for i in issuers if _readable(i.cert)):
                 add(item, "CERT_REVOKED", f"CRL {crl.last_update_utc:%Y-%m-%d}")
     for path, line, crl in lists:
         if crl.next_update_utc and crl.next_update_utc < now:
@@ -295,6 +294,27 @@ def rsa_weaknesses(keys: list[tuple[str, int, str, rsa.RSAPublicKey]]) -> list[R
         elif e <= SMALL_EXPONENT:  # Håstad and Coppersmith need a small e such as 3, 5 or 17
             found.append(Risk("RSA_EXPONENT_SMALL", path, line, subject, f"e = {e}"))
     return found
+
+
+# signature algorithms that cryptography does not name: OIW and old PKCS #1 identifiers
+OLD_SIGNATURES = {"1.3.14.3.2.27": "sha1", "1.3.14.3.2.29": "sha1", "1.3.14.3.2.3": "md5",
+                  "1.2.840.113549.1.1.2": "md2", "1.2.840.113549.1.1.4": "md5",
+                  "1.2.840.10040.4.3": "sha1"}
+
+
+def _signature_hash(cert: x509.Certificate) -> str | None:
+    try:
+        algorithm = cert.signature_hash_algorithm
+    except UnsupportedAlgorithm:
+        return OLD_SIGNATURES.get(cert.signature_algorithm_oid.dotted_string)
+    return algorithm.name if algorithm else None
+
+
+def _crl_signed_by(crl: x509.CertificateRevocationList, issuer: x509.Certificate) -> bool:
+    try:
+        return crl.is_signature_valid(issuer.public_key())
+    except (ValueError, TypeError, UnsupportedAlgorithm):
+        return False
 
 
 def _readable(cert: x509.Certificate) -> bool:
