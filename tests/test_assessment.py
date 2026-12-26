@@ -98,7 +98,8 @@ def test_fixed_build_passes_and_retest_shows_what_was_fixed(service) -> None:
     old = _run(service, _files("1.4.0"))
     new = _run(service, _files("1.4.1"), old["assessment_id"])
     assert new["gate"]["decision"] == "PASS" and not new["issues"]
-    assert set(_status(new).values()) == {"passed"}
+    assert set(_status(new).values()) == {"passed", "not_applicable"}
+    assert {k for k, v in _status(new).items() if v == "not_applicable"} == {"C16"}
     assert new["retest"]["summary"] == {"fixed": 7, "persisting": 0, "new": 0,
                                         "not_rechecked": 0}
 

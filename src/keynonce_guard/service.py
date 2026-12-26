@@ -8,6 +8,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from uuid import uuid4
 
+from . import misuse
 from .analyzer import CryptoAnalyzer, ModuleExports, digest_source, import_index, parse_module
 from .config import Settings
 from .ingest import JS_SUFFIXES, SourceFile, load_upload
@@ -15,11 +16,13 @@ from .java.analyzer import TOOL_ID as JAVA_TOOL_ID
 from .java.analyzer import JavaAnalyzer
 from .js.analyzer import TOOL_ID as JS_TOOL_ID
 from .js.analyzer import JsAnalyzer
-from .models import EvidenceRecord, Finding, ScanSummary
-from .source_facts import annotate_java, note_project
+from .models import EvidenceRecord, Finding, FindingStatus, Location, ScanSummary
+from .rules import RULES
+from .source_facts import annotate_java, code_role, note_project
 from .storage import EvidenceStore
 
 PYTHON_TOOL_ID = "python-ast-analyzer"
+MISUSE_TOOL_ID, MISUSE_VERSION = "crypto-misuse-patterns", "0.1.0"
 _TOOLS = {".java": JAVA_TOOL_ID, **dict.fromkeys(JS_SUFFIXES, JS_TOOL_ID)}
 
 
@@ -97,6 +100,7 @@ class ScanService:
             {"path": path, "line": 1, "message": message} for path, message in notes]
         source_digests = {s.path: digest_source(s.text) for s in sources}
         file_count = len(sources)
+        findings.extend(_misuses(sources, scan_id))
         java_files = [(s.path, s.text) for s in sources if tool_for(s.path) == JAVA_TOOL_ID]
         js_files = [(s.path, s.text) for s in sources if tool_for(s.path) == JS_TOOL_ID]
         sources = [s for s in sources if tool_for(s.path) == PYTHON_TOOL_ID]
@@ -179,10 +183,32 @@ class ScanService:
             record = EvidenceRecord(
                 run_id=scan_id,
                 target_digest=source_digests[finding.location.path],
-                tool_id=tool_for(finding.location.path),
-                tool_version=self.version_for(finding.location.path),
+                tool_id=(MISUSE_TOOL_ID if finding.evidence.get("tool") == MISUSE_TOOL_ID
+                         else tool_for(finding.location.path)),
+                tool_version=(MISUSE_VERSION if finding.evidence.get("tool") == MISUSE_TOOL_ID
+                              else self.version_for(finding.location.path)),
                 rule_id=finding.rule_id,
                 observed=observed,
             )
             self.store.add_evidence(finding.finding_id, record)
         return ScanResult(summary, findings, parse_errors)
+
+
+def _misuses(sources: list[SourceFile], scan_id: str) -> list[Finding]:
+    """One-line misuses (misuse.py) in every file, whatever engine reads it and within any budget:
+    a pattern costs one pass over the text."""
+    out = []
+    for source in sources:
+        for item in misuse.scan(source.path, source.text):
+            rule = RULES[item.rule_id]
+            out.append(Finding(
+                scan_id=scan_id, rule_id=rule.rule_id, category=rule.category, cwe_id=rule.cwe_id,
+                severity=rule.severity, confidence=rule.confidence,
+                status=FindingStatus.STATIC_SUSPICION,
+                location=Location(path=item.path, line=item.line, column=0),
+                evidence={"reason_codes": [item.reason], "tool": MISUSE_TOOL_ID,
+                          **({"runs_only_when": item.guarded} if item.guarded else {}),
+                          "language": misuse.language(item.path),
+                          "facts": {"code": code_role(item.path), "does": []}},
+                recommendation=rule.recommendation))
+    return out

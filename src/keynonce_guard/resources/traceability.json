@@ -11,7 +11,8 @@
     "TH-08": "AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret",
     "TH-09": "Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)",
     "TH-10": "Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép",
-    "TH-11": "Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa"
+    "TH-11": "Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa",
+    "TH-12": "Hạ tầng cloud, Kubernetes hoặc service mesh cấu hình sai mở đường tới khóa, secret hay dữ liệu"
   },
   "requirements": {
     "SR-01": "Khóa và dữ liệu ngẫu nhiên đến từ cơ chế được chấp nhận; không dùng AI để sinh bí mật",
@@ -433,6 +434,105 @@
         "tests/test_legacy_protocols.py::test_udp_protocols"
       ],
       "evidence": "docs/evidence/blackbox-captures.json"
+    },
+    "KN040": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
+        "tests/test_misuse_posture.py::test_misuse_finding_is_at_most_likely_and_test_code_is_informational"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN041": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN042": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
+        "tests/test_misuse_posture.py::test_mac_kept_in_a_variable_is_followed_to_its_comparison"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN043": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN044": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_unauthenticated_mode_only_when_the_file_has_no_mac"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN045": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN046": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN047": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN048": {
+      "threat": "TH-01",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN049": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN050": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_certificate_chain_checks"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN051": {
+      "threat": "TH-01",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     }
   },
   "controls": [

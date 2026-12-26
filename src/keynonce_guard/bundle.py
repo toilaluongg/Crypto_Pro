@@ -26,6 +26,8 @@ from .hunt.service import HuntScanService
 from .ingest import SOURCE_SUFFIXES, SourceFile, UploadRejected, _decode
 from .keylifecycle import KeyInventoryRejected, KeyLifecycleService
 from .keylifecycle import parse_inventory as parse_key_inventory
+from .posture.service import PostureScanService
+from .posture.service import recognizes as posture_files
 from .report import build_report
 from .service import ScanService
 from .storage import EvidenceStore
@@ -36,7 +38,7 @@ GATE_ORDER = {"PASS": 0, "CONDITIONAL": 1, "FAIL": 2}
 TIME_TOLERANCE_S = 600  # clocks of the capture host and the log source may drift a little
 PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile",
                "config": "Cấu hình", "keys": "Inventory khóa", "source": "Mã nguồn",
-               "telemetry": "Telemetry khóa/nonce"}
+               "telemetry": "Telemetry khóa/nonce", "posture": "Hạ tầng và chứng chỉ"}
 # read by the release assessment, never by an analyser
 ASSESSMENT_FILES = {"target.yaml": "target", "target.yml": "target", "target.json": "target",
                     "baseline.yaml": "baseline", "baseline.yml": "baseline"}
@@ -80,6 +82,8 @@ def route(path: str, data: bytes) -> str:
         return ASSESSMENT_FILES[base]
     if base.endswith(SOURCE_SUFFIXES):
         return "source"
+    if posture_files(path, data):
+        return "posture"  # Terraform, Kubernetes/Istio manifests, certificates, CSR, CRL, keys
     if base.endswith(IGNORED_SUFFIXES) or base in PROJECT_FILES:
         return "ignored"
     if base.endswith(".xml") and b"<testsuite" in data[:2000]:
@@ -179,7 +183,7 @@ class BundleService:
         result = BundleResult(bundle_id=f"BD-{uuid4().hex[:12]}")
         groups: dict[str, list[tuple[str, bytes]]] = {"capture": [], "inventory": [], "log": [],
                                                      "config": [], "keys": [], "source": [],
-                                                     "telemetry": []}
+                                                     "telemetry": [], "posture": []}
         manifest: tuple[str, bytes] | None = None
         for path, data in files:
             kind = route(path, data)
@@ -192,7 +196,7 @@ class BundleService:
                 groups[kind].append((path, data))
         if not any(groups.values()):
             raise BundleRejected("Bundle không có mã nguồn, PCAP, telemetry, log, SBOM/lockfile, "
-                                 "cấu hình hay inventory khóa nào")
+                                 "cấu hình, hạ tầng, chứng chỉ hay inventory khóa nào")
         self._shared_runs(result, groups, manifest)
 
         runners = {
@@ -204,6 +208,7 @@ class BundleService:
             "source": self._scan_source,
             "telemetry": lambda g: TelemetryScanService(self.store).scan_files(g),
             "keys": lambda g: KeyLifecycleService(self.settings, self.store).scan_uploads(g),
+            "posture": lambda g: PostureScanService(self.settings, self.store).scan_uploads(g),
         }
         run_tables: dict[str, dict[str, Any] | None] = {"capture": None, "log": None}
         for kind, group in groups.items():

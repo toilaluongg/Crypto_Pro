@@ -21,6 +21,7 @@ from .hunt.service import HuntRejected, HuntScanService
 from .ingest import UploadRejected
 from .intel import enrich
 from .keylifecycle import KeyInventoryRejected, KeyLifecycleService
+from .posture.service import PostureScanService
 from .report import ReportError, build_report, render_html, to_sarif
 from .retest import RetestRejected, RetestService
 from .rules import public_rule_catalog
@@ -172,6 +173,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             result = ConfigScanService(settings, store).scan_uploads(items)
         except (ConfigRejected, UploadRejected) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return {
+            "summary": result.summary.model_dump(mode="json"),
+            "recognized": result.recognized,
+            "findings": [item.model_dump(mode="json") for item in result.findings],
+        }
+
+    @app.post("/api/v1/posture/scans", status_code=201)
+    async def create_posture_scan(
+        files: list[UploadFile] = File(...),  # noqa: B008
+    ) -> dict:
+        if len(files) > 500:
+            raise HTTPException(status_code=400, detail="Tối đa 500 tệp hạ tầng hoặc chứng chỉ")
+        items: list[tuple[str, bytes]] = []
+        remaining = 50 * 1024 * 1024
+        for upload in files:
+            content = await upload.read(remaining + 1)
+            remaining -= len(content)
+            if remaining < 0:
+                raise HTTPException(status_code=400, detail="Tổng dung lượng vượt 50 MiB")
+            items.append((upload.filename or "main.tf", content))
+        try:
+            result = PostureScanService(settings, store).scan_uploads(items)
+        except UploadRejected as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {
             "summary": result.summary.model_dump(mode="json"),

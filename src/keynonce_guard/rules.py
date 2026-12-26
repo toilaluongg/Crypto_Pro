@@ -425,6 +425,138 @@ RULES: dict[str, RuleDefinition] = {
         "RDP qua TLS/NLA; VNC và R-command qua SSH; RADIUS qua TLS hoặc bắt buộc "
         "Message-Authenticator; SCRAM-SHA-256 cho PostgreSQL; HMAC-SHA-256 cho giao thức định tuyến.",
     ),
+    "KN040": RuleDefinition(
+        "KN040",
+        "tls_verification_disabled",
+        "Tắt kiểm tra chứng chỉ hoặc tên máy chủ TLS",
+        "CWE-295",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Giữ kiểm tra chứng chỉ và tên máy chủ mặc định; với CA nội bộ thì nạp đúng CA đó "
+        "(verify=\"ca.pem\", ca: [...], TrustManager từ KeyStore) thay vì tắt kiểm tra.",
+    ),
+    "KN041": RuleDefinition(
+        "KN041",
+        "unsafe_rsa_padding",
+        "RSA mã hóa không padding, PKCS#1 v1.5 hoặc số mũ nhỏ",
+        "CWE-780",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Mã hóa RSA bằng OAEP (SHA-256), ký bằng PSS, số mũ công khai 65537; tốt hơn nữa là "
+        "trao đổi khóa ECDH/ML-KEM rồi dùng AEAD.",
+    ),
+    "KN042": RuleDefinition(
+        "KN042",
+        "non_constant_time_compare",
+        "So sánh MAC hoặc tag bằng phép so sánh thường",
+        "CWE-208",
+        Severity.MEDIUM,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Dùng hmac.compare_digest, crypto.timingSafeEqual hoặc MessageDigest.isEqual; tốt hơn là "
+        "để thư viện tự kiểm tra (h.verify, AEAD decrypt).",
+    ),
+    "KN043": RuleDefinition(
+        "KN043",
+        "homemade_crypto",
+        "Cơ chế mật mã tự chế: hash(khóa‖dữ liệu), XOR lặp khóa, CRC làm toàn vẹn",
+        "CWE-327",
+        Severity.HIGH,
+        Confidence.MEDIUM,
+        FindingStatus.STATIC_SUSPICION,
+        "Dùng HMAC-SHA-256 thay hash(khóa‖dữ liệu), AEAD (AES-GCM, ChaCha20-Poly1305) thay XOR "
+        "và CRC.",
+    ),
+    "KN044": RuleDefinition(
+        "KN044",
+        "unauthenticated_encryption",
+        "Mã hóa CBC/CTR không có bước xác thực bản mã",
+        "CWE-353",
+        Severity.MEDIUM,
+        Confidence.MEDIUM,
+        FindingStatus.STATIC_SUSPICION,
+        "Dùng AEAD (AES-GCM, ChaCha20-Poly1305) hoặc encrypt-then-MAC với khóa MAC riêng và kiểm "
+        "tra MAC trước khi giải mã.",
+    ),
+    "KN045": RuleDefinition(
+        "KN045",
+        "network_exposure",
+        "Cổng quản trị mở ra Internet hoặc tắt chống giả địa chỉ",
+        "CWE-284",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Chỉ mở cổng quản trị cho dải địa chỉ quản trị hoặc qua bastion/VPN/SSM; không đặt "
+        "allowed_address_pairs 0.0.0.0/0.",
+    ),
+    "KN046": RuleDefinition(
+        "KN046",
+        "storage_exposure",
+        "Dữ liệu lưu trữ công khai hoặc không mã hóa",
+        "CWE-311",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Bật mã hóa ổ đĩa và cơ sở dữ liệu bằng khóa KMS; không chia sẻ snapshot hay bucket cho "
+        "mọi người; bật Block Public Access.",
+    ),
+    "KN047": RuleDefinition(
+        "KN047",
+        "overbroad_identity",
+        "Quyền IAM hoặc RBAC quá rộng, lộ khóa của role qua metadata",
+        "CWE-269",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Giới hạn Action và Resource theo đúng việc cần làm; iam:PassRole chỉ cho role cụ thể; "
+        "bắt buộc IMDSv2 (http_tokens = required); RBAC chỉ đọc secret theo tên.",
+    ),
+    "KN048": RuleDefinition(
+        "KN048",
+        "secret_in_infrastructure",
+        "Secret hoặc private key nằm trong cấu hình hạ tầng hay tệp đi kèm",
+        "CWE-798",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Lấy secret từ Secrets Manager, Vault hoặc Kubernetes Secret (secretKeyRef) lúc chạy; không "
+        "để private key không mật khẩu trong bản phát hành; đổi secret đã lộ.",
+    ),
+    "KN049": RuleDefinition(
+        "KN049",
+        "mesh_identity_not_enforced",
+        "Service mesh nhận kết nối không mTLS hoặc cho mọi dịch vụ gọi",
+        "CWE-319",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "PeerAuthentication mode STRICT; DestinationRule ISTIO_MUTUAL; AuthorizationPolicy liệt kê "
+        "đúng principals được phép gọi.",
+    ),
+    "KN050": RuleDefinition(
+        "KN050",
+        "certificate_chain_problem",
+        "Chứng chỉ, CRL hoặc CSR sai: hết hạn, bị thu hồi, chữ ký không khớp, cấp sai quyền",
+        "CWE-295",
+        Severity.HIGH,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Cấp lại chứng chỉ từ CA đúng, có SAN, EKU đúng mục đích, hạn ngắn; cập nhật CRL; CA chỉ ký "
+        "CSR sau khi bỏ các phần mở rộng do người xin tự ghi.",
+    ),
+    "KN051": RuleDefinition(
+        "KN051",
+        "factorable_rsa_key",
+        "Khóa RSA phân tích được thành thừa số hoặc số mũ công khai quá nhỏ",
+        "CWE-326",
+        Severity.CRITICAL,
+        Confidence.HIGH,
+        FindingStatus.STATIC_SUSPICION,
+        "Thu hồi khóa và chứng chỉ, sinh khóa mới bằng thư viện chuẩn với bộ sinh ngẫu nhiên an toàn "
+        "và số mũ 65537.",
+    ),
 }
 
 

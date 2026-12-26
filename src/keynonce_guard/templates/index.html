@@ -179,7 +179,7 @@
 <section id="tab-system" class="hidden">
   <h1>Quét hệ thống thật (staging)</h1>
   <p class="lead">Probe chỉ-đọc tới endpoint TLS/SSH <b>nằm trong scope đã được phê duyệt</b>, và quét file cấu hình
-    sshd / nginx / Apache / OpenSSL. Không khai thác, không đăng nhập, không gửi dữ liệu ứng dụng.</p>
+    sshd / nginx / Apache / OpenSSL, Terraform, Kubernetes/Istio và chứng chỉ. Không khai thác, không đăng nhập, không gửi dữ liệu ứng dụng.</p>
   <div class="card">
     <h2>1. Probe endpoint TLS/SSH</h2>
     <div id="scope-box"><span class="muted">Đang tải scope…</span></div>
@@ -194,6 +194,16 @@
       <div class="files" id="cfg-list"></div>
     </label>
     <div class="row"><button class="btn" id="cfg-run">Quét cấu hình</button><span class="muted" id="cfg-note"></span></div>
+  </div>
+  <div class="card">
+    <h2>2b. Hạ tầng, Kubernetes/Istio và chứng chỉ</h2>
+    <label class="drop" id="pos-drop">
+      <input id="pos-files" type="file" multiple accept=".tf,.yaml,.yml,.pem,.crt,.cer,.der,.csr,.crl,.pub,.key,.zip">
+      <b>Kéo thả main.tf, manifest .yaml, chứng chỉ .pem/.crt, CSR, CRL, khóa công khai…</b> hoặc một .zip<br>
+      <span class="muted">Ví dụ có sẵn trong <code>examples/posture/weak</code> và <code>examples/posture/hardened</code>. Tệp chỉ được đọc, không chạy terraform hay kubectl.</span>
+      <div class="files" id="pos-list"></div>
+    </label>
+    <div class="row"><button class="btn" id="pos-run">Quét hạ tầng và chứng chỉ</button><span class="muted" id="pos-note"></span></div>
   </div>
   <div class="card">
     <h2>3. Thư viện / phụ thuộc có CVE (SBOM, lockfile)</h2>
@@ -347,6 +357,7 @@ bindDrop('#cap-drop', '#cap-files', '#cap-list');
 bindDrop('#src-drop', '#src-file', '#src-list');
 bindDrop('#tel-drop', '#tel-file', '#tel-list');
 bindDrop('#cfg-drop', '#cfg-files', '#cfg-list');
+bindDrop('#pos-drop', '#pos-files', '#pos-list');
 bindDrop('#sbom-drop', '#sbom-files', '#sbom-list');
 bindDrop('#keys-drop', '#keys-files', '#keys-list');
 bindDrop('#hunt-drop', '#hunt-files', '#hunt-list');
@@ -406,6 +417,13 @@ $('#cfg-run').onclick = async ev => {
   const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
   try { const b = await call(ev.target, '/api/v1/config/scans', {method:'POST', body:fd}); $('#cfg-note').textContent=''; openScan(b.summary.scan_id); }
   catch (e) { error($('#cfg-note'), e); }
+};
+$('#pos-run').onclick = async ev => {
+  const files = $('#pos-files').files;
+  if (!files.length) return error($('#pos-note'), 'Hãy chọn ít nhất một tệp.');
+  const fd = new FormData(); [...files].forEach(f => fd.append('files', f));
+  try { const b = await call(ev.target, '/api/v1/posture/scans', {method:'POST', body:fd}); $('#pos-note').textContent=''; openScan(b.summary.scan_id); }
+  catch (e) { error($('#pos-note'), e); }
 };
 $('#sbom-run').onclick = async ev => {
   const files = $('#sbom-files').files;

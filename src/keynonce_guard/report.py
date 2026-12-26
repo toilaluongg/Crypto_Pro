@@ -144,6 +144,15 @@ def _limitations(kind: str, metadata: dict) -> list[str]:
                    if kinds == ["not recognized"]]
         if unknown:
             items.append("File không nhận diện được loại cấu hình: " + ", ".join(unknown[:20]))
+    if kind == "posture":
+        items.append("Tệp hạ tầng và chứng chỉ cho biết điều đã khai báo; chưa chứng minh đó là "
+                     "trạng thái đang chạy (terraform plan, kubectl get hoặc chứng chỉ máy chủ gửi).")
+        items.append("Chỉ đọc Terraform (AWS, GCP, OpenStack), manifest Kubernetes và Istio; "
+                     "CloudFormation, Helm chưa render, Pulumi và Ansible chưa được đọc.")
+        unknown = [p for p, kind_ in metadata.get("recognized", {}).items()
+                   if kind_ == "not recognized"]
+        if unknown:
+            items.append("Tệp không nhận diện được: " + ", ".join(unknown[:20]))
     if kind == "keys":
         keys = metadata.get("keys", {})
         items.append("Chỉ dựa trên metadata khóa đã export; không chứng minh khóa còn được dùng hay "

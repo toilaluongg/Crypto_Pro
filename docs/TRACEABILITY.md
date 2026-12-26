@@ -15,6 +15,7 @@
 - **TH-09** — Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)
 - **TH-10** — Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép
 - **TH-11** — Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa
+- **TH-12** — Hạ tầng cloud, Kubernetes hoặc service mesh cấu hình sai mở đường tới khóa, secret hay dữ liệu
 
 ## Security requirement
 
@@ -70,6 +71,18 @@
 | KN037 | TH-01 | SR-02 | `tests/test_capture_urls.py::test_key_in_the_url_is_proven_with_the_captured_token`<br>`tests/test_capture_urls.py::test_ordinary_urls_are_silent` | docs/evidence/realapp-snappass.json |
 | KN038 | TH-05 | SR-04 | `tests/test_foreign_captures.py::test_ikev2_answer_decides_and_an_offer_is_only_a_hint`<br>`tests/test_foreign_captures.py::test_ikev1_aggressive_mode_with_a_shared_key`<br>`tests/test_foreign_captures.py::test_kerberos_encryption_types_over_udp_and_tcp`<br>`tests/test_foreign_captures.py::test_ticket_shown_to_a_service` | docs/evidence/external-captures.json |
 | KN039 | TH-05 | SR-04 | `tests/test_legacy_protocols.py::test_ntlm_generation`<br>`tests/test_legacy_protocols.py::test_wep_and_repeated_vectors`<br>`tests/test_legacy_protocols.py::test_rdp`<br>`tests/test_legacy_protocols.py::test_udp_protocols` | docs/evidence/blackbox-captures.json |
+| KN040 | TH-05 | SR-04 | `tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal`<br>`tests/test_misuse_posture.py::test_misuse_finding_is_at_most_likely_and_test_code_is_informational` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN041 | TH-03 | SR-04 | `tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN042 | TH-03 | SR-04 | `tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal`<br>`tests/test_misuse_posture.py::test_mac_kept_in_a_variable_is_followed_to_its_comparison` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN043 | TH-03 | SR-04 | `tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN044 | TH-03 | SR-04 | `tests/test_misuse_posture.py::test_unauthenticated_mode_only_when_the_file_has_no_mac` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN045 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN046 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN047 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN048 | TH-01 | SR-04 | `tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions`<br>`tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN049 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN050 | TH-05 | SR-04 | `tests/test_misuse_posture.py::test_certificate_chain_checks` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN051 | TH-01 | SR-04 | `tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 
 ## Kiểm soát nền tảng
 

@@ -100,6 +100,9 @@ def main() -> int | None:
     config_scan = sub.add_parser("config-scan",
                                  help="Scan sshd/nginx/Apache/OpenSSL config files (or a ZIP)")
     config_scan.add_argument("paths", type=Path, nargs="+")
+    posture_scan = sub.add_parser("posture-scan", help="Terraform, Kubernetes/Istio manifests, "
+                                  "certificates, CSR, CRL and public keys (files, folders or a ZIP)")
+    posture_scan.add_argument("paths", type=Path, nargs="+")
     key_scan = sub.add_parser("key-scan", help="Key lifecycle from AWS KMS / GCP KMS / Azure Key "
                                                "Vault exports or a key inventory (metadata only)")
     key_scan.add_argument("paths", type=Path, nargs="+")
@@ -218,6 +221,9 @@ def main() -> int | None:
         return
     if args.command == "config-scan":
         _config_scan(args)
+        return
+    if args.command == "posture-scan":
+        _posture_scan(args)
         return
     if args.command == "sbom-scan":
         _sbom_scan(args)
@@ -501,6 +507,22 @@ def _config_scan(args: argparse.Namespace) -> None:
         result = ConfigScanService(settings, EvidenceStore(settings.db_path)).scan_uploads(
             [(path.name, path.read_bytes()) for path in args.paths])
     except ConfigRejected as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps({"summary": result.summary.model_dump(mode="json"),
+                      "recognized": result.recognized,
+                      "findings": [f.model_dump(mode="json") for f in result.findings]},
+                     indent=2, ensure_ascii=False))
+
+
+def _posture_scan(args: argparse.Namespace) -> None:
+    from .archives import UploadRejected
+    from .posture.service import PostureScanService
+
+    settings = Settings.from_env()
+    try:
+        result = PostureScanService(settings, EvidenceStore(settings.db_path)).scan_uploads(
+            _bundle_items(args.paths))
+    except UploadRejected as exc:
         raise SystemExit(str(exc)) from exc
     print(json.dumps({"summary": result.summary.model_dump(mode="json"),
                       "recognized": result.recognized,

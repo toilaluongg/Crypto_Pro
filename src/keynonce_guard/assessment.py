@@ -85,7 +85,8 @@ CONTROLS: tuple[Control, ...] = (
        "PCAP kèm TLS key log của ít nhất hai lần chạy (run1/, run2/), hoặc telemetry có hai boot_id",
        ("capture", "telemetry")),
     _c("C07", "SR-04", "Mã nguồn không dùng sai thuật toán, tham số hoặc bước xác thực",
-       ("source",), {"KN005", "KN006", "KN013", "KN014", "KN031", "KN032", "KN034", "KN035"},
+       ("source",), {"KN005", "KN006", "KN013", "KN014", "KN031", "KN032", "KN034", "KN035",
+                     "KN040", "KN041", "KN042", "KN043", "KN044"},
        "Thư mục mã nguồn .py, .java, .js, .ts của bản build"),
     _c("C08", "SR-04", "Kênh truyền và cấu hình thực tế đủ mạnh", ("capture", "config"),
        {"KN001", "KN005", "KN010", "KN011", "KN012", "KN013", "KN014", "KN015", "KN016", "KN017", "KN038",
@@ -106,6 +107,10 @@ CONTROLS: tuple[Control, ...] = (
        ("target",), set(),
        "target.yaml có name, version, commit hoặc image_digest, environment, authorized_by, "
        "expires_at"),
+    _c("C16", "SR-04", "Hạ tầng, service mesh và chứng chỉ không mở đường tới khóa và dữ liệu",
+       ("posture",), {"KN045", "KN046", "KN047", "KN048", "KN049", "KN050", "KN051"},
+       "Tệp Terraform (.tf), manifest Kubernetes/Istio (.yaml) và chứng chỉ, CSR, CRL, khóa công "
+       "khai (.pem, .crt, .csr, .crl, .pub) của bản triển khai"),
     _c("C15", "SR-08", "Phát hiện nghiêm trọng đã được duyệt hoặc quét lại", (), set(), ""),
 )
 TEST_CONTROLS = {"C09": ("known_answer",), "C10": ("tamper_rejected",),
@@ -130,6 +135,11 @@ FAMILIES: dict[str, tuple[str, frozenset[str]]] = {
         {"KN010", "KN011", "KN012", "KN015", "KN016", "KN018", "KN038", "KN039"})),
     "dependency": ("Phụ thuộc có lỗ hổng đã công bố", frozenset({"KN019", "KN020"})),
     "access": ("Truy cập khóa hoặc secret bất thường", HUNT_RULES),
+    "infrastructure": ("Hạ tầng mở đường tới khóa, secret hoặc dữ liệu", frozenset(
+        {"KN045", "KN046", "KN047", "KN048", "KN049"})),
+    "pki": ("Chứng chỉ hoặc khóa công khai hỏng", frozenset({"KN050", "KN051"})),
+    "misuse": ("Bước bảo vệ của giao thức bị tắt hoặc tự chế", frozenset(
+        {"KN040", "KN041", "KN042", "KN043", "KN044"})),
 }
 CRYPTO_IMPORTS = {"cryptography": "cryptography", "Crypto": "pycryptodome",
                   "Cryptodome": "pycryptodomex", "nacl": "pynacl", "jwt": "pyjwt",
@@ -573,6 +583,11 @@ def _evaluate(payload: dict[str, Any], reports: dict[str, Any], findings: list[d
             if dropped:
                 notes.append(f"{len(dropped)} phát hiện chặn phát hành của lần trước chưa được "
                              "kiểm tra lại vì thiếu tệp")
+        elif cid == "C16" and "posture" not in payload["parts"]:
+            # many releases are not deployed from Terraform or Kubernetes; say so, do not block
+            status, notes = "not_applicable", [(
+                "Gói không có tệp hạ tầng hay chứng chỉ nên chưa kiểm phần này. Nếu bản này triển "
+                "khai bằng Terraform, Kubernetes/Istio hoặc dùng chứng chỉ riêng, hãy nộp các tệp đó.")]
         elif not any(kind in payload["parts"] for kind in control.needs):
             status = "missing_input"
         else:
@@ -782,7 +797,7 @@ def _steps(payload: dict[str, Any], body: dict[str, Any], findings: list[dict]
          "output": f"{len(CONTROLS)} kiểm tra: "
                    f"{len(CONTROLS) - checks['missing_input'] - checks['not_applicable']} chạy được, "
                    f"{checks['missing_input']} thiếu đầu vào, {checks['not_applicable']} không áp dụng"},
-        scan(4, "Phân tích tĩnh và cấu hình", ("source", "config", "keys")),
+        scan(4, "Phân tích tĩnh và cấu hình", ("source", "config", "keys", "posture")),
         scan(5, "Phân tích hành vi lúc chạy", ("capture", "telemetry"),
              f"; {len(tests)} kết quả test của nhóm phát triển" if tests else ""),
         scan(6, "Đối chiếu phụ thuộc với CVE và KEV", ("inventory",)),
