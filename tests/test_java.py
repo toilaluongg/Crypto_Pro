@@ -368,6 +368,105 @@ def test_password_of_a_keystore_in_memory_protects_nothing() -> None:
     assert _class_of(source % 's.store(out, secret);') != "informational"
 
 
+def decide(source: str, path: str = "com/shop/util/Tool.java") -> dict[tuple[str, str], str]:
+    findings = JavaAnalyzer().analyze([(path, source)], "S-t", 10**6).findings
+    annotate_java(source, path, findings)
+    return {(f.evidence["reason_codes"][0], f.evidence["function"]):
+            assess(f.rule_id, f.evidence)["class"] for f in findings}
+
+
+PAIR = """class A {
+  byte[] seal(SecretKey k, byte[] d) throws Exception {
+    Cipher c = Cipher.getInstance("%s"); c.init(Cipher.ENCRYPT_MODE, k%s); return c.doFinal(d); }
+  byte[] open(SecretKey k, byte[] d) throws Exception {
+    Cipher c = Cipher.getInstance("%s"); c.init(Cipher.DECRYPT_MODE, k%s); return c.doFinal(d); }
+}"""
+
+
+@pytest.mark.parametrize(("algorithm", "extra", "reason"), [
+    ("AES", "", "DEFAULT_MODE_IS_ECB"), ("DES/CBC/PKCS5Padding", "", "BROKEN_CIPHER"),
+    ("AES/CBC/PKCS5Padding", ", new IvParameterSpec(new byte[16])", "IV_CONSTANT")])
+def test_only_the_side_that_encrypts_is_open(algorithm: str, extra: str, reason: str) -> None:
+    decided = decide(PAIR % (algorithm, extra, algorithm, extra))
+    assert decided[(reason, "seal")] == "unproven"
+    assert decided[(reason, "open")] == "informational"
+
+
+def test_cipher_whose_direction_is_not_known_stays_open() -> None:
+    shared = body('Cipher c = Cipher.getInstance("DES"); c.init(mode, key);', "int mode; Key key;")
+    assert set(decide(shared).values()) == {"unproven"}
+    # the constructor decrypts, but another method uses the same field to encrypt
+    field = """class A { Cipher c; Key k;
+      A(Key k) throws Exception { c = Cipher.getInstance("DES"); c.init(Cipher.DECRYPT_MODE, k); }
+      byte[] seal(byte[] d) throws Exception { c.init(Cipher.ENCRYPT_MODE, k); return c.doFinal(d); }
+    }"""
+    assert set(decide(field).values()) == {"unproven"}
+
+
+def test_mode_passed_by_the_caller_is_followed() -> None:
+    source = """class A {
+      static byte[] run(int mode, Key k, byte[] d) throws Exception {
+        Cipher c = Cipher.getInstance("DES"); c.init(mode, k); return c.doFinal(d); }
+      static byte[] open(Key k, byte[] d) throws Exception { return run(Cipher.DECRYPT_MODE, k, d); }
+      %s }"""
+    assert set(decide(source % "").values()) == {"informational"}
+    both = "static byte[] seal(Key k, byte[] d) throws Exception { return run(ENCRYPT_MODE, k, d); }"
+    assert set(decide(source % both).values()) == {"unproven"}
+
+
+def test_fixed_key_stays_open_even_when_only_one_method_decrypts() -> None:
+    source = body('Cipher c = Cipher.getInstance("AES/GCM/NoPadding");'
+                  'c.init(Cipher.DECRYPT_MODE, new SecretKeySpec("k3y".getBytes(), "AES"));',
+                  "void seal(Cipher c, Key k) throws Exception { c.init(Cipher.ENCRYPT_MODE, k); }")
+    assert decide(source)[("KEY_CONSTANT", "run")] != "informational"
+
+
+@pytest.mark.parametrize(("entry", "opened"), [
+    ('s.setKeyEntry("a", k, p, c);', {"KeyStore.setKeyEntry", "KeyStore.store"}),
+    ('s.setCertificateEntry("a", c[0]);', set())])
+def test_password_that_only_opens_a_keystore(entry: str, opened: set[str]) -> None:
+    source = f"""class A {{ void run(KeyStore s, InputStream in, OutputStream out, Key k,
+      Certificate[] c) throws Exception {{ char[] p = "changeit".toCharArray();
+        s.load(in, p);
+        {entry}
+        s.store(out, p); }} }}"""
+    findings = JavaAnalyzer().analyze([("A.java", source)], "S", 10**6).findings
+    annotate_java(source, "A.java", findings)
+    assert {"KeyStore.load", "KeyStore.store"} <= {f.evidence["api"] for f in findings}
+    assert {f.evidence["api"] for f in findings
+            if assess(f.rule_id, f.evidence)["class"] != "informational"} == opened
+
+
+def test_value_fixed_by_a_published_protocol_is_only_noted() -> None:
+    source = body('Cipher c = Cipher.getInstance("DES/ECB/NoPadding");'
+                  "c.init(Cipher.ENCRYPT_MODE, key);", "Key key;")
+    assert set(decide(source).values()) == {"unproven"}
+    for path in ("com/shop/auth/NtlmClient.java", "org/x/snmp/UsmPrivacy.java"):
+        assert set(decide(source, path).values()) == {"informational"}
+    assert set(decide(source, "com/pacemaker/util/Tool.java").values()) == {"unproven"}
+    fixed = body(KEY.format('"k3y".getBytes()'))  # a name never excuses a hard-coded key
+    assert set(decide(fixed, "com/shop/auth/NtlmClient.java").values()) != {"informational"}
+    seed = body('Mac m = Mac.getInstance("HmacSHA512");'
+                'm.init(new SecretKeySpec("Bitcoin seed".getBytes(), "HmacSHA512"));')
+    assert set(decide(seed).values()) == {"informational"}
+
+
+def test_asking_what_the_platform_supports_encrypts_nothing() -> None:
+    source = """class A { boolean %s() throws Exception { Cipher c = Cipher.getInstance("AES");
+      c.init(Cipher.ENCRYPT_MODE, k); return c.doFinal(TEXT).length > 0; } Key k; }"""
+    assert set(decide(source % "isStrongEncryptionEnabled").values()) == {"informational"}
+    assert set(decide(source % "issue").values()) == {"unproven"}
+
+
+def test_short_but_unbroken_keys_and_salt_are_only_noted() -> None:
+    rsa = 'KeyPairGenerator g = KeyPairGenerator.getInstance("RSA"); g.initialize(%d);'
+    assert set(decide(body(rsa % 1024)).values()) == {"informational"}
+    assert set(decide(body(rsa % 512)).values()) == {"unproven"}
+    salt = body("byte[] s = new byte[16]; new Random().nextBytes(s);"
+                "new PBEKeySpec(in.toCharArray(), s, 600000, 256);")
+    assert set(decide(salt).values()) == {"informational"}
+
+
 def test_hkdf_without_salt_is_not_a_fixed_key() -> None:
     source = """class %s { byte[] mac(byte[] salt, byte[] ikm) throws Exception {
       Mac mac = Mac.getInstance("HmacSHA256");

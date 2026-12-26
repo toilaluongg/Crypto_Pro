@@ -32,6 +32,8 @@ from .values import (
 if TYPE_CHECKING:
     from .interpreter import Frame, Interpreter
 
+SITE = "made at"  # node that made a Cipher or its parameters
+_MODES = {1: "encrypt", 2: "decrypt", 3: "encrypt", 4: "decrypt"}
 BROKEN_CIPHERS = {"DES", "DESEDE", "TRIPLEDES", "RC2", "RC4", "ARCFOUR", "RC5", "BLOWFISH", "IDEA",
                   "SKIPJACK", "TEA", "XTEA"}
 BROKEN_HASHES = {"MD2", "MD4", "MD5", "SHA", "SHA1"}
@@ -147,7 +149,7 @@ class _Call:
                             partial=bool(found - {source}))
 
     def check_iterations(self, value: Value, api: str) -> None:
-        low = [n for n in self.numbers(value) if n < MIN_ITERATIONS]
+        low = [n for n in self.numbers(value) if 0 < n < MIN_ITERATIONS]  # 0 is refused
         if low:
             self.report("KN033", "KDF_ITERATIONS_TOO_LOW", api, iterations=min(low))
 
@@ -160,8 +162,10 @@ class _Call:
             self.check(args[0], "KN001", "KEY", kind)
         elif kind == "IvParameterSpec" and args:
             self.check(self.usable(args[0]), "KN003", "IV", "IvParameterSpec")
+            return self.vm.new(kind, self.state, {SITE: const(self.node.id)})
         elif kind == "GCMParameterSpec" and len(args) >= 2:
             self.check(args[1], "KN003", "NONCE", "GCMParameterSpec")
+            return self.vm.new(kind, self.state, {SITE: const(self.node.id)})
         elif kind == "PBEKeySpec" and args:
             self.check(args[0], "KN001", "PASSWORD", "PBEKeySpec")
             if len(args) >= 3:
@@ -298,7 +302,8 @@ class _Call:
         kind, names = self.type, self.strings(self.arg(0))
         if kind == "SecureRandom":
             return self.vm.new("SecureRandom", self.state)
-        result = self.vm.new(kind, self.state, {"algorithm": self.arg(0), "data": DATA})
+        result = self.vm.new(kind, self.state, {"algorithm": self.arg(0), "data": DATA,
+                                                SITE: const(self.node.id)})
         if kind in ("Cipher", "KeyGenerator", "SecretKeyFactory"):
             for transformation in names:
                 self.cipher(transformation, kind, result)
@@ -429,6 +434,18 @@ class _Call:
 
     def _on_Random(self, _: Obj) -> Value:
         return self._random(PRNG)
+
+    def _on_Cipher(self, obj: Obj) -> Value | None:
+        """`init(mode, key, parameters)` says what this cipher and these parameters are for."""
+        if self.name == "init" and self.args:
+            modes = concrete(self.args[0]) or [None]
+            told = {_MODES.get(m, "unknown") for m in modes}
+            for item in (obj, *self.vm.objects(join(*self.args[1:]), self.state)):
+                for site in concrete(item.fields.get(SITE, UNKNOWN)) or ():
+                    self.vm.uses.setdefault(site, set()).update(told)
+            if SITE not in obj.fields and told != {"decrypt"}:
+                self.vm.loose.add(self.frame.cls.path)
+        return None
 
     def _on_KeyStore(self, _: Obj) -> Value:
         passwords = {"load": 1, "store": 1, "getKey": 1, "setKeyEntry": 2}

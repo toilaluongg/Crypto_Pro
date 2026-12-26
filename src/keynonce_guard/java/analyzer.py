@@ -14,7 +14,7 @@ from .interpreter import Frame, Interpreter
 from .jca import call
 from .program import SINK_TYPES, Program
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 TOOL_ID = "java-jca-analyzer"
 _SINKS = re.compile(rf"\b(?:{'|'.join(sorted(SINK_TYPES))})\b")
 _ALGORITHM = re.compile(r"[A-Za-z0-9/_.+-]{1,48}")
@@ -55,11 +55,13 @@ class JavaAnalyzer:
             program = self._index(files, max_nodes, result)
         result.nodes = program.nodes
         found: dict[tuple, Finding] = {}
+        sites: dict[tuple, set[int]] = {}
 
         def report(rule_id: str, reason: str, api: str, node: Node, frame: Frame,
                    partial: bool = False, **extra: object) -> None:
             path, line = frame.cls.path, node.start_point[0] + 1
             key = (rule_id, reason, path, line)
+            sites.setdefault(key, set()).add(node.id)
             if key in found or (machine.sample and code_role(path) not in ("test", "example")):
                 return  # a key written in a demo is not a key of the library it calls
             rule = RULES[rule_id]
@@ -82,6 +84,12 @@ class JavaAnalyzer:
 
         machine = Interpreter(program, call, report)
         machine.run()
+        for key, finding in found.items():
+            uses = [machine.uses.get(site) for site in sites[key]]
+            told = set().union(*filter(None, uses))
+            if all(uses) and "unknown" not in told and not (
+                    told == {"decrypt"} and finding.location.path in machine.loose):
+                finding.evidence["used_to"] = sorted(told)
         result.incomplete = machine.incomplete
         result.without_calls = machine.without_calls
         result.findings = sorted(found.values(), key=lambda f: (

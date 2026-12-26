@@ -56,6 +56,8 @@ class BudgetExceeded(Exception):
     pass
 
 
+CIPHER_MODES = {"ENCRYPT_MODE": 1, "DECRYPT_MODE": 2, "WRAP_MODE": 3, "UNWRAP_MODE": 4}
+
 class Frame:
     def __init__(self, method: Method | None, cls: ClassInfo, this: Value) -> None:
         self.method, self.cls, self.this = method, cls, this
@@ -78,6 +80,8 @@ class Interpreter:
         self.total_steps = 0
         self.incomplete: list[str] = []
         self.pending: dict[int, dict] = {}
+        self.uses: dict[int, set[str]] = {}  # what a Cipher or IV is for, by where it is made
+        self.loose: set[str] = set()  # files that also encrypt with a cipher of unknown origin
         self.functions: dict[int, tuple] = {}  # lambdas and method references, by object id
         self.born: list[tuple[ClassInfo, Value]] = []  # project objects built by this entry point
         self.examined: set[tuple] = set()
@@ -777,7 +781,8 @@ class Interpreter:
                 if name in info.static_names:
                     return self.statics(info, state).fields.get(name, UNKNOWN)
             scope = scope.outer
-        return UNKNOWN
+        # import static javax.crypto.Cipher.ENCRYPT_MODE
+        return const(CIPHER_MODES[name]) if name in CIPHER_MODES else UNKNOWN
 
     def _e_field_access(self, node: Node, state: State, frame: Frame) -> Value:
         target, name = node.child_by_field_name("object"), text(node.child_by_field_name("field"))
@@ -787,6 +792,8 @@ class Interpreter:
                 if name in cls.static_names:
                     return self.statics(cls, state).fields.get(name, UNKNOWN)
             return UNKNOWN
+        if name in CIPHER_MODES and text(target).rsplit(".", 1)[-1] == "Cipher":
+            return const(CIPHER_MODES[name])
         value = self.expr(target, state, frame)
         if name == "length":
             sizes = [o.fields.get("length") for o in self.objects(value, state) if o.cls == "[]"]

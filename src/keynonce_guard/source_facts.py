@@ -611,8 +611,79 @@ def note_project(trees: dict[str, ast.Module], findings: list[Finding]) -> None:
             facts["stated"] = "no_session"
 
 
+# Protocols and formats that fix the cipher, IV or constant themselves: both ends have to use the
+# same one. Words of the package, class and method names; ``text`` also asks the file for a value
+# that only this protocol has. Sources: MS-NLMP, ICAO 9303-11, RFC 1421, 2759, 3414, 4120, 4253,
+# 5297, 5649, 6143, 7748/Noise, 8452, 9001, ISO 32000-2, BIP 32, MS-SMB2, tor-spec,
+# APPNOTE (ZIP), GlobalPlatform 2.3, ANSI X9.24.
+_PROTOCOLS = tuple((name, re.compile(words), re.compile(value) if value else None) for
+                   name, words, value in (
+    ("NTLM", r"\bntlm\w*|\blan ?man(?:ager)?\b|\blm (?:hash|response|v ?[12])|\bnt ?hash\b", ""),
+    ("MS-CHAP", r"\bms ?chap", ""),
+    ("ARAP", r"\barap\b", ""),
+    ("SNMPv3", r"\bsnmp|\busm\b", ""),
+    ("Kerberos", r"\bkerberos|\bkrb ?5?\b", ""),
+    ("SMB/CIFS", r"\bj?cifs\b|\bsmb ?[123]?\b", ""),
+    ("Tor", r"\btor (?:stream|onion|ntor|relay|cell)|\bntor\b|\bonion\b", ""),
+    ("ZIP mã hóa AES", r"\bzip\w*\b.*\b(?:aes|crypt|encrypt|cipher)|\bwin ?zip\b", ""),
+    ("SSH", r"\bssh ?2?\b|\bjsch\b|\bsshd\b", ""),
+    ("VNC (RFB)", r"\bvnc\b|\brfb\b", ""),
+    ("hộ chiếu điện tử (ICAO 9303)", (r"\bmrtd|\bjmrtd|\bicao|\bbac (?:key|proto|apdu)|"
+     r"\bpace (?:proto|info|step|key)|\bsecure messaging"), ""),
+    ("GlobalPlatform", r"\bscp ?0[123]\b|\bglobal ?platform", ""),
+    ("DUKPT", r"\bdukpt\b", ""),
+    ("PEM cũ (RFC 1421)", r"", r"DEK-Info|Proc-Type"),
+    ("PKCS#1/PKCS#8 của OpenSSL", r"\bpkcs ?[18] ?encrypted|\bopen ?ssl (?:pbe|pem|key)", ""),
+    ("PDF", r"\bpdf\b.*\b(?:security|encrypt|crypt|derivation|handler)", ""),
+    ("EBICS", r"\bebics\b", ""),
+    ("QUIC", r"\bquic\b", ""),
+    ("Noise/WireGuard", r"\bnoise\b|\bwire ?guard\b", r"Noise_[A-Z]{2}|WireGuard v1"),
+    ("ví phân cấp BIP 32", r"\bbip ?32\b|\bslip ?0?0?10\b|\bhd ?(?:utils|wallet|key)|\bhd\b",
+     r"\"(?:Bitcoin|ed25519|Nist256p1) seed\""),
+    ("CMAC, AES-SIV, XTS, FF1 hoặc bọc khóa",
+     r"\b(?:cmac|siv|xts|eax|ff[13]|key ?wrap|ctr ?drbg|s2v)\b", ""),
+    ("một chế độ khác xây trên từng khối AES (GCM, CTR)",
+     r"\bx?aes ?\d* ?(?:gcm|ctr)\b|\bcounter\b|\b(?:\w+crypt|process|raw) block\b|\bstream cipher\b",
+     ""),
+))
+_FIXED_BY_PROTOCOL = {"KN003", "KN013", "KN031", "KN033", "KN034"}
+
+
+def _words(name: str) -> str:
+    """`auth/NTLMEngineImpl#lmHash` -> `auth ntlm engine impl lm hash`."""
+    name = re.sub(r"(?<=[a-z\d])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name)
+    return re.sub(r"[^a-z\d]+", " ", name.lower())
+
+
+def java_protocol(source: str, path: str, function: str, rule_id: str, algorithm: str = "") -> str:
+    """The published protocol that decides this value, or an empty string."""
+    near = "/".join(path.removesuffix(".java").split("/")[-3:])  # two packages and the class
+    where = _words(f"{near}#{function}")
+    for name, words, value in _PROTOCOLS:
+        named = bool(words.pattern) and bool(words.search(where))
+        shown = value is not None and bool(value.search(source))
+        # a fixed key is only excused by the published constant itself, never by a name
+        if name.startswith("một chế độ") and "ECB/NOPADDING" not in algorithm.upper():
+            continue  # ECB of one bare block is how such a mode is written
+        if shown if rule_id == "KN001" else named or shown:
+            return name
+    return ""
+
+
+_CAPABILITY = re.compile(r"(?:is|has|can|supports?|check)(?=[A-Z])")  # `isUnlimitedJurisdiction()`
+
+
+def _method_before(source: str, function: str, line: int) -> str:
+    """Text from the head of the method that holds this line down to the line itself."""
+    lines = source.splitlines()[:line]
+    head = re.compile(rf"\b{re.escape(function)}\s*\([^;]*$")
+    start = next((i for i in range(len(lines) - 1, -1, -1) if head.search(lines[i])), 0)
+    return "\n".join(lines[start:])
+
+
 def annotate_java(source: str, path: str, findings: list[Finding]) -> None:
-    """Java evidence is per file: which directions the ciphers of this class are used in."""
+    """What each Java finding is used for: the engine follows ciphers and IVs to `init`; where it
+    could not, the directions named in the file are all that is known."""
     does = [name for name, pattern in (
         ("encrypt", r"\b(?:ENCRYPT|WRAP)_MODE\b"), ("decrypt", r"\b(?:DECRYPT|UNWRAP)_MODE\b"),
         ("sign", r"\bMac\.getInstance\b|\binitSign\b"), ("verify", r"\binitVerify\b"))
@@ -621,10 +692,30 @@ def annotate_java(source: str, path: str, findings: list[Finding]) -> None:
         if finding.location.path == path:
             facts = finding.evidence["facts"] = {"code": code_role(path), "does": does}
             line, reason = finding.location.line, finding.evidence["reason_codes"][0]
+            rule, api = finding.rule_id, str(finding.evidence.get("api"))
+            function = str(finding.evidence.get("function"))
+            if rule in ("KN003", "KN013", "KN031") and finding.evidence.get("used_to"):
+                facts["does"] = finding.evidence["used_to"]
+            elif rule == "KN031" and api.startswith("SecretKeyFactory"):
+                ciphers = [f.evidence.get("used_to") for f in findings if f.rule_id == rule
+                           and f.location.path == path and f.evidence.get("function") == function
+                           and str(f.evidence.get("api")).startswith("Cipher")]
+                if ciphers and all(c == ["decrypt"] for c in ciphers):
+                    facts["does"] = ["decrypt"]
+            if (rule in _FIXED_BY_PROTOCOL or reason == "KEY_CONSTANT") and (
+                    protocol := java_protocol(source, path, function, rule,
+                                             str(finding.evidence.get("algorithm")))):
+                facts["protocol"] = protocol
             near = "\n".join(source.splitlines()[max(0, line - 9):line + 4])
             if reason == "KEYSTORE_PASSWORD_CONSTANT" and not re.search(r"\.\s*store\s*\(", source) \
                     and finding.evidence["api"] == "KeyStore.setKeyEntry":
                 facts["stated"] = "in_memory"
+            elif reason == "KEYSTORE_PASSWORD_CONSTANT" and api == "KeyStore.store":
+                method = _method_before(source, function, line)
+                if "setCertificateEntry" in method and "setKeyEntry" not in method:
+                    facts["stated"] = "certificates_only"
+            elif rule in ("KN013", "KN031") and _CAPABILITY.match(function):
+                facts["stated"] = "capability"
             elif reason == "KEY_CONSTANT" and re.search(r"hkdf|5869", source, re.IGNORECASE) \
                     and re.search(r"\bsalt\b", near) and re.search(r"new\s+byte\s*\[", near):
                 facts["stated"] = "no_salt"
