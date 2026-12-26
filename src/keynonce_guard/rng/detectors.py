@@ -36,6 +36,19 @@ GENERATED_MATERIAL = {"key", "token", "salt"}
 SIGNATURE_PROFILES = ("ecdsa", "dsa", "elgamal", "schnorr", "gost")
 # symmetric authenticators: one shared key gives no proof of which party sent a message
 MAC_PROFILES = ("hmac", "cmac", "gmac", "poly1305", "kmac", "siphash", "mac")
+# bit length of the group order per signature profile: a nonce shorter than this is biased, which
+# is the Hidden Number Problem precondition (recovering the key then needs a lattice, not done here)
+ORDER_BITS = {"p192": 192, "secp192": 192, "p224": 224, "secp224": 224, "p256": 256,
+              "secp256": 256, "prime256": 256, "ed25519": 253, "p384": 384, "secp384": 384,
+              "p521": 521, "secp521": 521}
+
+
+def _order_bits(profile: str) -> int | None:
+    low = profile.lower()
+    for name, bits in ORDER_BITS.items():
+        if name in low:
+            return bits
+    return None
 
 
 @dataclass
@@ -91,6 +104,7 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
     generated: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     device_keys: dict[str, list[dict[str, Any]]] = defaultdict(list)
     signing: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    biased: dict[str, list[dict[str, Any]]] = defaultdict(list)
     mac_keys: dict[str, list[dict[str, Any]]] = defaultdict(list)
     short: list[dict[str, Any]] = []
     weak: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -107,6 +121,10 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
                 and event.get("operation") == "sign"
                 and any(name in profile for name in SIGNATURE_PROFILES)):
             signing[(event["key_id_hash"], fp)].append(event)
+            bias_bits = _order_bits(profile)
+            value_bits = event.get("value_bits")
+            if bias_bits is not None and isinstance(value_bits, int) and value_bits <= bias_bits - 8:
+                biased[event["key_id_hash"]].append(event)
         if (material == "key" and any(name in profile for name in MAC_PROFILES)
                 and event.get("operation") in ("key_load", "sign", "encrypt")):
             mac_keys[fp].append(event)
@@ -165,6 +183,14 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
             found.append(Detection("KN007", "SIGNATURE_NONCE_REUSED",
                                    [e["event_id"] for e in group[:5]],
                                    {"key_id_hash": key, "signatures": len(group),
+                                    "algorithm_profile": group[0].get("algorithm_profile")}))
+    for key, group in biased.items():
+        # several short nonces under one key: the Hidden Number Problem precondition. The finding is
+        # the bias itself; recovering the key needs a lattice, which this tool does not run.
+        if len(group) >= 3:
+            found.append(Detection("KN007", "SIGNATURE_NONCE_BIASED",
+                                   [e["event_id"] for e in group[:5]],
+                                   {"key_id_hash": key, "short_nonces": len(group),
                                     "algorithm_profile": group[0].get("algorithm_profile")}))
 
     for group in mac_keys.values():

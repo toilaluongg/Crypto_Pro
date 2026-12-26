@@ -165,3 +165,26 @@ def test_mac_key_shared_across_devices() -> None:
     assert detect(one) == []
     # a shared key used by only two devices stays below the threshold here
     assert detect(shared[:2]) == []
+
+
+def test_elgamal_signature_nonce_reuse_is_caught() -> None:
+    base = _base_event()
+    fp = "hmac-sha256:" + "ef" * 32
+    sig = {**base, "operation": "sign", "material_type": "nonce", "algorithm_profile": "elgamal",
+           "key_id_hash": "kid-eg", "value_fingerprint": fp}
+    reused = [{**sig, "event_id": "e1"}, {**sig, "event_id": "e2"}]
+    assert {(h.rule_id, h.reason) for h in detect(reused)} == {("KN007", "SIGNATURE_NONCE_REUSED")}
+
+
+def test_biased_signature_nonces_flag_the_hnp_precondition() -> None:
+    base = _base_event()
+    short = {**base, "operation": "sign", "material_type": "nonce", "algorithm_profile": "ecdsa-p256",
+             "key_id_hash": "kid-b", "value_bits": 240}
+    biased = [{**short, "event_id": f"b{i}", "value_fingerprint": "hmac-sha256:" + f"{i:02x}" * 32}
+              for i in range(3)]
+    assert {(h.rule_id, h.reason) for h in detect(biased)} == {("KN007", "SIGNATURE_NONCE_BIASED")}
+    # full-length nonces: no bias
+    full = [{**e, "value_bits": 256} for e in biased]
+    assert detect(full) == []
+    # two short nonces are below the threshold for a bias claim
+    assert detect(biased[:2]) == []

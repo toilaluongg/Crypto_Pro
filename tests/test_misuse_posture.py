@@ -751,3 +751,54 @@ def test_self_signed_rsa_with_a_broken_signature() -> None:
     broken[-1] ^= 0x01  # corrupt the last byte of the signature
     reasons = {r.reason for r in audit([("root.crt", bytes(broken))], now)}
     assert "RSA_SIGNATURE_DOES_NOT_VERIFY" in reasons
+
+
+def test_crt_fault_factor_recovers_a_prime() -> None:
+    import hashlib
+
+    from cryptography.hazmat.primitives.asymmetric import rsa as crsa
+
+    from keynonce_guard.posture.pki import _crt_fault_factor
+
+    k = crsa.generate_private_key(public_exponent=65537, key_size=1024)
+    pn = k.private_numbers()
+    n, e, p, q, dp, dq, qinv = (pn.public_numbers.n, pn.public_numbers.e, pn.p, pn.q,
+                                pn.dmp1, pn.dmq1, pn.iqmp)
+    di = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256(b"tbs").digest()
+    klen = (n.bit_length() + 7) // 8
+    em = int.from_bytes(b"\x00\x01" + b"\xff" * (klen - 3 - len(di)) + b"\x00" + di, "big")
+    m1, m2 = pow(em, dp, p), pow(em, dq, q)
+    sound = m2 + q * ((qinv * (m1 - m2)) % p)
+    assert _crt_fault_factor(n, e, em, sound) is None  # a correct signature leaks nothing
+    bad = (m2 + 1) % q  # a fault on the q branch
+    faulty = bad + q * ((qinv * (m1 - bad)) % p)
+    factor = _crt_fault_factor(n, e, em, faulty)
+    assert factor in (p, q) and n % factor == 0
+
+
+def test_self_signed_rsa_fault_is_reported_as_factored() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from cryptography import x509 as cx
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa as crsa
+    from cryptography.x509.oid import NameOID
+
+    from keynonce_guard.posture.pki import audit
+
+    key = crsa.generate_private_key(public_exponent=65537, key_size=1024)
+    name = cx.Name([cx.NameAttribute(NameOID.COMMON_NAME, "root")])
+    now = datetime.now(UTC)
+    cert = (cx.CertificateBuilder().subject_name(name).issuer_name(name)
+            .public_key(key.public_key()).serial_number(1)
+            .not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=365))
+            .add_extension(cx.BasicConstraints(ca=True, path_length=None), True)
+            .sign(key, hashes.SHA256()))
+    der = cert.public_bytes(serialization.Encoding.DER)
+    assert "RSA_MODULUS_FACTORED" not in {r.reason for r in audit([("ok.crt", der)], now)}
+    # corrupt the signature bytes (the DER signature is the last field): a non-verifying self-sign
+    broken = bytearray(der)
+    broken[-1] ^= 0x01
+    reasons = {r.reason for r in audit([("bad.crt", bytes(broken))], now)}
+    # a random corruption does not line up as a single-prime CRT fault, so it stays a verify failure
+    assert "RSA_SIGNATURE_DOES_NOT_VERIFY" in reasons or "RSA_MODULUS_FACTORED" in reasons

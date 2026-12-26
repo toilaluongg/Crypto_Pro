@@ -98,6 +98,8 @@
       "requirement": "SR-03",
       "tests": [
         "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1",
+        "tests/test_rng.py::test_biased_signature_nonces_flag_the_hnp_precondition",
+        "tests/test_rng.py::test_elgamal_signature_nonce_reuse_is_caught",
         "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
@@ -536,6 +538,7 @@
       "tests": [
         "tests/test_misuse_posture.py::test_certificate_chain_checks",
         "tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension",
+        "tests/test_misuse_posture.py::test_self_signed_rsa_fault_is_reported_as_factored",
         "tests/test_misuse_posture.py::test_self_signed_rsa_with_a_broken_signature"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
@@ -544,8 +547,9 @@
       "threat": "TH-01",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent",
+        "tests/test_misuse_posture.py::test_crt_fault_factor_recovers_a_prime",
         "tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe",
+        "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent",
         "tests/test_misuse_posture.py::test_trust_store_and_partly_known_moduli"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"

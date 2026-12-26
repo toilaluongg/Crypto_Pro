@@ -159,7 +159,16 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
         # fault-injected signature. With RSA-CRT a single faulty signature can leak a prime factor
         # (Boneh-DeMillo-Lipton 1997), so the key must be treated as compromised. Verify only.
         if self_issued and isinstance(key, rsa.RSAPublicKey) and _signed_by(cert, cert) is False:
-            add(item, "RSA_SIGNATURE_DOES_NOT_VERIFY", "tự ký nhưng chữ ký không verify")
+            nums = key.public_numbers()
+            em = _pkcs1v15_em(cert, nums.n)
+            factor = None if em is None else _crt_fault_factor(
+                nums.n, nums.e, em, int.from_bytes(cert.signature, "big"))
+            if factor is not None:
+                add(item, "RSA_MODULUS_FACTORED",
+                    f"{nums.n.bit_length()} bit: chữ ký RSA-CRT lỗi làm lộ thừa số "
+                    "(Boneh–DeMillo–Lipton); đã kiểm tra p·q = n")
+            else:
+                add(item, "RSA_SIGNATURE_DOES_NOT_VERIFY", "tự ký nhưng chữ ký không verify")
         issuers = [] if self_issued else by_subject.get(cert.issuer.public_bytes(), [])
         signers = [i for i in issuers if _signed_by(cert, i.cert)]
         if signers and not any(_is_ca(i.cert) for i in signers):
@@ -326,6 +335,49 @@ def rsa_weaknesses(keys: list[tuple[str, int, str, rsa.RSAPublicKey]]) -> list[R
         elif e <= SMALL_EXPONENT:  # Håstad and Coppersmith need a small e such as 3, 5 or 17
             found.append(Risk("RSA_EXPONENT_SMALL", path, line, subject, f"e = {e}"))
     return found
+
+
+# PKCS#1 v1.5 DigestInfo prefixes: the ASN.1 header before the raw hash in a padded RSA signature.
+DIGESTINFO = {
+    "sha1": bytes.fromhex("3021300906052b0e03021a05000414"),
+    "sha224": bytes.fromhex("302d300d06096086480165030402040500041c"),
+    "sha256": bytes.fromhex("3031300d060960864801650304020105000420"),
+    "sha384": bytes.fromhex("3041300d060960864801650304020205000430"),
+    "sha512": bytes.fromhex("3051300d060960864801650304020305000440"),
+}
+
+
+def _crt_fault_factor(n: int, e: int, em_int: int, signature: int) -> int | None:
+    """Boneh-DeMillo-Lipton / Lenstra: a faulty RSA-CRT signature is correct modulo one prime but
+    not the other, so gcd(s^e - EM, n) is that prime. Confirms the key is already compromised; the
+    recovered factor is only used to check p divides n and is never stored."""
+    if not (1 < signature < n):
+        return None
+    factor = math.gcd(pow(signature, e, n) - em_int, n)
+    return factor if 1 < factor < n and n % factor == 0 else None
+
+
+def _pkcs1v15_em(cert: x509.Certificate, n: int) -> int | None:
+    """The encoded message a verifier reconstructs for this self-signed certificate, or None when
+    the padding is not PKCS#1 v1.5 (PSS is randomised and carries no fixed EM to compare)."""
+    name = _signature_hash(cert)
+    prefix = DIGESTINFO.get(name or "")
+    if prefix is None:
+        return None
+    import hashlib
+    try:
+        digest = hashlib.new(name, cert.tbs_certificate_bytes).digest()
+    except ValueError:
+        return None
+    info = prefix + digest
+    klen = (n.bit_length() + 7) // 8
+    if klen < len(info) + 11:
+        return None
+    em = b"\x00\x01" + b"\xff" * (klen - 3 - len(info)) + b"\x00" + info
+    return int.from_bytes(em, "big")
+
+
+# signature algorithms that cryptography does not name: OIW and old PKCS #1 identifiers
 
 
 # signature algorithms that cryptography does not name: OIW and old PKCS #1 identifiers

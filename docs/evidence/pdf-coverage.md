@@ -39,7 +39,7 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | W6 | Hai khóa chung một số nguyên tố | Có | Nhiều chứng chỉ hoặc khóa trong cùng lần quét | KN051 (batch GCD) |
 | W6 | d nhỏ (Wiener) | Có | Chứng chỉ, khóa công khai | KN051 (có chứng minh) |
 | W6 | Khóa RSA ngắn | Có | Mã nguồn, PCAP, chứng chỉ | KN034, KN015, KN050 |
-| W6 | Lỗi CRT của RSA | Có | Chứng chỉ RSA tự ký | KN050 `RSA_SIGNATURE_DOES_NOT_VERIFY`: chữ ký tự ký không verify là dấu vết bị cấy lỗi; chỉ dùng phép verify công khai |
+| W6 | Lỗi CRT của RSA | Có | Chứng chỉ RSA tự ký (PKCS#1 v1.5) | KN050: chữ ký tự ký không verify là dấu vết bị cấy lỗi; nếu dựng lại được bản mã đệm thì tính `gcd(s^e − EM, n)` ra thừa số nguyên tố và báo `RSA_MODULUS_FACTORED` (Boneh–DeMillo–Lipton / Lenstra), cùng họ với factoring Fermat/Wiener sẵn có. Chỉ lưu dữ kiện p·q = n, không lưu thừa số |
 | W6 | Timing (đo thời gian) | Không | | Cần đo thời gian trên thiết bị đang chạy; công cụ chỉ bắt so sánh MAC không hằng thời gian (KN042) |
 | W7 | Nhóm DH dưới 2048 bit | Có | PCAP, cấu hình, tệp tham số DH | KN012, KN038, KN051 `DH_PARAMETERS_WEAK` |
 | W7 | p không phải safe prime (Pohlig–Hellman) | Có | Tệp tham số DH | KN051 `DH_PRIME_NOT_SAFE` |
@@ -108,7 +108,7 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | Chèn lỗi RSA-CRT | Không | | Cần chữ ký lỗi thu được khi tấn công phần cứng |
 | ECDSA lặp k | Có | Mã nguồn, telemetry | KN007 |
 | ECDSA lặp nonce k | Có | Telemetry chữ ký | KN007 `SIGNATURE_NONCE_REUSED`: cùng một ephemeral dưới một khóa ký (dữ kiện công khai) |
-| ECDSA rò vài bit của k (HNP, LLL) | Không | | Cần biết bit rò của từng k, đến từ đo kênh kề; công cụ không dựng bộ khôi phục khóa |
+| ECDSA nonce ngắn/thiên lệch (điều kiện HNP) | Một phần | Telemetry chữ ký | KN007 `SIGNATURE_NONCE_BIASED`: nhiều chữ ký dưới một khóa có nonce ngắn hơn cỡ nhóm. Phát hiện *điều kiện*; bước dựng lattice để ra khóa thì công cụ không chạy (là mã tấn công, và cần bit rò từng k) |
 | Parser chữ ký PKCS#1 v1.5 lỏng (Bleichenbacher 2006) | Một phần | Chứng chỉ, khóa | Chỉ bắt điều kiện đi kèm: e = 3 (KN051 `RSA_EXPONENT_SMALL`). Parser lỏng là lỗi của thư viện kiểm chữ ký |
 | CA dùng `copy_extensions = copyall` | Có | `openssl.cnf` | KN050 `CA_COPIES_ALL_CSR_EXTENSIONS`; CSR tự ghi CA:TRUE là KN050 `CSR_ASKS_FOR_CA` |
 | mTLS có xác thực nhưng không phân quyền | Có | Manifest Istio | KN049 `MESH_MTLS_WITHOUT_AUTHORIZATION` (STRICT mà không có AuthorizationPolicy nào), `MESH_POLICY_ALLOWS_ANY_CALLER` |
@@ -161,8 +161,9 @@ AGENTS.md: công cụ chỉ đọc, không chạy tấn công):
 | Luật | Nguồn | Tín hiệu | Cách kiểm |
 |---|---|---|---|
 | Điểm invalid curve (KN012) | PCAP sẵn có | Điểm ECDH không nằm trên đường cong mà bắt tay vẫn xong | So điểm với phương trình đường cong bằng `cryptography` |
-| Lỗi CRT của RSA (KN050) | Chứng chỉ RSA tự ký | Chữ ký tự ký không verify dưới chính khóa của nó | Chỉ dùng phép verify công khai |
-| Lặp nonce chữ ký (KN007) | Telemetry chữ ký (giá trị công khai) | Cùng một ephemeral dưới một khóa ký | So trùng dấu vân tay |
+| Lỗi CRT của RSA (KN050) | Chứng chỉ RSA tự ký | Chữ ký không verify; nếu đệm PKCS#1 v1.5 thì tính gcd ra thừa số | verify công khai + gcd (BDL/Lenstra), như factoring sẵn có |
+| Lặp nonce chữ ký (KN007) | Telemetry chữ ký (giá trị công khai) | Cùng một ephemeral dưới một khóa ký (gồm cả ElGamal) | So trùng dấu vân tay |
+| Nonce chữ ký thiên lệch (KN007) | Telemetry chữ ký | Nhiều nonce ngắn hơn cỡ nhóm dưới một khóa (điều kiện HNP) | So `value_bits` với cỡ nhóm; không dựng lattice |
 | Khóa MAC dùng chung (KN055) | Telemetry | Cùng một khóa MAC trên nhiều thiết bị | Gom theo dấu vân tay và thiết bị |
 
 Mỗi luật có test ca lỗi, ca an toàn gần giống và ca "không rõ thì im lặng". Điểm invalid curve và lỗi
