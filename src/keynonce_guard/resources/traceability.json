@@ -515,7 +515,8 @@
       "threat": "TH-12",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions"
+        "tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_mtls_alone_and_metadata_hops_are_asked_about"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -523,7 +524,8 @@
       "threat": "TH-05",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_certificate_chain_checks"
+        "tests/test_misuse_posture.py::test_certificate_chain_checks",
+        "tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },

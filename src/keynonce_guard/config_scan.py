@@ -6,7 +6,7 @@ Supported directives:
   PubkeyAcceptedAlgorithms/KeyTypes, Protocol;
 * nginx: ``ssl_protocols``, ``ssl_ciphers``;
 * Apache httpd: ``SSLProtocol``, ``SSLCipherSuite``;
-* OpenSSL ``openssl.cnf``: ``MinProtocol``, ``CipherString``.
+* OpenSSL ``openssl.cnf``: ``MinProtocol``, ``CipherString``, ``copy_extensions`` of ``openssl ca``.
 
 A configuration finding says what the file *allows*; it is ``static_suspicion`` until a probe or a
 capture observes the endpoint actually negotiating it.
@@ -152,6 +152,10 @@ def scan_text(path: str, text: str) -> tuple[list[_Hit], list[str]]:
             code = LEGACY_PROTOCOLS.get(value.lower())
             if code:
                 hit("KN010", f"CONFIG_ALLOWS_{code}")
+        elif key == "copy_extensions":
+            kinds.add("openssl")
+            if value.lower() == "copyall":
+                hit("KN050", "CA_COPIES_ALL_CSR_EXTENSIONS")
         elif key == "cipherstring":
             kinds.add("openssl")
             for reason in _weak_cipher_string(value):

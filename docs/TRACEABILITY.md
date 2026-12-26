@@ -80,8 +80,8 @@
 | KN046 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 | KN047 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions`<br>`tests/test_misuse_posture.py::test_more_infrastructure_risks_of_the_cloud_list` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 | KN048 | TH-01 | SR-04 | `tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions`<br>`tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
-| KN049 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
-| KN050 | TH-05 | SR-04 | `tests/test_misuse_posture.py::test_certificate_chain_checks` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN049 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions`<br>`tests/test_misuse_posture.py::test_mtls_alone_and_metadata_hops_are_asked_about` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
+| KN050 | TH-05 | SR-04 | `tests/test_misuse_posture.py::test_certificate_chain_checks`<br>`tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 | KN051 | TH-01 | SR-04 | `tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent`<br>`tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 | KN052 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_capture_shows_open_overlay_and_role_keys_from_metadata_v1` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 | KN053 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_more_infrastructure_risks_of_the_cloud_list` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |

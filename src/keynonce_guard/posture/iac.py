@@ -365,12 +365,30 @@ def _metadata_path(resources: list[Resource]) -> Iterator[tuple[Resource, str, s
             continue
         options = next((o for o in _list(r.body.get("metadata_options"))
                         if isinstance(o, dict)), {})
-        if options.get("http_tokens") != "optional" or options.get("http_endpoint") == "disabled":
+        if options.get("http_endpoint") == "disabled" or not r.body.get("iam_instance_profile"):
             continue
-        if r.body.get("iam_instance_profile"):
+        hops = options.get("http_put_response_hop_limit")
+        if options.get("http_tokens") == "required":
+            if isinstance(hops, int | float) and hops > 1:
+                yield r, "METADATA_HOP_LIMIT_REACHES_CONTAINERS", f"http_put_response_hop_limit = {hops}"
+            continue
+        if options.get("http_tokens") == "optional":
             public = r.body.get("associate_public_ip_address") is True
             yield r, ("PUBLIC_SERVER_ROLE_KEYS_VIA_METADATA_V1" if public else
                       "ROLE_KEYS_VIA_METADATA_V1"), "http_tokens = optional, máy có IAM role"
+
+
+def _mtls_without_authorization(resources: list[Resource]) -> Iterator[Risk]:
+    """mTLS says who is calling, not what they may call: STRICT with no AuthorizationPolicy in the
+    upload lets every workload holding a mesh certificate call every service."""
+    if any(r.kind == "k8s.AuthorizationPolicy" for r in resources):
+        return
+    for r in resources:
+        spec = r.body.get("spec") if isinstance(r.body.get("spec"), dict) else {}
+        mtls = spec.get("mtls") if isinstance(spec.get("mtls"), dict) else {}
+        if r.kind == "k8s.PeerAuthentication" and mtls.get("mode") == "STRICT":
+            yield Risk("MESH_MTLS_WITHOUT_AUTHORIZATION", r.path, r.line, f"{r.kind}.{r.name}",
+                       "mTLS STRICT, không có AuthorizationPolicy nào trong các tệp đã nộp")
 
 
 DOCKER_SECRET = re.compile(r"(?im)^\s*(?:ENV|ARG)\s+([A-Za-z_][A-Za-z0-9_]*)(?:\s*=\s*|\s+)"
@@ -408,4 +426,5 @@ def audit(files: list[tuple[str, str]]) -> list[Risk]:
     found |= {Risk(reason, r.path, r.line, f"{r.kind}.{r.name}", detail)
               for r, reason, detail in _metadata_path(resources)}
     found |= set(images)
+    found |= set(_mtls_without_authorization(resources))
     return sorted(found, key=lambda x: (x.path, x.line, x.reason, x.detail))

@@ -93,6 +93,28 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | R13 | Image không ký | Một phần | Manifest | KN053: image theo tag đổi được. Việc có chữ ký cosign hay không chỉ thấy ở registry |
 | R14 | Confused deputy | Có | Terraform | KN047 `CONFUSED_DEPUTY_NO_SOURCE_CONDITION` (thiếu `aws:SourceArn` hoặc `sts:ExternalId`) |
 
+## Đối chiếu thêm: bài tổng hợp "lỗ hổng mật mã theo 5 tầng"
+
+| Rủi ro trong bài | Phát hiện | Đầu vào | Luật |
+|---|---|---|---|
+| RC4 lệch thống kê, RFC 7465 cấm | Có | Mã nguồn, PCAP, cấu hình | KN031, KN010 |
+| RSA thô, e nhỏ, tính nhân | Có | Mã nguồn, khóa, chứng chỉ | KN041, KN051 |
+| ECB lộ mẫu | Có | Mã nguồn, cấu hình | KN013 |
+| CBC không MAC, padding oracle | Có | Mã nguồn, PCAP | KN044, KN014 |
+| Lặp nonce CTR/ChaCha20/GCM, bit-flip | Có | Mã nguồn, telemetry, PCAP | KN003, KN004, KN027, KN036 |
+| Giải mã trước khi kiểm tag | Một phần | Mã nguồn | KN005 bắt chỗ bỏ hẳn bước kiểm. Bản rõ dùng trước `final()`/`doFinal()` của luồng giải mã chưa được theo |
+| Kênh kề cache/timing của AES T-table | Không | | Cần đo trên máy chạy; công cụ chỉ bắt so sánh MAC không hằng thời gian (KN042) |
+| Chèn lỗi RSA-CRT | Không | | Cần chữ ký lỗi thu được khi tấn công phần cứng |
+| ECDSA lặp k | Có | Mã nguồn, telemetry | KN007 |
+| ECDSA rò vài bit của k (HNP, LLL) | Không | | Cần biết bit rò của từng k; chữ ký thôi thì không đủ |
+| Parser chữ ký PKCS#1 v1.5 lỏng (Bleichenbacher 2006) | Một phần | Chứng chỉ, khóa | Chỉ bắt điều kiện đi kèm: e = 3 (KN051 `RSA_EXPONENT_SMALL`). Parser lỏng là lỗi của thư viện kiểm chữ ký |
+| CA dùng `copy_extensions = copyall` | Có | `openssl.cnf` | KN050 `CA_COPIES_ALL_CSR_EXTENSIONS`; CSR tự ghi CA:TRUE là KN050 `CSR_ASKS_FOR_CA` |
+| mTLS có xác thực nhưng không phân quyền | Có | Manifest Istio | KN049 `MESH_MTLS_WITHOUT_AUTHORIZATION` (STRICT mà không có AuthorizationPolicy nào), `MESH_POLICY_ALLOWS_ANY_CALLER` |
+| SSRF → IMDSv1 → khóa role | Có | Terraform, PCAP | KN047 |
+| IMDSv2 hop limit lớn hơn 1 | Có | Terraform | KN047 `METADATA_HOP_LIMIT_REACHES_CONTAINERS` |
+| Overlay VXLAN/Geneve không mã hóa, giả VNI | Có | PCAP | KN052 |
+| Chưa chuyển sang ML-KEM, ML-DSA | Không | | Là lộ trình di trú, chưa phải điểm yếu dùng được hôm nay |
+
 ## Không phát hiện được và lý do
 
 - **Kênh kề, lỗi phần cứng, điện năng**: cần thiết bị đo trên máy đang chạy.

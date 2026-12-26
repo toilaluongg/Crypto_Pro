@@ -560,3 +560,42 @@ def test_old_signature_algorithms_are_named_not_fatal() -> None:
             raise UnsupportedAlgorithm("not recognized")
 
     assert _signature_hash(OldCert()) == "sha1"
+
+
+def test_mtls_alone_and_metadata_hops_are_asked_about() -> None:
+    strict = """apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata: {name: default, namespace: shop}
+spec: {mtls: {mode: STRICT}}
+"""
+    policy = """apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: orders, namespace: shop}
+spec: {rules: [{from: [{source: {principals: [cluster.local/ns/shop/sa/web]}}]}]}
+"""
+    assert {r.reason for r in iac.audit([("mesh.yaml", strict)])} == {"MESH_MTLS_WITHOUT_AUTHORIZATION"}
+    assert iac.audit([("mesh.yaml", strict), ("policy.yaml", policy)]) == []
+    server = '''resource "aws_instance" "web" {
+  iam_instance_profile = "app"
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = %d
+  }
+}
+'''
+    assert {r.reason for r in iac.audit([("a.tf", server % 2)])} == {
+        "METADATA_HOP_LIMIT_REACHES_CONTAINERS"}
+    assert iac.audit([("a.tf", server % 1)]) == []
+    for reason in ("MESH_MTLS_WITHOUT_AUTHORIZATION", "METADATA_HOP_LIMIT_REACHES_CONTAINERS"):
+        assert assess("KN049" if reason.startswith("MESH") else "KN047",
+                      {"reason_codes": [reason], "facts": {"code": "product", "does": []}})["class"] == "unproven"
+
+
+def test_openssl_ca_that_copies_every_csr_extension() -> None:
+    from keynonce_guard.config_scan import scan_text
+
+    hits, kinds = scan_text("ca/openssl.cnf", "[ CA_default ]\ncopy_extensions = copyall\n")
+    assert [(h.rule_id, h.reason) for h in hits] == [("KN050", "CA_COPIES_ALL_CSR_EXTENSIONS")]
+    assert kinds == ["openssl"]
+    assert scan_text("ca/openssl.cnf", "[ CA_default ]\ncopy_extensions = copy\n")[0] == []
+    assert assess("KN050", {"reason_codes": ["CA_COPIES_ALL_CSR_EXTENSIONS"]})["class"] == "unproven"
