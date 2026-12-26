@@ -148,9 +148,12 @@ SOL_ANY_RECOVER = P(r"\becrecover\s*\(|\bECDSA\.(?:recover|tryRecover)\s*\(|\.re
 SOL_ZERO_CHECK = P(r"address\s*\(\s*0\s*\)")
 SOL_LOW_S = P(r"(?i)0x7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0")
 SOL_REPLAY_GUARD = P(r"(?i)\bnonces?\b|\bchainid\b|DOMAIN_SEPARATOR|_hashTypedDataV4|\bEIP712\b|"
-                     r"\busedSignatures?\b|\bused\s*\[|\bexecuted\s*\[")
+                     r"\busedSignatures?\b|\bused\s*\[|\bexecuted\s*\[|\bdeadline\b|\bexpir\w*|"
+                     r"\bvalidUntil\b|blockhash")
+# a file of library functions only: replay and malleability are the caller's to handle
+SOL_LIBRARY_ONLY = (P(r"\blibrary\s+\w+"), P(r"\b(?:abstract\s+)?contract\s+\w+"))
 SOL_DYNAMIC = P(r"\b(?:string|bytes)\s+(?:memory|calldata|storage)?\s*(\w+)\s*[,)=;]")
-SOL_PACKED = P(r"abi\.encodePacked\s*\(([^;]*?)\)\s*\)")
+SOL_PACKED = P(r"\b(?:keccak256|sha256)\s*\(\s*abi\.encodePacked\s*\(([^;]*?)\)\s*\)")  # hashed only
 
 
 def _solidity(clean: str, lines: list[str], path: str) -> list[Misuse]:
@@ -162,12 +165,14 @@ def _solidity(clean: str, lines: list[str], path: str) -> list[Misuse]:
         line = _line(clean, at)
         out.append(Misuse("KN054", reason, path, line, lines[line - 1].strip()[:160]))
 
-    if first := SOL_RECOVER.search(clean):
+    library, contract = SOL_LIBRARY_ONLY
+    signatures = not (library.search(clean) and not contract.search(clean))
+    if signatures and (first := SOL_RECOVER.search(clean)):
         if not SOL_ZERO_CHECK.search(clean):
             add("SOL_ECRECOVER_ZERO_UNCHECKED", first.start())
         if not SOL_LOW_S.search(clean):
             add("SOL_SIGNATURE_MALLEABLE", first.start())
-    if (first := SOL_ANY_RECOVER.search(clean)) and not SOL_REPLAY_GUARD.search(clean):
+    if signatures and (first := SOL_ANY_RECOVER.search(clean)) and not SOL_REPLAY_GUARD.search(clean):
         add("SOL_SIGNATURE_REPLAYABLE", first.start())
     dynamic = {m[1] for m in SOL_DYNAMIC.finditer(clean)}
     for match in SOL_PACKED.finditer(clean):
@@ -206,9 +211,25 @@ HEADER = {"python": P(r"^\s*(?:if|elif|else|case)\b"),
           "js": P(r"^\s*(?:\}\s*)?(?:else\b|if\s*\(|case\b)")}
 
 
+# a condition that reads as a setting of the caller, not a branch of the protocol
+OPTION = P(r"(?i)verif|strict|insecure|reject|validat|unauthori|ssl|tls|cert|option|opts|config|"
+           r"setting|allow|skip|ignore|trust|secure|unsafe|debug|\bdev|\btest")
+ELSE = P(r"^\s*(?:\}\s*)?else\b(?!\s*if)")
+
+
+def _header(lines: list[str], at: int, indent: int, lang: str) -> str:
+    """The condition of the `if` that an `else` at this indentation belongs to."""
+    for back in range(at - 1, max(-1, at - 60), -1):
+        text = lines[back]
+        if text.strip() and len(text) - len(text.lstrip()) == indent and \
+                HEADER[lang].match(text) and not ELSE.match(text):
+            return text
+    return ""
+
+
 def _guard(lines: list[str], line: int, lang: str) -> str:
-    """The `if`/`else` header that the line sits in, found by indentation (nearest lines first).
-    A setting written only under a condition is the caller's option, not a fixed choice."""
+    """The `if`/`else` header that the line sits in, found by indentation (nearest lines first),
+    when its condition is a setting: such a line is the caller's option, not a fixed choice."""
     def indent(text: str) -> int:
         return len(text) - len(text.lstrip())
 
@@ -218,8 +239,26 @@ def _guard(lines: list[str], line: int, lang: str) -> str:
         if not text.strip():
             continue
         if indent(text) < here:
-            return text.strip()[:120] if HEADER[lang].match(text) else ""
+            if not HEADER[lang].match(text):
+                return ""
+            condition = _header(lines, back, indent(text), lang) if ELSE.match(text) else text
+            return text.strip()[:120] if OPTION.search(condition) else ""
     return ""
+
+
+# the file checks the peer certificate itself after a handshake made with verification off
+CHECKS_BY_HAND = {"js": P(r"\.authorized\b|\bauthorizationError\b|\bcheckServerIdentity\s*\(|"
+                          r"getPeerCertificate\s*\(")}
+# Sec-WebSocket-Accept: SHA-1 of the client's key and a fixed GUID, a handshake, not a MAC
+WEBSOCKET_ACCEPT = P(r"258EAFA5-E914-47DA-95CA-C5AB0DC85B11|\bGUID\b|websocket", re.IGNORECASE)
+
+
+def _start(clean: str, match: re.Match) -> int:
+    """Where the finding starts: past the separator a pattern may match before the key."""
+    at = match.start()
+    while at < match.end() - 1 and clean[at] in "{,( \t\r\n":
+        at += 1
+    return at
 
 
 def _line(text: str, at: int) -> int:
@@ -234,12 +273,19 @@ def scan(path: str, text: str) -> list[Misuse]:
     lines = text.splitlines()
     blank_lines = clean.splitlines()
     out: dict[tuple[str, str, int], Misuse] = {}
+    by_hand = lang in CHECKS_BY_HAND and bool(CHECKS_BY_HAND[lang].search(clean))
     for rule_id, reason, pattern in PATTERNS[lang]:
         for match in pattern.finditer(clean):
-            line = _line(clean, match.start())
+            line = _line(clean, _start(clean, match))
+            if reason == "HASH_OF_SECRET_AND_MESSAGE" and WEBSOCKET_ACCEPT.search(
+                    "\n".join(lines[max(0, line - 2):line + 1])):
+                continue
+            guard = _guard(blank_lines, line, lang) if line <= len(blank_lines) else ""
+            if rule_id == "KN040" and by_hand and not guard:
+                guard = "tệp tự kiểm chứng chỉ sau bắt tay (authorized/checkServerIdentity)"
             out.setdefault((rule_id, reason, line), Misuse(
                 rule_id, reason, path, line, lines[line - 1].strip()[:160] if line <= len(lines) else "",
-                _guard(blank_lines, line, lang) if line <= len(blank_lines) else ""))
+                guard))
     for match in MAC_VALUE[lang].finditer(clean) if lang in MAC_VALUE else ():
         compare = P(COMPARE[lang].format(re.escape(match[1])))
         for use in compare.finditer(clean, match.end()):

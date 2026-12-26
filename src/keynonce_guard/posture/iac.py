@@ -239,7 +239,7 @@ def _storage(r: Resource) -> Iterator[tuple[str, str]]:
         yield "SNAPSHOT_SHARED_WITH_EVERYONE", "account_id = all"
     if r.kind in ("aws_s3_bucket", "aws_s3_bucket_acl") and str(b.get("acl")).startswith(
             "public-read"):
-        yield "BUCKET_PUBLIC", f"acl = {b['acl']}"
+        yield ("BUCKET_PUBLIC_WEBSITE" if b.get("website") else "BUCKET_PUBLIC"), f"acl = {b['acl']}"
     if r.kind == "aws_s3_bucket_policy":
         for s in _policy(b.get("policy")):
             who = s.get("Principal")
@@ -247,9 +247,24 @@ def _storage(r: Resource) -> Iterator[tuple[str, str]]:
                     and "*" in (_list(who.get("AWS")) if isinstance(who, dict) else _list(who))):
                 yield "BUCKET_PUBLIC", "Principal = *"
     off = {"aws_ebs_volume": "encrypted", "aws_db_instance": "storage_encrypted",
-           "aws_efs_file_system": "encrypted", "aws_rds_cluster": "storage_encrypted"}.get(r.kind)
+           "aws_efs_file_system": "encrypted", "aws_rds_cluster": "storage_encrypted",
+           "aws_docdb_cluster": "storage_encrypted", "aws_neptune_cluster": "storage_encrypted",
+           "aws_redshift_cluster": "encrypted"}.get(r.kind)
     if off and b.get(off) is False:
         yield "STORAGE_NOT_ENCRYPTED", f"{off} = false"
+    if r.kind in ("aws_instance", "aws_launch_configuration", "aws_launch_template"):
+        disks = [*_list(b.get("root_block_device")), *_list(b.get("ebs_block_device"))]
+        disks += [m.get("ebs") for m in _list(b.get("block_device_mappings")) if isinstance(m, dict)]
+        for disk in (d for e in disks for d in _list(e)):
+            if isinstance(disk, dict) and disk.get("encrypted") is False:
+                yield "STORAGE_NOT_ENCRYPTED", "ổ đĩa của máy: encrypted = false"
+                break
+
+
+# services that take a role only to run your own code: no other customer can make them use it
+EXECUTION = {"lambda.amazonaws.com", "edgelambda.amazonaws.com", "ec2.amazonaws.com",
+             "ecs-tasks.amazonaws.com", "eks.amazonaws.com", "eks-fargate-pods.amazonaws.com",
+             "batch.amazonaws.com"}
 
 
 def _deputy(statement: dict[str, Any]) -> str:
@@ -258,7 +273,7 @@ def _deputy(statement: dict[str, Any]) -> str:
     if statement.get("Effect") != "Allow" or not isinstance(who, dict):
         return ""
     condition = json.dumps(statement.get("Condition") or {})
-    services = [x for x in _list(who.get("Service")) if isinstance(x, str)]
+    services = [x for x in _list(who.get("Service")) if isinstance(x, str) and x not in EXECUTION]
     if services and not re.search(r"aws:Source(?:Arn|Account|OrgID)", condition):
         return f"Service {services[0]} không kèm aws:SourceArn/SourceAccount"
     accounts = [x for x in _list(who.get("AWS")) if isinstance(x, str) and x != "*"]
@@ -274,7 +289,11 @@ def _iam(r: Resource) -> Iterator[tuple[str, str]]:
                   "aws_iam_group_policy"):
         statements = _policy(r.body.get("policy"))
         if _allows(statements, "sts:AssumeRole", "iam:CreateUser", "kms:Decrypt"):
-            yield "POLICY_GRANTS_EVERYTHING", "Action * trên Resource *"
+            denies = any(isinstance(x, dict) and x.get("Effect") == "Deny" for x in statements)
+            if denies or "boundary" in f"{r.name} {r.body.get('name')} {r.body.get('description')}".lower():
+                yield "POLICY_GRANTS_EVERYTHING_WITH_LIMITS", "Action * trên Resource *, kèm Deny hoặc là boundary"
+            else:
+                yield "POLICY_GRANTS_EVERYTHING", "Action * trên Resource *"
             return
         if _allows(statements, "iam:PassRole", "ec2:RunInstances"):
             yield "PASSROLE_PRIVILEGE_ESCALATION", "iam:PassRole và ec2:RunInstances trên *"

@@ -28,6 +28,7 @@ from keynonce_guard.archives import UploadRejected
 from keynonce_guard.config import Settings
 from keynonce_guard.exploitability import assess
 from keynonce_guard.ingest import SourceFile
+from keynonce_guard.misuse import _blank
 from keynonce_guard.posture.service import PostureScanService
 from keynonce_guard.service import ScanService
 from keynonce_guard.storage import EvidenceStore
@@ -91,9 +92,14 @@ WORKLOAD = re.compile(r"(?m)^kind:\s*(?:Pod|Deployment|StatefulSet|DaemonSet|Rep
 def sites(kind: str, path: str, text: str) -> list[tuple[str, int, str]]:
     """(operator, line, mutated text) for every place the operators fit."""
     out = []
-    if kind == "tls_js" and path.lower().endswith((".js", ".mjs", ".cjs", ".ts", ".mts", ".cts")):
-        for m in TLS_CALL.finditer(text):
+    if kind == "tls_js" and path.lower().endswith((".js", ".mjs", ".cjs", ".ts", ".mts", ".cts")) \
+            and not path.lower().endswith((".d.ts", ".d.mts", ".d.cts")):
+        clean = _blank(text, "js")  # code only: a call written in a comment is not a place to plant
+        for m in TLS_CALL.finditer(clean):
             at = m.end()
+            line = text[text.rfind("\n", 0, at) + 1:text.find("\n", at) % (len(text) + 1)]
+            if "rejectUnauthorized" in line or len(line) > 1000:  # already unsafe, or minified
+                continue
             out.append(("tls_off", text.count("\n", 0, at) + 1,
                         text[:at] + " rejectUnauthorized: false," + text[at:]))
     if kind == "terraform" and path.endswith(".tf"):

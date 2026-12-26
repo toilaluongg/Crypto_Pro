@@ -134,8 +134,14 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
     by_subject: dict[bytes, list[_Item]] = {}
     for item in certs:
         by_subject.setdefault(item.cert.subject.public_bytes(), []).append(item)
+    stores = _trust_stores(certs)
     for item in certs:
         cert = item.cert
+        if item.path in stores:  # a list of roots to trust: only a weak root key is a weakness
+            key = cert.public_key() if _readable(cert) else None
+            if isinstance(key, rsa.RSAPublicKey) and key.key_size < 2048:
+                add(item, "CERT_RSA_KEY_SHORT", f"{key.key_size} bit, CA gốc trong kho tin cậy")
+            continue
         if cert.not_valid_after_utc < now:
             add(item, "CERT_EXPIRED", f"hết hạn {cert.not_valid_after_utc:%Y-%m-%d}")
         elif cert.not_valid_before_utc > now:
@@ -188,6 +194,20 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
     found += [r for p, n, k in publics if isinstance(k, DhNumbers)
               for r in dh_weaknesses(p, n, k)]
     return sorted(set(found), key=lambda x: (x.path, x.line, x.reason))
+
+
+TRUST_STORE_NAMES = {"ca-bundle.crt", "ca-bundle.pem", "cacert.pem", "cacerts.pem",
+                     "ca-certificates.crt", "cabundle.pem", "roots.pem", "tls-ca-bundle.pem"}
+
+
+def _trust_stores(certs: list[_Item]) -> set[str]:
+    """Files that are a trust store: a known name, or ten or more certificates, all self-issued CAs."""
+    by_file: dict[str, list[x509.Certificate]] = {}
+    for item in certs:
+        by_file.setdefault(item.path, []).append(item.cert)
+    return {path for path, group in by_file.items()
+            if path.replace("\\", "/").rsplit("/", 1)[-1].lower() in TRUST_STORE_NAMES
+            or (len(group) >= 10 and all(c.issuer == c.subject and _is_ca(c) for c in group))}
 
 
 def _csr_key(csr: x509.CertificateSigningRequest) -> object | None:
@@ -279,7 +299,14 @@ def rsa_weaknesses(keys: list[tuple[str, int, str, rsa.RSAPublicKey]]) -> list[R
         n, e = nums.n, nums.e
         factor, how = None, ""
         if (g := math.gcd(n, SMALL_PRODUCT)) > 1 and g < n:
-            factor, how = g, "có thừa số nhỏ hơn 2^16"
+            rest = n
+            while (h := math.gcd(rest, SMALL_PRODUCT)) > 1:
+                rest //= h
+            if rest > 1 and not probably_prime(rest):  # only part of n is known: not "factored"
+                found.append(Risk("RSA_MODULUS_NOT_VALID", path, line, subject,
+                                  f"{n.bit_length()} bit: n chia hết cho số nhỏ hơn 2^16"))
+            else:
+                factor, how = g, "có thừa số nhỏ hơn 2^16, phần còn lại là số nguyên tố"
         elif n in shared:
             factor, how = shared[n], "chung một số nguyên tố với khóa khác trong bộ tệp"
         elif (p := _fermat(n)) is not None:

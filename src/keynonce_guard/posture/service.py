@@ -46,7 +46,8 @@ REASON_RULE = {
     "SECRET_IN_USER_DATA": "KN048", "SECRET_IN_CONFIGMAP": "KN048",
     "SECRET_IN_CONTAINER_ENV": "KN048", "PRIVATE_KEY_FILE_UNENCRYPTED": "KN048",
     "MESH_ACCEPTS_PLAINTEXT": "KN049", "MESH_CLIENT_SKIPS_PEER_CHECK": "KN049",
-    "MESH_POLICY_ALLOWS_ANY_CALLER": "KN049", "MESH_MTLS_WITHOUT_AUTHORIZATION": "KN049",
+    "MESH_POLICY_ALLOWS_ANY_CALLER": "KN049", "POLICY_GRANTS_EVERYTHING_WITH_LIMITS": "KN047",
+    "BUCKET_PUBLIC_WEBSITE": "KN046", "RSA_MODULUS_NOT_VALID": "KN051", "MESH_MTLS_WITHOUT_AUTHORIZATION": "KN049",
     "METADATA_HOP_LIMIT_REACHES_CONTAINERS": "KN047", "MESH_POLICY_BY_IP_ONLY": "KN049",
     "LONG_LIVED_ACCESS_KEY": "KN047", "SERVICE_ACCOUNT_TOKEN_NEVER_EXPIRES": "KN047",
     "CONFUSED_DEPUTY_NO_SOURCE_CONDITION": "KN047", "SECRET_IN_IMAGE": "KN048",
@@ -55,6 +56,17 @@ REASON_RULE = {
     "RSA_MODULUS_FACTORED": "KN051", "RSA_EXPONENT_INVALID": "KN051",
     "RSA_EXPONENT_SMALL": "KN051",
 }  # every other certificate reason is KN050
+
+
+# a file named as a sample, or as the failing case of a policy checker's own fixtures
+SAMPLE_NAME = re.compile(r"(?i)(?:^|[._-])(?:test|tests|sample|example|dummy|fake|mock|demo)(?:[._-]|$)|"
+                         r"[._-](?:fail|failing|deny|bad|noncompliant|insecure|vulnerable)\.[a-z]+$")
+
+
+def posture_role(path: str) -> str:
+    role = code_role(path)
+    base = path.replace("\\", "/").rsplit("/", 1)[-1]
+    return "example" if role == "product" and SAMPLE_NAME.search(base) else role
 
 
 def is_iac(path: str, data: bytes) -> bool:
@@ -133,7 +145,7 @@ class PostureScanService:
             status=FindingStatus.STATIC_SUSPICION,
             location=Location(path=path, line=max(line, 1), column=0),
             evidence={"reason_codes": [reason], "evidence_scope": SCOPE, "object": subject,
-                      "detail": detail, "facts": {"code": code_role(path), "does": []},
+                      "detail": detail, "facts": {"code": posture_role(path), "does": []},
                       "next_step": "Đối chiếu với trạng thái đang chạy (terraform plan, kubectl get, "
                                    "chứng chỉ máy chủ gửi) trước khi kết luận."},
             recommendation=rule.recommendation)

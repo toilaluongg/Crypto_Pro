@@ -599,3 +599,75 @@ def test_openssl_ca_that_copies_every_csr_extension() -> None:
     assert kinds == ["openssl"]
     assert scan_text("ca/openssl.cnf", "[ CA_default ]\ncopy_extensions = copy\n")[0] == []
     assert assess("KN050", {"reason_codes": ["CA_COPIES_ALL_CSR_EXTENSIONS"]})["class"] == "unproven"
+
+
+def test_round_px1_causes_stay_fixed() -> None:
+    # the line of the key, not of the comma before it
+    found = scan("a.js", "const o = {\n  host: h,\n  rejectUnauthorized: false,\n};\n")
+    assert [(m.line, m.reason) for m in found] == [(3, "REJECT_UNAUTHORIZED_FALSE")]
+    # a branch of the protocol is not the caller's option; a setting is
+    branch = "if (res.statusCode !== 200) {\n  fail();\n} else {\n  tls.connect({ socket, rejectUnauthorized: false });\n}\n"
+    assert scan("a.js", branch)[0].guarded == ""
+    option = "if (this.opts.validateCertificates) {\n  ok();\n} else {\n  options.rejectUnauthorized = false;\n}\n"
+    assert scan("a.js", option)[0].guarded
+    # verification done by hand after the handshake
+    pinned = "const s = tls.connect({ host, rejectUnauthorized: false });\nif (!s.authorized) s.destroy();\n"
+    assert scan("a.js", pinned)[0].guarded
+    # the WebSocket accept value is a handshake, not a MAC
+    ws = "const digest = createHash('sha1')\n  .update(key + GUID)\n  .digest('base64');\n"
+    assert scan("ws.js", "const digest = createHash('sha1').update(key + GUID).digest('base64');") == []
+    assert scan("ws.js", ws) == []
+    # strings built with encodePacked are not hashed: nothing collides
+    joined = "contract A { function u(string memory a, string memory b) public pure returns (string memory)"
+    assert scan("A.sol", joined + " { return string(abi.encodePacked(a, b)); } }") == []
+    # a library of signature helpers leaves replay to its callers; a deadline bounds replay
+    library = "library ECDSA { function r(bytes32 h, uint8 v, bytes32 a, bytes32 b) internal pure returns (address) { return ecrecover(h, v, a, b); } }"
+    assert scan("ECDSA.sol", library) == []
+    bounded = "contract P { function f(bytes32 h, bytes memory sig, uint256 deadline) external { require(deadline >= block.timestamp); address s = ECDSA.recover(h, sig); } }"
+    assert scan("P.sol", bounded) == []
+
+
+def test_round_px1_infrastructure_causes_stay_fixed() -> None:
+    terraform = '''
+resource "aws_iam_role" "fn" {
+  assume_role_policy = jsonencode({ Statement = [{ Effect = "Allow",
+    Principal = { Service = "lambda.amazonaws.com" }, Action = "sts:AssumeRole" }] })
+}
+resource "aws_instance" "web" {
+  root_block_device { encrypted = false }
+}
+resource "aws_docdb_cluster" "db" { storage_encrypted = false }
+resource "aws_s3_bucket" "site" {
+  acl = "public-read"
+  website { index_document = "index.html" }
+}
+resource "aws_iam_policy" "boundary" {
+  policy = jsonencode({ Statement = [{ Effect = "Allow", Action = "*", Resource = "*" },
+    { Effect = "Deny", Action = ["iam:CreateRole"], Resource = "*" }] })
+}
+'''
+    found = {(r.resource, r.reason) for r in iac.audit([("main.tf", terraform)])}
+    assert found == {("aws_instance.web", "STORAGE_NOT_ENCRYPTED"),
+                     ("aws_docdb_cluster.db", "STORAGE_NOT_ENCRYPTED"),
+                     ("aws_s3_bucket.site", "BUCKET_PUBLIC_WEBSITE"),
+                     ("aws_iam_policy.boundary", "POLICY_GRANTS_EVERYTHING_WITH_LIMITS")}
+    for reason in ("BUCKET_PUBLIC_WEBSITE", "POLICY_GRANTS_EVERYTHING_WITH_LIMITS",
+                   "CLUSTER_ROLE_READS_EVERY_SECRET"):
+        assert assess("KN047", {"reason_codes": [reason],
+                                "facts": {"code": "product", "does": []}})["class"] == "unproven"
+    from keynonce_guard.posture.service import posture_role
+
+    assert posture_role("policies/aws_iam_no_admin_deny.tf") == "example"
+    assert posture_role("certs/test.key") == "example"
+    assert posture_role("infra/main.tf") == "product"
+
+
+def test_trust_store_and_partly_known_moduli() -> None:
+    roots = [ec.generate_private_key(ec.SECP256R1()) for _ in range(2)]
+    store = b"".join(_cert(f"Root {i}", k, f"Root {i}", k, ca=True, days=10, start=400)
+                     for i, k in enumerate(roots))
+    assert pki.audit([("certs/ca-bundle.crt", store)], NOW) == []
+    assert {r.reason for r in pki.audit([("certs/roots-old.pem", store)], NOW)} == {"CERT_EXPIRED"}
+    composite = 3 * P1 * P2  # a small factor, the rest is not prime
+    assert {r.reason for r in pki.audit([("k.pub", _pem(composite))], NOW)} == {"RSA_MODULUS_NOT_VALID"}
+    assert {r.reason for r in pki.audit([("k.pub", _pem(3 * P1))], NOW)} == {"RSA_MODULUS_FACTORED"}

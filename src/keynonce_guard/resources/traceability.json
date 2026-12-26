@@ -440,7 +440,8 @@
       "requirement": "SR-04",
       "tests": [
         "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
-        "tests/test_misuse_posture.py::test_misuse_finding_is_at_most_likely_and_test_code_is_informational"
+        "tests/test_misuse_posture.py::test_misuse_finding_is_at_most_likely_and_test_code_is_informational",
+        "tests/test_misuse_posture.py::test_round_px1_causes_stay_fixed"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -489,7 +490,8 @@
       "threat": "TH-12",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions"
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_round_px1_infrastructure_causes_stay_fixed"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -534,7 +536,8 @@
       "requirement": "SR-04",
       "tests": [
         "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent",
-        "tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe"
+        "tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe",
+        "tests/test_misuse_posture.py::test_trust_store_and_partly_known_moduli"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -558,7 +561,8 @@
       "threat": "TH-02",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_solidity_randomness_signatures_and_packed_encoding"
+        "tests/test_misuse_posture.py::test_solidity_randomness_signatures_and_packed_encoding",
+        "tests/test_misuse_posture.py::test_round_px1_causes_stay_fixed"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     }
