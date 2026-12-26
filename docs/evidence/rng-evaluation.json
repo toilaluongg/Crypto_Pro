@@ -2,10 +2,10 @@
   "experiment": "E1 — weak RNG/nonce/key-state assurance: rules vs statistics vs ML",
   "dataset": {
     "scale": 8,
-    "scenarios": 26,
-    "events": 47834,
-    "development": 13,
-    "heldout": 13,
+    "scenarios": 35,
+    "events": 53446,
+    "development": 17,
+    "heldout": 18,
     "families": [
       "good",
       "weak_prng",
@@ -23,11 +23,11 @@
   "rules": {
     "all": {
       "metrics": {
-        "cases": 26,
-        "tp": 20,
+        "cases": 35,
+        "tp": 26,
         "fp": 0,
         "fn": 0,
-        "tn": 8,
+        "tn": 11,
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
@@ -35,11 +35,11 @@
         "ci95": {
           "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
           "precision": [
-            0.8389,
+            0.8713,
             1.0
           ],
           "recall": [
-            0.8389,
+            0.8713,
             1.0
           ],
           "f1": [
@@ -64,6 +64,14 @@
           },
           "KN004": {
             "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN007": {
+            "tp": 4,
             "fp": 0,
             "fn": 0,
             "precision": 1.0,
@@ -109,11 +117,19 @@
             "precision": 1.0,
             "recall": 1.0,
             "f1": 1.0
+          },
+          "KN055": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
           }
         }
       },
       "false_alarms_per_10k_control_events": 0.0,
-      "control_events": 19004,
+      "control_events": 21408,
       "per_family": {
         "good": [
           {
@@ -167,6 +183,27 @@
           },
           {
             "scenario_id": "D1-good-expired_decrypt_only-07",
+            "split": "heldout",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-distinct_sig_nonces-26",
+            "split": "development",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-full_length_nonce-27",
+            "split": "heldout",
+            "expected": [],
+            "observed": [],
+            "reasons": []
+          },
+          {
+            "scenario_id": "D1-good-per_device_mac-28",
             "split": "heldout",
             "expected": [],
             "observed": [],
@@ -434,16 +471,100 @@
               "KEY_USED_AFTER_REVOCATION"
             ]
           }
+        ],
+        "sig_nonce_reuse": [
+          {
+            "scenario_id": "D1-sig_nonce_reuse-ecdsa-29",
+            "split": "development",
+            "expected": [
+              "KN007"
+            ],
+            "observed": [
+              "KN007"
+            ],
+            "reasons": [
+              "SIGNATURE_NONCE_REUSED"
+            ]
+          },
+          {
+            "scenario_id": "D1-sig_nonce_reuse-elgamal-30",
+            "split": "heldout",
+            "expected": [
+              "KN007"
+            ],
+            "observed": [
+              "KN007"
+            ],
+            "reasons": [
+              "SIGNATURE_NONCE_REUSED"
+            ]
+          }
+        ],
+        "sig_nonce_biased": [
+          {
+            "scenario_id": "D1-sig_nonce_biased-p256_240-31",
+            "split": "development",
+            "expected": [
+              "KN007"
+            ],
+            "observed": [
+              "KN007"
+            ],
+            "reasons": [
+              "SIGNATURE_NONCE_BIASED"
+            ]
+          },
+          {
+            "scenario_id": "D1-sig_nonce_biased-p256_232-32",
+            "split": "heldout",
+            "expected": [
+              "KN007"
+            ],
+            "observed": [
+              "KN007"
+            ],
+            "reasons": [
+              "SIGNATURE_NONCE_BIASED"
+            ]
+          }
+        ],
+        "shared_mac": [
+          {
+            "scenario_id": "D1-shared_mac-three-33",
+            "split": "development",
+            "expected": [
+              "KN055"
+            ],
+            "observed": [
+              "KN055"
+            ],
+            "reasons": [
+              "MAC_KEY_SHARED_ACROSS_DEVICES"
+            ]
+          },
+          {
+            "scenario_id": "D1-shared_mac-five-34",
+            "split": "heldout",
+            "expected": [
+              "KN055"
+            ],
+            "observed": [
+              "KN055"
+            ],
+            "reasons": [
+              "MAC_KEY_SHARED_ACROSS_DEVICES"
+            ]
+          }
         ]
       }
     },
     "heldout": {
       "metrics": {
-        "cases": 13,
-        "tp": 10,
+        "cases": 18,
+        "tp": 13,
         "fp": 0,
         "fn": 0,
-        "tn": 4,
+        "tn": 6,
         "precision": 1.0,
         "recall": 1.0,
         "f1": 1.0,
@@ -451,11 +572,11 @@
         "ci95": {
           "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
           "precision": [
-            0.7225,
+            0.7719,
             1.0
           ],
           "recall": [
-            0.7225,
+            0.7719,
             1.0
           ],
           "f1": [
@@ -480,6 +601,14 @@
           },
           "KN004": {
             "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "KN007": {
+            "tp": 2,
             "fp": 0,
             "fn": 0,
             "precision": 1.0,
@@ -525,28 +654,36 @@
             "precision": 1.0,
             "recall": 1.0,
             "f1": 1.0
+          },
+          "KN055": {
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
           }
         }
       },
       "false_alarms_per_10k_control_events": 0.0,
-      "control_events": 8004
+      "control_events": 9208
     }
   },
   "rules_without_declared_metadata": {
-    "tp": 14,
+    "tp": 20,
     "fp": 0,
     "fn": 4,
-    "tn": 8,
+    "tn": 11,
     "precision": 1.0,
-    "recall": 0.7777777777777778,
+    "recall": 0.8333333333333334,
     "ci95": {
       "recall": [
-        0.5479,
-        0.91
+        0.6415,
+        0.9332
       ],
       "false_alarm_rate": [
         0.0,
-        0.3244
+        0.2588
       ]
     },
     "missed_families": [
@@ -561,28 +698,31 @@
   },
   "statistics_heldout": {
     "scenario_level": {
-      "tp": 1,
-      "fp": 2,
-      "fn": 8,
-      "tn": 2,
-      "precision": 0.3333333333333333,
-      "recall": 0.1111111111111111,
+      "tp": 3,
+      "fp": 3,
+      "fn": 9,
+      "tn": 3,
+      "precision": 0.5,
+      "recall": 0.25,
       "ci95": {
         "recall": [
-          0.0199,
-          0.435
+          0.0889,
+          0.5323
         ],
         "false_alarm_rate": [
-          0.15,
-          0.85
+          0.1876,
+          0.8124
         ]
       }
     },
     "families_with_an_alert": [
-      "counter_reset"
+      "counter_reset",
+      "shared_mac",
+      "sig_nonce_reuse"
     ],
     "false_alarm_controls": [
       "D1-good-counter_key_rotated-05",
+      "D1-good-per_device_mac-28",
       "D1-good-worker_keys-06"
     ],
     "cutoffs": {
@@ -695,34 +835,77 @@
         "rct_longest_run": 3,
         "apt_max_count": 6,
         "mcv_min_entropy_per_byte": 7.0414
+      },
+      {
+        "scenario_id": "D1-good-full_length_nonce-27",
+        "family": "good",
+        "alert": false,
+        "rct_longest_run": 3,
+        "apt_max_count": 7,
+        "mcv_min_entropy_per_byte": 7.4478
+      },
+      {
+        "scenario_id": "D1-good-per_device_mac-28",
+        "family": "good",
+        "alert": true,
+        "rct_longest_run": 1,
+        "apt_max_count": 0,
+        "mcv_min_entropy_per_byte": 4.1073
+      },
+      {
+        "scenario_id": "D1-sig_nonce_reuse-elgamal-30",
+        "family": "sig_nonce_reuse",
+        "alert": true,
+        "rct_longest_run": 2,
+        "apt_max_count": 16,
+        "mcv_min_entropy_per_byte": 3.9127
+      },
+      {
+        "scenario_id": "D1-sig_nonce_biased-p256_232-32",
+        "family": "sig_nonce_biased",
+        "alert": false,
+        "rct_longest_run": 2,
+        "apt_max_count": 7,
+        "mcv_min_entropy_per_byte": 7.3019
+      },
+      {
+        "scenario_id": "D1-shared_mac-five-34",
+        "family": "shared_mac",
+        "alert": true,
+        "rct_longest_run": 1,
+        "apt_max_count": 0,
+        "mcv_min_entropy_per_byte": 3.1591
       }
     ]
   },
   "statistics_all": {
     "scenario_level": {
-      "tp": 2,
-      "fp": 3,
-      "fn": 16,
-      "tn": 5,
-      "precision": 0.4,
-      "recall": 0.1111111111111111,
+      "tp": 6,
+      "fp": 4,
+      "fn": 18,
+      "tn": 7,
+      "precision": 0.6,
+      "recall": 0.25,
       "ci95": {
         "recall": [
-          0.031,
-          0.328
+          0.12,
+          0.449
         ],
         "false_alarm_rate": [
-          0.1368,
-          0.6943
+          0.1517,
+          0.6462
         ]
       }
     },
     "families_with_an_alert": [
-      "counter_reset"
+      "counter_reset",
+      "shared_mac",
+      "sig_nonce_reuse"
     ],
     "false_alarm_controls": [
       "D1-good-counter_key_rotated-05",
       "D1-good-counter_persisted-01",
+      "D1-good-per_device_mac-28",
       "D1-good-worker_keys-06"
     ],
     "cutoffs": {
@@ -737,78 +920,82 @@
     "library": "scikit-learn 1.10.0",
     "seed": 219,
     "window_events": 200,
-    "train_windows": 124,
-    "test_windows": 120,
+    "train_windows": 139,
+    "test_windows": 136,
     "random_forest_invariant_features": {
       "tp": 9,
       "fp": 0,
-      "fn": 0,
-      "tn": 4,
+      "fn": 3,
+      "tn": 6,
       "precision": 1.0,
-      "recall": 1.0,
+      "recall": 0.75,
       "ci95": {
         "recall": [
-          0.7009,
-          1.0
+          0.4677,
+          0.9111
         ],
         "false_alarm_rate": [
           0.0,
-          0.4899
+          0.3903
         ]
       },
       "window_level": {
         "tp": 62,
         "fp": 0,
-        "fn": 17,
-        "tn": 41,
+        "fn": 26,
+        "tn": 48,
         "precision": 1.0,
-        "recall": 0.7848101265822784,
+        "recall": 0.7045454545454546,
         "ci95": {
           "recall": [
-            0.6821,
-            0.8611
+            0.6023,
+            0.7897
           ],
           "false_alarm_rate": [
             0.0,
-            0.0857
+            0.0741
           ]
         }
       },
-      "missed_families": [],
+      "missed_families": [
+        "shared_mac",
+        "sig_nonce_biased",
+        "sig_nonce_reuse"
+      ],
       "false_alarm_controls": []
     },
     "random_forest_statistical_features": {
-      "tp": 7,
-      "fp": 4,
+      "tp": 10,
+      "fp": 5,
       "fn": 2,
-      "tn": 0,
-      "precision": 0.6363636363636364,
-      "recall": 0.7777777777777778,
+      "tn": 1,
+      "precision": 0.6666666666666666,
+      "recall": 0.8333333333333334,
       "ci95": {
         "recall": [
-          0.4526,
-          0.9368
+          0.552,
+          0.953
         ],
         "false_alarm_rate": [
-          0.5101,
-          1.0
+          0.4365,
+          0.9699
         ]
       },
       "window_level": {
-        "tp": 43,
-        "fp": 24,
-        "fn": 36,
-        "tn": 17,
-        "precision": 0.6417910447761194,
-        "recall": 0.5443037974683544,
+        "tp": 53,
+        "fp": 25,
+        "fn": 35,
+        "tn": 23,
+        "precision": 0.6794871794871795,
+        "recall": 0.6022727272727273,
         "ci95": {
           "recall": [
-            0.435,
-            0.6495
+            0.4978,
+            0.6982
           ],
           "false_alarm_rate": [
-            0.4337,
-            0.7224
+            0.3833,
+            0.6553
           ]
         }
       },
@@ -819,6 +1006,7 @@
       "false_alarm_controls": [
         "D1-good-counter_key_rotated-05",
         "D1-good-expired_decrypt_only-07",
+        "D1-good-per_device_mac-28",
         "D1-good-service_key_shared-04",
         "D1-good-worker_keys-06"
       ]
@@ -826,35 +1014,35 @@
     "isolation_forest_invariant_features": {
       "tp": 0,
       "fp": 0,
-      "fn": 9,
-      "tn": 4,
+      "fn": 12,
+      "tn": 6,
       "precision": null,
       "recall": 0.0,
       "ci95": {
         "recall": [
           0.0,
-          0.2991
+          0.2425
         ],
         "false_alarm_rate": [
           0.0,
-          0.4899
+          0.3903
         ]
       },
       "window_level": {
         "tp": 0,
         "fp": 0,
-        "fn": 79,
-        "tn": 41,
+        "fn": 88,
+        "tn": 48,
         "precision": null,
         "recall": 0.0,
         "ci95": {
           "recall": [
             0.0,
-            0.0464
+            0.0418
           ],
           "false_alarm_rate": [
             0.0,
-            0.0857
+            0.0741
           ]
         }
       },
@@ -865,6 +1053,9 @@
         "hardcoded_key",
         "low_entropy_boot",
         "nonce_reuse",
+        "shared_mac",
+        "sig_nonce_biased",
+        "sig_nonce_reuse",
         "timestamp_seed",
         "truncated_output",
         "weak_prng"
@@ -874,35 +1065,35 @@
     "isolation_forest_statistical_features": {
       "tp": 1,
       "fp": 2,
-      "fn": 8,
-      "tn": 2,
+      "fn": 11,
+      "tn": 4,
       "precision": 0.3333333333333333,
-      "recall": 0.1111111111111111,
+      "recall": 0.08333333333333333,
       "ci95": {
         "recall": [
-          0.0199,
-          0.435
+          0.0149,
+          0.3539
         ],
         "false_alarm_rate": [
-          0.15,
-          0.85
+          0.0968,
+          0.7
         ]
       },
       "window_level": {
         "tp": 4,
         "fp": 5,
-        "fn": 75,
-        "tn": 36,
+        "fn": 84,
+        "tn": 43,
         "precision": 0.4444444444444444,
-        "recall": 0.05063291139240506,
+        "recall": 0.045454545454545456,
         "ci95": {
           "recall": [
-            0.0199,
-            0.1231
+            0.0178,
+            0.1111
           ],
           "false_alarm_rate": [
-            0.0532,
-            0.2554
+            0.0453,
+            0.2217
           ]
         }
       },
@@ -912,6 +1103,9 @@
         "hardcoded_key",
         "low_entropy_boot",
         "nonce_reuse",
+        "shared_mac",
+        "sig_nonce_biased",
+        "sig_nonce_reuse",
         "timestamp_seed",
         "truncated_output",
         "weak_prng"
@@ -968,34 +1162,34 @@
     }
   },
   "rules_binary_heldout": {
-    "tp": 9,
+    "tp": 12,
     "fp": 0,
     "fn": 0,
-    "tn": 4,
+    "tn": 6,
     "precision": 1.0,
     "recall": 1.0,
     "ci95": {
       "recall": [
-        0.7009,
+        0.7575,
         1.0
       ],
       "false_alarm_rate": [
         0.0,
-        0.4899
+        0.3903
       ]
     },
     "ci95_confusion": {
       "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
       "precision": [
-        0.7009,
+        0.7575,
         1.0
       ],
       "recall": [
-        0.7009,
+        0.7575,
         1.0
       ],
       "specificity": [
-        0.5101,
+        0.6097,
         1.0
       ],
       "f1": [

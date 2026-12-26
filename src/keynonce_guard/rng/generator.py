@@ -31,6 +31,7 @@ EXPECTED = {
     "low_entropy_boot": ["KN027"], "nonce_reuse": ["KN004"], "counter_reset": ["KN026"],
     "fork_clone": ["KN026"], "truncated_output": ["KN028"], "hardcoded_key": ["KN001"],
     "expired_key_use": ["KN029"],
+    "sig_nonce_reuse": ["KN007"], "sig_nonce_biased": ["KN007"], "shared_mac": ["KN055"],
 }
 
 
@@ -276,6 +277,21 @@ def build(family: str, variant: str, split: str, index: int, *, scale: int = 1) 
                    profile="AES-256-GCM", value=rng.take(12), provider="os-csprng",
                    key=f"{sid}-k", expires_at=expiry,
                    lifecycle="revoked" if revoked else "active")
+    elif family == "good" and variant == "distinct_sig_nonces":   # control for sig_nonce_reuse
+        _signatures(b, rng, profile="ecdsa-p256", key=f"{sid}-k", count=6 * n)
+    elif family == "good" and variant == "full_length_nonce":     # control for sig_nonce_biased
+        _signatures(b, rng, profile="ecdsa-p256", key=f"{sid}-k", count=6 * n, nonce_bytes=32)
+    elif family == "good" and variant == "per_device_mac":        # control for shared_mac
+        _mac_keys(b, rng, devices=4, scope="device", per_device=True)
+    elif family == "sig_nonce_reuse":
+        profile = {"ecdsa": "ecdsa-p256", "elgamal": "elgamal"}[variant]
+        _signatures(b, rng, profile=profile, key=f"{sid}-k", count=4 * n, reuse=True)
+    elif family == "sig_nonce_biased":
+        nbytes = {"p256_240": 30, "p256_232": 29}[variant]
+        _signatures(b, rng, profile="ecdsa-p256", key=f"{sid}-k", count=4 * n, nonce_bytes=nbytes)
+    elif family == "shared_mac":
+        devices = {"three": 3, "five": 5}[variant]
+        _mac_keys(b, rng, devices=devices, scope="service", per_device=False)
     else:
         raise ValueError(f"unknown scenario {family}/{variant}")
     return s
@@ -297,7 +313,32 @@ PLAN: tuple[tuple[str, str, str], ...] = (
     ("truncated_output", "bits32", "development"), ("truncated_output", "bits64", "heldout"),
     ("hardcoded_key", "firmware", "development"), ("hardcoded_key", "image", "heldout"),
     ("expired_key_use", "after_expiry", "development"), ("expired_key_use", "revoked", "heldout"),
+    ("good", "distinct_sig_nonces", "development"), ("good", "full_length_nonce", "heldout"),
+    ("good", "per_device_mac", "heldout"),
+    ("sig_nonce_reuse", "ecdsa", "development"), ("sig_nonce_reuse", "elgamal", "heldout"),
+    ("sig_nonce_biased", "p256_240", "development"), ("sig_nonce_biased", "p256_232", "heldout"),
+    ("shared_mac", "three", "development"), ("shared_mac", "five", "heldout"),
 )
+
+
+def _signatures(b: _Builder, rng: LabStream, *, profile: str, key: str, count: int,
+                nonce_bytes: int = 32, reuse: bool = False) -> None:
+    """Signature events under one key. `reuse` repeats one ephemeral; otherwise each is fresh."""
+    fixed = rng.take(nonce_bytes)
+    for i in range(count):
+        t = float(i + 1)
+        value = fixed if reuse else rng.take(nonce_bytes)
+        b.emit(t=t, device="dev0", boot=0, worker="w0", material="nonce", profile=profile,
+               value=value, provider="os-csprng", operation="sign", key=key)
+
+
+def _mac_keys(b: _Builder, rng: LabStream, *, devices: int, scope: str, per_device: bool) -> None:
+    shared = rng.take(32)
+    for d in range(devices):
+        value = rng.take(32) if per_device else shared
+        b.emit(t=float(d), device=f"dev{d}", boot=0, worker="w0", material="key",
+               profile="HMAC-SHA256", value=value, provider="kms", operation="key_load",
+               key=f"mac-{d if per_device else 'svc'}", extra={"key_scope": scope})
 
 
 def generate(scale: int = 1) -> list[Scenario]:

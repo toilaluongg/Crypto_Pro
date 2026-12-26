@@ -167,9 +167,17 @@ AGENTS.md: công cụ chỉ đọc, không chạy tấn công):
 | Khóa MAC dùng chung (KN055) | Telemetry | Cùng một khóa MAC trên nhiều thiết bị | Gom theo dấu vân tay và thiết bị |
 
 Mỗi luật có test ca lỗi, ca an toàn gần giống và ca "không rõ thì im lặng". Điểm invalid curve và lỗi
-CRT đã chạy trên PCAP và chứng chỉ thật của bộ lab. Lặp nonce chữ ký và khóa MAC dùng chung cần
-telemetry mà hiện chưa có dữ liệu thật quy mô lớn, nên **chưa được đo mù**; chúng chỉ mới qua test
-đơn vị. Không mục nào làm đổi kết quả các bộ có nhãn hay benchmark Java ở trên.
+CRT đã chạy trên PCAP và chứng chỉ thật của bộ lab (lỗi CRT có bước `gcd(s^e − EM, n)` ra thừa số).
+Các luật telemetry chữ ký (lặp nonce, nonce thiên lệch, ElGamal, khóa MAC dùng chung) đã được thêm
+vào corpus D1 **có nhãn**: ba họ lỗi và ba ca lành tính, đo ở `docs/evidence/rng-evaluation.json`
+(held-out tp 13/fp 0/fn 0/tn 6). Đây **không phải đo mù**: bộ sinh và bộ phát hiện cùng do nhóm viết,
+và người dùng chưa có telemetry chữ ký thật để đo mù. Không mục nào làm đổi kết quả các bộ có nhãn
+hay benchmark Java ở trên.
+
+**Một phần cố ý không làm:** bước khôi phục khóa HNP bằng lattice (LLL/BKZ). Công cụ phát hiện *điều
+kiện* (nonce thiên lệch, `SIGNATURE_NONCE_BIASED`) vì đó là tín hiệu kiểm được từ dữ liệu, nhưng
+không dựng bộ giải lattice để trích ra private key: đó là mã tấn công khôi phục khóa, không thêm giá
+trị phát hiện, và cần bit rò từng chữ ký mà tệp không có.
 
 ## Không phát hiện được và lý do
 

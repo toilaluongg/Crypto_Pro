@@ -302,6 +302,108 @@
       ],
       "events": 800,
       "sha256": "bbcdeea7acd46f77fa916143735a8b419e1ab0e1df2f716012c1e2cad386ce0b"
+    },
+    {
+      "scenario_id": "D1-good-distinct_sig_nonces-26",
+      "family": "good",
+      "variant": "distinct_sig_nonces",
+      "split": "development",
+      "control": true,
+      "expected_rules": [],
+      "events": 1200,
+      "sha256": "5d72d23e812759d04ccf1b280ae44244e03869357d5ddb7f72747bba1eedca2c"
+    },
+    {
+      "scenario_id": "D1-good-full_length_nonce-27",
+      "family": "good",
+      "variant": "full_length_nonce",
+      "split": "heldout",
+      "control": true,
+      "expected_rules": [],
+      "events": 1200,
+      "sha256": "9877c77cd1501efb3cb0eb22ae14a0c84deb57ffd94f39849bcedac6c3245de0"
+    },
+    {
+      "scenario_id": "D1-good-per_device_mac-28",
+      "family": "good",
+      "variant": "per_device_mac",
+      "split": "heldout",
+      "control": true,
+      "expected_rules": [],
+      "events": 4,
+      "sha256": "4e646813dd4b93b0b4685fe9c7233542cda5a60f56a99d51286c76e9b8d20801"
+    },
+    {
+      "scenario_id": "D1-sig_nonce_reuse-ecdsa-29",
+      "family": "sig_nonce_reuse",
+      "variant": "ecdsa",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN007"
+      ],
+      "events": 800,
+      "sha256": "e3436b50dea89beba8cfc47e0e425a26eb74949fab93a48471b3b49e5de543bf"
+    },
+    {
+      "scenario_id": "D1-sig_nonce_reuse-elgamal-30",
+      "family": "sig_nonce_reuse",
+      "variant": "elgamal",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN007"
+      ],
+      "events": 800,
+      "sha256": "6db4411811c04354e7c9cc4ed82ade37b3afee552375e0092bc40905ea3c480a"
+    },
+    {
+      "scenario_id": "D1-sig_nonce_biased-p256_240-31",
+      "family": "sig_nonce_biased",
+      "variant": "p256_240",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN007"
+      ],
+      "events": 800,
+      "sha256": "eeb02f427adc7da6ef40ed1f76bf29e9a05b3591a005cd1f6d1d75e9374e9017"
+    },
+    {
+      "scenario_id": "D1-sig_nonce_biased-p256_232-32",
+      "family": "sig_nonce_biased",
+      "variant": "p256_232",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN007"
+      ],
+      "events": 800,
+      "sha256": "254e0cc4d5bc5d4659ab4c320d7e002981647aeea4b669992a46ba367d3a4fb8"
+    },
+    {
+      "scenario_id": "D1-shared_mac-three-33",
+      "family": "shared_mac",
+      "variant": "three",
+      "split": "development",
+      "control": false,
+      "expected_rules": [
+        "KN055"
+      ],
+      "events": 3,
+      "sha256": "91978dbcc21659ee63e1ad16209507569966730501e2a7411d43ca8c07cfff51"
+    },
+    {
+      "scenario_id": "D1-shared_mac-five-34",
+      "family": "shared_mac",
+      "variant": "five",
+      "split": "heldout",
+      "control": false,
+      "expected_rules": [
+        "KN055"
+      ],
+      "events": 5,
+      "sha256": "e1d51bca4749c9ab2e9afadb35463c17287c17e748865b7e83efb154c40b7490"
     }
   ]
 }
