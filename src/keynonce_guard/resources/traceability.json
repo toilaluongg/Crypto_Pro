@@ -31,7 +31,8 @@
       "tests": [
         "tests/test_analyzer.py::test_hardcoded_key_is_detected",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_java.py::test_padding_loop_keeps_the_copied_key"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
     },

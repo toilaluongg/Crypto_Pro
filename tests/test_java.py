@@ -496,3 +496,26 @@ def test_upload_scans_java_and_python_together(tmp_path: Path) -> None:
                          files={"file": ("s.zip", blob2.getvalue())}).json()
     assert result["finding"]["status"] == "fixed"
     assert client.get("/api/v1/evidence/integrity").json()["valid"] is True
+
+
+def test_padding_loop_keeps_the_copied_key() -> None:
+    # a key copied in, then padded with zeros in a loop, is still the caller's key (JV-3)
+    padded = """
+import javax.crypto.Cipher; import javax.crypto.spec.SecretKeySpec;
+class Box {
+  static byte[] pad(byte[] bytes) {
+    byte[] result = new byte[16];
+    System.arraycopy(bytes, 0, result, 0, bytes.length);
+    for (int i = bytes.length; i < result.length; i++) result[i] = 0x00;
+    return result;
+  }
+  static byte[] seal(byte[] key, byte[] data) throws Exception {
+    Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+    c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(pad(key), "AES"));
+    return c.doFinal(data);
+  }
+}
+"""
+    assert ("KN001", "KEY_CONSTANT") not in scan(padded)
+    fixed = padded.replace("new SecretKeySpec(pad(key)", 'new SecretKeySpec(pad("0123456789".getBytes())')
+    assert ("KN001", "KEY_CONSTANT") in scan(fixed)

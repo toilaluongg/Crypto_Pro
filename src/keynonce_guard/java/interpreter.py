@@ -845,6 +845,12 @@ class Interpreter:
             else:  # typically a fill loop: treat the whole array as rewritten
                 if ("u",) in value:  # a decoding table with constant entries, or padding
                     value = UNKNOWN
+                # padding written into the rest of an array that already holds copied bytes:
+                # the array keeps those bytes, it does not become constant
+                held = frozenset().union(*(v for k, v in obj.fields.items() if k != "length"))
+                if origins(value, state.heap) <= {"const"} and \
+                        origins(held, state.heap) - {"const", "null"}:
+                    value = held | value
                 size = obj.fields.get("length")
                 obj.fields = {REST: value, **({"length": size} if size else {})}
 

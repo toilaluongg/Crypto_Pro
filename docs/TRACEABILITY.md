@@ -32,7 +32,7 @@
 
 | Rule | Threat | Requirement | Test (regression proof) | Evidence |
 |---|---|---|---|---|
-| KN001 | TH-01 | SR-01 | `tests/test_analyzer.py::test_hardcoded_key_is_detected`<br>`tests/test_js.py::test_misuse_is_reported`<br>`tests/test_js.py::test_safe_code_is_quiet` | docs/evidence/corpus-evaluation.json |
+| KN001 | TH-01 | SR-01 | `tests/test_analyzer.py::test_hardcoded_key_is_detected`<br>`tests/test_js.py::test_misuse_is_reported`<br>`tests/test_js.py::test_safe_code_is_quiet`<br>`tests/test_java.py::test_padding_loop_keeps_the_copied_key` | docs/evidence/corpus-evaluation.json |
 | KN002 | TH-02 | SR-01 | `tests/test_analyzer.py::test_alias_and_weak_random_are_traced`<br>`tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[time-derived-nonce-expected2]`<br>`tests/test_js.py::test_misuse_is_reported`<br>`tests/test_js.py::test_safe_code_is_quiet` | docs/evidence/corpus-evaluation.json; docs/evidence/capture-evaluation.json |
 | KN003 | TH-02 | SR-03 | `tests/test_analyzer.py::test_loop_invariant_nonce_is_detected`<br>`tests/test_capture.py::test_camel_case_field_names_are_normalized`<br>`tests/test_js.py::test_misuse_is_reported`<br>`tests/test_js.py::test_safe_code_is_quiet` | docs/evidence/capture-evaluation.json |
 | KN004 | TH-02 | SR-03 | `tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed`<br>`tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly`<br>`tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files`<br>`tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog` | docs/evidence/capture-evaluation.json |
