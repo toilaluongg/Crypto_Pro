@@ -63,9 +63,14 @@ Không làm trong task này: ML/P2, tài khoản người dùng riêng (ghi là 
 
 ## 4. Last completed work
 
+- 2026-12-26 — **G23**: đổi cách phân loại Java, đo mù vòng 3 (JV-3), viết lại báo cáo và slide; chi tiết ở TASK.md. Khi trích dẫn phải nêu cả ba
+  vòng và nói vòng 3 phá quy tắc dừng: recall byte 0 25/54, 53/67, (đang đo ZN); mô tả đúng 71%, 97%, 86%; điểm yếu thật 18%, 33%, 38%.
+  **Mã `src` hiện tại chính là bản đã đo ở JV-3** (sha256 `b429ec0c…`): sửa `src/keynonce_guard/java/` thì ghi là chưa đo mù. Bản của JV-2 là `da8f74f`.
+  Lỗi đã biết, chưa sửa để giữ đúng bản đã đo: khóa của người gọi được đệm byte 0 bị gọi là "cố định"; `RandomStringUtils.random(..., SecureRandom)`
+  bị coi là nguồn yếu.
 - 2026-12-25 — **G22**: đo mù Java hai vòng (JV-1, JV-2), mỗi vòng 300 thư viện Maven; chi tiết ở TASK.md. Đã hết số vòng định trước. Khi trích dẫn
   phải nêu cả hai: recall byte 0 46% rồi 79% (70% nếu bỏ luật nhìn tên viết sau vòng 1; bản cũ trên cùng mẫu 63%), mô tả đúng 71% rồi 97%, điểm yếu thật 18% rồi 33%.
-  **Mã `src` hiện tại chính là bản đã đo ở JV-2** (sha256 `dbb9f313…`): nếu sửa `src/keynonce_guard/java/` thì ghi là chưa đo mù.
+  Mã của JV-2 có sha256 `dbb9f313…` (commit `da8f74f`).
   Không nêu tên thư viện Maven có điểm yếu trong repo.
 
 - 2026-12-25 — **G21**: thêm phân tích JavaScript/TypeScript (`src/keynonce_guard/js/`), chi tiết ở TASK.md. Hai vòng mù JS-1, JS-2 đã xong và là

@@ -803,9 +803,12 @@ Kết quả đo trên benchmark do bên khác gắn nhãn (`docs/evidence/java-b
 - CamBench_Cap: TP 200, FP 3, FN 13, TN 353 (recall 0,94; precision 0,99). Người viết chưa đọc mã các ca này.
 - CryptoAPI-Bench: lần chạy đầu trên các nhóm chưa đọc là 85/10/19/11 (TP/FP/FN/TN). Sau khi đọc lỗi và sửa,
   toàn bộ 157 ca trong phạm vi cho 122/0/3/32; đây là số của tập phát triển.
-- Đo mù trên thư viện Maven Central lạ, hai vòng, mỗi vòng 300 thư viện (`blind-java-round-1.json`, `blind-java-round-2.json`):
-  khóa và nonce bị thay bằng byte 0 bắt được 25/54 rồi 53/67; phát hiện còn mở mô tả đúng mã 106/149 rồi 123/127; là điểm yếu
-  thật 27/149 rồi 42/127. Vì vậy phải đọc mã ở chỗ được chỉ ra trước khi kết luận. Bản hiện tại là bản đã đo ở vòng 2.
+- Đo mù trên thư viện Maven Central lạ, ba vòng, mỗi vòng 300 thư viện (`blind-java-round-1.json` tới `blind-java-round-3.json`):
+  khóa và nonce bị thay bằng byte 0 bắt được 25/54, 53/67 rồi (đang đo ZN); phát hiện còn mở mô tả đúng mã 106/149, 123/127 rồi 95/110;
+  là điểm yếu thật 27/149, 42/127 rồi 42/110. Vì vậy phải đọc mã ở chỗ được chỉ ra trước khi kết luận. Bản hiện tại là bản đã đo
+  ở vòng 3. Vòng này nằm ngoài kế hoạch hai vòng đã đăng ký.
+- Chỗ chỉ dùng để giải mã, và thuật toán do giao thức công bố quy định (NTLM, ICAO 9303, SNMPv3, PDF…), được xếp "Ghi nhận" kèm lý do.
+  Khóa cố định thì không được bỏ qua theo hai lý do này. Trên mẫu vòng 3, 94 phát hiện được hạ mức như vậy và không mất điểm yếu thật nào.
 - 5 dự án thật (3.062 file): 27 cảnh báo, mỗi dự án không quá 30 giây. Không có nhãn nên không tính được recall.
 
 Giới hạn: lời gọi qua reflection, framework DI, cấu hình ngoài file và thư viện không có mã nguồn đều cho giá

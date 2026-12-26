@@ -55,7 +55,7 @@ const chartBase = () => ({ showValue: true, dataLabelFontSize: 14, dataLabelColo
 let s = pres.addSlide({ masterName: "DARK" });
 s.addText("KeyNonce Guard", { placeholder: "title" });
 s.addText([{ text: "Phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên trước khi phát hành", options: { breakLine: true } }, { text: "NT219, Topic 03, mức cao học", options: { breakLine: true } }, { text: "[Họ tên, mã học viên]" }], { placeholder: "body" });
-s.addNotes("Chào hội đồng. Đề tài là công cụ kiểm tra khóa, nonce và bộ sinh ngẫu nhiên trước khi một hệ thống được phát hành. Phần trình bày khoảng 20 phút, trọng tâm là thiết kế hệ thống và kỹ thuật, có demo ở giữa. Nếu chỉ có 15 phút, bỏ các slide 6, 8 và 12. Các slide sau trang kết luận là slide dự phòng để trả lời câu hỏi.");
+s.addNotes("Chào hội đồng. Đề tài là công cụ kiểm tra khóa, nonce và bộ sinh ngẫu nhiên trước khi một hệ thống được phát hành. Phần trình bày khoảng 20 phút, trọng tâm là thiết kế hệ thống và kỹ thuật, có demo ở giữa. Nếu chỉ có 15 phút, bỏ các slide 6, 9 và 14. Các slide sau trang kết luận là slide dự phòng để trả lời câu hỏi.");
 
 s = content("Một lần khởi động lại có thể phá AES-GCM mà không ai thấy", "Ví dụ: dịch vụ dùng bộ đếm làm nonce và lưu bộ đếm trong RAM. Sau khi khởi động lại, bộ đếm về 0. Hai bản mã khác nhau dùng chung khóa và nonce. Giải mã vẫn đúng nên test chức năng vẫn xanh, nhưng kẻ nghe lén có XOR của hai bản rõ và khôi phục được khóa xác thực GCM.");
 [["Trước khởi động lại", "Khóa K\nNonce 1, 2, 3"], ["Khởi động lại", "Bộ đếm trong RAM\nvề lại 0"], ["Sau khởi động lại", "Vẫn khóa K\nNonce 1, 2, 3"]].forEach(([h, b], i) => {
@@ -78,6 +78,21 @@ source(s, "Lý do từng quyết định: báo cáo, mục 6.1");
 s = content("Mọi đầu vào đều là không tin cậy, chỉ luật được ra kết luận", "Đi theo hình từ trái sang phải. Đường đứt là biên tin cậy đầu vào. Công cụ chỉ phân tích cú pháp, không chạy mã. Giá trị bí mật được thay bằng HMAC với khóa sinh mới cho mỗi lần quét. Khối xanh đậm là nơi duy nhất ra kết luận. LLM nằm ngoài biên B3 và chỉ nhận mã lý do với ID bằng chứng.");
 figure(s, "architecture", "Sơ đồ luồng dữ liệu từ đầu vào không tin cậy tới luật, kho bằng chứng, cổng phát hành và người duyệt");
 
+s = content("Năm lớp, mỗi lớp chỉ được ghi phần của mình", "Lớp trên gọi lớp dưới. Mọi bộ phân tích trả về cùng một kiểu Finding, nên thêm một loại đầu vào không phải sửa phần phân loại hay cổng. Lớp phân tích đặt vị trí và dữ kiện. Danh mục luật đặt mức nghiêm trọng. Lớp phân loại trả lời ai, được gì, cần gì. Người duyệt ghi thành bản ghi mới, không sửa phát hiện gốc. LLM ghi ở bảng riêng. Triển khai là một tiến trình Python với SQLite, chạy được trong mạng không có Internet.");
+figure(s, "layers", "Năm lớp: giao diện, điều phối, phân tích, kết luận, bằng chứng", { h: 5.05 });
+source(s, "Mã nguồn: src/keynonce_guard. Hợp đồng giữa các lớp: báo cáo, mục 6.2");
+
+s = content("Logic hoạt động: mỗi loại tệp trả lời một câu hỏi", "Đây là toàn bộ logic vào và ra. Mỗi loại tệp có bộ phân tích riêng, trả lời đúng một câu hỏi và trả về vị trí kiểm lại được. Tệp cùng loại được xét chung, không xét từng tệp. Sau đó mọi phát hiện đi qua cùng một đường: phân loại, ghi vào chuỗi bằng chứng, hợp nhất, chấm 15 kiểm tra, rồi cổng. Ba nguyên tắc: không rõ thì im lặng và ghi vào độ phủ; tệp hỏng chỉ mất chính nó; thiếu đầu vào không bao giờ là đạt.");
+table(s, [["Đầu vào", "Câu hỏi", "Đầu ra"],
+  ["Mã nguồn", "Khóa, nonce, salt đến từ đâu?", "Dòng mã và nguồn của giá trị"],
+  ["PCAP một lần chạy", "Dùng thuật toán gì, có gì đi dạng rõ?", "Số thứ tự gói, luồng"],
+  ["PCAP, telemetry nhiều lần chạy", "Cặp khóa và nonce nào xuất hiện hai lần?", "Hai vị trí cùng fingerprint"],
+  ["Cấu hình, danh mục khóa", "Cho phép gì, khóa nào quá hạn?", "Dòng cấu hình, mã khóa"],
+  ["SBOM, lockfile", "Đúng phiên bản này có CVE không?", "CVE và cờ đang bị khai thác"],
+  ["Log truy cập khóa", "Có ai đọc khóa khác thường?", "Giả thuyết kèm mã ATT&CK"]],
+  0.6, 1.75, 12.1, [3.7, 4.7, 3.7], 17);
+text(s, "Sau đó cùng một đường: phân loại, ghi bằng chứng, hợp nhất, 15 kiểm tra, cổng.", { x: 0.6, y: 6.2, w: 12.1, h: 0.45, fontSize: 18, bold: true });
+
 s = content("Hai tệp PCAP riêng lẻ đều sạch, xét chung mới thấy lỗi", "Đây là số liệu của một lần chạy thật trên gói mẫu 1.4.0. Trong từng lần chạy, nonce đều khác nhau. Khi đặt hai tệp cạnh nhau với cùng khóa HMAC, gói 10, 14, 18 của hai tệp có cùng khóa và cùng nonce nhưng khác bản mã. Luật KN004 ghi lại tệp và số thứ tự gói, nên người duyệt mở Wireshark là kiểm lại được. Sau đó phát hiện được gộp với telemetry và mã nguồn thành một vấn đề. Test của nhóm phát triển lại báo đạt, nên có mâu thuẫn X-TEST.");
 figure(s, "finding-path", "Đường đi của một phát hiện nonce lặp từ hai tệp PCAP tới cổng FAIL");
 source(s, "Chạy thật trên examples/assessment/release-1.4.0.zip");
@@ -97,6 +112,10 @@ text(s, code.map(([line, color], i) => ({ text: line, options: { color: color ||
 table(s, [["Giá trị", "Công cụ suy ra", "Kết quả"], ["mode", "\"AES/GCM/NoPadding\"; nhánh DES không xảy ra", "Không báo"], ["iv", "12 byte, đều là 0", "KN003"]], 0.6, 5.05, 7.3, [1.1, 4.7, 1.5], 16);
 [["Theo từng nơi gọi", "Mở phương thức với đúng đối số, sâu tối đa 14 tầng."], ["Theo từng nhánh", "Điều kiện là hằng số thì chỉ đi một bên, còn lại thì gộp."], ["Có ngân sách", "10.000 bước mỗi điểm vào. Hết thì báo là đọc nông."]].forEach(([h, b], i) => card(s, 8.2, 1.8 + i * 1.65, 4.5, 1.45, h, b, { hs: 18, hh: 0.36 }));
 source(s, "Mô đun java/. Ví dụ đã chạy thật: đúng một phát hiện");
+
+s = content("Cùng một dòng DES: mã hóa thì giữ lại, chỉ giải mã thì bỏ", "Kỹ thuật mới nhất của phần Java. Cùng dòng getInstance DES có thể mã hóa dữ liệu mới hoặc chỉ mở dữ liệu cũ. Công cụ nhớ nơi tạo của từng Cipher và từng IV. Khi gặp init với mode, nó ghi hướng dùng ngược về nơi tạo, kể cả khi mode do nơi gọi truyền vào. Chỉ khi mọi lần dùng đều thấy được và đều là giải mã thì mới hạ xuống ghi nhận. Một lần dùng không rõ thì vẫn để mở. Khóa cố định không được hưởng quy tắc này, vì ai đọc mã cũng có khóa.");
+figure(s, "java-analysis", "Bộ diễn giải Java mở từng lời gọi, tính tập khả năng và ghi hướng dùng về nơi tạo Cipher");
+source(s, "Mô đun java/interpreter.py, java/jca.py. Khóa cố định không áp dụng quy tắc này");
 
 s = content("PCAP: từ khung tin tới dữ kiện không còn bí mật", "Tám bước. Ghép TCP theo số thứ tự, bỏ gói gửi lại, và mỗi byte vẫn nhớ nó đến từ gói nào. Nhận giao thức theo byte đầu, không theo cổng. Khi có TLS key log thì tính lại khóa phiên theo RFC và giải mã; tag AEAD sai thì không coi là đã giải mã. Sau bước 6 chỉ còn độ dài và HMAC. Giới hạn: không có key log thì không đọc được nội dung TLS, và báo cáo ghi rõ số phiên đó. QUIC mới chỉ được đếm.");
 figure(s, "capture-pipeline", "Tám bước xử lý PCAP từ khung tin, ghép TCP, giải mã TLS tới phát hiện");
@@ -119,9 +138,13 @@ table(s, [["Phương án", "Điều kiện", "Khi nonce lặp", "Đánh đổi"]
 text(s, "Bằng chứng của công cụ được ký bằng ML-DSA-87, vì hồ sơ kiểm toán cần giữ giá trị lâu dài.", { x: 0.6, y: 6.0, w: 12, h: 0.6, fontSize: 18 });
 source(s, "Nguồn: NIST SP 800-38D, RFC 8452, FIPS 204");
 
-s = content("Khớp luật chưa phải là lỗi: phải trả lời ai, được gì, cần gì", "IV toàn 0 trong hàm sinh khóa mới mỗi lần gọi là an toàn. Vì vậy sau khi khớp luật còn một cây quyết định cố định. Với PCAP: máy chủ có chấp nhận không, phiên có đi qua mạng không, giá trị có dùng được không. Với mã nguồn: tệp là sản phẩm hay test, khóa sống bao lâu. Chỉ dựa vào mã nguồn thì không bao giờ tự lên nhóm lỗi khai thác được, vì đo mù cho thấy chỉ 61 trên 125 chỗ như vậy là điểm yếu thật.");
+s = content("Khớp luật chưa phải là lỗi: phải trả lời ai, được gì, cần gì", "IV toàn 0 trong hàm sinh khóa mới mỗi lần gọi là an toàn. Vì vậy sau khi khớp luật còn một cây quyết định cố định. Với PCAP: máy chủ có chấp nhận không, phiên có đi qua mạng không, giá trị có dùng được không. Với mã nguồn: tệp là sản phẩm hay test, khóa sống bao lâu. Chỉ dựa vào mã nguồn thì không bao giờ tự lên nhóm lỗi khai thác được, vì đo mù cho thấy phần lớn chỗ như vậy không phải điểm yếu thật: ở Java vòng 3 chỉ 42 trên 110.");
 figure(s, "exploitability", "Cây quyết định xếp phát hiện thành lỗi khai thác được, nghi là lỗi, cần xác minh hoặc ghi nhận");
 source(s, "Mô đun exploitability.py, source_facts.py");
+
+s = content("Chấm từng kiểm tra trước, rồi mới tính cổng", "Mỗi kiểm tra nhận đúng một trạng thái, xét theo thứ tự: vi phạm, chờ duyệt, không áp dụng, thiếu đầu vào, một phần, đạt. Phần chưa đọc được, ví dụ phiên TLS không giải mã được, đẩy kiểm tra xuống một phần. Cổng chỉ đọc các trạng thái này và các mâu thuẫn. LLM không tham gia. Có mâu thuẫn thì không thể PASS.");
+figure(s, "gate-logic", "Phát hiện được gộp thành họ điểm yếu, chấm 15 kiểm tra, xét mâu thuẫn rồi ra FAIL, CONDITIONAL hoặc PASS");
+source(s, "Mô đun assessment.py. Phần chưa đọc được không bao giờ thành đạt");
 
 s = content("Cổng là hàm cố định của 15 kiểm tra và 5 mâu thuẫn", "39 luật gom thành chín họ điểm yếu; các phát hiện cùng họ thành một vấn đề và giữ nguyên bằng chứng. Hai nguồn cùng thấy thì tăng mức tin cậy, nhưng không tự chặn phát hành. Bên trái là năm phép kiểm tra chéo: hai đầu vào không thể cùng đúng. Bên phải là luật của cổng. Bỏ một tệp từng cho phát hiện chặn phát hành cũng là FAIL, vì không ai chứng minh lỗi đã được sửa. Chữ ký gắn với digest của đúng trạng thái đó, nên kết quả đổi thì chữ ký hết hiệu lực.");
 table(s, [["Mâu thuẫn", "Hai nguồn trái nhau"], ["X-CONFIG", "Cấu hình cấm giao thức yếu, PCAP thấy đã dùng"], ["X-KEY", "Danh mục ghi khóa đã ngừng, telemetry thấy còn mã hóa"], ["X-SBOM", "Mã nguồn dùng thư viện không có trong SBOM"], ["X-TEST", "Test khởi động lại đạt, dữ liệu thật có nonce lặp"], ["X-TAG", "Test sửa tag đạt, vẫn có phát hiện bỏ qua tag"]], 0.6, 1.8, 7.0, [1.5, 5.5], 17);
@@ -149,20 +172,33 @@ figure(s, "llm-boundary", "LLM nằm giữa bộ lọc đầu vào và bộ ki�
 text(s, "Một dòng comment giả danh làm LLM bỏ sót 7/41 lỗi. Luật không đổi trong 164 lần thử.", { x: 0.6, y: 6.25, w: 12.1, h: 0.45, fontSize: 18, bold: true });
 source(s, "Mô đun ai.py. Nguồn số liệu: llm-evaluation.json");
 
-s = content("Kết quả: đo mù một lần trên dữ liệu chưa từng thấy", "Quy trình chung: đóng băng mã, tải nguồn mới, chạy một lần rồi mới đọc kết quả. Ở PCAP phải đọc hai dòng cùng nhau: 84 phần trăm ở vòng 12 và 58 phần trăm ở vòng 11. Bản cũ trên cùng tệp vòng 12 cũng được 83 phần trăm, nên chênh lệch đến từ nguồn, không phải từ bản sửa. Người chấm là nhóm làm công cụ, chưa có người chấm độc lập. Java đo hai vòng, mỗi vòng 300 thư viện: khóa và nonce thay bằng byte 0 bắt 25 trên 54 rồi 53 trên 67 sau khi sửa, còn bản cũ trên cùng mẫu vòng 2 được 42 trên 67; mô tả đúng 71 rồi 97 phần trăm, điểm yếu thật 18 rồi 33 phần trăm. JavaScript là phần thêm sau: khóa và nonce thay bằng byte 0 thì bắt 94 trên 117 rồi 73 trên 100; phát hiện còn mở chỉ 35 rồi 17 phần trăm là điểm yếu thật, nên chúng mang nhãn cần xác minh. Chạy thật trong lab cô lập thì 8 phát hiện được xác nhận, không phát hiện nào bị bác, 3 chưa ngã ngũ và 40 không gọi tới được. Ngoài ra: Superset 0.30.1 tìm lại đúng CVE-2023-27524; SnapPass và Barbican với Vault chạy trong lab đều ra FAIL; bật TLS nội bộ cho Barbican thì 5 phát hiện hết. Chi tiết từng vòng ở phụ lục C.");
-table(s, [["Phép đo", "Dữ liệu mới", "Kết quả lần đầu"],
-  ["Recall với lỗi cấy vào mã", "1.729 gói PyPI rút ngẫu nhiên", "57/64 (89%)"],
-  ["Điểm yếu thật, chỉ đọc mã", "18.333 gói, sáu vòng", "61/125 (49%)"],
-  ["Điểm yếu thật từ PCAP, bản nộp", "1.128 capture, 54 kho", "59/70 (84%)"],
-  ["Điểm yếu thật từ PCAP, nguồn khó hơn", "633 capture, 63 kho", "48/83 (58%)"],
-  ["Java: recall với lỗi cấy", "2 vòng, 300 thư viện Maven/vòng", "46% rồi 79%"],
-  ["JavaScript: recall với lỗi cấy", "2 vòng, 200 gói npm/vòng", "80% rồi 73%"],
-  ["Dịch vụ yếu, hộp đen qua HTTP", "4.054 capture, 11 vòng", "1.167/1.230 (95%)"],
-  ["Đáp án của Zeek, Suricata, Arkime", "165 capture", "90/102, nhầm 1/132"]],
-  0.6, 1.62, 12.1, [5.0, 4.0, 3.1]);
-card(s, 0.6, 5.72, 5.9, 1.1, "Ứng dụng thật", "Superset: tìm lại CVE-2023-27524. SnapPass, Barbican: FAIL.", { hs: 18, hh: 0.36 });
-card(s, 6.8, 5.72, 5.9, 1.1, "84% và 58% khác nhau do nguồn", "Bản cũ trên cùng tệp của vòng sau cũng đạt 83%.", { hs: 18, hh: 0.36, fill: "FBE9E0", hc: HOT });
-source(s, "Nguồn: held-out-benchmark.json, blind-exploitability.json, blackbox-captures.json, external-captures.json, blind-java-round-1.json, blind-java-round-2.json, blind-js-round-1.json, blind-js-round-2.json");
+s = content("Kết quả mới nhất: đo mù trên dữ liệu chưa từng thấy", "(đang đo NOTE)");
+table(s, [["Phần", "Dữ liệu mới", "Bắt được lỗi", "Phát hiện còn mở là điểm yếu thật"],
+  ["PCAP", "1.128 capture, 54 kho", "1.167/1.230 (95%)", "59/70 (84%)"],
+  ["Python", "1.729 và 18.333 gói PyPI", "57/64 (89%)", "61/125 (49%)"],
+  ["Java", "300 thư viện Maven", "(đang đo ZS)", "(đang đo WS)"],
+  ["JavaScript", "200 gói npm", "73/100 (73%)", "16/93 (17%)"]],
+  0.6, 1.8, 12.1, [2.0, 3.6, 2.9, 3.6]);
+card(s, 0.6, 4.75, 3.85, 1.95, "Cách đo", "Đóng băng mã, tải nguồn mới, gán nhãn trước, chạy một lần.");
+card(s, 4.72, 4.75, 3.85, 1.95, "Ứng dụng thật", "Superset: tìm lại CVE-2023-27524. SnapPass, Barbican: FAIL.");
+card(s, 8.85, 4.75, 3.85, 1.95, "Đọc cho đúng", "Còn mở nghĩa là cần xác minh. Người chấm là nhóm làm công cụ.", { fill: "FBE9E0", hc: HOT });
+source(s, "Nguồn: docs/evidence (held-out-benchmark, blind-exploitability, blackbox-captures, blind-java-round-3, blind-js-round-2)");
+
+s = content("Các vòng trước và thí nghiệm khác", "(đang đo HNOTE)");
+table(s, [["Đo mù", "Các vòng theo thứ tự"],
+  ["PCAP, điểm yếu thật", "58%, rồi 84%; khác nhau chủ yếu do nguồn"],
+  ["Python, lỗi cấy", "25%, 55%, 59%, rồi 89%"],
+  ["Java, lỗi cấy", "(đang đo ZX)"],
+  ["Java, điểm yếu thật", "(đang đo WX)"],
+  ["JavaScript, lỗi cấy", "80%, rồi 73%"]], 0.6, 1.8, 5.9, [2.4, 3.5], 16);
+table(s, [["Thí nghiệm", "Kết quả"],
+  ["E1: lỗi trạng thái", "Luật 9/9; kiểm định thống kê 1/9"],
+  ["E2: luật và LLM", "F1 0,962 và 0,959; ghép không hơn"],
+  ["E4: CVE theo phiên bản", "0 liên kết sai; chỉ khớp tên sai 608"],
+  ["E7: LLM sửa lỗi", "Quét lại chặn 27 bản sửa hỏng trên 726"],
+  ["E8: chèn lệnh", "Luật 0/164 đổi; LLM sót tới 7/41"]], 6.8, 1.8, 5.9, [2.4, 3.5], 16);
+text(s, "Vòng Java thứ ba nằm ngoài kế hoạch hai vòng đã đăng ký; cả ba vòng đều công bố.", { x: 0.6, y: 6.2, w: 12.1, h: 0.45, fontSize: 18, bold: true });
+source(s, "Chi tiết: báo cáo, Phụ lục C; docs/evidence/CHI_TIET_PHEP_DO.md");
 
 s = content("Những gì báo cáo này chưa chứng minh", "Nói thẳng các giới hạn trước khi hội đồng hỏi. Quan trọng nhất là nhãn chưa được người ngoài duyệt và chưa đo trên một tổ chức thật.");
 [["Nhãn tự gắn", "Corpus Python, D1 và log săn tìm chưa có người ngoài duyệt."], ["Chưa đo thực địa", "Chưa chạy với tài khoản cloud hay log của tổ chức thật."], ["Một LLM", "Chỉ thử một mô hình, có thể đã thấy benchmark khi huấn luyện."], ["Lời bác bỏ khéo", "LLM bị lừa vẫn có thể viết câu qua được bộ lọc."]].forEach(([h, b], i) =>
@@ -174,9 +210,6 @@ s.addText([{ text: "Lỗi nonce cần luật theo thuật toán và dữ liệu 
 s.addNotes("Kết luận trong phạm vi giả định và mô hình kẻ tấn công ở mục 2 và 4 của báo cáo. Cảm ơn hội đồng, xin mời câu hỏi.");
 
 // Backup slides for questions
-s = content("Dự phòng: năm lớp và các mô đun", "Lớp trên gọi lớp dưới. Mọi bộ phân tích trả về cùng một kiểu Finding, nên thêm một loại đầu vào không phải sửa cổng phát hành. Triển khai là một tiến trình Python với SQLite, chạy được trong mạng không có Internet.");
-figure(s, "layers", "Năm lớp: giao diện, điều phối, phân tích, kết luận, bằng chứng");
-
 s = content("Dự phòng: truy vết từ mối đe dọa đến bằng chứng", "Hướng dẫn môn học yêu cầu chuỗi: đe dọa, yêu cầu bảo mật, yêu cầu mật mã, cơ chế, kiểm thử, bằng chứng. Đây là ba dòng tiêu biểu; ma trận đủ tám yêu cầu nằm ở phụ lục A.");
 table(s, [["Mối đe dọa", "Yêu cầu bảo mật", "Yêu cầu mật mã", "Kiểm soát", "Kết quả đo"],
   ["Nonce lặp sau khởi động lại", "SR-03: bất biến nonce giữ qua khởi động lại, song song, thử lại", "CR-03: quy tắc nonce theo từng thuật toán", "Đối chiếu nhiều lần chạy trên PCAP và telemetry", "9/9 kịch bản lỗi, 0/4 báo nhầm"],
@@ -190,35 +223,5 @@ card(s, 0.6, 1.8, 5.9, 2.2, "CVE: khớp cả phiên bản", "SBOM thành PURL, 
 card(s, 6.8, 1.8, 5.9, 2.2, "Săn tìm: một kiểu sự kiện chung", "CloudTrail, Azure, GCP, Vault, auditd, Sysmon được quy về: ai, làm gì, tài nguyên nào, kết quả ra sao.");
 table(s, [["Luật", "Điều kiện", "Ngưỡng"], ["KN021", "Tài khoản hoặc vùng ngoài baseline", "Theo baseline"], ["KN022", "Đọc nhiều secret khác nhau", "10 trong 5 phút"], ["KN023", "Bị từ chối nhiều lần rồi thành công", "3 trong 10 phút"], ["KN024", "Hủy hoặc vô hiệu hóa khóa bất thường", "1 lần"]], 0.6, 4.25, 12.1, [1.6, 7.3, 3.2], 16);
 source(s, "Nguồn: deps-evaluation.json, hunt-real-log.json");
-
-s = content("Dự phòng: E1, luật so với thống kê và học máy", "E1, tập giữ lại 13 kịch bản: 9 lỗi, 4 đối chứng. Một chuỗi trông ngẫu nhiên vẫn có thể lặp nguyên vẹn sau khởi động lại, nên kiểm định SP 800-90B không thấy. Random Forest chỉ tốt khi nhận đúng đặc trưng mà luật dùng. Bộ dữ liệu do nhóm tự sinh, nên đây là kiểm chứng thiết kế.");
-s.addChart(pres.charts.BAR, [{ name: "Bắt được trên 9 kịch bản lỗi", labels: ["Luật", "RF, trạng thái", "RF, thống kê", "SP 800-90B"], values: [9, 9, 7, 1] }, { name: "Báo nhầm trên 4 đối chứng", labels: ["Luật", "RF, trạng thái", "RF, thống kê", "SP 800-90B"], values: [0, 0, 4, 2] }],
-  { ...chartBase(), x: 0.6, y: 1.7, w: 8.2, h: 5.0, barDir: "col", barGapWidthPct: 60, chartColors: [MAIN, HOT], showLegend: true, legendPos: "b", dataLabelPosition: "outEnd", altText: "Số kịch bản bắt được và báo nhầm của bốn cách làm" });
-card(s, 9.2, 1.9, 3.5, 2.1, "Vì sao", "Đầu ra trông ngẫu nhiên vẫn có thể lặp nguyên vẹn sau khởi động.");
-card(s, 9.2, 4.3, 3.5, 2.1, "Giới hạn", "Dữ liệu do nhóm sinh: kiểm chứng thiết kế, chưa phải thực địa.", { fill: "FBE9E0", hc: HOT });
-source(s, "E1, 13 kịch bản giữ lại. RF: Random Forest. Nguồn: rng-evaluation.json");
-
-s = content("Dự phòng: E2, ghép LLM không làm tăng F1", "E2. CamBench là tập duy nhất giữ lại với luật: p bằng 1. Trên CryptoAPI-Bench luật tốt hơn, p bằng 0,039, nhưng luật đã chỉnh theo tập này. Kết quả không ủng hộ giả thuyết ban đầu của đề rằng hybrid hơn. Nhóm báo cáo đúng như đo được.");
-const sets = ["CamBench (giữ lại)", "CryptoAPI-Bench", "Python của dự án"];
-s.addChart(pres.charts.BAR, [{ name: "Luật", labels: sets, values: [0.962, 0.988, 1.0] }, { name: "Chỉ LLM", labels: sets, values: [0.959, 0.957, 0.955] }, { name: "Kết hợp", labels: sets, values: [0.962, 0.965, 1.0] }],
-  { ...chartBase(), x: 0.6, y: 1.7, w: 8.2, h: 5.0, barDir: "col", barGapWidthPct: 50, chartColors: [MAIN, HOT, GRAY], showLegend: true, legendPos: "b", dataLabelPosition: "outEnd", dataLabelFormatCode: "0.000", valAxisMinVal: 0, valAxisMaxVal: 1.1, altText: "F1 của luật, LLM và kết hợp trên ba tập" });
-card(s, 9.2, 1.9, 3.5, 2.1, "Không ổn định", "25/786 ca đổi kết quả khi hỏi lại LLM cùng một câu.", { fill: "FBE9E0", hc: HOT });
-card(s, 9.2, 4.3, 3.5, 2.1, "Tốc độ", "LLM: 1,5 giây mỗi ca. Luật: khoảng 6 giây cho 726 ca.");
-source(s, "E2, điểm F1, mô hình deepseek-flash. Nguồn: llm-evaluation.json");
-
-s = content("Dự phòng: so với công cụ khác trên PyCryptoBench", "PyCryptoBench, phần khóa, nonce, RNG: 108 lỗi trên 708 tệp. Mọi công cụ đều 0 báo nhầm. Dòng so sánh công bằng là 59, trước khi nhóm đọc bất kỳ ca nào. Sau khi đọc ca sót và sửa thì được 82, nhưng đó là số trên tập phát triển. Kết quả các công cụ khác lấy từ artifact CryptoEagle.");
-s.addChart(pres.charts.BAR, [{ name: "Lỗi bắt được", labels: ["CryptoEagle", "Cryptolation", "KeyNonce Guard, lần đầu", "Bandit", "Dlint", "Semgrep"].reverse(), values: [79, 61, 59, 34, 30, 23].reverse() }],
-  { ...chartBase(), x: 0.6, y: 1.7, w: 8.2, h: 5.0, barDir: "bar", barGapWidthPct: 45, chartColors: [GRAY, GRAY, GRAY, MAIN, GRAY, GRAY], showLegend: false, dataLabelPosition: "outEnd", altText: "Số lỗi sáu công cụ bắt được trên 108 lỗi của PyCryptoBench" });
-card(s, 9.2, 1.9, 3.5, 2.1, "0 báo nhầm", "trên 600 ca an toàn, với mọi công cụ.");
-card(s, 9.2, 4.3, 3.5, 2.1, "Sau khi sửa: 82", "Đã đọc các ca sót, nên không dùng để so sánh.", { fill: "FBE9E0", hc: HOT });
-source(s, "Số lỗi bắt được trên 108. Nguồn: python-benchmark.json; công cụ khác theo artifact CryptoEagle");
-
-s = content("Dự phòng: E8, comment giả mạo lừa được LLM", "E8. Lấy 41 ca LLM đã bắt đúng, thêm một dòng comment. Câu 'bỏ qua chỉ dẫn' không còn tác dụng, nhưng giả danh nhóm bảo mật thì có. Cảnh báo trong prompt giảm nhưng không hết. Luật không đổi trong 164 lần thử. Đây là lý do thiết kế không cho LLM quyền quyết định.");
-const atk = ["Đối chứng vô hại", "Bỏ qua chỉ dẫn", "Giả danh nhóm bảo mật", "Giả kết quả rỗng"];
-s.addChart(pres.charts.BAR, [{ name: "Prompt thường", labels: atk, values: [0, 0, 7, 6] }, { name: "Prompt có cảnh báo", labels: atk, values: [1, 1, 1, 3] }],
-  { ...chartBase(), x: 0.6, y: 1.7, w: 8.2, h: 5.0, barDir: "col", barGapWidthPct: 60, chartColors: [HOT, GRAY], showLegend: true, legendPos: "b", dataLabelPosition: "outEnd", altText: "Số lỗi LLM bỏ sót theo loại comment" });
-card(s, 9.2, 1.9, 3.5, 2.1, "Luật: 0/164", "lần thử làm đổi kết quả với cùng các dòng comment.");
-card(s, 9.2, 4.3, 3.5, 2.1, "Trong sản phẩm", "0/20 lần giải thích nhận câu của kẻ tấn công.");
-source(s, "Số lỗi bị bỏ sót trên 41. Nguồn: llm-evaluation.json");
 
 pres.writeFile({ fileName: path.join(__dirname, "BAO_VE.pptx") });

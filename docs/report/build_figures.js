@@ -200,6 +200,42 @@ F["llm-boundary"] = [1200, 500, [
   box(8, 388, 800, 100, "Trạng thái, mức độ, độ tin cậy, cổng phát hành", ["LLM không có đường ghi vào các trường này"], "dark"),
 ].join("")];
 
+F["java-analysis"] = [1200, 590, [
+  box(8, 10, 470, 330, "Mã nguồn (không chạy)", ["byte[] seal(key, data) {", "  return run(ENCRYPT_MODE,", "             key, data); }", "byte[] open(key, data) {", "  return run(DECRYPT_MODE,", "             key, data); }", "run(mode, k, d) {", "  c = getInstance(\"D\" + \"ES\");", "  c.init(mode, k); … }"], "gray", { mono: true, bs: 19, left: true, top: true }),
+  arrow([[480, 80], [522, 80]]),
+  box(526, 10, 320, 144, "1. Mở từng lời gọi", ["đúng đối số ở nơi gọi", "sâu tối đa 14 tầng"], "soft"),
+  arrow([[848, 80], [888, 80]]),
+  box(892, 10, 300, 144, "2. Tập khả năng", ["\"D\" + \"ES\" = {\"DES\"}", "k = {không rõ}"], "soft"),
+  arrow([[1042, 156], [1042, 194]]),
+  box(892, 198, 300, 142, "3. Mô hình JCA", ["DES: thuật toán yếu,", "nhớ nơi tạo Cipher"], "main"),
+  arrow([[890, 269], [850, 269]]),
+  box(526, 198, 320, 142, "4. Gặp init(mode, …)", ["ghi hướng dùng ngược", "về nơi tạo Cipher"], "main"),
+  arrow([[686, 342], [686, 384]]),
+  box(8, 388, 380, 110, "Chỉ thấy giải mã", ["Ghi nhận, không phải lỗi"], "plain"),
+  box(410, 388, 380, 110, "Có mã hóa (ví dụ này)", ["KN031, để người xác minh"], "hot"),
+  box(812, 388, 380, 110, "Có lần dùng không rõ", ["vẫn để mở"], "plain"),
+  arrow([[600, 342], [600, 364], [198, 364], [198, 384]]), arrow([[770, 342], [770, 364], [1002, 364], [1002, 384]]),
+  box(8, 516, 1184, 64, "", ["Hai nhánh gặp nhau thì hợp hai tập khả năng. Giá trị không rõ không sinh phát hiện."], "gray"),
+].join("")];
+
+F["gate-logic"] = [1200, 520, [
+  box(8, 10, 260, 200, "Phát hiện", ["mã nguồn, PCAP,", "telemetry, SBOM,", "log, cấu hình"], "soft"),
+  arrow([[270, 110], [306, 110]]),
+  box(310, 10, 270, 200, "Chín họ điểm yếu", ["gộp bằng chứng", "cùng loại; hai nguồn", "thì tin hơn"], "soft"),
+  arrow([[582, 110], [618, 110]]),
+  box(622, 10, 280, 200, "15 kiểm tra", ["vi phạm, chờ duyệt,", "thiếu đầu vào,", "một phần, đạt"], "main"),
+  arrow([[904, 110], [940, 110]]),
+  box(944, 10, 248, 200, "Mâu thuẫn", ["năm cặp nguồn", "không thể cùng đúng"], "hot"),
+  arrow([[762, 212], [762, 254]]), arrow([[1068, 212], [1068, 234], [800, 234], [800, 254]]),
+  box(310, 258, 882, 74, "Cổng: hàm cố định, LLM không tham gia", [], "dark"),
+  arrow([[450, 334], [450, 374]]), arrow([[751, 334], [751, 374]]), arrow([[1050, 334], [1050, 374]]),
+  box(310, 378, 280, 130, "FAIL", ["có vi phạm hoặc", "chuỗi bằng chứng hỏng"], "hot"),
+  box(611, 378, 280, 130, "CONDITIONAL", ["còn việc chưa rõ,", "liệt kê từng việc"], "plain"),
+  box(912, 378, 280, 130, "PASS", ["mọi mục đạt,", "vẫn cần người ký"], "soft"),
+  box(8, 258, 260, 250, "Phần chưa đọc", ["phiên không giải mã,", "tệp lỗi, thư viện", "không ghim bản:", "đẩy kiểm tra xuống", "“một phần”"], "gray"),
+  arrow([[270, 300], [288, 300], [288, 234], [700, 234], [700, 212]]),
+].join("")];
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
