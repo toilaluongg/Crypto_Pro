@@ -277,3 +277,11 @@ là nguyên tố và an toàn, **không tự sinh**. Toán ElGamal và khôi ph�
 là dựng, vì chữ ký ElGamal lặp k **không tồn tại** trong dữ liệu công khai (scheme bị GnuPG loại từ
 2003). Test `test_elgamal_reused_k_...` ghim hằng số nhóm vào đúng chuẩn RFC 2409 để không trôi sang
 số nguyên tố tự chế. Logic phát hiện lặp dùng chung đường mã với ca ECDSA thật (celic) đã chứng.
+
+### ElGamal: đối chiếu với implementation tham chiếu độc lập
+Vì không có corpus chữ ký ElGamal công khai (PyCrypto tự ghi trong self-test là không có vector công
+khai và phải tự sinh), mình kiểm `elgamal_recover_key` bằng cách **đối chiếu với thuật toán độc lập**
+của `jvdsn/crypto-attacks` (nonce_reuse.py): khôi phục k từ `(s1-s2)·k ≡ m1-m2 (mod p-1)` rồi x từ
+`r·x ≡ m1-k·s1 (mod p-1)`. Trên tham số RFC 2409 Group 1 thật, cả hai cho đúng khóa riêng và khớp
+nhau (`test_elgamal_recovery_matches_an_independent_reference`). Thuật toán tham chiếu được viết lại,
+không import code ngoài (theo AGENTS.md).

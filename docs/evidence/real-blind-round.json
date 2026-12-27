@@ -92,5 +92,8 @@
     "KN007 trên chữ ký THẬT (1000 chữ ký công khai của celic/ecdsa-repeat-nonce): detector production bắt ĐÚNG 1 ca lặp nonce (hai chữ ký chung r) giữa 999 r duy nhất, 0 bias giả. Chỉ phát hiện, không khôi phục khóa. Bias KHÔNG suy ra được từ (z,s,r) công khai vì r luôn đủ rộng — cần telemetry ghi độ dài bit thực của nonce; đây là giới hạn thật, ghi trong adapter rng/signatures.py.",
     "KN007 bias trên dữ liệu THẬT (Minerva 50k, Athena smartcard + libgcrypt): nonce VALUE đều (mean bit-0-đầu ~1.0 = không lệch) nên detector im ĐÚNG - lỗ hổng Minerva là timing side-channel, ngoài phạm vi. Dữ liệu thật này giúp sửa một bug báo nhầm trong luật bias (đếm ngưỡng -> z-test).",
     "ElGamal lặp k: nhóm dùng trong demo là RFC 2409 First Oakley Group (768-bit MODP Group 1) - số nguyên tố AN TOÀN chuẩn Internet công khai, KHÔNG tự sinh. Toán ElGamal và khôi phục khóa là thật; chỉ việc lặp ephemeral là dựng, vì không có corpus chữ ký ElGamal lặp k công khai (scheme bị GnuPG loại 2003). KN055 khóa MAC đối xứng dùng chung: không có telemetry công khai; nguồn thật về khóa dùng chung giữa thiết bị đều là khóa bất đối xứng, ép vào là dán nhãn sai. Hai giới hạn này là do dữ liệu công khai, ghi nhận trung thực, không tạo ca dương giả."
-  ]
+  ],
+  "external_validation": {
+    "elgamal_recovery": "elgamal_recover_key đối chiếu với thuật toán tham chiếu ĐỘC LẬP của jvdsn/crypto-attacks (attacks/elgamal_signature/nonce_reuse.py): cả hai khôi phục đúng khóa riêng thật trên tham số RFC 2409 Group 1. Xác nhận quan trọng: PyCrypto tự ghi trong self-test rằng KHÔNG có test vector ElGamal công khai nào và phải tự sinh - nên sinh chữ ký từ tham số chuẩn thật + đối chiếu thuật toán độc lập là cách kiểm trung thực đúng đắn, không có corpus thật để dùng."
+  }
 }

@@ -312,3 +312,53 @@ def test_elgamal_reused_k_is_detected_and_recovers_the_key() -> None:
 
     # exploitability: the reuse yields the signing key
     assert elgamal_recover_key(p, g, y, s1, s2) == x
+
+
+def test_elgamal_recovery_matches_an_independent_reference() -> None:
+    """Cross-check elgamal_recover_key against an independent public reference recurrence, the one in
+    jvdsn/crypto-attacks (attacks/elgamal_signature/nonce_reuse.py): recover k from
+    (s1-s2)*k == m1-m2 (mod p-1), then x from r*x == m1-k*s1 (mod p-1). The reference is reimplemented
+    here, not imported. Both must return the real key. (No public ElGamal vector corpus exists -
+    PyCrypto's own self-test notes none is available and generates its own - so cross-validation
+    against an independent algorithm is the honest external check.)"""
+    import hashlib
+    import math
+    import random
+
+    from keynonce_guard.rng.hnp import elgamal_recover_key, elgamal_sign
+
+    def solve_congruence(a: int, mod_b: int, mod: int):
+        a %= mod
+        mod_b %= mod
+        gg = math.gcd(a, mod)
+        if mod_b % gg != 0:
+            return
+        a1, b1, m1 = a // gg, mod_b // gg, mod // gg
+        x0 = (b1 * pow(a1, -1, m1)) % m1
+        for i in range(gg):
+            yield x0 + i * m1
+
+    def reference(p: int, m1: int, r1: int, s1: int, m2: int, r2: int, s2: int):
+        for k in solve_congruence(s1 - s2, m1 - m2, p - 1):
+            for x in solve_congruence(r1, m1 - k * s1, p - 1):
+                yield int(x)
+
+    p = _ELGAMAL_P
+    g, n = 2, _ELGAMAL_P - 1
+    rng = random.Random(2205)
+    x = rng.randrange(2, n)
+    y = pow(g, x, p)
+    while True:
+        k = rng.randrange(2, n)
+        if math.gcd(k, n) == 1:
+            break
+    m1 = int.from_bytes(hashlib.sha256(b"doc-A").digest(), "big") % n
+    m2 = int.from_bytes(hashlib.sha256(b"doc-B").digest(), "big") % n
+    s1 = elgamal_sign(p, g, x, m1, k)
+    s2 = elgamal_sign(p, g, x, m2, k)
+
+    mine = elgamal_recover_key(p, g, y, s1, s2)
+    independent = [c for c in reference(p, m1, s1.r, s1.s, m2, s2.r, s2.s) if pow(g, c % n, p) == y]
+    assert mine == x  # our recovery finds the real key
+    assert x in independent  # so does the independent reference
+    assert mine in independent  # and the two agree
