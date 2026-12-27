@@ -11,8 +11,9 @@ from itertools import islice
 from pathlib import PurePosixPath
 from typing import ClassVar
 
-from .models import Confidence, Finding, Location
+from .models import Confidence, Finding, FindingStatus, Location
 from .py_counter import CounterNonces
+from .py_logic import LogicChecks
 from .py_policy import PolicyChecks
 from .rules import RULES
 from .source_facts import annotate
@@ -206,7 +207,7 @@ def import_index(exports: Iterable[ModuleExports]) -> dict[str, tuple[str, objec
 
 
 class CryptoAnalyzer:
-    version = "0.2.0"
+    version = "0.3.0"
 
     KEY_CONSTRUCTORS: ClassVar[set[str]] = {
         "cryptography.hazmat.primitives.ciphers.aead.AESGCM",
@@ -285,6 +286,8 @@ class CryptoAnalyzer:
                         state.report("KN001", node, {"api": api, "source_kind": "constant",
                                                      "reason_codes": ["KEY_STATIC_VALUE"]})
                 checks.call(node, state.report, check_key)
+        for rule_id, node, evidence in LogicChecks(checks).find():
+            state.report(rule_id, node, evidence, status=FindingStatus.NEEDS_REVIEW)
         if not state.is_test_file():
             for sink, evidence in CounterNonces(tree, checks.index, state.qualname).find():
                 state.report("KN036", sink, evidence)
@@ -2273,7 +2276,7 @@ class _AnalysisState:
         return ""
 
     def report(self, rule_id: str, node: ast.AST, evidence: dict[str, object],
-               confidence: Confidence | None = None) -> None:
+               confidence: Confidence | None = None, status: FindingStatus | None = None) -> None:
         if self.silent:
             return
         line = getattr(node, "lineno", 1)
@@ -2290,7 +2293,7 @@ class _AnalysisState:
                 cwe_id=rule.cwe_id,
                 severity=rule.severity,
                 confidence=confidence or rule.confidence,
-                status=rule.default_status,
+                status=status or rule.default_status,
                 location=Location(path=self.path, line=line, column=getattr(node, "col_offset", 0)),
                 evidence=evidence,
                 recommendation=rule.recommendation,

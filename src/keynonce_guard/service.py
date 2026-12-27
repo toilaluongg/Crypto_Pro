@@ -22,7 +22,7 @@ from .source_facts import annotate_java, code_role, note_project
 from .storage import EvidenceStore
 
 PYTHON_TOOL_ID = "python-ast-analyzer"
-MISUSE_TOOL_ID, MISUSE_VERSION = "crypto-misuse-patterns", "0.1.0"
+MISUSE_TOOL_ID, MISUSE_VERSION = "crypto-misuse-patterns", "0.2.0"
 _TOOLS = {".java": JAVA_TOOL_ID, **dict.fromkeys(JS_SUFFIXES, JS_TOOL_ID),
           **dict.fromkeys(SOLIDITY_SUFFIXES, MISUSE_TOOL_ID)}  # contracts: patterns only
 
@@ -209,7 +209,8 @@ def _misuses(sources: list[SourceFile], scan_id: str) -> list[Finding]:
             out.append(Finding(
                 scan_id=scan_id, rule_id=rule.rule_id, category=rule.category, cwe_id=rule.cwe_id,
                 severity=rule.severity, confidence=rule.confidence,
-                status=FindingStatus.STATIC_SUSPICION,
+                status=(FindingStatus.NEEDS_REVIEW if item.reason in misuse.TO_REVIEW
+                        else FindingStatus.STATIC_SUSPICION),
                 location=Location(path=item.path, line=item.line, column=0),
                 evidence={"reason_codes": [item.reason], "tool": MISUSE_TOOL_ID,
                           **({"runs_only_when": item.guarded} if item.guarded else {}),

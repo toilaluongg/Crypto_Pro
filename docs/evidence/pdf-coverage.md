@@ -24,19 +24,22 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | W1 | Phân tích bản mã cổ điển (IC, tần suất) | Không | | Công cụ không nhận bản mã thô; đây là bài giải tay |
 | W2 | Phân tích tuyến tính, vi sai | Không | | Lý thuyết về thuật toán, không phải lỗi triển khai |
 | W3 | RC4 | Có | Mã nguồn, PCAP, cấu hình | KN031, KN010/KN011, cấu hình TLS/SSH |
-| W3 | Lặp keystream (cùng khóa và nonce) | Có | Mã nguồn, PCAP, telemetry | KN003, KN004, KN027, KN036 |
+| W3 | Lặp keystream (cùng khóa và nonce) | Có | Mã nguồn, PCAP, telemetry | KN003, KN004, KN027, KN036. Trong mã nguồn KN004 bắt một nonce dùng cho hai lần mã hóa trong cùng hàm, cho mọi phần tử của danh sách, hoặc sinh một lần cho cả tiến trình hay đối tượng (hai dạng cuối chỉ Python). Lặp qua nhiều hàm hoặc nhiều tệp vẫn cần PCAP hoặc telemetry |
+| W3 | Dùng lại pad OTP tự viết bằng XOR | Không | | Không phân biệt được với các phép XOR hợp lệ |
 | W3 | ChaCha20-Poly1305 lặp nonce | Có | Mã nguồn, telemetry | KN003, KN004 |
 | W4 | AES dùng sai chế độ (ECB) | Có | Mã nguồn, cấu hình | KN013 |
 | W4 | Kênh kề AES (cache, điện năng, fault) | Không | | Cần đo trên thiết bị đang chạy, không có trong tệp |
 | W5 | CBC/CTR không có MAC | Có | Mã nguồn | KN044 (Cần xác minh: tệp có thể được xác thực ở nơi khác) |
 | W5 | Padding oracle | Có | PCAP | KN014 |
-| W5 | IV CBC đoán được, nonce CTR lặp | Có | Mã nguồn, PCAP | KN003, KN002, KN004 |
-| W5 | Bỏ qua kiểm tra tag | Có | Mã nguồn | KN005 |
+| W5 | IV CBC đoán được, nonce CTR lặp | Có | Mã nguồn, PCAP | KN003 (IV cố định hoặc lấy từ khóa), KN008 `IV_FROM_COUNTER`, `IV_IS_PREVIOUS_CIPHERTEXT` (chỉ Python), KN002, KN004 |
+| W5 | Bỏ qua kiểm tra tag, tag quá ngắn | Có | Mã nguồn | KN005, gồm `UNVERIFIED_DATA_RETURNED`, `DECRYPT_WITHOUT_FINALIZE`, `GCM_TAG_TOO_SHORT` |
+| W5 | Padding oracle, giải mã trước khi kiểm MAC, chỉ có mã nguồn | Không | | Chỉ bắt được từ PCAP (KN014) |
 | W6 | RSA không padding (textbook) | Có | Mã nguồn | KN041 `RSA_TEXTBOOK` |
 | W6 | PKCS#1 v1.5 khi mã hóa (Bleichenbacher) | Có | Mã nguồn | KN041 `RSA_PKCS1V15_ENCRYPTION` |
 | W6 | Số mũ e nhỏ (Håstad) | Có | Mã nguồn, chứng chỉ, khóa công khai | KN041, KN051 `RSA_EXPONENT_SMALL` |
 | W6 | Thừa số nhỏ, hai số nguyên tố gần nhau (Fermat) | Có | Chứng chỉ, CSR, khóa công khai, `authorized_keys` | KN051 (có chứng minh) |
 | W6 | Hai khóa chung một số nguyên tố | Có | Nhiều chứng chỉ hoặc khóa trong cùng lần quét | KN051 (batch GCD) |
+| W6 | Chung modulus: cùng n, khác e | Có | Nhiều chứng chỉ hoặc khóa trong cùng lần quét | KN051 `RSA_MODULUS_SHARED` |
 | W6 | d nhỏ (Wiener) | Có | Chứng chỉ, khóa công khai | KN051 (có chứng minh) |
 | W6 | Khóa RSA ngắn | Có | Mã nguồn, PCAP, chứng chỉ | KN034, KN015, KN050 |
 | W6 | Lỗi CRT của RSA | Có | Chứng chỉ RSA tự ký (PKCS#1 v1.5) | KN050: chữ ký tự ký không verify là dấu vết bị cấy lỗi; nếu dựng lại được bản mã đệm thì tính `gcd(s^e − EM, n)` ra thừa số nguyên tố và báo `RSA_MODULUS_FACTORED` (Boneh–DeMillo–Lipton / Lenstra), cùng họ với factoring Fermat/Wiener sẵn có. Chỉ lưu dữ kiện p·q = n, không lưu thừa số |
@@ -47,18 +50,21 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | W7 | DH tĩnh, khóa tạm dùng lại | Có | PCAP | KN012 |
 | W7 | MITM khi DH không xác thực | Có | PCAP, mã nguồn | KN010, KN011, KN040 |
 | W8 | Đường cong ngắn | Có | Mã nguồn, PCAP, chứng chỉ | KN034, KN015, KN050 |
-| W8 | ECDSA lặp hoặc đoán được nonce k | Có | Mã nguồn, telemetry | KN007, KN002 |
+| W8 | ECDSA lặp hoặc đoán được nonce k | Có | Mã nguồn, telemetry | KN007 (mã tự viết: `SIGNATURE_K_REUSED`), KN002 |
+| W8 | ElGamal dùng lại k khi mã hóa | Một phần | Mã nguồn Python | KN004 `ELGAMAL_EPHEMERAL_REUSED`: k sinh trước vòng lặp |
 | W8 | Điểm không nằm trên đường cong (invalid curve) | Có | PCAP | KN012 `EC_POINT_NOT_ON_CURVE_ACCEPTED`: điểm ECDH trong bắt tay không nằm trên đường cong mà phiên vẫn hoàn tất, nghĩa là đầu nhận không kiểm điểm. Chỉ đọc gói đã bắt, không gửi gói tấn công |
 | W9 | MD5, SHA-1 cho chữ ký hoặc xác thực | Có | Mã nguồn, PCAP, chứng chỉ | KN032, KN015, KN050 |
-| W9 | `hash(khóa ‖ dữ liệu)` (length extension) | Có | Mã nguồn | KN043 `HASH_OF_SECRET_AND_MESSAGE` |
+| W9 | `hash(khóa ‖ dữ liệu)` (length extension) | Có | Mã nguồn | KN043 `HASH_OF_SECRET_AND_MESSAGE`, cả khi nạp bằng nhiều lời gọi `update()` |
+| W9 | Ghép trường không phân tách trước khi băm | Một phần | Hợp đồng `.sol` | KN054; chưa có cho Python, Java, JavaScript |
 | W9 | So sánh MAC không hằng thời gian | Có | Mã nguồn | KN042 |
 | W9 | Hash mật khẩu nhanh, KDF yếu | Có | Mã nguồn | KN033 |
 | W10 | Chữ ký: lặp nonce, khóa ngắn | Có | Mã nguồn, telemetry | KN007, KN034 |
-| W10 | JWT `none`, không kiểm chữ ký, khóa HS yếu | Có | Mã nguồn, PCAP | KN017, KN035, KN006 |
+| W10 | JWT `none`, không kiểm chữ ký, khóa HS yếu, `alg` lấy từ chính token | Có | Mã nguồn, PCAP | KN017, KN035 (gồm `TOKEN_ALGORITHM_CONFUSION`, `TOKEN_ALGORITHM_FROM_TOKEN`), KN006 |
 | W10, W12 | Chưa dùng trao đổi khóa hậu lượng tử (lưu trước, giải sau) | Không | | Đây là kế hoạch chuyển đổi, không phải lỗi; công cụ chỉ ghi nhóm khóa thấy trong PCAP |
 | W11 | Tắt kiểm tra chứng chỉ hoặc tên máy chủ | Có | Mã nguồn | KN040 |
 | W11 | Chứng chỉ hết hạn, sai tên, khóa yếu (trên đường truyền) | Có | PCAP | KN015 |
 | W11 | Chuỗi chứng chỉ: chữ ký không khớp CA, CA giả, bị thu hồi, CRL quá hạn, CSR xin quyền CA, không SAN, EKU mọi mục đích | Có | Tệp chứng chỉ, CRL, CSR | KN050 |
+| W11 | Vi phạm pathlen, thiếu CA cấp, EKU sai phía | Có | Tệp chứng chỉ | KN050 `CERT_PATH_LENGTH_EXCEEDED`, `CERT_ISSUER_MISSING` (chỉ ghi nhận, khi bộ tệp có CA khác), `CERT_PURPOSE_DOES_NOT_MATCH_USE` (khi tên tệp có `server` hoặc `client`) |
 | W11 | TLS cũ, hạ cấp, bộ mã yếu | Có | PCAP, cấu hình, probe | KN010, KN011, KN016 |
 | W11 | Private key không mật khẩu đi kèm bản phát hành | Có | Tệp khóa | KN048 `PRIVATE_KEY_FILE_UNENCRYPTED` |
 | W13 | Dịch vụ gọi nhau không mTLS | Có | Manifest Istio, PCAP | KN049 `MESH_ACCEPTS_PLAINTEXT`, `MESH_CLIENT_SKIPS_PEER_CHECK`; KN018 |

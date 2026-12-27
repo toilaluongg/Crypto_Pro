@@ -54,7 +54,8 @@
         "tests/test_analyzer.py::test_loop_invariant_nonce_is_detected",
         "tests/test_capture.py::test_camel_case_field_names_are_normalized",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -65,7 +66,8 @@
         "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed",
         "tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly",
         "tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files",
-        "tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog"
+        "tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -77,7 +79,8 @@
         "tests/test_harness.py::test_tampered_tag_is_rejected",
         "tests/test_java.py::test_short_gcm_tag",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
     },
@@ -111,7 +114,8 @@
         "tests/test_rng.py::test_hnp_does_not_invent_a_key_from_unbiased_nonces",
         "tests/test_rng.py::test_hnp_lattice_recovers_the_key_from_biased_ecdsa_nonces",
         "tests/test_rng.py::test_real_ecdsa_signatures_flow_from_telemetry_detection_to_key_recovery",
-        "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key"
+        "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
     },
@@ -122,7 +126,8 @@
         "tests/test_analyzer.py::test_short_nonce_policy",
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -408,7 +413,8 @@
         "tests/test_py_policy.py::test_misuse_is_found",
         "tests/test_py_policy.py::test_safe_variant_is_silent",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/python-benchmark.json"
     },
@@ -484,7 +490,8 @@
       "threat": "TH-03",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal"
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -550,7 +557,8 @@
         "tests/test_misuse_posture.py::test_certificate_chain_checks",
         "tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension",
         "tests/test_misuse_posture.py::test_self_signed_rsa_fault_is_reported_as_factored",
-        "tests/test_misuse_posture.py::test_self_signed_rsa_with_a_broken_signature"
+        "tests/test_misuse_posture.py::test_self_signed_rsa_with_a_broken_signature",
+        "tests/test_logic_checks.py::test_chain_length_missing_issuer_and_purpose"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -561,7 +569,8 @@
         "tests/test_misuse_posture.py::test_crt_fault_factor_recovers_a_prime",
         "tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe",
         "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent",
-        "tests/test_misuse_posture.py::test_trust_store_and_partly_known_moduli"
+        "tests/test_misuse_posture.py::test_trust_store_and_partly_known_moduli",
+        "tests/test_logic_checks.py::test_two_exponents_over_one_modulus"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },

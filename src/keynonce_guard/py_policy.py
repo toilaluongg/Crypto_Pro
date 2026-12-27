@@ -387,6 +387,7 @@ class PolicyChecks:
             if any(n.endswith(".MODE_ECB") for n in self._names(mode)) or (
                     mode is not None and 1 in self._constants(mode)):
                 flag("KN013", "ECB_MODE")
+            self._short_tag(_argument(node, None, "mac_len"), flag)
         elif api.startswith("cryptography.hazmat.") and last in BROKEN_CIPHERS:
             flag("KN031", "BROKEN_CIPHER")
         elif api.startswith("cryptography.hazmat.") and last == "Cipher":
@@ -401,14 +402,8 @@ class PolicyChecks:
             if any(n.split(".")[-1].rstrip("()").lower() in BROKEN_HASHES
                    for n in self._names(_argument(node, 0, "algorithm"))):
                 flag("KN032", "BROKEN_HASH")
-        elif (api.startswith("cryptography.hazmat.") and last == "GCM") or (
-                api.startswith("Crypto.Cipher.") and last == "new"):
-            # a tag of 4 or 8 bytes is forged with probability 2^-32 or 2^-64
-            size = _argument(node, 2, "min_tag_length") if last == "GCM" \
-                else _argument(node, None, "mac_len")
-            sizes = [v for v in self._constants(size) if isinstance(v, int)]
-            if sizes and all(0 < v < 12 for v in sizes):
-                flag("KN005", "GCM_TAG_TOO_SHORT")
+        elif api.startswith("cryptography.hazmat.") and last == "GCM":
+            self._short_tag(_argument(node, 2, "min_tag_length"), flag)
         elif api.startswith("cryptography.hazmat.") and last == "PBKDF2HMAC":
             self._derivation(node, _argument(node, 2, "salt"), _argument(node, 3, "iterations"),
                              flag)
@@ -423,6 +418,12 @@ class PolicyChecks:
             self._token(api, node, flag, check_key)
             if api.startswith("aws_encryption_sdk.") and last == "WrappingKey":
                 check_key(_argument(node, 1, "wrapping_key"), api)
+
+    def _short_tag(self, size: ast.expr | None, flag: Callable[[str, str], None]) -> None:
+        """A tag of 4 or 8 bytes is forged with probability 2^-32 or 2^-64."""
+        sizes = [v for v in self._constants(size) if isinstance(v, int)]
+        if sizes and all(0 < v < 12 for v in sizes):
+            flag("KN005", "GCM_TAG_TOO_SHORT")
 
     def _hashlib(self, last: str, node: ast.Call, flag: Callable[[str, str], None],
                  check_key: Callable[[ast.expr | None, str], None], api: str) -> None:

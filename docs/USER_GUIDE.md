@@ -840,6 +840,24 @@ bị thay bằng byte 0 được bắt 80% rồi 73%. Chỉ 35% rồi 17% phát 
 Giới hạn: hàm tra theo tên tính lúc chạy, khóa ghi ra tệp rồi đọc lại và mã rút gọn cho giá trị "không biết". Bộ đếm
 trong RAM (KN036) chưa có cho JavaScript.
 
+## Lỗi cần đọc hai câu lệnh cùng lúc
+
+Các kiểm tra dưới đây xét **cách dùng** khóa và nonce, không chỉ nguồn gốc của chúng. Tất cả có status `needs_review`
+và nằm ở nhóm "Cần xác minh", trừ KN043 và `mac_len` ngắn của KN005: hai lỗi này giữ status `static_suspicion`.
+
+| Rule | Bắt gì | Ngôn ngữ | Không báo |
+|---|---|---|---|
+| KN004 | Một nonce cho hai lần mã hóa cùng khóa trong một hàm, hoặc cho mọi phần tử của vòng lặp | Python, Java, Node.js | Hai nhánh loại trừ nhau; nonce được sinh lại hoặc đưa vào hàm lạ ở giữa; AES-GCM-SIV |
+| KN004 | Nonce sinh một lần cho cả tiến trình hoặc cả đối tượng; ElGamal dùng lại k | Python | Nonce sinh lại trong hàm |
+| KN005 | `except InvalidTag: return ciphertext`; bộ giải mã GCM không gọi `finalize()`; `mac_len` dưới 12 byte | Python | Trả lỗi hoặc `None`; bộ giải mã được chuyển cho nơi khác |
+| KN007 | Chữ ký ECDSA tự viết dùng chung một k | Python | k sinh trong từng lần ký |
+| KN003 | IV lấy từ chính khóa | Python, Java (Node.js đã có) | Khóa và IV là hai đoạn khác nhau của một bí mật dài hơn |
+| KN008 | CBC có IV là bộ đếm hoặc khối bản mã trước | Python | CTR, GCM |
+| KN035 | `alg` lấy từ header của chính token | Python, Node.js | `alg` được so với danh sách cho phép trước |
+| KN043 | `update(secret)` rồi `update(message)` với MD5, SHA-1, SHA-256, SHA-512 | Python, Java, Node.js | SHA-3, bí mật ở cuối, hàm dẫn xuất khóa |
+
+Giới hạn: hai lần mã hóa nằm ở hai hàm hoặc hai tệp khác nhau thì mã nguồn không cho thấy; cần PCAP hoặc telemetry.
+
 ## Thuật toán và tham số trong mã Python
 
 Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB), KN031–KN034 như bảng Java ở trên, và:

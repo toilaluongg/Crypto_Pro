@@ -281,10 +281,11 @@ CLOSE_P, CLOSE_Q = 2**521 - 1, 2**521 - 1  # Fermat finds p = q at once
 
 
 def test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent() -> None:
-    sound = rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
+    sound, other = (rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
+                    for _ in range(2))
     files = [("shared1.pem", _pem(P1 * P2)), ("shared2.pem", _pem(P1 * P3)),
              ("close.pem", _pem(CLOSE_P * CLOSE_Q)), ("small.pem", _pem(65521 * P2)),
-             ("e3.pem", _pem(sound.public_numbers().n, 3)),
+             ("e3.pem", _pem(other.public_numbers().n, 3)),
              ("sound.pem", sound.public_bytes(ser.Encoding.PEM, ser.PublicFormat.SubjectPublicKeyInfo))]
     found = {(r.path, r.reason) for r in pki.audit(files, NOW)}
     assert found == {("shared1.pem", "RSA_MODULUS_FACTORED"), ("shared2.pem", "RSA_MODULUS_FACTORED"),
@@ -314,11 +315,11 @@ def test_posture_scan_routes_classes_and_reports(tmp_path: Path) -> None:
 
 
 def test_every_reason_has_a_decision() -> None:
-    from keynonce_guard.exploitability import BY_MISUSE
+    from keynonce_guard.exploitability import BY_LOGIC, BY_MISUSE
     from keynonce_guard.misuse import PATTERNS
 
     reasons = {r for rows in PATTERNS.values() for _, r, _ in rows} | {"NO_MAC_IN_FILE"}
-    assert reasons <= set(BY_MISUSE)
+    assert reasons <= set(BY_MISUSE) | set(BY_LOGIC)
     sample = assess("KN051", {"reason_codes": ["RSA_MODULUS_FACTORED"],
                               "facts": {"code": "product", "does": []}})
     assert sample["class"] == LIKELY and "p·q = n" in sample["basis"]
