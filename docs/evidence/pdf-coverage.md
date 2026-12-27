@@ -269,3 +269,11 @@ bất đối xứng** (SSH/TLS host key), trong khi KN055 nhắm **khóa MAC đ�
 liệu host-key vào luật này là dán nhãn sai, nên không làm. Không có corpus **telemetry khóa MAC đối
 xứng** công khai; KN055 được kiểm trên corpus D1 có nhãn (ca lỗi + ca per-device lành tính) và bằng
 lập luận mối đe doạ ở trên. Đây là giới hạn do dữ liệu, ghi nhận trung thực, không tạo ca dương giả.
+
+### ElGamal lặp k: tham số chuẩn thật, chỉ lặp k là dựng
+Demo ElGamal (phát hiện qua cùng bucket chữ ký KN007 + khôi phục khóa đại số) chạy trên **RFC 2409
+First Oakley Group (768-bit MODP Group 1)** — số nguyên tố an toàn chuẩn Internet công khai, đã kiểm
+là nguyên tố và an toàn, **không tự sinh**. Toán ElGamal và khôi phục là thật; chỉ việc lặp ephemeral
+là dựng, vì chữ ký ElGamal lặp k **không tồn tại** trong dữ liệu công khai (scheme bị GnuPG loại từ
+2003). Test `test_elgamal_reused_k_...` ghim hằng số nhóm vào đúng chuẩn RFC 2409 để không trôi sang
+số nguyên tố tự chế. Logic phát hiện lặp dùng chung đường mã với ca ECDSA thật (celic) đã chứng.

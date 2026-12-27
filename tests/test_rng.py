@@ -262,14 +262,17 @@ def test_real_ecdsa_signatures_flow_from_telemetry_detection_to_key_recovery(tmp
     assert recover_private_key(sigs, 200) == d  # the detected weakness really yields the key
 
 
-# a real ElGamal group (safe prime, g=2) for the k-reuse demonstration
+# The First Oakley Group (768-bit MODP Group 1) from RFC 2409 - a real, published, standardised
+# internet safe prime (verified prime and safe here), g=2. The ElGamal group is therefore not made
+# up for this test; only the deliberate k-reuse below is synthetic, because no public corpus of real
+# ElGamal signatures with a reused ephemeral exists (the scheme was retired from GnuPG in 2003).
 _ELGAMAL_P = 0xFFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A63A3620FFFFFFFFFFFFFFFF
 
 
 def test_elgamal_reused_k_is_detected_and_recovers_the_key() -> None:
     """ElGamal signing with a reused ephemeral: the KN007 signing bucket flags it (same r), and the
-    reuse really recovers the private key. Real ElGamal arithmetic; there is no public real ElGamal
-    k-reuse corpus, so the signatures are generated here."""
+    reuse really recovers the private key. Real standardised group (RFC 2409 Group 1) and real
+    ElGamal arithmetic; there is no public real ElGamal k-reuse corpus, so only the reuse is staged."""
     import hashlib
     import math
     import random
@@ -278,6 +281,9 @@ def test_elgamal_reused_k_is_detected_and_recovers_the_key() -> None:
     from keynonce_guard.rng.generator import fingerprint, key_id
     from keynonce_guard.rng.hnp import elgamal_recover_key, elgamal_sign
 
+    # pin the group to the published RFC 2409 First Oakley Group, so the demonstration cannot quietly
+    # drift onto a home-made prime: this is the exact standardised constant.
+    assert _ELGAMAL_P == 0xFFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A63A3620FFFFFFFFFFFFFFFF
     p = _ELGAMAL_P
     g, n = 2, _ELGAMAL_P - 1
     rng = random.Random(2205)
