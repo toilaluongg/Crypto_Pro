@@ -100,6 +100,8 @@
         "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1",
         "tests/test_rng.py::test_biased_signature_nonces_flag_the_hnp_precondition",
         "tests/test_rng.py::test_elgamal_signature_nonce_reuse_is_caught",
+        "tests/test_rng.py::test_hnp_does_not_invent_a_key_from_unbiased_nonces",
+        "tests/test_rng.py::test_hnp_lattice_recovers_the_key_from_biased_ecdsa_nonces",
         "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"

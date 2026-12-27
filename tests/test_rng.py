@@ -188,3 +188,35 @@ def test_biased_signature_nonces_flag_the_hnp_precondition() -> None:
     assert detect(full) == []
     # two short nonces are below the threshold for a bias claim
     assert detect(biased[:2]) == []
+
+
+def test_hnp_lattice_recovers_the_key_from_biased_ecdsa_nonces() -> None:
+    """Proof that SIGNATURE_NONCE_BIASED is genuinely exploitable: a lattice turns short nonces into
+    the signing key (Nguyen-Shparlinski). Runs on throwaway test vectors only; the detector never
+    sees raw signatures."""
+    import hashlib
+    import random
+
+    from keynonce_guard.rng.hnp import P256, recover_private_key, sign
+
+    q = P256.q
+    rng = random.Random(219)
+    d = rng.randrange(1, q)
+    bound = 1 << (P256.n_bits - 200)  # nonces biased to the low 56 bits
+    sigs = [sign(d, int.from_bytes(hashlib.sha256(f"s{i}".encode()).digest(), "big") % q,
+                 rng.randrange(1, bound)) for i in range(4)]
+    assert recover_private_key(sigs, 200) == d
+
+
+def test_hnp_does_not_invent_a_key_from_unbiased_nonces() -> None:
+    import hashlib
+    import random
+
+    from keynonce_guard.rng.hnp import P256, recover_private_key, sign
+
+    q = P256.q
+    rng = random.Random(219)
+    d = rng.randrange(1, q)
+    full = [sign(d, int.from_bytes(hashlib.sha256(f"m{i}".encode()).digest(), "big") % q,
+                 rng.randrange(1, q)) for i in range(4)]
+    assert recover_private_key(full, 200) is None  # full-length nonces: no false recovery

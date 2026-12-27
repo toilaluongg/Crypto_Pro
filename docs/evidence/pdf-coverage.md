@@ -108,7 +108,7 @@ Ký hiệu: **Có**: phát hiện được, có test. **Một phần**: chỉ ph
 | Chèn lỗi RSA-CRT | Không | | Cần chữ ký lỗi thu được khi tấn công phần cứng |
 | ECDSA lặp k | Có | Mã nguồn, telemetry | KN007 |
 | ECDSA lặp nonce k | Có | Telemetry chữ ký | KN007 `SIGNATURE_NONCE_REUSED`: cùng một ephemeral dưới một khóa ký (dữ kiện công khai) |
-| ECDSA nonce ngắn/thiên lệch (điều kiện HNP) | Một phần | Telemetry chữ ký | KN007 `SIGNATURE_NONCE_BIASED`: nhiều chữ ký dưới một khóa có nonce ngắn hơn cỡ nhóm. Phát hiện *điều kiện*; bước dựng lattice để ra khóa thì công cụ không chạy (là mã tấn công, và cần bit rò từng k) |
+| ECDSA nonce ngắn/thiên lệch (HNP) | Có | Telemetry chữ ký (phát hiện) + vector thử (chứng minh) | KN007 `SIGNATURE_NONCE_BIASED` phát hiện điều kiện từ telemetry. `rng/hnp.py` dựng lattice (Nguyen–Shparlinski) khôi phục khóa từ chữ ký nonce thiên lệch, chạy trên vector thử tự sinh để chứng minh điều kiện khai thác được thật; không chĩa vào dữ liệu ngoài vì telemetry chỉ có fingerprint, không có (r,s,z) |
 | Parser chữ ký PKCS#1 v1.5 lỏng (Bleichenbacher 2006) | Một phần | Chứng chỉ, khóa | Chỉ bắt điều kiện đi kèm: e = 3 (KN051 `RSA_EXPONENT_SMALL`). Parser lỏng là lỗi của thư viện kiểm chữ ký |
 | CA dùng `copy_extensions = copyall` | Có | `openssl.cnf` | KN050 `CA_COPIES_ALL_CSR_EXTENSIONS`; CSR tự ghi CA:TRUE là KN050 `CSR_ASKS_FOR_CA` |
 | mTLS có xác thực nhưng không phân quyền | Có | Manifest Istio | KN049 `MESH_MTLS_WITHOUT_AUTHORIZATION` (STRICT mà không có AuthorizationPolicy nào), `MESH_POLICY_ALLOWS_ANY_CALLER` |
@@ -163,7 +163,7 @@ AGENTS.md: công cụ chỉ đọc, không chạy tấn công):
 | Điểm invalid curve (KN012) | PCAP sẵn có | Điểm ECDH không nằm trên đường cong mà bắt tay vẫn xong | So điểm với phương trình đường cong bằng `cryptography` |
 | Lỗi CRT của RSA (KN050) | Chứng chỉ RSA tự ký | Chữ ký không verify; nếu đệm PKCS#1 v1.5 thì tính gcd ra thừa số | verify công khai + gcd (BDL/Lenstra), như factoring sẵn có |
 | Lặp nonce chữ ký (KN007) | Telemetry chữ ký (giá trị công khai) | Cùng một ephemeral dưới một khóa ký (gồm cả ElGamal) | So trùng dấu vân tay |
-| Nonce chữ ký thiên lệch (KN007) | Telemetry chữ ký | Nhiều nonce ngắn hơn cỡ nhóm dưới một khóa (điều kiện HNP) | So `value_bits` với cỡ nhóm; không dựng lattice |
+| Nonce chữ ký thiên lệch (KN007) | Telemetry chữ ký + vector thử | Nhiều nonce ngắn hơn cỡ nhóm; lattice khôi phục khóa để chứng minh | So `value_bits` với cỡ nhóm (phát hiện) + LLL trên vector thử (chứng minh) |
 | Khóa MAC dùng chung (KN055) | Telemetry | Cùng một khóa MAC trên nhiều thiết bị | Gom theo dấu vân tay và thiết bị |
 
 Mỗi luật có test ca lỗi, ca an toàn gần giống và ca "không rõ thì im lặng". Điểm invalid curve và lỗi
@@ -174,10 +174,13 @@ vào corpus D1 **có nhãn**: ba họ lỗi và ba ca lành tính, đo ở `docs
 và người dùng chưa có telemetry chữ ký thật để đo mù. Không mục nào làm đổi kết quả các bộ có nhãn
 hay benchmark Java ở trên.
 
-**Một phần cố ý không làm:** bước khôi phục khóa HNP bằng lattice (LLL/BKZ). Công cụ phát hiện *điều
-kiện* (nonce thiên lệch, `SIGNATURE_NONCE_BIASED`) vì đó là tín hiệu kiểm được từ dữ liệu, nhưng
-không dựng bộ giải lattice để trích ra private key: đó là mã tấn công khôi phục khóa, không thêm giá
-trị phát hiện, và cần bit rò từng chữ ký mà tệp không có.
+**Khôi phục khóa HNP bằng lattice — chứng minh trên vector thử.** `rng/hnp.py` dựng lattice
+(Nguyen–Shparlinski 2002; cùng họ với factoring RSA mà công cụ đã chạy) và khôi phục private key
+ECDSA P-256 từ các chữ ký có nonce thiên lệch; test `test_hnp_lattice_recovers_the_key_from_biased_ecdsa_nonces`
+lấy lại đúng khóa đã sinh, còn `test_hnp_does_not_invent_a_key_from_unbiased_nonces` chứng tỏ nonce
+đủ dài thì không ra khóa giả. Đây là *chứng minh điều kiện khai thác được*, chạy trên vector thử tự
+sinh trong bộ test; nó không nối vào đường telemetry (telemetry chỉ có HMAC fingerprint của nonce,
+không có (r,s,z) để tấn công) và không dùng cho dữ liệu của bên thứ ba.
 
 ## Không phát hiện được và lý do
 
