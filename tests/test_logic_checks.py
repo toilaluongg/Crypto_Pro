@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives import serialization as ser
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from keynonce_guard import py_logic
+from keynonce_guard import misuse, py_logic, py_protocol
 from keynonce_guard.config import Settings
 from keynonce_guard.exploitability import BY_LOGIC, BY_MISUSE, assess
 from keynonce_guard.ingest import SourceFile
@@ -30,9 +30,14 @@ import hashlib, hmac, os, random, secrets, struct
 import jwt
 from Crypto.Cipher import AES
 from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives import hashes, padding
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM, AESGCMSIV
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 """
+CBC = """d = Cipher(algorithms.AES(ek), modes.CBC(iv)).decryptor()
+    p = d.update(ct) + d.finalize()"""
 FINAL = "c = e.update(m) + e.finalize()\n    return c + hmac.new(mk, c, 'sha256').digest()"
 
 # name: (rule, reason, code with the mistake, codes that look alike and are right)
@@ -339,6 +344,139 @@ def derive_key(shared_secret, info):
     h.update(info)
     return h.digest()
 """]),
+    "ecdh_as_key": ("KN033", "SHARED_SECRET_USED_AS_KEY", """
+def f(sk, peer, m):
+    shared = sk.exchange(ec.ECDH(), peer)
+    n = os.urandom(12)
+    return n + AESGCM(shared[:32]).encrypt(n, m, None)
+""", ["""
+def f(sk, peer, m):
+    shared = sk.exchange(ec.ECDH(), peer)
+    key = HKDF(hashes.SHA256(), 32, None, b'app').derive(shared)
+    n = os.urandom(12)
+    return n + AESGCM(key).encrypt(n, m, None)
+""", """
+def f(sk, peer, m):
+    key = sk.exchange(ec.ECDH(), peer)
+    key = HKDF(hashes.SHA256(), 32, None, b'app').derive(key)
+    n = os.urandom(12)
+    return n + AESGCM(key).encrypt(n, m, None)
+""", """
+def f(bank, m):
+    key = bank.exchange_rate_key(m)
+    n = os.urandom(12)
+    return n + AESGCM(key).encrypt(n, m, None)
+"""]),
+    "one_pad": ("KN004", "PAD_REUSED_IN_FUNCTION", """
+def f(a, b):
+    pad = os.urandom(64)
+    return bytes(x ^ y for x, y in zip(a, pad)), bytes(x ^ y for x, y in zip(b, pad))
+""", ["""
+def f(a):
+    pad = os.urandom(64)
+    c = bytes(x ^ y for x, y in zip(a, pad))
+    assert bytes(x ^ y for x, y in zip(c, pad)) == a
+    return pad, c
+""", """
+def split(secret):
+    one, two = os.urandom(32), os.urandom(32)
+    return one, two, xor(xor(secret, one), two)
+""", """
+def f(a, b):
+    p, q = os.urandom(64), os.urandom(64)
+    return xor(a, p), xor(b, q)
+""", """
+def f(state, a, b):
+    mask = hashlib.sha256(state).digest()
+    return xor(a, mask), xor(b, mask)
+"""]),
+    "one_pad_for_all": ("KN004", "PAD_REUSED_IN_FUNCTION", """
+def f(messages):
+    pad = os.urandom(64)
+    return pad, [xor(m, pad) for m in messages]
+""", ["""
+def f(m, pads):
+    return [xor(m, pad) for pad in pads]
+"""]),
+    "padding_answer": ("KN014", "PADDING_ERROR_TOLD_APART", f"""
+def f(ek, mk, iv, ct, tag):
+    {CBC}
+    try:
+        u = padding.PKCS7(128).unpadder()
+        m = u.update(p) + u.finalize()
+    except ValueError:
+        return 'bad padding', 400
+    if not hmac.compare_digest(hmac.new(mk, ct, 'sha256').digest(), tag):
+        return 'bad mac', 403
+    return m
+""", [f"""
+def f(ek, mk, iv, ct, tag):
+    if not hmac.compare_digest(hmac.new(mk, iv + ct, 'sha256').digest(), tag):
+        return 'bad mac', 403
+    {CBC}
+    try:
+        u = padding.PKCS7(128).unpadder()
+        return u.update(p) + u.finalize()
+    except ValueError:
+        return 'bad padding', 400
+""", f"""
+def f(ek, mk, iv, ct, tag):
+    check_mac(mk, iv + ct, tag)
+    {CBC}
+    p = p[:-p[-1]]
+    user, given = p.split(b'|')
+    return hmac.compare_digest(lookup_digest(user), given)
+"""]),
+    "padding_first": ("KN044", "PADDING_BEFORE_MAC_CHECK", f"""
+def f(ek, mk, iv, ct, tag):
+    {CBC}
+    p = p[:-p[-1]]
+    if not hmac.compare_digest(hmac.new(mk, p, 'sha256').digest(), tag):
+        raise ValueError('bad')
+    return p
+""", [f"""
+def f(ek, iv, ct, password):
+    {CBC}
+    p = p[:-p[-1]]
+    if not hmac.compare_digest(p, password):
+        raise ValueError('wrong password')
+    return p
+""", """
+def f(ek, mk, iv, ct, tag):
+    d = Cipher(algorithms.AES(ek), modes.CTR(iv)).decryptor()
+    p = d.update(ct) + d.finalize()
+    p = p[:-p[-1]]
+    if not hmac.compare_digest(hmac.new(mk, p, 'sha256').digest(), tag):
+        raise ValueError('bad')
+    return p
+"""]),
+    "dh_unchecked": ("KN012", "DH_PUBLIC_VALUE_UNCHECKED", """
+class Party:
+    def __init__(self, p, g):
+        self.p, self.x = p, secrets.randbelow(p - 2) + 1
+        self.y = pow(g, self.x, self.p)
+    def shared(self, peer_public):
+        return pow(peer_public, self.x, self.p)
+""", ["""
+def f(peer_public, p, g):
+    if not 1 < peer_public < p - 1:
+        raise ValueError(peer_public)
+    x = secrets.randbelow(p - 2) + 1
+    return pow(g, x, p), pow(peer_public, x, p)
+""", """
+def f(peer_public, p, g):
+    validate(peer_public)
+    x = secrets.randbelow(p - 2) + 1
+    return pow(g, x, p), pow(peer_public, x, p)
+""", """
+def encrypt(m, public, p, g):
+    k = secrets.randbelow(p - 2) + 1
+    s = pow(public, k, p)
+    return pow(g, k, p), m * s % p
+""", """
+def rsa(public, d, n):
+    return pow(public, d, n)
+"""]),
 }
 
 NODE = "const crypto = require('crypto'); const jwt = require('jsonwebtoken');\n"
@@ -417,6 +555,57 @@ exports.f = (secret, m) => crypto.createHmac('sha256', secret).update(m).digest(
 """, f"""{NODE}
 exports.f = (secret, m) => crypto.createHash('sha256').update(m).update(secret).digest('hex');
 """]),
+    "js_ciphertext_returned": ("a.js", "KN005", "UNVERIFIED_DATA_RETURNED", f"""{NODE}
+exports.f = (key, iv, ct, tag) => {{ try {{ const d = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  d.setAuthTag(tag); return Buffer.concat([d.update(ct), d.final()]); }} catch (e) {{ return ct; }} }};
+""", [f"""{NODE}
+exports.f = (key, iv, ct, tag) => {{ try {{ const d = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  d.setAuthTag(tag); return Buffer.concat([d.update(ct), d.final()]); }} catch (e) {{ return null; }} }};
+"""]),
+    "js_ecdh_as_key": ("a.js", "KN033", "SHARED_SECRET_USED_AS_KEY", f"""{NODE}
+exports.f = (ec, peer, m) => {{ const s = ec.computeSecret(peer).slice(0, 32);
+  const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', s, iv);
+  return [iv, {SEAL}]; }};""", [f"""{NODE}
+exports.f = (ec, peer, m) => {{ const s = crypto.hkdfSync('sha256', ec.computeSecret(peer), '', 'app', 32);
+  const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', s, iv);
+  return [iv, {SEAL}]; }};"""]),
+    "java_per_process": ("A.java", "KN004", "NONCE_FIXED_PER_PROCESS", JAVA.format(f"""
+  static final byte[] iv = new byte[12]; static {{ new SecureRandom().nextBytes(iv); }}
+  byte[] f(SecretKey k, byte[] a) throws Exception {{
+    {JAVA_C.format("c")} {JAVA_INIT.format("c")} return c.doFinal(a); }}"""), [JAVA.format(f"""
+  static final byte[] iv = new byte[12]; static {{ new SecureRandom().nextBytes(iv); }}
+  byte[] f(SecretKey k, byte[] a, byte[] iv) throws Exception {{
+    {JAVA_C.format("c")} {JAVA_INIT.format("c")} return c.doFinal(a); }}""")]),
+    "java_per_object": ("A.java", "KN004", "NONCE_FIXED_PER_OBJECT", JAVA.format(f"""
+  final byte[] iv = new byte[12]; A() {{ new SecureRandom().nextBytes(iv); }}
+  public byte[] f(SecretKey k, byte[] a) throws Exception {{
+    {JAVA_C.format("c")} {JAVA_INIT.format("c")} return c.doFinal(a); }}"""), [JAVA.format(f"""
+  byte[] iv = new byte[12]; A() {{ new SecureRandom().nextBytes(iv); }}
+  public byte[] f(SecretKey k, byte[] a) throws Exception {{ new SecureRandom().nextBytes(iv);
+    {JAVA_C.format("c")} {JAVA_INIT.format("c")} return c.doFinal(a); }}"""), JAVA.format(f"""
+  byte[] iv = new byte[12]; A() {{ new SecureRandom().nextBytes(iv); }}
+  void next() {{ increment(iv); }}
+  public byte[] f(SecretKey k, byte[] a) throws Exception {{ next();
+    {JAVA_C.format("c")} {JAVA_INIT.format("c")} return c.doFinal(a); }}""")]),
+    "java_ciphertext_returned": ("A.java", "KN005", "UNVERIFIED_DATA_RETURNED", JAVA.format(f"""
+  byte[] f(SecretKey k, byte[] iv, byte[] ct) throws Exception {{ try {{
+    {JAVA_C.format("c")} c.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, iv));
+    return c.doFinal(ct); }} catch (AEADBadTagException e) {{ return ct; }} }}"""), [JAVA.format(f"""
+  byte[] f(SecretKey k, byte[] iv, byte[] ct) throws Exception {{ try {{
+    {JAVA_C.format("c")} c.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, iv));
+    return c.doFinal(ct); }} catch (AEADBadTagException e) {{ return null; }} }}""")]),
+    "java_ecdh_as_key": ("A.java", "KN033", "SHARED_SECRET_USED_AS_KEY", JAVA.format("""
+  Key f(PrivateKey a, PublicKey b) throws Exception { KeyAgreement ka = KeyAgreement.getInstance("ECDH");
+    ka.init(a); ka.doPhase(b, true); byte[] s = ka.generateSecret(); return new SecretKeySpec(s, 0, 16, "AES"); }"""),
+        [JAVA.format("""
+  Key f(PrivateKey a, PublicKey b) throws Exception { KeyAgreement ka = KeyAgreement.getInstance("ECDH");
+    ka.init(a); ka.doPhase(b, true); byte[] s = MessageDigest.getInstance("SHA-256").digest(ka.generateSecret());
+    return new SecretKeySpec(s, "AES"); }"""), JAVA.format("""
+  Key f(PrivateKey a, PublicKey b) throws Exception { KeyAgreement ka = KeyAgreement.getInstance("ECDH");
+    ka.init(a); ka.doPhase(b, true); return new SecretKeySpec(ka.generateSecret(), "HmacSHA256"); }"""),
+         JAVA.format("""
+  Key f(char[] p, byte[] salt) throws Exception { SecretKeyFactory k = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+    return new SecretKeySpec(k.generateSecret(new PBEKeySpec(p, salt, 600000, 256)).getEncoded(), "AES"); }""")]),
     "java_two": ("A.java", "KN004", "NONCE_REUSED_IN_FUNCTION", JAVA.format(f"""
   byte[][] f(SecretKey k, byte[] a, byte[] b) throws Exception {{
     {JAVA_IV} {JAVA_C.format("c")} {JAVA_INIT.format("c")} byte[] x = c.doFinal(a);
@@ -486,13 +675,121 @@ def test_mistake_is_found_and_look_alikes_are_silent(name: str, scan) -> None:
 
 
 def test_every_reason_of_the_logic_checks_asks_its_own_question() -> None:
-    tree = ast.parse(Path(py_logic.__file__).read_text(encoding="utf-8"))
-    names = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)
+    names = {n.value for module in (py_logic, py_protocol) for n in ast.walk(
+        ast.parse(Path(module.__file__).read_text(encoding="utf-8"))) if isinstance(n, ast.Constant) and isinstance(n.value, str)
              and re.fullmatch(r"[A-Z]+(?:_[A-Z]+){2,}", n.value)}
     reasons = {n for n in names if not n.startswith("MODE_")} - {"DECRYPT_WITHOUT_VERIFY"}  # KN005's
-    assert len(reasons) >= 12
-    assert reasons <= set(BY_LOGIC)
+    assert len(reasons) >= 17
+    assert reasons | misuse.TO_REVIEW == set(BY_LOGIC)
     assert not set(BY_LOGIC) & set(BY_MISUSE)
+
+
+@pytest.mark.parametrize(("path", "code"), [
+    ("a.py", """from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
+def f(k, n, m): return Cipher(algorithms.ChaCha20(k, n), mode=None).encryptor().update(m)
+"""),
+    ("a.js", f"{NODE}exports.f = (k, iv, m) => crypto.createCipheriv('chacha20', k, iv).update(m);"),
+    ("A.java", JAVA.format('Object f() throws Exception { return Cipher.getInstance("ChaCha20"); }')),
+])
+def test_a_stream_cipher_without_its_tag(path: str, code: str, scan) -> None:
+    assert "KN044" in {f.rule_id for f in scan(path, code)}
+    with_tag = code.replace("ChaCha20", "ChaCha20Poly1305").replace("'chacha20'", "'chacha20-poly1305'")
+    assert "KN044" not in {f.rule_id for f in scan(path, with_tag)}
+
+
+# found by planting flaws in real packages: each of these was silent once
+SHAPES = {
+    "both_in_one_try": ("a.py", "NONCE_REUSED_IN_FUNCTION", PY + """
+def f(key, a, b):
+    try:
+        n = os.urandom(12)
+        x = AESGCM(key).encrypt(n, a, None)
+        return n, x, AESGCM(key).encrypt(n, b, None)
+    except ValueError:
+        return None
+"""),
+    "class_unknown": ("a.py", "NONCE_REUSED_IN_FUNCTION", PY + """
+class V:
+    def f(self, ref, a, b, aad):
+        n = secrets.token_bytes(12)
+        return n, self.keys[ref].encrypt(n, a, aad), self.keys[ref].encrypt(n, b, aad)
+"""),
+    "typed_name": ("a.py", "DECRYPT_WITHOUT_FINALIZE", PY + """
+def f(key, n, ct, aad):
+    d: object = Cipher(algorithms.AES(key), modes.GCM(n)).decryptor()
+    d.authenticate_additional_data(aad)
+    return d.update(ct)
+"""),
+    "one_algorithm_refused": ("a.py", "TOKEN_ALGORITHM_FROM_TOKEN", PY + """
+def f(token, key):
+    header = jwt.get_unverified_header(token)
+    if header['alg'] == 'HS256':
+        raise ValueError('HS256')
+    return jwt.decode(token, key, algorithms=[header['alg']])
+"""),
+    "keyword_after_positional": ("a.py", "TOKEN_ALGORITHM_FROM_TOKEN", PY + """
+def f(token, key, verify):
+    return jwt.decode(token, key, verify, algorithms=[jwt.get_unverified_header(token)['alg']])
+"""),
+    "secret_used_to_open": ("a.py", "SHARED_SECRET_USED_AS_KEY", PY + """
+def f(sk, peer, n, ct):
+    return AESGCM(sk.exchange(ec.ECDH(), peer)).decrypt(n, ct, None)
+"""),
+    "tag_set_before_try": ("a.js", "UNVERIFIED_DATA_RETURNED", f"""{NODE}
+exports.f = (key, iv, ct, tag) => {{ const d = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  d.setAuthTag(tag); try {{ return Buffer.concat([d.update(ct), d.final()]); }} catch {{ return ct; }} }};"""),
+    "iv_in_a_field": ("a.js", "NONCE_REUSED_IN_FUNCTION", f"""{NODE}
+class B {{ seal(a, m) {{ this.iv = crypto.randomBytes(12);
+  const x = crypto.createCipheriv('aes-256-gcm', this.key, this.iv).update(a);
+  const c = crypto.createCipheriv('aes-256-gcm', this.key, this.iv); return [x, {SEAL}]; }} }}
+module.exports = B;"""),
+    "iv_from_the_caller": ("a.js", "NONCE_REUSED_IN_FUNCTION", f"""{NODE}
+exports.f = function (values, key, iv) {{ const out = [];
+  for (const m of values) {{ note(m); const c = crypto.createCipheriv('aes-256-gcm', key, iv); out.push({SEAL}); }}
+  return out; }};"""),
+    "spec_in_a_field": ("A.java", "NONCE_REUSED_IN_FUNCTION", JAVA.format(f"""
+  GCMParameterSpec spec;
+  byte[][] f(SecretKey k, byte[] a, byte[] b) throws Exception {{
+    {JAVA_C.format("c")} c.init(Cipher.ENCRYPT_MODE, k, spec); byte[] x = c.doFinal(a);
+    {JAVA_C.format("d")} d.init(Cipher.ENCRYPT_MODE, k, spec); return new byte[][]{{x, d.doFinal(b)}}; }}""")),
+}
+QUIET = {
+    "fallback_in_the_handler": ("a.py", PY + """
+def f(key, a):
+    n = os.urandom(12)
+    try:
+        return n + AESGCM(key).encrypt(n, a, None)
+    except TypeError:
+        return n + AESGCM(key).encrypt(n, a.encode(), None)
+"""),
+    "public_key_wrap": ("a.py", PY + """
+def f(one, two, pad):
+    k = os.urandom(32)
+    return one.encrypt(k, pad), two.encrypt(k, pad)
+"""),
+    "field_refilled_by_a_method": ("a.js", f"""{NODE}
+class B {{ seal(a, m) {{ this.rotate(); const x = crypto.createCipheriv('aes-256-gcm', this.key, this.iv).update(a);
+  this.rotate(); const c = crypto.createCipheriv('aes-256-gcm', this.key, this.iv); return [x, {SEAL}]; }}
+  rotate() {{ this.iv = crypto.randomBytes(12); }} }}
+module.exports = B;"""),
+    "rsa_parameters": ("A.java", JAVA.format("""
+  byte[][] f(PublicKey k, OAEPParameterSpec spec, byte[] a, byte[] b) throws Exception {
+    Cipher c = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
+    c.init(Cipher.ENCRYPT_MODE, k, spec); byte[] x = c.doFinal(a);
+    c.init(Cipher.ENCRYPT_MODE, k, spec); return new byte[][]{x, c.doFinal(b)}; }""")),
+}
+
+
+@pytest.mark.parametrize("name", SHAPES)
+def test_shapes_met_in_real_code(name: str, scan) -> None:
+    path, reason, code = SHAPES[name]
+    assert reason in {r for f in scan(path, code) for r in f.evidence["reason_codes"]}
+
+
+@pytest.mark.parametrize("name", QUIET)
+def test_shapes_that_are_not_mistakes(name: str, scan) -> None:
+    path, code = QUIET[name]
+    assert not {r for f in scan(path, code) for r in f.evidence["reason_codes"]} & set(BY_LOGIC)
 
 
 # ---------------------------------------------------------------- certificates and RSA keys

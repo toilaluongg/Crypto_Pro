@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from . import nonce_pairs
+from . import tree_logic
 from .ingest import JS_SUFFIXES
 
 MAX_TEXT = 2 * 1024 * 1024
@@ -31,7 +31,9 @@ class Misuse:
 
 
 # read from the names of two statements: a person decides
-TO_REVIEW = {"NONCE_REUSED_IN_FUNCTION", "IV_TAKEN_FROM_KEY", "TOKEN_ALGORITHM_FROM_TOKEN"}
+TO_REVIEW = {"NONCE_REUSED_IN_FUNCTION", "NONCE_FIXED_PER_PROCESS", "NONCE_FIXED_PER_OBJECT",
+             "IV_TAKEN_FROM_KEY", "TOKEN_ALGORITHM_FROM_TOKEN", "UNVERIFIED_DATA_RETURNED",
+             "SHARED_SECRET_USED_AS_KEY"}
 
 
 def language(path: str) -> str:
@@ -214,12 +216,13 @@ SOL_MERKLE_LEAF = P(r"\bkeccak256\s*\(\s*abi\.encode\s*\(([^()]*)\)\s*\)")
 
 # encryption whose result is never authenticated in the same file
 UNAUTHENTICATED = {
-    "python": (P(r"\bmodes\.(?:CBC|CTR)\s*\(|\bAES\.MODE_(?:CBC|CTR)\b"),
+    "python": (P(r"\bmodes\.(?:CBC|CTR|CFB8?|OFB)\s*\(|\bAES\.MODE_(?:CBC|CTR|CFB|OFB)\b|"
+                 r"\balgorithms\.ChaCha20\s*\(|\b(?:ChaCha20|Salsa20)\.new\s*\("),
                P(r"\bhmac\b|\bHMAC\b|Poly1305|\bGCM\b|\bmodes\.GCM|ChaCha20Poly1305|AESGCM|\bCMAC\b"
                  r"|\.sign\s*\(|\bFernet\b|\bsecretbox\b|\bverify\s*\(")),
-    "java": (P(r"\"AES/(?:CBC|CTR)/"),
+    "java": (P(r"\"AES/(?:CBC|CTR|CFB8?|OFB)/|\bgetInstance\s*\(\s*\"ChaCha20\""),
              P(r"\bMac\.getInstance\b|\bHmac|GCM|Poly1305|\bSignature\.getInstance\b")),
-    "js": (P(r"\bcreateCipheriv\s*\(\s*['\"]aes-(?:128|192|256)-(?:cbc|ctr)['\"]|\bAES-(?:CBC|CTR)\b"),
+    "js": (P(r"\bcreateCipheriv\s*\(\s*['\"](?:aes-(?:128|192|256)-(?:cbc|ctr|cfb8?|ofb)|chacha20)['\"]|\bAES-(?:CBC|CTR)\b"),
            P(r"\bcreateHmac\b|\bHMAC\b|-gcm|GCM|poly1305|\.sign\s*\(|\bsubtle\.verify\b")),
 }
 
@@ -281,7 +284,9 @@ def _secret_first(clean: str, lang: str) -> list[int]:
         # secret first, then data; a secret again at the end stops the extension
         if len(parts) >= 2 and secret[0] and not secret[-1] and not all(
                 text[:1] in "'\"" or text[:2] in ("b'", 'b"') for _, text in parts[1:]):
-            before = clean[:made.start()].splitlines()[-6:]
+            # the function's own name and lines, not the imports above it
+            starts = [m.start() for m in NEXT_FUNCTION[lang].finditer(clean, 0, made.start())]
+            before = clean[starts[-1] if starts else 0:made.start()].splitlines()[-6:]
             if not NOT_A_MAC.search("\n".join(before)):
                 out.append(parts[0][0])
     return out
@@ -382,9 +387,9 @@ def scan(path: str, text: str) -> list[Misuse]:
         line = _line(clean, at)
         out.setdefault(("KN043", "HASH_OF_SECRET_AND_MESSAGE", line), Misuse(
             "KN043", "HASH_OF_SECRET_AND_MESSAGE", path, line, lines[line - 1].strip()[:160]))
-    for line in nonce_pairs.scan(path, clean, lang):
-        out.setdefault(("KN004", "NONCE_REUSED_IN_FUNCTION", line), Misuse(
-            "KN004", "NONCE_REUSED_IN_FUNCTION", path, line, lines[line - 1].strip()[:160]))
+    for rule_id, reason, line in tree_logic.scan(path, clean, lang):
+        out.setdefault((rule_id, reason, line), Misuse(
+            rule_id, reason, path, line, lines[line - 1].strip()[:160]))
     if lang == "solidity":
         for item in _solidity(clean, lines, path):
             out.setdefault((item.rule_id, item.reason, item.line), item)

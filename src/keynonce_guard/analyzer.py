@@ -13,8 +13,8 @@ from typing import ClassVar
 
 from .models import Confidence, Finding, FindingStatus, Location
 from .py_counter import CounterNonces
-from .py_logic import LogicChecks
 from .py_policy import PolicyChecks
+from .py_protocol import ProtocolChecks
 from .rules import RULES
 from .source_facts import annotate
 
@@ -207,7 +207,7 @@ def import_index(exports: Iterable[ModuleExports]) -> dict[str, tuple[str, objec
 
 
 class CryptoAnalyzer:
-    version = "0.3.0"
+    version = "0.4.0"
 
     KEY_CONSTRUCTORS: ClassVar[set[str]] = {
         "cryptography.hazmat.primitives.ciphers.aead.AESGCM",
@@ -286,7 +286,7 @@ class CryptoAnalyzer:
                         state.report("KN001", node, {"api": api, "source_kind": "constant",
                                                      "reason_codes": ["KEY_STATIC_VALUE"]})
                 checks.call(node, state.report, check_key)
-        for rule_id, node, evidence in LogicChecks(checks).find():
+        for rule_id, node, evidence in ProtocolChecks(checks).find():
             state.report(rule_id, node, evidence, status=FindingStatus.NEEDS_REVIEW)
         if not state.is_test_file():
             for sink, evidence in CounterNonces(tree, checks.index, state.qualname).find():

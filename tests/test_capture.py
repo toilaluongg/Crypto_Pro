@@ -423,13 +423,49 @@ def test_server_presenting_a_client_certificate() -> None:
         session = SimpleNamespace(
             certificates=[_cert_with_usage(usage)], certificate_frame=3, server_hello_frame=2,
             connection=SimpleNamespace(start_ts=datetime.now(UTC).timestamp()),
-            client_hello=SimpleNamespace(sni="svc.example"), unfinished=False)
+            client_hello=SimpleNamespace(sni="svc.example"), server_hello=None, unfinished=False)
         _certificate_checks(session, "10.0.0.2:443", lambda rule, key, reason, *a, **k:
                             found.append(reason))
         return found
 
     assert reasons([Eku.CLIENT_AUTH]) == ["SERVER_CERT_WITHOUT_SERVER_AUTH"]
     assert reasons([Eku.SERVER_AUTH, Eku.CLIENT_AUTH]) == []
+
+
+def test_post_quantum_certificate_over_a_classical_key_exchange() -> None:
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from cryptography import x509 as cx
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, mldsa
+
+    from keynonce_guard.capture.detectors import _certificate_checks
+
+    now = datetime.now(UTC)
+    name = cx.Name([cx.NameAttribute(cx.NameOID.COMMON_NAME, "svc.example")])
+
+    def reasons(key, digest, group):
+        cert = (cx.CertificateBuilder().subject_name(name).issuer_name(name)
+                .public_key(key.public_key()).serial_number(1)
+                .not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=9))
+                .add_extension(cx.SubjectAlternativeName([cx.DNSName("svc.example")]), False)
+                .sign(key, digest))
+        found = []
+        session = SimpleNamespace(
+            certificates=[cert.public_bytes(serialization.Encoding.DER)], certificate_frame=3,
+            server_hello_frame=2, connection=SimpleNamespace(start_ts=now.timestamp()),
+            client_hello=SimpleNamespace(sni="svc.example"), unfinished=False,
+            server_hello=SimpleNamespace(key_share_group=group))
+        _certificate_checks(session, "10.0.0.2:443", lambda rule, key, reason, *a, **k:
+                            found.append((rule, reason)))
+        return found
+
+    new, old = mldsa.MLDSA65PrivateKey.generate(), ec.generate_private_key(ec.SECP256R1())
+    assert reasons(new, None, 0x001D) == [("KN010", "PQ_CERTIFICATE_WITH_CLASSICAL_KEY_EXCHANGE")]
+    assert reasons(new, None, 0x11EC) == []  # X25519MLKEM768
+    # an all-classical handshake is the ordinary state of the Internet: counted, not reported
+    assert reasons(old, hashes.SHA256(), 0x001D) == []
 
 
 def test_key_exchange_groups_are_recorded(tmp_path: Path) -> None:

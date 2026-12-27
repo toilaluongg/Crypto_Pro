@@ -53,14 +53,18 @@ class LogicChecks:
     def _both_run(self, first: ast.AST, second: ast.AST) -> bool:
         """The second can follow the first in one call: not in the other arm of a branch, and the
         first does not end the function or the iteration."""
-        over = {id(n): n for n in self._above(second)}
+        over, below = {}, second
+        for node in self._above(second):
+            over[id(node)], below = below, node
         child = first
         for node in self._above(first):
             if id(node) in over:
                 if not isinstance(node, (ast.If, ast.IfExp, ast.Try, ast.Match)):
                     return True
-                # the condition of an `if` runs before either arm
-                return isinstance(node, (ast.If, ast.IfExp)) and child is node.test
+                one, other = self._arm(node, child), self._arm(node, over[id(node)])
+                # a condition runs before either arm, a `try` body before its else and finally
+                return one == other or one in ("test", "subject") \
+                    or one == "body" and other in ("orelse", "finalbody") and isinstance(node, ast.Try)
             if isinstance(node, _LEAVES):
                 return False
             for name in ("body", "orelse", "handlers", "finalbody"):
@@ -69,6 +73,15 @@ class LogicChecks:
                     return False
             child = node
         return False
+
+    @staticmethod
+    def _arm(node: ast.AST, child: ast.AST) -> str:
+        for name, value in ast.iter_fields(node):
+            if value is child:
+                return name
+            if isinstance(value, list) and any(v is child for v in value):
+                return name if name not in ("handlers", "cases") else f"{name}{value.index(child)}"
+        return ""
 
     def _changed(self, names: set[str], home: ast.AST, after: int, until: int) -> bool:
         return any(after < line <= until for name in names
@@ -99,6 +112,12 @@ class LogicChecks:
                 names = self.checks._names(call.func.value)
                 made = self._one(call.func.value)
                 nonce = _argument(call, 0, "nonce")
+                if not any(n.endswith(AEAD) for n in names):
+                    # `self._keys[ref].encrypt(nonce, data, aad)`: the AEAD call shape, class unknown
+                    if len(call.args) == 3 and isinstance(nonce, ast.Name) and self._random(nonce) \
+                            and "siv" not in ast.unparse(call.func).lower() + " ".join(names).lower():
+                        yield call, call.func.value, nonce, "encrypt(nonce, data, aad)"
+                    continue
                 if names and nonce is not None and all(n.endswith(AEAD) for n in names) \
                         and isinstance(made, ast.Call):
                     key = _argument(made, 0, "key")
@@ -249,10 +268,11 @@ class LogicChecks:
         if isinstance(above, ast.Attribute):
             return above.attr == "update"  # Cipher(...).decryptor().update(ct)
         home = self.index.scope(call)
-        if not (isinstance(above, ast.Assign) and len(above.targets) == 1
-                and isinstance(above.targets[0], ast.Name)):
+        target = above.targets[0] if isinstance(above, ast.Assign) and len(above.targets) == 1 \
+            else above.target if isinstance(above, ast.AnnAssign) else None
+        if not isinstance(target, ast.Name):
             return False
-        name, updated = above.targets[0].id, False
+        name, updated = target.id, False
         for item in ast.walk(home):
             if isinstance(item, ast.Name) and item.id == name and isinstance(item.ctx, ast.Load):
                 use = self.index.parent.get(item)
@@ -389,7 +409,7 @@ class LogicChecks:
             api = self.qualname(call.func)
             if api not in ("jwt.decode", "jose.jwt.decode", "jose.jws.verify"):
                 continue
-            given = _argument(call, 2, "algorithms")
+            given = _argument(call, None, "algorithms") or _argument(call, 2)
             if given is None:
                 continue
             parts = [e for box in self.index.values(given) for e in (
@@ -421,11 +441,18 @@ class LogicChecks:
                     return True
         return False
 
-    @staticmethod
-    def _allowed(parts: list[ast.expr], home: ast.AST) -> bool:
-        """The function compares the algorithm with a list or a value first."""
+    def _allowed(self, parts: list[ast.expr], home: ast.AST) -> bool:
+        """The function compares the algorithm with a list or a value first. Turning one bad value
+        away (`if alg == "HS256": raise`) still lets the token choose among all the others."""
         names = {ast.unparse(p) for p in parts}
-        return any(isinstance(n, ast.Compare) and (
-            {ast.unparse(x) for x in (n.left, *n.comparators)} & names
-            or any("alg" in ast.unparse(x).lower() for x in (n.left, *n.comparators)))
-            for n in ast.walk(home))
+        for node in ast.walk(home):
+            if not isinstance(node, ast.Compare):
+                continue
+            above = self.index.parent.get(node)
+            if isinstance(node.ops[0], ast.Eq) and isinstance(above, ast.If) and above.test is node \
+                    and isinstance(above.body[-1], ast.Raise):
+                continue
+            sides = {ast.unparse(x) for x in (node.left, *node.comparators)}
+            if sides & names or any("alg" in x.lower() for x in sides):
+                return True
+        return False
