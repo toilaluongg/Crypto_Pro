@@ -220,3 +220,43 @@ def test_hnp_does_not_invent_a_key_from_unbiased_nonces() -> None:
     full = [sign(d, int.from_bytes(hashlib.sha256(f"m{i}".encode()).digest(), "big") % q,
                  rng.randrange(1, q)) for i in range(4)]
     assert recover_private_key(full, 200) is None  # full-length nonces: no false recovery
+
+
+def test_real_ecdsa_signatures_flow_from_telemetry_detection_to_key_recovery(tmp_path) -> None:
+    """End-to-end on real crypto: a broken RNG signs with biased nonces; the real telemetry scan
+    flags SIGNATURE_NONCE_BIASED, and the lattice recovers the actual signing key from the same
+    signatures. Not a blind corpus - the signatures are generated here - but every step runs real
+    ECDSA over P-256 and the production scan path, not hand-set fields.
+
+    Caveat this test pins: the bias is only visible because the instrument logs value_bits as the
+    nonce's true bit length. A probe that logged the encoded width (256) would hide it."""
+    import hashlib
+    import json
+    import random
+
+    from keynonce_guard.rng.generator import fingerprint, key_id
+    from keynonce_guard.rng.hnp import P256, recover_private_key, sign
+    from keynonce_guard.storage import EvidenceStore
+    from keynonce_guard.telemetry import TelemetryScanService
+
+    q = P256.q
+    rng = random.Random(2205)
+    d = rng.randrange(1, q)
+    bound = 1 << 56  # the broken RNG only ever produces 56-bit nonces
+    base = {"timestamp": "2026-09-01T00:00:01Z", "component_id": "signer", "boot_id": "dev0-b0",
+            "worker_id": "w0", "session_id": "s", "operation": "sign", "material_type": "nonce",
+            "algorithm_profile": "ecdsa-p256", "generator_provider": "os-csprng",
+            "lifecycle_state": "active", "device_id": "dev0", "key_id_hash": key_id("A")}
+    sigs, events = [], []
+    for i in range(5):
+        z = int.from_bytes(hashlib.sha256(f"tx{i}".encode()).digest(), "big") % q
+        k = rng.randrange(1, bound)
+        sigs.append(sign(d, z, k))
+        events.append({**base, "event_id": f"s{i}",
+                       "value_fingerprint": fingerprint(k.to_bytes(32, "big")),
+                       "value_bits": k.bit_length()})
+    blob = "".join(json.dumps(e) + "\n" for e in events).encode()
+    store = EvidenceStore(tmp_path / "evidence.sqlite")
+    result = TelemetryScanService(store).scan_jsonl(blob)
+    assert "SIGNATURE_NONCE_BIASED" in {f.evidence["reason_codes"][0] for f in result.findings}
+    assert recover_private_key(sigs, 200) == d  # the detected weakness really yields the key

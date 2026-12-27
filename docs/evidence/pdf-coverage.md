@@ -182,6 +182,14 @@ lấy lại đúng khóa đã sinh, còn `test_hnp_does_not_invent_a_key_from_un
 sinh trong bộ test; nó không nối vào đường telemetry (telemetry chỉ có HMAC fingerprint của nonce,
 không có (r,s,z) để tấn công) và không dùng cho dữ liệu của bên thứ ba.
 
+**Đo sát thực tế hơn (không phải đo mù).** Test `test_real_ecdsa_signatures_flow_from_telemetry_detection_to_key_recovery`
+chạy chuỗi thật đầu-cuối: một RNG hỏng ký ECDSA P-256 với nonce 56 bit, `TelemetryScanService.scan_jsonl`
+thật phát hiện `SIGNATURE_NONCE_BIASED`, rồi lattice khôi phục đúng khóa ký từ chính những chữ ký đó.
+Mỗi bước dùng mã ECDSA thật và đường quét production, không gán tay trường nào; nhưng chữ ký do test
+sinh nên đây vẫn **không phải đo mù**. *Caveat quan trọng:* thiên lệch chỉ lộ vì bộ đo ghi `value_bits`
+bằng độ dài bit thực của nonce; một probe ghi độ dài mã hoá (256) sẽ che mất — đây là yêu cầu đối với
+bên đo telemetry, ghi rõ trong báo cáo §11.5.
+
 ## Không phát hiện được và lý do
 
 - **Kênh kề, lỗi phần cứng, điện năng**: cần thiết bị đo trên máy đang chạy.
