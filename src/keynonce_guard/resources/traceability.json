@@ -589,6 +589,8 @@
       "threat": "TH-01",
       "requirement": "SR-01",
       "tests": [
+        "tests/test_iotpwnbench_shared_mac.py::test_iotpwnbench_shared_hmac_key_is_flagged_across_devices",
+        "tests/test_iotpwnbench_shared_mac.py::test_the_fixed_twin_with_per_device_keys_is_clean",
         "tests/test_rng.py::test_mac_key_shared_across_devices"
       ],
       "evidence": "tests/test_rng.py; docs/evidence/pdf-coverage.md"

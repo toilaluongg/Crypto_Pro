@@ -86,7 +86,7 @@
 | KN052 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_capture_shows_open_overlay_and_role_keys_from_metadata_v1` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 | KN053 | TH-12 | SR-04 | `tests/test_misuse_posture.py::test_more_infrastructure_risks_of_the_cloud_list` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
 | KN054 | TH-02 | SR-04 | `tests/test_misuse_posture.py::test_solidity_randomness_signatures_and_packed_encoding`<br>`tests/test_misuse_posture.py::test_round_px1_causes_stay_fixed` | tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md |
-| KN055 | TH-01 | SR-01 | `tests/test_rng.py::test_mac_key_shared_across_devices` | tests/test_rng.py; docs/evidence/pdf-coverage.md |
+| KN055 | TH-01 | SR-01 | `tests/test_iotpwnbench_shared_mac.py::test_iotpwnbench_shared_hmac_key_is_flagged_across_devices`<br>`tests/test_iotpwnbench_shared_mac.py::test_the_fixed_twin_with_per_device_keys_is_clean`<br>`tests/test_rng.py::test_mac_key_shared_across_devices` | tests/test_rng.py; docs/evidence/pdf-coverage.md |
 
 ## Kiểm soát nền tảng
 

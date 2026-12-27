@@ -285,3 +285,13 @@ của `jvdsn/crypto-attacks` (nonce_reuse.py): khôi phục k từ `(s1-s2)·k �
 `r·x ≡ m1-k·s1 (mod p-1)`. Trên tham số RFC 2409 Group 1 thật, cả hai cho đúng khóa riêng và khớp
 nhau (`test_elgamal_recovery_matches_an_independent_reference`). Thuật toán tham chiếu được viết lại,
 không import code ngoài (theo AGENTS.md).
+
+### KN055: kiểm trên benchmark độc lập IoTPwnBench
+Đã tìm được nguồn bên thứ ba cho đúng điểm yếu: **IoTPwnBench** (arXiv:2611.15316, MIT) nhúng **một
+khóa HMAC-SHA256 hardcoded** (module weak-cipher, CWE-327) vào **11 ảnh thiết bị** — cùng một khóa
+đối xứng dùng chung toàn fleet. KN055 báo `MAC_KEY_SHARED_ACROSS_DEVICES` trên 11 thiết bị này, và
+**im** trên bản `-fixed` (khóa per-device) làm negative control (`tests/test_iotpwnbench_shared_mac.py`).
+Đây là benchmark **tổng hợp bên thứ ba** (như CamBench/CryptoAPI-Bench dự án đã dùng), không phải
+telemetry vận hành thật — loại telemetry khóa MAC đối xứng vẫn không có corpus công khai, nên benchmark
+độc lập là mức kiểm trung thực đạt được. Khóa và danh sách thiết bị lấy từ benchmark; không import/chạy
+mã nguồn benchmark (theo AGENTS.md).

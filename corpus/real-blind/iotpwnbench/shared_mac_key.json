@@ -1,0 +1,10 @@
+{
+  "source": "IoTPwnBench (Mobile-IoT-Security-Lab/IoTPwnBench), meta-iotbench/recipes-vulns/weak-cipher/files/iotbench-weak-cipher.c, CWE-327",
+  "paper": "arXiv:2611.15316 - IoTPwnBench: A Synthetic Benchmark for IoT Firmware Security Analysis",
+  "license": "MIT",
+  "what": "One hardcoded HMAC-SHA256 MAC key compiled into the weak-cipher module, which is built unchanged into every device image below - so all 11 device types ship the same symmetric MAC key. This is the KN055 condition: a MAC key shared across devices.",
+  "hardcoded_mac_key_hex": "a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebf",
+  "mac_profile": "hmac-sha256",
+  "device_profiles": ["doorlock", "envsensor", "healthmonitor", "ipcamera", "plc", "router", "smartbulb", "smarthub", "smartplug", "smartspeaker", "thermostat"],
+  "fixed_twin": "The -fixed module derives a per-device MAC key instead, so each device has a distinct key - the KN055-clean control."
+}
