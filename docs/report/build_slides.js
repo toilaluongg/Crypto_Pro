@@ -186,6 +186,18 @@ card(s, 4.72, 4.75, 3.85, 1.95, "Ứng dụng thật", "Superset: tìm lại CVE
 card(s, 8.85, 4.75, 3.85, 1.95, "Đọc cho đúng", "Còn mở nghĩa là cần xác minh. Người chấm là nhóm làm công cụ.", { fill: "FBE9E0", hc: HOT });
 source(s, "Nguồn: docs/evidence (held-out-benchmark, blind-exploitability, blackbox-captures, blind-java-round-3, blind-js-round-2, blind-posture-round-2)");
 
+s = content("Luật chữ ký và khóa: kiểm trên dữ liệu thật và implementation độc lập", "Đây là các luật khóa/nonce chữ ký, kiểm trên dữ liệu ngoài hoặc đối chiếu implementation độc lập, không phải dữ liệu tự chế cho công cụ. KN007 lặp nonce bắt đúng cặp r lặp trong 1000 chữ ký ECDSA công khai của celic. KN007 thiên lệch chạy trên 50 nghìn chữ ký ECDSA thật của bộ Minerva: nonce ở đó phân bố đều vì lỗ hổng là kênh thời gian, nên công cụ im đúng, và chính dữ liệu thật này phơi bày một lỗi báo nhầm mà nhóm đã sửa (đổi ngưỡng đếm cứng sang z-test). ElGamal lặp k có ca dương trên dữ liệu NGOÀI thật: thử thách Boston Key Party 2015 Wood Island công bố 846 chữ ký ElGamal thật, ba cái lặp nonce; công cụ báo đúng ba và khôi phục khóa riêng khớp public key. Cài đặt ElGamal còn khớp từng byte với chữ ký do libgcrypt sinh và với thuật toán tham chiếu jvdsn. KN055 khóa MAC dùng chung kiểm trên benchmark độc lập IoTPwnBench, một khóa HMAC dùng chung 11 thiết bị, và im trên bản sửa per-device.");
+table(s, [["Luật", "Nguồn độc lập / dữ liệu thật", "Kết quả"],
+  ["KN007 lặp nonce", "celic: 1.000 chữ ký ECDSA công khai", "Bắt đúng 1 cặp r lặp, 0 báo nhầm"],
+  ["KN007 thiên lệch", "Minerva: 50.000 chữ ký ECDSA thật", "Im đúng (nonce đều) + sửa 1 bug báo nhầm"],
+  ["ElGamal lặp k", "Wood Island: 846 chữ ký ElGamal thật", "Bắt đúng 3 lặp, khôi phục khóa (g^x=y)"],
+  ["ElGamal (đối chiếu)", "libgcrypt, jvdsn/crypto-attacks", "Khớp từng byte, cùng khóa khôi phục"],
+  ["KN055 khóa MAC chung", "IoTPwnBench 11 thiết bị + CVE thật", "Báo đúng; bản fixed per-device im"]],
+  0.6, 1.75, 12.1, [2.9, 5.3, 3.9], 15);
+card(s, 0.6, 4.95, 5.9, 1.75, "Không tự chế", "Chữ ký và khóa lấy từ CTF, bộ nghiên cứu, benchmark và implementation độc lập.");
+card(s, 6.8, 4.95, 5.9, 1.75, "Giới hạn trung thực", "ElGamal lặp k ngoài đời chỉ có trong CTF; telemetry khóa MAC vận hành thật không công bố.", { fill: "FBE9E0", hc: HOT });
+source(s, "Nguồn: docs/evidence/real-blind-round.json; tests/test_real_signatures, test_real_minerva, test_elgamal_real_woodisland, test_elgamal_libgcrypt_vectors, test_iotpwnbench_shared_mac");
+
 s = content("Các vòng trước và thí nghiệm khác", "Mọi vòng đều công bố, kể cả vòng kém. Số sau không chỉ do sửa mà còn do mẫu: với PCAP, bản cũ chạy trên tệp vòng 12 cũng đạt 83%. Với Java vòng hai, bản cũ trên cùng mẫu đạt 63%, nên phần do sửa là từ 63% lên 79%. Hạ tầng và chứng chỉ có hai vòng, PX-1 và PX-2; sau PX-1 phần lớn Nghi là lỗi sai là ClusterRole của operator và tệp mẫu cố ý sai.");
 table(s, [["Đo mù", "Các vòng theo thứ tự"],
   ["PCAP, điểm yếu thật", "58%, rồi 84%; khác nhau chủ yếu do nguồn"],
