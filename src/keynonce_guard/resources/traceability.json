@@ -99,6 +99,9 @@
       "tests": [
         "tests/test_elgamal_libgcrypt_vectors.py::test_elgamal_sign_matches_libgcrypt_signatures",
         "tests/test_elgamal_libgcrypt_vectors.py::test_reused_k_on_libgcrypt_keys_recovers_the_real_private_key",
+        "tests/test_elgamal_real_woodisland.py::test_detector_flags_the_real_reused_nonce",
+        "tests/test_elgamal_real_woodisland.py::test_reused_nonce_recovers_the_real_private_key",
+        "tests/test_elgamal_real_woodisland.py::test_the_reused_pair_are_genuine_signatures",
         "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1",
         "tests/test_real_minerva.py::test_a_truly_truncated_rng_is_flagged",
         "tests/test_real_minerva.py::test_real_minerva_nonces_are_not_flagged_as_value_biased",

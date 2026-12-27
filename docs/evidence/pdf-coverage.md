@@ -302,3 +302,13 @@ sinh ra** (vector ElGamal của PyCrypto, 256-bit và 512-bit): mình tái tạo
 (sig1, sig2) của libgcrypt, và lặp k trên chính khóa của libgcrypt khôi phục đúng khóa riêng công bố
 (`tests/test_elgamal_libgcrypt_vectors.py`). Tức cài đặt ElGamal của mình khớp một implementation
 độc lập thứ hai; chỉ chữ ký thứ hai (lặp k) là dựng, vì vector công khai mỗi cái dùng k riêng.
+
+### ElGamal k-reuse: ca dương trên DỮ LIỆU NGOÀI thật (Wood Island)
+Tìm được dữ liệu ElGamal lặp nonce **thật từ bên ngoài**: thử thách Boston Key Party 2015 "Wood Island"
+công bố `sigs.txt` gồm **846 chữ ký ElGamal thật** dưới một khóa safe-prime 2048-bit, trong đó **3 cái
+lặp ephemeral k**. Trên toàn file, detector báo đúng **3 SIGNATURE_NONCE_REUSED** (khớp writeup) và
+`elgamal_recover_key` khôi phục khóa riêng với **g^x == PUBKEY công bố** — tức khai thác được thật.
+Đây là ca dương ElGamal k-reuse trên dữ liệu **không tự sinh**, trả lời trực tiếp yêu cầu. Test cố định
+`tests/test_elgamal_real_woodisland.py` dùng tham số công khai + cặp r lặp trích từ lời giải đã công bố
+(repo CTF không kèm license nên không redistribute cả file; lần chạy toàn file ghi trong evidence kèm
+URL nguồn + sha256).
