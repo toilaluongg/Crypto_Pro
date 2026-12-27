@@ -291,7 +291,7 @@ không import code ngoài (theo AGENTS.md).
 khóa HMAC-SHA256 hardcoded** (module weak-cipher, CWE-327) vào **11 ảnh thiết bị** — cùng một khóa
 đối xứng dùng chung toàn fleet. KN055 báo `MAC_KEY_SHARED_ACROSS_DEVICES` trên 11 thiết bị này, và
 **im** trên bản `-fixed` (khóa per-device) làm negative control (`tests/test_iotpwnbench_shared_mac.py`).
-Đây là benchmark **tổng hợp bên thứ ba** (như CamBench/CryptoAPI-Bench dự án đã dùng), không phải
+Điều kiện này cũng có trong sản phẩm THẬT (CVE-2026-71960 Cudy WR3000, CVE-2026-92450 Kiloview E3, CVE-2026-89026 Issabel PBX — đều khóa HMAC/HS256 hardcoded dùng chung toàn fleet), xác nhận mối đe doạ là thật. Đây là benchmark **tổng hợp bên thứ ba** (như CamBench/CryptoAPI-Bench dự án đã dùng), không phải
 telemetry vận hành thật — loại telemetry khóa MAC đối xứng vẫn không có corpus công khai, nên benchmark
 độc lập là mức kiểm trung thực đạt được. Khóa và danh sách thiết bị lấy từ benchmark; không import/chạy
 mã nguồn benchmark (theo AGENTS.md).
