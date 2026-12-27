@@ -120,7 +120,15 @@ def _spec_iv(node: Node, home: Node) -> str:
         node = made[0]
     at = SPECS.get(_name(node)) if node.type == "object_creation_expression" else None
     given = _arguments(node) if at is not None else []
-    return _plain(given[at]) if at is not None and len(given) > at else ""
+    return _bytes_of(given[at]) if at is not None and len(given) > at else ""
+
+
+def _bytes_of(node: Node) -> str:
+    """`iv`, and the same variable read as bytes: `iv.getBytes(UTF_8)`, `getBytes(iv)`."""
+    if node.type == "method_invocation" and _name(node) == "getBytes":
+        owner, given = node.child_by_field_name("object"), _arguments(node)
+        node = owner if owner is not None and _plain(owner) else given[0] if len(given) == 1 else node
+    return _plain(node)
 
 
 def _sites(root: Node, language: str) -> Iterator[Site]:
@@ -286,7 +294,9 @@ def _returned(root: Node, language: str) -> Iterator[Node]:
             continue
         body = node.child_by_field_name("body")
         given: set[str] = set()
-        for call in _walk(body) if body is not None else ():
+        # Node: `update` may stand before a `try` that holds only `final`
+        around = _home(node) if language == "js" else body
+        for call in _walk(around) if around is not None else ():
             if call.type in CALLS and _name(call) in ("update", "doFinal"):
                 given |= {_plain(a) for a in _arguments(call)[:1]} - {""}
         for part in node.named_children:

@@ -56,6 +56,11 @@ class BudgetExceeded(Exception):
     pass
 
 
+# what ends the reading of one entry point; the scan goes on and names the place it did not read
+STOPPED = (BudgetExceeded, RecursionError, ValueError, TypeError, LookupError, ArithmeticError,
+           AttributeError)
+
+
 CIPHER_MODES = {"ENCRYPT_MODE": 1, "DECRYPT_MODE": 2, "WRAP_MODE": 3, "UNWRAP_MODE": 4}
 
 class Frame:
@@ -141,7 +146,7 @@ class Interpreter:
             try:
                 action()
                 done = True
-            except (BudgetExceeded, RecursionError):
+            except STOPPED:
                 done = False
             self._settle()
             self.total_steps += self.steps
@@ -354,7 +359,7 @@ class Interpreter:
         frame.types.update(dict(method.params))
         try:
             self.block(body, state, frame)
-        except (BudgetExceeded, RecursionError):
+        except STOPPED:
             if new:  # not read to its end: it still needs a run of its own
                 self.visited.discard(method.node.id)
             raise

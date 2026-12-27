@@ -43,6 +43,22 @@ const dashed = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="$
 
 const F = {};
 
+// two statements, then the four questions that must all be answered before a finding is made
+F["two-statements"] = [1200, 470, [
+  box(10, 14, 540, 196, "Hai câu lệnh, từng câu đều đúng", ["n = os.urandom(12)", "a = AESGCM(key).encrypt(n, tin_1, None)", "b = AESGCM(key).encrypt(n, tin_2, None)", "return n, a, b"], "hot", { mono: true, left: true, bs: 19 }),
+  arrow([[552, 112], [604, 112]]),
+  box(608, 14, 582, 196, "Tìm cặp", ["Cùng một hàm hoặc một lớp", "Cùng khóa, cùng biến nonce", "Không cần biết giá trị của khóa hay nonce"], "soft"),
+  arrow([[899, 212], [899, 236], [150, 236], [150, 262]]),
+  box(10, 266, 280, 118, "Chạy cùng nhau?", ["Hai nhánh if/else", "thì im lặng"], "soft"),
+  arrow([[292, 325], [306, 325]]),
+  box(310, 266, 280, 118, "Giá trị còn nguyên?", ["Gán lại, hàm lạ nhận", "biến thì im lặng"], "soft"),
+  arrow([[592, 325], [606, 325]]),
+  box(610, 266, 280, 118, "Có bước bù?", ["finalize, HKDF, so sánh,", "danh sách cho phép"], "soft"),
+  arrow([[892, 325], [906, 325]]),
+  box(910, 266, 280, 118, "Cần xác minh", ["KN004, dòng thứ hai,", "kèm một câu hỏi"], "main"),
+  box(10, 404, 1180, 54, "", ["Một câu trả lời \u201ckhông chắc\u201d ở bất kỳ bước nào cho kết quả im lặng, không cho cảnh báo."], "gray"),
+]];
+
 F["architecture"] = [1200, 560, [
   dashed(300, 10, 300, 548), label(312, 545, "B1, B2: biên đầu vào", { color: HOT, anchor: "start" }),
   box(10, 14, 262, 78, "Mã nguồn", ["Python, Java, JS, TS"], "hot"),
@@ -53,9 +69,9 @@ F["architecture"] = [1200, 560, [
   ...[53, 143, 233, 323, 413].map((y) => arrow([[274, y], [334, y]])),
   box(338, 14, 250, 470, "Đọc và chuẩn hóa", ["Giới hạn kích thước", "Nhận loại tệp", "Không chạy đầu vào", "Bí mật thành HMAC", "", "Bảy bộ phân tích", "Mã nguồn, PCAP,", "telemetry, cấu hình,", "khóa, phụ thuộc, log"], "soft"),
   arrow([[590, 160], [642, 160]]),
-  box(646, 60, 250, 200, "Luật KN001–KN039", ["nơi duy nhất", "ra kết luận", "CWE, vị trí, mức độ"], "main"),
+  box(646, 60, 250, 200, "Luật KN001–KN055", ["nơi duy nhất", "ra kết luận", "CWE, vị trí, mức độ"], "main"),
   arrow([[898, 160], [950, 160]]),
-  box(954, 60, 236, 200, "Đánh giá phát hành", ["15 kiểm tra", "Mâu thuẫn", "PASS, CONDITIONAL,", "FAIL"], "soft"),
+  box(954, 60, 236, 200, "Đánh giá phát hành", ["16 kiểm tra", "Mâu thuẫn", "PASS, CONDITIONAL,", "FAIL"], "soft"),
   arrow([[771, 262], [771, 326]]),
   box(646, 330, 250, 154, "Kho bằng chứng", ["Chuỗi SHA-256", "Checkpoint ML-DSA-87"], "soft"),
   label(912, 352, "B4", { color: HOT, bold: true }),
@@ -70,7 +86,7 @@ F["layers"] = [1200, 590, [
   ["Giao diện", [["Web, API", "app.py, auth.py"], ["Dòng lệnh, CI", "cli.py"], ["Báo cáo", "report.py: HTML, JSON, SARIF"]], "soft"],
   ["Điều phối", [["Gói bằng chứng", "bundle.py, archives.py"], ["Luồng 10 bước", "assessment.py"], ["Duyệt, so sánh", "review.py"]], "soft"],
   ["Phân tích", [["Mã nguồn", "analyzer.py, java/, js/"], ["PCAP, RNG, khóa", "capture/, rng/, keylifecycle.py"], ["CVE, log, cấu hình", "deps/, hunt/, config_scan.py"]], "soft"],
-  ["Kết luận", [["39 luật", "rules.py"], ["Khai thác được không", "exploitability.py"], ["Dữ kiện quanh dòng mã", "source_facts.py"]], "main"],
+  ["Kết luận", [["55 luật", "rules.py"], ["Khai thác được không", "exploitability.py"], ["Dữ kiện quanh dòng mã", "source_facts.py"]], "main"],
   ["Bằng chứng", [["Chuỗi băm", "storage.py"], ["Chữ ký", "checkpoint.py"], ["Fingerprint HMAC", "evidence.py"]], "dark"],
 ].flatMap(([head, cells, kind], i) => {
   const y = 8 + i * 116;
@@ -114,7 +130,7 @@ F["data-model"] = [1200, 560, [
 ].join("")];
 
 F["steps"] = [1200, 500, (() => {
-  const S = [["1. Phạm vi", ["target.yaml, hạn,", "người cho phép"]], ["2. Kiểm kê", ["loại tệp,", "thư viện mật mã"]], ["3. Kế hoạch", ["8 yêu cầu,", "15 kiểm tra"]],
+  const S = [["1. Phạm vi", ["target.yaml, hạn,", "người cho phép"]], ["2. Kiểm kê", ["loại tệp,", "thư viện mật mã"]], ["3. Kế hoạch", ["8 yêu cầu,", "16 kiểm tra"]],
     ["4. Tĩnh", ["mã, cấu hình,", "danh mục khóa"]], ["5. Lúc chạy", ["PCAP, telemetry,", "kết quả test"]], ["6. CVE", ["đúng phiên bản,", "cờ KEV"]], ["7. Săn tìm", ["log, baseline,", "ATT&CK"]],
     ["8. Hợp nhất", ["vấn đề,", "mâu thuẫn"]], ["9. Kiểm lại", ["đã sửa, còn, mới,", "chưa kiểm lại"]], ["10. Cổng", ["kết luận,", "người ký"]]];
   const X = [0, 1, 2].map((i) => 20 + i * 400), out = [];
@@ -223,7 +239,7 @@ F["gate-logic"] = [1200, 520, [
   arrow([[270, 110], [306, 110]]),
   box(310, 10, 270, 200, "Chín họ điểm yếu", ["gộp bằng chứng", "cùng loại; hai nguồn", "thì tin hơn"], "soft"),
   arrow([[582, 110], [618, 110]]),
-  box(622, 10, 280, 200, "15 kiểm tra", ["vi phạm, chờ duyệt,", "thiếu đầu vào,", "một phần, đạt"], "main"),
+  box(622, 10, 280, 200, "16 kiểm tra", ["vi phạm, chờ duyệt,", "thiếu đầu vào,", "một phần, đạt"], "main"),
   arrow([[904, 110], [940, 110]]),
   box(944, 10, 248, 200, "Mâu thuẫn", ["năm cặp nguồn", "không thể cùng đúng"], "hot"),
   arrow([[762, 212], [762, 254]]), arrow([[1068, 212], [1068, 234], [800, 234], [800, 254]]),

@@ -116,14 +116,14 @@ Không có tệp này thì tool vẫn phân tích thụ động, nhưng kết lu
 |---|---|---|
 | 1. Xác nhận phạm vi | `target.yaml` | Được phép chạy, hoặc dừng |
 | 2. Kiểm kê | Mọi tệp | Loại từng tệp, thư viện mật mã mã nguồn đang dùng |
-| 3. Lập kế hoạch | SR-01–SR-08, loại tệp có sẵn | 15 kiểm tra C01–C15: chạy được, thiếu đầu vào, không áp dụng |
+| 3. Lập kế hoạch | SR-01–SR-08, loại tệp có sẵn | 16 kiểm tra: chạy được, thiếu đầu vào, không áp dụng |
 | 4. Phân tích tĩnh và cấu hình | Mã nguồn, cấu hình, danh mục khóa | Phát hiện kèm CWE |
 | 5. Phân tích hành vi lúc chạy | PCAP, telemetry, JUnit XML | Phát hiện quan sát trực tiếp, kết quả test |
 | 6. Đối chiếu CVE và KEV | SBOM hoặc lockfile | CVE đúng phiên bản |
 | 7. Săn tìm | Log truy cập, baseline | Giả thuyết kèm ATT&CK |
 | 8. Hợp nhất bằng chứng | Mọi phát hiện | Vấn đề gộp theo nhóm lỗi, mức tin cậy, mâu thuẫn |
 | 9. Sửa và kiểm tra lại | Lần đánh giá trước | Đã sửa, còn lại, mới, chưa kiểm tra lại |
-| 10. Cổng phát hành | 15 kiểm tra, mâu thuẫn | PASS, CONDITIONAL hoặc FAIL, rồi người duyệt ký |
+| 10. Cổng phát hành | 16 kiểm tra, mâu thuẫn | PASS, CONDITIONAL hoặc FAIL, rồi người duyệt ký |
 
 ### Bốn nhóm phát hiện
 
@@ -843,13 +843,19 @@ trong RAM (KN036) chưa có cho JavaScript.
 ## Lỗi cần đọc hai câu lệnh cùng lúc
 
 Các kiểm tra dưới đây xét **cách dùng** khóa và nonce, không chỉ nguồn gốc của chúng. Tất cả có status `needs_review`
-và nằm ở nhóm "Cần xác minh", trừ KN043 và `mac_len` ngắn của KN005: hai lỗi này giữ status `static_suspicion`.
+và nằm ở nhóm "Cần xác minh", trừ KN043 và `mac_len` ngắn của KN005: hai lỗi này giữ status `static_suspicion`. Mã: `py_logic.py`, `py_protocol.py`,
+`tree_logic.py`.
 
 | Rule | Bắt gì | Ngôn ngữ | Không báo |
 |---|---|---|---|
 | KN004 | Một nonce cho hai lần mã hóa cùng khóa trong một hàm, hoặc cho mọi phần tử của vòng lặp | Python, Java, Node.js | Hai nhánh loại trừ nhau; nonce được sinh lại hoặc đưa vào hàm lạ ở giữa; AES-GCM-SIV |
-| KN004 | Nonce sinh một lần cho cả tiến trình hoặc cả đối tượng; ElGamal dùng lại k | Python | Nonce sinh lại trong hàm |
-| KN005 | `except InvalidTag: return ciphertext`; bộ giải mã GCM không gọi `finalize()`; `mac_len` dưới 12 byte | Python | Trả lỗi hoặc `None`; bộ giải mã được chuyển cho nơi khác |
+| KN004 | Nonce sinh một lần cho cả tiến trình hoặc cả đối tượng | Python, Java (Node.js: KN003) | Nonce sinh lại trong hàm, hoặc có phương thức khác thay nó |
+| KN004 | ElGamal dùng lại k; một pad XOR cho hai nội dung | Python | k hoặc pad sinh cho từng tin; XOR lại để gỡ pad |
+| KN005 | Tag sai thì trả lại chính bản mã | Python, Java, Node.js | Trả lỗi hoặc `None` |
+| KN005 | Bộ giải mã GCM không gọi `finalize()`; `mac_len` dưới 12 byte | Python (Java, Node.js đã có) | Bộ giải mã được chuyển cho nơi khác |
+| KN014, KN044 | Bỏ padding CBC trước khi kiểm MAC; KN014 khi hai lỗi trả lời khác nhau | Python | Kiểm MAC trước, trong hàm hoặc qua hàm phụ |
+| KN012 | `pow(peer, x, p)` mà không kiểm `peer` | Python | Có phép so sánh hoặc hàm kiểm tra; ElGamal, RSA |
+| KN033 | Bí mật ECDH dùng thẳng làm khóa mã hóa | Python, Java, Node.js | Đi qua HKDF hoặc hàm băm |
 | KN007 | Chữ ký ECDSA tự viết dùng chung một k | Python | k sinh trong từng lần ký |
 | KN003 | IV lấy từ chính khóa | Python, Java (Node.js đã có) | Khóa và IV là hai đoạn khác nhau của một bí mật dài hơn |
 | KN008 | CBC có IV là bộ đếm hoặc khối bản mã trước | Python | CTR, GCM |

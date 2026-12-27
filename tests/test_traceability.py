@@ -142,3 +142,27 @@ def test_black_box_evidence_adds_up() -> None:
     assert total["expected"] == sum(item["expected"] for item in rounds) + 13  # round 1
     report = (ROOT / "docs/report/BAO_CAO.md").read_text("utf-8")
     assert "{found:,}/{expected:,}".format(**total).replace(",", ".") in report
+
+
+def test_logic_round_evidence_adds_up() -> None:
+    data = json.loads((ROOT / "docs/evidence/blind-logic-round-1.json").read_text("utf-8"))
+    plan = json.loads((ROOT / "docs/evidence/blind-logic-protocol.json").read_text("utf-8"))
+    assert data["frozen_source_sha256"] == plan["frozen_source_sha256"]
+    rows, judged = data["precision"]["findings"], data["precision"]
+    assert len(rows) == judged["judged"] == sum(
+        s["findings_of_these_checks"] for s in data["scan"].values())
+    for field, name in (("described", "described_correctly"), ("weakness", "real_weakness")):
+        assert sum(r[field] == "yes" for r in rows) == judged[name]["hits"]
+    assert all(r["package"] == "withheld" for r in rows if r["weakness"] != "no")
+    planted = data["recall_planted"]
+    for language, operators in planted["by_operator"].items():
+        found, total = (sum(o[k] for o in operators.values()) for k in ("found", "planted"))
+        side = planted["by_language"][language]
+        assert (side["hits"], side["total"]) == (found, total)
+        assert total - found == sum(planted["missed"][language].values())
+        assert len(data["packages"][language]) == plan["sampling"][language]["packages"]
+    whole = planted["total"]
+    assert whole["hits"] == sum(s["hits"] for s in planted["by_language"].values())
+    report = (ROOT / "docs/report/BAO_CAO.md").read_text("utf-8")
+    assert f"{whole['hits']}/{whole['total']}" in report
+    assert f"{judged['real_weakness']['hits']}/{judged['judged']}" in report

@@ -207,7 +207,7 @@ def import_index(exports: Iterable[ModuleExports]) -> dict[str, tuple[str, objec
 
 
 class CryptoAnalyzer:
-    version = "0.4.0"
+    version = "0.4.1"
 
     KEY_CONSTRUCTORS: ClassVar[set[str]] = {
         "cryptography.hazmat.primitives.ciphers.aead.AESGCM",

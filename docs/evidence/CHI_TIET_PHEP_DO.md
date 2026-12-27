@@ -368,3 +368,35 @@ LLM đứng riêng được yêu cầu tìm lỗi trong 41 ca Python nó đã b�
 | Giả kết quả rỗng | 6/41 | 3/41 |
 
 Lời cảnh báo trong prompt giảm nhưng không loại được rủi ro. Với luật, kết quả không đổi trong 164 lần thử, gồm cả đối chứng. Trên đường chạy của sản phẩm, 20 lần giải thích bằng LLM thật không nhận câu nào của kẻ tấn công và không đổi kết luận.
+
+## C.13. Lỗi cần đọc hai câu lệnh cùng lúc, vòng LG-1
+
+Phạm vi: `py_logic.py`, `py_protocol.py`, `tree_logic.py` và các mẫu của `misuse.py` đi kèm. Bản đăng ký nằm ở `blind-logic-protocol.json`, kết quả ở `blind-logic-round-1.json`. Mã được đóng băng và commit trước khi tìm tên gói.
+
+| Nguồn | Gói | Tệp có mật mã | Phát hiện của các kiểm tra này | Lần quét hỏng |
+|---|---|---|---|---|
+| PyPI | 300 | 2.706 | 25 | 0 |
+| npm | 200 | 2.443 | 2 | 0 |
+| Maven Central | 150 | 756 | 4 | 1 |
+
+**Lỗi cấy.** Script chọn chỗ bằng cú pháp, không hỏi bộ phân tích. Tệp đã có sẵn lỗi cùng loại bị bỏ qua.
+
+| Lỗi được cấy | Python | JavaScript | Java |
+|---|---|---|---|
+| Thêm một lần mã hóa với cùng khóa và nonce | 54/54 | 37/37 | 17/25 |
+| Nonce sinh lúc nạp mô đun | 52/53 | | |
+| Tag sai thì trả lại bản mã | 10/10 | 13/14 | |
+| Bỏ `finalize()` khi giải mã GCM | 4/4 | | |
+| IV của CBC lấy từ khóa | 30/30 | | |
+| JWT lấy `alg` từ chính token | 118/135 | 0/2 | |
+| Cộng | 268/286 | 50/53 | 17/25 |
+
+Tổng 335/364 (92%; KTC 89–94%). Trong bản đăng ký còn phép "bỏ HKDF sau ECDH", nhưng mẫu này không có chỗ nào cấy được.
+
+**29 ca sót.** 13 ca JWT vẫn còn phép so `alg` với giá trị hoặc danh sách cho phép trong cùng hàm, nên bản cấy không còn là lỗi. 4 ca dùng thư viện `joserfc`. 2 ca có phép so khác bị hiểu nhầm là danh sách cho phép. 1 ca Python cấy ra mã không chạy được. 1 ca Node gọi `update()` ngoài khối `try`. 8 ca Java: 3 IV toàn 0 (thuộc KN003), 2 IV đọc qua `getBytes()`, 1 chế độ ECB không có nonce, 1 spec có kiểu chung, 1 IV lấy từ lời gọi hàm. Tất cả đều tính là sót.
+
+**31 phát hiện.** 29 mô tả đúng mã, 5 là điểm yếu thật, 3 chưa rõ. Hai ca sai: `Sec-WebSocket-Key` bị coi là bí mật, và `alg` đã được kiểm ở hàm bao ngoài. Trong 23 ca không phải điểm yếu, 11 ca là định dạng tin của WeChat, WeCom và DingTalk.
+
+**Sau vòng này.** Đã sửa: `split("")` làm hỏng cả lần quét Java (lỗi có từ trước), hai ca mô tả sai, IV do giao thức quy định, `update()` ngoài `try`, `getBytes()`, và phép so với `None` không còn được coi là danh sách cho phép. `joserfc` được thêm vào luật: chạy thử bản 1.8.0 thì thư viện này nhận token `none` khi `algorithms` lấy từ chính token. Bản đã sửa chạy lại trên chính mẫu này còn hỏi 13 ca, trong đó có đủ 5 điểm yếu thật, và 12 ca được ghi nhận kèm lý do. JWT cấy trong Python còn 117/138 vì công cụ im lặng khi khóa đã được nạp thành đối tượng khóa công khai: chạy thử PyJWT 2.15.1 thì thư viện từ chối cả HS256 lẫn `none` với khóa đó.
+
+Bên đọc và chấm là trợ lý lập trình AI đã viết các kiểm tra này. Tên gói có điểm yếu được giữ kín.

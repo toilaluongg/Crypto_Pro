@@ -34,7 +34,8 @@ VENDORED = re.compile(r"(?:^|/)(?:site-packages|dist-packages|node_modules|\.?[^
                       re.IGNORECASE)  # Foundry keeps dependencies as submodules under lib/
 TEST = re.compile(r"(?:^|/)(?:tests?|testing|t|testapp|testproject|test_project|runtests|fixtures|"
                   r"test_vectors|src/test|[^/]*_tests?|tests?_[^/]*|(?:[^/]*[_-])?(?:mock|fake)[^/]*)/|(?:^|/)(?:test_[^/]*|[^/]*_tests?|conftest|tests?|mock|"
-                  r"testsettings|test_?settings|[^/]*_test_vectors)\.py$|Tests?\.java$",
+                  r"testsettings|test_?settings|[^/]*_test_vectors)\.py$|Tests?\.java$|"
+                  r"(?:^|[/.])(?:tests?|spec)\.[cm]?[jt]sx?$",
                   re.IGNORECASE)
 EXAMPLE = re.compile(r"(?:^|/)(?:(?:[^/]*[_-])?examples?|samples?|demos?|docs?(?:_src)?|tutorials?|sandbox|"
                      r"example_?project|bench(?:es|marks?)?|practicals?|exercises?|lessons?|homeworks?|"
@@ -508,6 +509,9 @@ def annotate(tree: ast.Module, path: str, findings: list[Finding],
                 ast.get_docstring(function) or ""):
             role = "example"
         out: dict[str, Any] = {"code": role, "does": facts.does(line, api)}
+        if (evidence.get("reason_codes") or [""])[0] == "IV_TAKEN_FROM_KEY" and (
+                name := iv_set_by(path, source, facts.enclosing(line))):
+            out["protocol"] = name
         if finding.rule_id == "KN001" and facts.key_origin(line):
             out["value"] = facts.key_origin(line)
         elif finding.rule_id == "KN003":
@@ -670,6 +674,20 @@ def java_protocol(source: str, path: str, function: str, rule_id: str, algorithm
         if shown if rule_id == "KN001" else named or shown:
             return name
     return ""
+
+
+# message formats whose published rules say that the CBC IV is made from the key (WeCom and DingTalk
+# callbacks start the plaintext with 16 random bytes), and the RFC 3961 string-to-key of DES
+_IV_FROM_KEY = (
+    ("WeChat, WeCom hoặc DingTalk", re.compile(
+        r"\b(?:wechat\w*|weixin|wecom|wework|wx ?biz|biz ?msg|dingtalk|ding ?ding|corp ?id|"
+        r"network bytes? order)\b")),
+    ("Kerberos (RFC 3961)", re.compile(r"\b(?:string ?to ?key|rfc ?3961|krb5?|kerberos)\b")))
+
+
+def iv_set_by(path: str, source: str, names: list[str]) -> str:
+    where = _words(f"{path}#{'#'.join(names)}\n{source}")
+    return next((name for name, words in _IV_FROM_KEY if words.search(where)), "")
 
 
 _CAPABILITY = re.compile(r"(?:is|has|can|supports?|check)(?=[A-Z])")  # `isUnlimitedJurisdiction()`

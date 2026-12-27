@@ -74,6 +74,11 @@ class BudgetExceeded(Exception):
     pass
 
 
+# what ends the reading of one entry point; the scan goes on and names the place it did not read
+STOPPED = (BudgetExceeded, RecursionError, ValueError, TypeError, LookupError, ArithmeticError,
+           AttributeError)
+
+
 @dataclass
 class Closure:
     node: Node
@@ -176,7 +181,7 @@ class Interpreter:
                         this = self.instance(closure.owner, trial) if closure.owner else UNKNOWN
                     self.invoke(fid, this, None, trial)
                     finished = True
-                except (BudgetExceeded, RecursionError):
+                except STOPPED:
                     finished = False
                 self.library.settle(self, trial)
                 self.total += self.steps
@@ -208,7 +213,7 @@ class Interpreter:
         self.frames.append(frame)
         try:
             self.block(module.root, state, frame)
-        except (BudgetExceeded, RecursionError):
+        except STOPPED:
             self.incomplete.append(f"{path}:<module>")
         self.library.settle(self, state)
         self.total += self.steps
@@ -716,7 +721,7 @@ class Interpreter:
         self.limit = min(whole, self.steps + STEPS_PER_STATEMENT)
         try:
             self.statement(node, state, frame)
-        except (BudgetExceeded, RecursionError):
+        except STOPPED:
             if self.steps > whole:
                 raise
             self.incomplete.append(f"{frame.module.path}:<module>")

@@ -22,6 +22,7 @@ from keynonce_guard.ingest import SourceFile
 from keynonce_guard.models import FindingStatus
 from keynonce_guard.posture import pki
 from keynonce_guard.service import ScanService
+from keynonce_guard.source_facts import code_role
 from keynonce_guard.storage import EvidenceStore
 
 NOW = datetime(2026, 7, 21, tzinfo=UTC)
@@ -699,6 +700,41 @@ def test_a_stream_cipher_without_its_tag(path: str, code: str, scan) -> None:
 
 # found by planting flaws in real packages: each of these was silent once
 SHAPES = {
+    "joserfc_takes_none": ("a.py", "TOKEN_ALGORITHM_FROM_TOKEN", """
+from joserfc import jws, jwt
+from joserfc.jwk import RSAKey
+def f(token, pem):
+    seen = jws.extract_compact(token.encode())
+    return jwt.decode(token, RSAKey.import_key(pem), algorithms=[seen.headers()["alg"]])
+"""),
+    "iv_read_as_bytes": ("A.java", "NONCE_REUSED_IN_FUNCTION", """
+import javax.crypto.*; import javax.crypto.spec.*;
+class A {
+  static byte[][] f(SecretKeySpec key, String iv, byte[] a, byte[] b) throws Exception {
+    Cipher c = Cipher.getInstance("AES/CTR/NoPadding");
+    c.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(iv.getBytes()));
+    byte[] x = c.doFinal(a);
+    Cipher d = Cipher.getInstance("AES/CTR/NoPadding");
+    d.init(Cipher.ENCRYPT_MODE, key, new IvParameterSpec(iv.getBytes()));
+    return new byte[][] {x, d.doFinal(b)};
+  }
+}
+"""),
+    "default_list_is_not_a_check": ("a.py", "TOKEN_ALGORITHM_FROM_TOKEN", PY + """
+def f(token, key, algorithms=None):
+    if algorithms is None:
+        algorithms = ["RS256"]
+    return jwt.decode(token, key, algorithms=[jwt.get_unverified_header(token)["alg"]])
+"""),
+    "update_before_the_try": ("a.js", "UNVERIFIED_DATA_RETURNED", """
+const { createDecipheriv } = require('crypto');
+function open(key, iv, sealed, tag) {
+  const d = createDecipheriv('aes-256-gcm', key, iv);
+  d.setAuthTag(tag);
+  const head = d.update(sealed);
+  try { return Buffer.concat([head, d.final()]); } catch (e) { return sealed; }
+}
+"""),
     "both_in_one_try": ("a.py", "NONCE_REUSED_IN_FUNCTION", PY + """
 def f(key, a, b):
     try:
@@ -754,6 +790,21 @@ exports.f = function (values, key, iv) {{ const out = [];
     {JAVA_C.format("d")} d.init(Cipher.ENCRYPT_MODE, k, spec); return new byte[][]{{x, d.doFinal(b)}}; }}""")),
 }
 QUIET = {
+    "checked_by_the_outer_function": ("a.py", PY + """
+def f(token, key):
+    alg = jwt.get_unverified_header(token)["alg"]
+    if alg not in ("RS256", "ES256"):
+        raise ValueError(alg)
+    def read(k):
+        return jwt.decode(token, k, algorithms=[alg])
+    return read(key)
+"""),
+    "parsed_public_key": ("a.py", PY + """
+def f(token, entry):
+    alg = jwt.get_unverified_header(token)["alg"]
+    key = jwt.algorithms.RSAAlgorithm.from_jwk(entry)
+    return jwt.decode(token, key, algorithms=[alg])
+"""),
     "fallback_in_the_handler": ("a.py", PY + """
 def f(key, a):
     n = os.urandom(12)
@@ -790,6 +841,60 @@ def test_shapes_met_in_real_code(name: str, scan) -> None:
 def test_shapes_that_are_not_mistakes(name: str, scan) -> None:
     path, code = QUIET[name]
     assert not {r for f in scan(path, code) for r in f.evidence["reason_codes"]} & set(BY_LOGIC)
+
+
+@pytest.mark.parametrize(("path", "code"), [
+    ("a.js", """const crypto = require('crypto');
+function accept(req) {
+  const key = req.headers['sec-websocket-key'];
+  if (!key) {
+    return null;
+  }
+  return crypto
+    .createHash('sha1').update(key + WS_GUID).digest('base64');
+}
+"""),
+    ("a.py", """import hashlib
+class Store:
+    def __init__(self, name, master_key):
+        self._encryption_key = hashlib.sha256(master_key + name.encode()).digest()
+"""),
+])
+def test_a_hash_that_is_not_a_mac(path: str, code: str, scan) -> None:
+    assert "HASH_OF_SECRET_AND_MESSAGE" not in {
+        r for f in scan(path, code) for r in f.evidence["reason_codes"]}
+
+
+def test_a_message_format_that_takes_the_iv_from_the_key(scan) -> None:
+    code = PY + "def seal(key, m):\n    return AES.new(key, AES.MODE_CBC, key[:16]).encrypt(m)\n"
+    for path, label in (("wechat/crypto.py", "informational"), ("vault/crypto.py", "unproven")):
+        found = [f for f in scan(path, code) if "IV_TAKEN_FROM_KEY" in f.evidence["reason_codes"]]
+        assert [assess(f.rule_id, f.evidence)["class"] for f in found] == [label]
+
+
+@pytest.mark.parametrize("way", ["ENCRYPT", "DECRYPT"])
+def test_java_iv_from_the_key_is_asked_of_the_encrypting_side(way: str, scan) -> None:
+    found = scan("A.java", """
+import javax.crypto.*; import javax.crypto.spec.*;
+class A {
+  byte[] f(byte[] k, byte[] m) throws Exception {
+    Cipher c = Cipher.getInstance("AES/CBC/PKCS5Padding");
+    SecretKeySpec s = new SecretKeySpec(k, "AES");
+    IvParameterSpec v = new IvParameterSpec(k);
+    c.init(Cipher.WAY_MODE, s, v);
+    return c.doFinal(m);
+  }
+}
+""".replace("WAY", way))
+    assert ("IV_TAKEN_FROM_KEY" in {r for f in found for r in f.evidence["reason_codes"]}) \
+        == (way == "ENCRYPT")
+
+
+@pytest.mark.parametrize(("path", "role"), [
+    ("test.js", "test"), ("lib/seal.test.ts", "test"), ("lib/seal.spec.mjs", "test"),
+    ("lib/latest.js", "product"), ("contest.js", "product"), ("lib/inspect.js", "product")])
+def test_role_of_a_javascript_test_file(path: str, role: str) -> None:
+    assert code_role(path) == role
 
 
 # ---------------------------------------------------------------- certificates and RSA keys

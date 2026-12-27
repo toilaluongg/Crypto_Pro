@@ -94,7 +94,7 @@ def add_contents(doc, pages: dict[str, int]) -> None:
     first = headings(doc)[0]
     title = first.insert_paragraph_before("Mục lục")
     title.runs[0].font.size, title.runs[0].font.bold = Pt(14), True
-    title.paragraph_format.space_before = Pt(30)
+    title.paragraph_format.space_before = Pt(12)
     for heading in headings(doc):
         line = first.insert_paragraph_before(f"{heading.text}\t{pages.get(heading.text, 1)}")
         line.paragraph_format.tab_stops.add_tab_stop(

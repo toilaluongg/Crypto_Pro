@@ -251,6 +251,8 @@ NEXT_FUNCTION = {
     "js": P(r"\bfunction\b|=>\s*\{"),
 }
 SECRET_ARGUMENT = P(rf"^(?:\w+\.)*(?:{MAC_SECRET})(?:\.(?:encode|getBytes)\s*\(.*)?$", re.DOTALL)
+# `self._encryption_key = sha256(master_key + name)`: a key nobody else sees, not a MAC
+KEY_FROM_HASH = P(r"(?i)^\s*(?:const\s+|let\s+|var\s+)?(?:\w+\.)*\w*key\s*=(?!=)")
 # deriving a key, or a digest that names a protocol: the output is not a MAC that others check
 NOT_A_MAC = P(r"(?i)hkdf|kdf|derive|expand|fingerprint|cache|websocket")
 
@@ -337,6 +339,7 @@ def _guard(lines: list[str], line: int, lang: str) -> str:
 CHECKS_BY_HAND = {"js": P(r"\.authorized\b|\bauthorizationError\b|\bcheckServerIdentity\s*\(|"
                           r"getPeerCertificate\s*\(")}
 # Sec-WebSocket-Accept: SHA-1 of the client's key and a fixed GUID, a handshake, not a MAC
+CIPHER_WAY = P(r"\b(ENCRYPT|DECRYPT)_MODE\b")
 WEBSOCKET_ACCEPT = P(r"258EAFA5-E914-47DA-95CA-C5AB0DC85B11|\bGUID\b|websocket", re.IGNORECASE)
 
 
@@ -367,9 +370,14 @@ def scan(path: str, text: str) -> list[Misuse]:
     for rule_id, reason, pattern in PATTERNS[lang]:
         for match in pattern.finditer(clean):
             line = _line(clean, _start(clean, match))
-            if reason == "HASH_OF_SECRET_AND_MESSAGE" and WEBSOCKET_ACCEPT.search(
-                    "\n".join(lines[max(0, line - 2):line + 1])):
+            if reason == "HASH_OF_SECRET_AND_MESSAGE" and (
+                    WEBSOCKET_ACCEPT.search("\n".join(lines[max(0, line - 10):line + 1]))
+                    or KEY_FROM_HASH.search(blank_lines[line - 1])):
                 continue
+            if reason == "IV_TAKEN_FROM_KEY" and lang == "java" and (
+                    way := CIPHER_WAY.search(clean, match.end(), match.end() + 400)) \
+                    and way[1] == "DECRYPT":
+                continue  # the side that encrypts chose the IV
             guard = _guard(blank_lines, line, lang) if line <= len(blank_lines) else ""
             if rule_id == "KN040" and by_hand and not guard:
                 guard = "tệp tự kiểm chứng chỉ sau bắt tay (authorized/checkServerIdentity)"

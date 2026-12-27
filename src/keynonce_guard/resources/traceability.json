@@ -152,7 +152,8 @@
         "tests/test_probe.py::test_config_scan_weak_vs_hardened",
         "tests/test_foreign_captures.py::test_tls_after_an_upgrade_is_read",
         "tests/test_foreign_captures.py::test_sslv2_format_hello",
-        "tests/test_foreign_captures.py::test_tls_inside_openvpn"
+        "tests/test_foreign_captures.py::test_tls_inside_openvpn",
+        "tests/test_capture.py::test_post_quantum_certificate_over_a_classical_key_exchange"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -170,7 +171,8 @@
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]",
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]",
-        "tests/test_capture.py::test_point_not_on_its_named_curve"
+        "tests/test_capture.py::test_point_not_on_its_named_curve",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -190,7 +192,8 @@
       "threat": "TH-03",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]"
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -389,7 +392,8 @@
         "tests/test_py_policy.py::test_misuse_is_found",
         "tests/test_py_policy.py::test_safe_variant_is_silent",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/java-benchmark.json"
     },
@@ -499,7 +503,9 @@
       "threat": "TH-03",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_unauthenticated_mode_only_when_the_file_has_no_mac"
+        "tests/test_misuse_posture.py::test_unauthenticated_mode_only_when_the_file_has_no_mac",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent",
+        "tests/test_logic_checks.py::test_a_stream_cipher_without_its_tag"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },

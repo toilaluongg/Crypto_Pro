@@ -21,6 +21,7 @@ AEAD = ("AESGCM()", "ChaCha20Poly1305()", "AESCCM()", "AESOCB3()")  # not the mi
 MODES = ("CTR()", "GCM()", "CBC()", "CFB()", "CFB8()", "OFB()")
 RANDOM = re.compile(r"(?:^|\.)(?:urandom|token_bytes|get_random_bytes|randbytes|getrandbits|randbelow|"
                     r"randint|randrange|randfield|getRandomRange|getRandomInteger|getRandomNBitInteger)$")
+PARSED_KEY = re.compile(r"\b(?:from_jwk|get_signing_key(?:_from_jwt)?|load_(?:pem|der)_public_key)\b")
 INVERSE = re.compile(r"(?:^|[._])(?:inverse|invert|inv|modinv|mod_inverse|inverse_mod|mod_inv|modular_inverse)$",
                      re.IGNORECASE)
 _LOOPS = (ast.For, ast.AsyncFor, ast.While)
@@ -407,15 +408,22 @@ class LogicChecks:
     def _tokens(self) -> Iterator[Found]:
         for call in self.calls:
             api = self.qualname(call.func)
-            if api not in ("jwt.decode", "jose.jwt.decode", "jose.jws.verify"):
+            if api not in ("jwt.decode", "jose.jwt.decode", "jose.jws.verify", "joserfc.jwt.decode"):
                 continue
             given = _argument(call, None, "algorithms") or _argument(call, 2)
             if given is None:
                 continue
             parts = [e for box in self.index.values(given) for e in (
                 box.elts if isinstance(box, (ast.List, ast.Tuple, ast.Set)) else [box])]
-            if any(self._from_token(p) for p in parts) and not self._allowed(
-                    parts, self.index.scope(call)):
+            home = self.index.scope(call)
+            while not isinstance(outer := self.index.scope(home), (ast.Module, ast.ClassDef)) \
+                    and outer is not home:
+                home = outer  # a helper inside the function that made the checks
+            key = _argument(call, 1, "key")
+            # PyJWT refuses a parsed public key for HMAC and for `none`; joserfc takes `none`
+            typed = api == "jwt.decode" and any(PARSED_KEY.search(ast.unparse(v))
+                                                for v in self.index.values(key))
+            if any(self._from_token(p) for p in parts) and not typed and not self._allowed(parts, home):
                 yield "KN035", call, {"api": api, "reason_codes": ["TOKEN_ALGORITHM_FROM_TOKEN"]}
 
     def _from_token(self, node: ast.expr, depth: int = 0) -> bool:
@@ -434,11 +442,19 @@ class LogicChecks:
                             and self._from_token(item, depth + 1):
                         return True
                     continue
-                if field == "alg" and any(
-                        isinstance(v, ast.Call) and self.qualname(v.func).endswith(
-                            ("get_unverified_header", "get_unverified_headers"))
-                        for v in self.index.values(box)):
+                if field == "alg" and any(self._unchecked_header(v) for v in self.index.values(box)):
                     return True
+        return False
+
+    def _unchecked_header(self, node: ast.expr) -> bool:
+        """`get_unverified_header(token)`, or joserfc's `extract_compact(token).headers()`."""
+        if isinstance(node, ast.Call) and self.qualname(node.func).endswith(
+                ("get_unverified_header", "get_unverified_headers")):
+            return True
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                and node.func.attr == "headers":
+            return any(isinstance(v, ast.Call) and self.qualname(v.func).endswith("extract_compact")
+                       for v in [node.func.value, *self.index.values(node.func.value)])
         return False
 
     def _allowed(self, parts: list[ast.expr], home: ast.AST) -> bool:
@@ -446,7 +462,7 @@ class LogicChecks:
         away (`if alg == "HS256": raise`) still lets the token choose among all the others."""
         names = {ast.unparse(p) for p in parts}
         for node in ast.walk(home):
-            if not isinstance(node, ast.Compare):
+            if not isinstance(node, ast.Compare) or isinstance(node.ops[0], (ast.Is, ast.IsNot)):
                 continue
             above = self.index.parent.get(node)
             if isinstance(node.ops[0], ast.Eq) and isinstance(above, ast.If) and above.test is node \

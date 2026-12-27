@@ -18,11 +18,11 @@ from .js.analyzer import TOOL_ID as JS_TOOL_ID
 from .js.analyzer import JsAnalyzer
 from .models import EvidenceRecord, Finding, FindingStatus, Location, ScanSummary
 from .rules import RULES
-from .source_facts import annotate_java, code_role, note_project
+from .source_facts import annotate_java, code_role, iv_set_by, note_project
 from .storage import EvidenceStore
 
 PYTHON_TOOL_ID = "python-ast-analyzer"
-MISUSE_TOOL_ID, MISUSE_VERSION = "crypto-misuse-patterns", "0.2.0"
+MISUSE_TOOL_ID, MISUSE_VERSION = "crypto-misuse-patterns", "0.3.0"
 _TOOLS = {".java": JAVA_TOOL_ID, **dict.fromkeys(JS_SUFFIXES, JS_TOOL_ID),
           **dict.fromkeys(SOLIDITY_SUFFIXES, MISUSE_TOOL_ID)}  # contracts: patterns only
 
@@ -139,7 +139,7 @@ class ScanService:
                                  "Lỗi cú pháp Java; phần đọc được vẫn được phân tích"}
                                 for path, line in java.syntax_errors)
             parse_errors.extend({"path": item.rsplit(":", 1)[0], "line": 1, "message":
-                                 f"Hết ngân sách phân tích ở {item.rsplit(':', 1)[-1]}"}
+                                 f"Chưa đọc hết {item.rsplit(':', 1)[-1]}: hết ngân sách hoặc gặp dạng mã chưa hỗ trợ"}
                                 for item in java.incomplete)
             parse_errors.extend({"path": path, "line": 1, "message":
                                  "Hết ngân sách phân tích, chưa đọc tệp này"} for path in java.unread)
@@ -152,7 +152,7 @@ class ScanService:
                                  "Lỗi cú pháp JavaScript/TypeScript; phần đọc được vẫn được phân tích"}
                                 for path, line in js.syntax_errors)
             parse_errors.extend({"path": item.rsplit(":", 1)[0], "line": 1, "message":
-                                 f"Hết ngân sách phân tích ở {item.rsplit(':', 1)[-1]}"}
+                                 f"Chưa đọc hết {item.rsplit(':', 1)[-1]}: hết ngân sách hoặc gặp dạng mã chưa hỗ trợ"}
                                 for item in js.incomplete)
             parse_errors.extend({"path": path, "line": 1, "message":
                                  "Hết ngân sách phân tích, chưa đọc tệp này"} for path in js.unread)
@@ -215,6 +215,8 @@ def _misuses(sources: list[SourceFile], scan_id: str) -> list[Finding]:
                 evidence={"reason_codes": [item.reason], "tool": MISUSE_TOOL_ID,
                           **({"runs_only_when": item.guarded} if item.guarded else {}),
                           "language": misuse.language(item.path),
-                          "facts": {"code": code_role(item.path), "does": []}},
+                          "facts": {"code": code_role(item.path), "does": [], **(
+                              {"protocol": name} if item.reason == "IV_TAKEN_FROM_KEY" and (
+                                  name := iv_set_by(item.path, source.text, [])) else {})}},
                 recommendation=rule.recommendation))
     return out

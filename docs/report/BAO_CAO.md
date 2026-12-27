@@ -2,7 +2,7 @@
 title: "KeyNonce Guard: phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên trước khi phát hành"
 subtitle: "Báo cáo cuối kỳ, NT219, Topic 03, mức cao học"
 author: "[Họ tên, mã học viên]"
-date: "26/12/2026"
+date: "27/12/2026"
 lang: vi
 ---
 
@@ -18,7 +18,7 @@ KeyNonce Guard nhận mã nguồn, gói tin mạng, nhật ký truy cập khóa,
 
 - Lỗi nằm ở trạng thái, không ở một giá trị. Luật theo trạng thái bắt 9/9 kịch bản, kiểm định thống kê bắt 1/9.
 - LLM đọc mã ngắn tốt gần bằng luật, nhưng một dòng comment giả mạo làm nó bỏ sót tới 7 trong 41 lỗi. Luật không đổi kết quả lần nào trong 164 lần thử.
-- Trên dữ liệu chưa từng thấy, công cụ bắt 182/240 (76%) lỗi cấy vào mã Python, Java và JavaScript, và 95% dịch vụ yếu trong PCAP.
+- Trên dữ liệu chưa từng thấy, công cụ bắt 182/240 (76%) lỗi cấy vào mã Python, Java và JavaScript, và 95% dịch vụ yếu trong PCAP. Với lỗi chỉ thấy khi đọc hai câu lệnh cùng lúc, công cụ bắt 335/364 (92%).
 
 Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM chỉ giải thích.
 
@@ -28,6 +28,7 @@ Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM 
 - Phân tích luồng giá trị qua hàm và qua tệp cho Python, diễn giải trừu tượng có ngữ cảnh cho Java và JavaScript/TypeScript (9.1, 9.2).
 - Đọc PCAP từ khung tin tới nội dung đã giải mã, với bí mật bị thay bằng HMAC ngay khi đọc (9.3).
 - Theo từng `Cipher` tới lúc dùng để phân biệt mã hóa với giải mã, và cây quyết định tách lỗi khai thác được khỏi dấu hiệu cần xác minh (9.2, 9.5).
+- Tìm lỗi chỉ hiện ra khi đọc hai câu lệnh cùng lúc, như một nonce cho hai nội dung hay padding xử lý trước MAC (9.12).
 - Cổng phát hành biết báo mâu thuẫn giữa các nguồn và không cho PASS khi thiếu bằng chứng (9.9).
 
 **Phạm vi.** Công cụ dùng cho môi trường trước production, với dữ liệu được phép kiểm tra. Báo cáo không tuyên bố độ chính xác trên hệ thống production và không tuyên bố một hệ thống là "an toàn".
@@ -117,6 +118,7 @@ Mã nguồn chia năm lớp. Lớp trên gọi lớp dưới; lớp phân tích 
 | Bộ phân tích | Đầu vào | Kỹ thuật chính | Mục |
 |---|---|---|---|
 | `analyzer.py`, `py_policy.py`, `py_counter.py` | Python | Cây cú pháp, nguồn gốc giá trị, tóm tắt hàm | 9.1 |
+| `py_logic.py`, `py_protocol.py`, `tree_logic.py` | Python, Java, JavaScript | Cặp câu lệnh trong một hàm hoặc một lớp | 9.12 |
 | `java/` | Java | Diễn giải trừu tượng có ngữ cảnh lời gọi | 9.2 |
 | `js/` | JavaScript, TypeScript (Node.js) | Diễn giải trừu tượng theo closure, đối tượng và mô đun | 9.2 |
 | `capture/` | pcap, pcapng, TLS key log | Ghép luồng, giải mã, nhận giao thức theo nội dung | 9.3 |
@@ -151,8 +153,8 @@ Toàn bộ công cụ là một hàm từ một bộ tệp sang một kết lu�
     với mỗi f trong F:
         f.lớp = phân_loại(f, ngữ_cảnh(f))      # bốn lớp, mục 9.5
         ghi_vào_chuỗi(bằng_chứng(f))           # mục 9.10
-    vấn_đề   = hợp_nhất(F)                     # chín họ điểm yếu
-    kiểm_tra = chấm 15 mục từ F và phần chưa đọc được
+    vấn_đề   = hợp_nhất(F)                     # mười hai họ điểm yếu
+    kiểm_tra = chấm 16 mục từ F và phần chưa đọc được
     trả về cổng(kiểm_tra, mâu_thuẫn, rủi_ro_đã_nhận, chuỗi_còn_nguyên)
 ```
 
@@ -311,6 +313,7 @@ Mỗi mục dưới đây trình bày vấn đề, cách làm, và chỗ kỹ th
 | So dải phiên bản (9.6) | CVE đúng phiên bản | Mốc `introduced`, `fixed` đã sắp | Tuyến tính theo số mốc |
 | Cửa sổ trượt (9.7) | Đọc nhiều secret trong thời gian ngắn | Hai con trỏ trên log đã sắp | Tuyến tính sau khi sắp |
 | Chuỗi băm có chữ ký (9.10) | Bằng chứng bị sửa hoặc xóa | Digest của bản ghi trước | Một lần băm mỗi bản ghi |
+| Cặp câu lệnh (9.12) | Từng dòng đúng, cả hai dòng sai | Cây cú pháp của một hàm hoặc một lớp | Chỉ xét trong một hàm hoặc một lớp |
 
 ## 9.1. Phân tích Python: nguồn gốc giá trị và tóm tắt hàm
 
@@ -529,8 +532,7 @@ KN022 dùng cửa sổ trượt hai con trỏ: mỗi sự kiện vào và ra c�
 - **Hạ tầng và chứng chỉ** (`posture/`). Terraform được đọc bằng cây cú pháp HCL, manifest Kubernetes và Istio bằng YAML an toàn (template `{{...}}` được thay bằng chỗ trống rồi đọc lại), Dockerfile theo dòng ENV và ARG. Luật xét điều mà tệp khai báo: role nhận được từ dịch vụ khác mà không ràng buộc nguồn (confused deputy), metadata v1 hoặc hop limit lớn hơn 1 trên máy có role, bucket công khai, ổ đĩa và cơ sở dữ liệu không mã hóa, chính sách Allow \* trên \*, ClusterRole đọc mọi Secret, mTLS bật mà không có AuthorizationPolicy, secret trong biến môi trường, ảnh container không ghim digest. Chứng chỉ, CSR, CRL, khóa và tham số DH được đọc bằng `cryptography` và một bộ đọc DER tự viết. Công cụ tự kiểm tra chuỗi ký, hạn dùng, thu hồi, khóa ngắn, hàm băm yếu, CA cấp bởi chứng chỉ không phải CA. Với RSA, nó thử phân tích n bằng thừa số nhỏ, GCD theo lô giữa các khóa, Fermat và Wiener. Chỉ khi tích các thừa số đúng bằng n thì mới ghi "đã phân tích được". Với DH, nó kiểm số nguyên tố an toàn bằng Miller–Rabin.
 - **Lỗi một dòng** (`misuse.py`). Một lượt regex trên văn bản đã xóa comment, cho các lỗi mà một dòng là đủ: tắt kiểm chứng chỉ TLS, `Math.random` cho token, JWT `none`, và với Solidity là `ecrecover` không kiểm địa chỉ 0, chữ ký lặp lại được vì thiếu nonce hay hạn dùng, chữ ký đổi được vì không chặn s cao, `abi.encodePacked` hai giá trị động rồi băm. Dòng nằm dưới một điều kiện là tùy chọn của người gọi (tên chứa verify, strict, insecure, option...) thì chỉ được hỏi, không bị gọi là lỗi.
 - **Lớp phủ và metadata trong PCAP.** Khung VXLAN và Geneve được mở để đọc gói bên trong; gói bên trong đọc được ngay trên mạng nền thì ghi là lớp phủ không mã hóa. Một lời gọi 169.254.169.254 trả về khóa tạm của role qua metadata v1 được ghi là đã thấy khóa bị lấy.
-- **Bổ sung sau khi đối chiếu tài liệu ôn tập 15 tuần (chưa đo mù).** Có ba luật mới trong mã nguồn. Thứ nhất là tag GCM ngắn hơn 12 byte (`min_tag_length`, `mac_len`, `GCMParameterSpec(t)`, `authTagLength`). Thứ hai là JWT cho cả thuật toán HMAC lẫn khóa công khai trong cùng danh sách `algorithms` (algorithm confusion). Thứ ba là lá Merkle trong Solidity được băm một lần từ đúng 64 byte, bằng kích thước một nút trong. Trong PCAP, máy chủ trình chứng chỉ không có serverAuth (lỗi 26 của OpenSSL) được ghi ra, kèm nhóm trao đổi khóa TLS 1.3 mà máy chủ chọn (X25519 hay X25519MLKEM768). Nhóm khóa chỉ là dữ kiện, không phải phát hiện. Cả bốn đều được hỏi lại, không gọi thẳng là lỗi, vì tệp không cho biết kẻ tấn công có với tới được không.
-- **Bổ sung sau khi mở rộng nguồn đầu vào (một phần chưa đo mù).** Khi nhận thêm đúng loại dữ liệu, công cụ phát hiện thêm bốn điều kiện khai thác được, mỗi cái chỉ quan sát trực tiếp chứ không dựng bộ khôi phục khóa. (1) Điểm ECDH không nằm trên đường cong trong PCAP mà bắt tay vẫn hoàn tất: đầu nhận không kiểm điểm (KN012). (2) Chứng chỉ RSA tự ký mà chữ ký không verify dưới chính khóa của nó: dấu vết bị cấy lỗi. Nếu đệm là PKCS#1 v1.5, công cụ dựng lại bản mã đệm và tính `gcd(s^e − EM, n)` ra một thừa số nguyên tố (Boneh–DeMillo–Lipton / Lenstra), báo `RSA_MODULUS_FACTORED`, cùng họ với factoring Fermat/Wiener sẵn có và chỉ lưu dữ kiện p·q = n (KN050). (3) Cùng một ephemeral dưới một khóa ký trong telemetry chữ ký (ECDSA, DSA, ElGamal): lặp nonce chữ ký làm lộ khóa riêng; và nhiều nonce ngắn hơn cỡ nhóm dưới một khóa là điều kiện Hidden Number (KN007 `SIGNATURE_NONCE_BIASED`). Để chứng minh điều kiện này khai thác được thật, `rng/hnp.py` dựng lattice Nguyen–Shparlinski khôi phục khóa ECDSA P-256 từ chữ ký nonce thiên lệch (cùng họ với factoring RSA đã có), chạy trên vector thử tự sinh trong bộ test; nó không nối vào đường telemetry vì telemetry chỉ lưu fingerprint, không có (r,s,z). (4) Một khóa MAC đối xứng dùng chung trên nhiều thiết bị: không xác thực được nguồn gốc (KN055). Điểm invalid curve và lỗi CRT đã chạy trên PCAP và chứng chỉ thật của lab; các luật telemetry chữ ký được đo trên corpus D1 có nhãn (held-out 13/0/0/6, `docs/evidence/rng-evaluation.json`) và một test chạy chuỗi thật (chữ ký ECDSA P-256 thật → quét telemetry production phát hiện thiên lệch → lattice khôi phục đúng khóa), chứ chưa đo mù vì chưa có telemetry chữ ký thu từ hệ thống ngoài. Phát hiện thiên lệch yêu cầu bộ đo ghi độ dài bit thực của nonce (không phải độ dài mã hoá). Một vòng đo mù trên artefact thật độc lập (121 CA root hệ thống + cert pyca công khai + 41 PCAP Wireshark + 39 chữ ký ECDSA thật; `docs/evidence/real-blind-round.json`) cho thấy các luật mới KN050/KN012/KN015/KN007 không báo nhầm trên dữ liệu lành mạnh, trong khi tool vẫn bắt các lỗi thật (cert hết hạn, RSA 1024-bit, RC4/3DES/SSLv2...); lỗi hiếm như CRT fault hay lặp nonce không có trong dữ liệu lành mạnh nên không xuất hiện, đúng kỳ vọng. Riêng KN007 lặp nonce đã có **ca dương thật** trên tập chữ ký công khai (celic/ecdsa-repeat-nonce), và luật bias được kiểm trên **50.000 chữ ký ECDSA thật** của bộ Minerva: vì giá trị nonce Minerva là đều (lỗ hổng là kênh kề thời gian), detector im đúng — và chính dữ liệu thật này giúp phát hiện và sửa một bug báo nhầm (đổi từ đếm ngưỡng cứng sang z-test trên trung bình số bit-0-đầu). ElGamal lặp k có demo thật (phát hiện + khôi phục khóa) trong bộ test. Khôi phục khóa ElGamal còn được **đối chiếu với thuật toán tham chiếu độc lập** (jvdsn/crypto-attacks) trên tham số chuẩn RFC 2409 Group 1 — cả hai ra đúng khóa (PyCrypto tự ghi là không có vector ElGamal công khai, nên đây là cách kiểm trung thực). **ElGamal lặp k còn có ca dương trên DỮ LIỆU NGOÀI thật**: thử thách Boston Key Party 2015 "Wood Island" (846 chữ ký ElGamal thật, 3 lặp nonce) — detector báo đúng 3 ca lặp và khôi phục khóa riêng với g^x==PUBKEY công bố. **KN055** khóa MAC dùng chung được kiểm trên **benchmark độc lập IoTPwnBench** (MIT): một khóa HMAC-SHA256 hardcoded dùng chung 11 ảnh thiết bị → báo đúng, và im trên bản fixed per-device; điều kiện này cũng xuất hiện trong sản phẩm thật có CVE (CVE-2026-71960 Cudy WR3000, CVE-2026-92450 Kiloview E3, CVE-2026-89026 Issabel PBX — khóa HMAC/HS256 hardcoded dùng chung toàn fleet), còn telemetry vận hành khóa MAC thật thì không công bố công khai nên chỉ kiểm được trên benchmark. Bước khôi phục khóa HNP bằng lattice được chứng minh trên vector thử tự sinh (`rng/hnp.py`), không chĩa vào dữ liệu thật.
+- **Chứng chỉ và trao đổi khóa trong PCAP.** Máy chủ trình chứng chỉ không có serverAuth (lỗi 26 của OpenSSL) được ghi ra. Công cụ cũng ghi nhóm trao đổi khóa TLS 1.3 mà máy chủ chọn (X25519 hay X25519MLKEM768); đây chỉ là dữ kiện. Khi có key log, công cụ đọc được chứng chỉ TLS 1.3 và hỏi lại nếu chứng chỉ là ML-DSA hay SLH-DSA mà trao đổi khóa vẫn cổ điển: phiên đã ghi lại vẫn giải được khi có máy tính lượng tử.
 - **Thăm dò** (`probe/`). Chỉ bắt tay TLS/SSH với mục tiêu có trong tệp phạm vi còn hạn và có tên người cho phép. Lưu lượng của chính lần thăm dò được đưa lại vào bộ phân tích PCAP, nên thăm dò không cần bộ luật riêng.
 
 ## 9.9. Hợp nhất bằng chứng, mâu thuẫn và cổng
@@ -592,7 +594,51 @@ Chữ ký gắn với digest của đúng trạng thái đó; kết quả đổi
 
 **Giới hạn.** Danh sách câu bác bỏ không phủ hết mọi cách diễn đạt. Lớp bảo vệ thật là LLM không có đường ghi vào kết luận.
 
-## 9.12. Thư viện và phần tự viết
+## 9.12. Lỗi chỉ thấy khi đọc hai câu lệnh cùng lúc
+
+**Vấn đề.** Mục 9.1 và 9.2 hỏi một giá trị đến từ đâu. Có những lỗi mà mọi giá trị đều tốt và từng câu lệnh đều đúng, chỉ cặp câu lệnh là sai: một nonce ngẫu nhiên thật dùng cho hai nội dung, hoặc tag sai nhưng hàm vẫn trả dữ liệu. Các lỗi này lấy từ tài liệu ôn tập 15 tuần của môn học.
+
+![Hình 13. Từ hai câu lệnh tới một câu hỏi. Ví dụ này đã chạy thật qua công cụ.](figures/two-statements.png){width=12.5cm}
+
+**Cách làm** (`py_logic.py`, `py_protocol.py` cho Python; `tree_logic.py` cho Java và JavaScript). Công cụ tìm cặp câu lệnh trong cùng một hàm hoặc một lớp, rồi tìm lý do để im lặng. Chỉ khi không còn lý do nào thì mới báo.
+
+| Lỗi | Hai nửa phải cùng có | Im lặng khi | Luật |
+|---|---|---|---|
+| Nonce dùng hai lần | Hai lần mã hóa cùng khóa và cùng biến nonce, hoặc nonce sinh ngoài vòng lặp | Hai nhánh loại trừ nhau; nonce được gán lại; cùng nội dung | KN004 |
+| Nonce sinh một lần | Sinh lúc nạp mô đun hoặc trong hàm khởi tạo, dùng trong phương thức | Có phương thức khác thay nonce | KN004 |
+| Pad XOR hai nội dung | Một pad ngẫu nhiên, hai phép XOR | XOR lại chính kết quả để gỡ pad | KN004 |
+| Trả dữ liệu chưa xác thực | Bắt lỗi tag, rồi trả bản mã hoặc bản rõ | Trả `None`, ném lỗi | KN005 |
+| Bỏ `finalize()` khi giải mã GCM | Có `update()`, không có `finalize()` | Bộ giải mã được giao cho nơi khác | KN005 |
+| Padding trước MAC | Bỏ padding ở dòng trên, kiểm MAC ở dòng dưới; hai lỗi trả lời khác nhau | MAC được kiểm trước, trực tiếp hoặc qua hàm phụ | KN044, KN014 |
+| IV đoán được | IV của CBC lấy từ khóa, bộ đếm hoặc khối bản mã trước | Chỉ giải mã; khóa mới cho mỗi lần gọi | KN003, KN008 |
+| Thiếu KDF | Kết quả ECDH đi thẳng vào vị trí khóa | Đi qua HKDF hoặc hàm băm | KN033 |
+| DH không kiểm đầu vào | `pow(peer, x, p)` với `peer` là tham số | Có so sánh hoặc hàm kiểm tra | KN012 |
+| k dùng lại | Một k cho nhiều chữ ký hoặc bản mã | k sinh trong vòng lặp | KN007, KN004 |
+| JWT tin vào token | `alg` lấy từ header của token, hoặc HS và RS cùng một danh sách | So với danh sách cho phép trước | KN035 |
+
+**Một ví dụ về lý do im lặng.** Hai lệnh `encrypt` với cùng nonce trong hai nhánh `if` và `else` không phải lỗi, vì chỉ một nhánh chạy. Nhưng nếu cả hai nằm trong cùng một nhánh thì là lỗi. Công cụ tìm khối nhỏ nhất chứa cả hai lệnh, rồi xem chúng rơi vào cùng một nhánh hay hai nhánh khác nhau.
+
+**Kết luận.** Tệp không cho biết hàm có được gọi với dữ liệu thật hay không, nên phần lớn chỉ là "Cần xác minh", kèm một câu hỏi. Ví dụ ở Hình 13: "Hai lần mã hóa này có cùng chạy với cùng khóa và hai nội dung khác nhau không?".
+
+**Giới hạn.** Cặp câu lệnh nằm ở hai hàm khác nhau hoặc hai tệp khác nhau không bị thấy. Khi đó nonce lặp phải tìm bằng PCAP hoặc telemetry (mục 9.4).
+
+## 9.13. Khóa và chữ ký: luật cho lỗi hiếm
+
+Các luật dưới đây chỉ ghi điều quan sát được. Những lỗi này hiếm, nên khó gặp trong mẫu ngẫu nhiên; nhóm kiểm chúng trên dữ liệu công khai có sẵn lỗi hoặc trên lab.
+
+| Lỗi | Công cụ nhìn vào đâu | Đã kiểm trên |
+|---|---|---|
+| Điểm ECDH không nằm trên đường cong mà bắt tay vẫn xong (KN012) | Điểm công khai trong PCAP | PCAP của lab |
+| Chứng chỉ RSA tự ký có chữ ký hỏng do lỗi CRT (KN050) | Dựng lại bản mã đệm PKCS#1 v1.5, tính gcd(s^e − EM, n) ra một thừa số | Chứng chỉ của lab |
+| Lặp nonce chữ ký ECDSA, DSA, ElGamal (KN007) | Fingerprint của nonce trong telemetry | 1.000 chữ ký ECDSA công khai: đúng 1 ca lặp; 846 chữ ký ElGamal của Boston Key Party 2015: đúng 3 ca lặp, khôi phục được khóa công bố |
+| Nonce chữ ký ngắn hơn cỡ nhóm (KN007) | Kiểm định z trên trung bình số bit 0 ở đầu | 50.000 chữ ký ECDSA của Minerva: im lặng đúng, vì giá trị nonce ở đó là đều. Vector tự sinh: báo đúng |
+| Một khóa MAC cho nhiều thiết bị (KN055) | Fingerprint khóa trong telemetry | Telemetry dựng theo IoTPwnBench, 11 thiết bị: báo đúng; bản đã sửa: im lặng |
+
+Dữ liệu Minerva cũng lộ một lỗi của chính công cụ: bản đầu đếm theo ngưỡng cứng nên báo nhầm, và được thay bằng kiểm định z. Để chứng minh nonce ngắn khai thác được, `rng/hnp.py` khôi phục khóa ECDSA P-256 bằng lattice trên vector tự sinh. Phần này chỉ nằm trong bộ kiểm thử, vì telemetry của công cụ chỉ lưu fingerprint, không có chữ ký.
+
+Trên dữ liệu lành mạnh, các luật này không báo nhầm: 121 CA gốc của hệ thống, chứng chỉ kiểm thử của pyca, 41 capture của Wireshark và 39 chữ ký ECDSA (`docs/evidence/real-blind-round.json`). Chưa có telemetry chữ ký từ hệ thống ngoài, nên KN007 trên telemetry chưa được đo mù. Trên phần held-out của corpus D1 do nhóm dựng, bộ luật telemetry cho 13/0/0/6.
+
+## 9.14. Thư viện và phần tự viết
 
 | Thư viện | Dùng để | Phần nhóm tự viết quanh nó |
 |---|---|---|
@@ -610,7 +656,7 @@ Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫ
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1635 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1818 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -621,7 +667,7 @@ Bộ kiểm thử có 1635 ca đạt và 1 ca ghi nhận giới hạn đã biế
 | Phát lại hoặc khởi động lại để lặp nonce | Chuỗi sự kiện sinh ngẫu nhiên (property-based), nhiều lần chạy | Mọi cặp khóa và nonce lặp đều bị bắt |
 | Quét ngoài phạm vi | Mục tiêu lạ, giấy phép hết hạn | Bị từ chối và ghi lại |
 
-Kiểm thử cũng tìm ra lỗi trong chính công cụ. Trước khi sửa, văn bản do kẻ tấn công viết trong advisory có thể vào prompt. Khi chạy trên mã thật, analyzer Python mới bị đệ quy vô hạn với phép gán dạng `x = x.next()`. Dữ liệu CVE từng được lưu đệm vô thời hạn, nên CVE mới công bố không bao giờ hiện ra. Cả ba đã sửa và có kiểm thử hồi quy.
+Kiểm thử cũng tìm ra lỗi trong chính công cụ. Trước khi sửa, văn bản do kẻ tấn công viết trong advisory có thể vào prompt. Khi chạy trên mã thật, analyzer Python mới bị đệ quy vô hạn với phép gán dạng `x = x.next()`. Dữ liệu CVE từng được lưu đệm vô thời hạn, nên CVE mới công bố không bao giờ hiện ra. Một gói Maven gọi `split("")` làm hỏng cả lần quét. Cả bốn đã sửa và có kiểm thử hồi quy.
 
 # 11. Đánh giá
 
@@ -649,9 +695,23 @@ Có ba câu hỏi khác nhau, và một công cụ có thể tốt ở câu này
 
 Java là vòng JV-3, vòng thứ ba, nằm ngoài kế hoạch hai vòng. Bắt được lỗi thấp hơn JV-2 (79%) là do mẫu: bản của JV-2 chạy trên cùng các vị trí cấy của JV-3 cũng bắt đúng 52/76. Khi lỗi là `java.util.Random` thay cho `SecureRandom`, công cụ bắt 57/76 (75%). Mô tả đúng mã 95/110 (86%), thấp nhất ở nhóm "Nghi là lỗi" (12/21).
 
+**Lỗi cần đọc hai câu lệnh (mục 9.12), vòng LG-1.** Nhóm đóng băng mã, đăng ký tiêu chí, rồi rút 650 gói lạ: 300 PyPI, 200 npm, 150 Maven. Lỗi được cấy cạnh mã mật mã có sẵn, ví dụ thêm một lần mã hóa với cùng nonce.
+
+| Câu hỏi | Kết quả | Theo ngôn ngữ |
+|---|---|---|
+| Bắt được lỗi cấy | 335/364 (92%; KTC 89–94%) | Python 268/286; JavaScript 50/53; Java 17/25 |
+| Phát hiện mô tả đúng mã | 29/31 (94%; KTC 79–98%) | 25 Python, 2 JavaScript, 4 Java |
+| Là điểm yếu thật | 5/31 (16%; KTC 7–33%), 3 ca chưa rõ | Cả 31 đều mang nhãn "Cần xác minh" |
+
+Tỉ lệ 16% là thấp, và có một nguyên nhân chính: 11/31 phát hiện là định dạng tin của WeChat, WeCom và DingTalk, nơi tài liệu của nhà cung cấp bắt IV bằng 16 byte đầu của khóa. Mô tả đúng nhưng dự án không tự đổi được. Trong 29 lỗi cấy bị sót, 13 ca là do mã gốc đã so `alg` với danh sách cho phép, nên bản cấy không còn là lỗi; nhóm vẫn tính là sót. Java thấp nhất: trong 8 ca sót có 3 ca dùng IV toàn 0, vốn thuộc luật KN003, và 2 ca đọc IV qua `getBytes()`; mẫu chỉ có 25 chỗ nên khoảng tin cậy rộng (48–83%).
+
+Vòng này lộ một lỗi nặng của công cụ: một gói Java gọi `split("")` làm hỏng cả lần quét. Sau khi đo, nhóm đã sửa để một hàm không đọc được chỉ mất chính nó, và các định dạng kể trên được xếp "Ghi nhận" kèm lý do. Chạy lại trên chính mẫu này, công cụ còn hỏi 13 ca, vẫn đủ 5 điểm yếu thật. Con số 13 là trên dữ liệu đã đọc, không phải đo mù.
+
+**Đối chiếu với tài liệu ôn tập.** Nhóm viết 60 mẫu lỗi ngắn theo 15 tuần học. Trước đợt bổ sung công cụ bắt 35/60, nay bắt 51/60. Đây là mẫu tự viết, nên chỉ cho biết phạm vi, không phải độ chính xác. Chín mẫu còn lại nằm ở mục 11.5.
+
 Tỉ lệ của PCAP phụ thuộc nguồn dữ liệu: trên một bộ khó hơn, nhiều máy quét và mã tấn công, nó chỉ là 58%. Người dùng phải mở gói tin được chỉ ra trước khi kết luận.
 
-Với cả ba ngôn ngữ, phần còn lại là chỗ mã nguồn không đủ để quyết định, nên mang nhãn "Nghi là lỗi" hoặc "Cần xác minh", không phải "Lỗi khai thác được". Người chấm là nhóm làm công cụ, chưa có người chấm độc lập.
+Với cả ba ngôn ngữ, phần còn lại là chỗ mã nguồn không đủ để quyết định, nên mang nhãn "Nghi là lỗi" hoặc "Cần xác minh", không phải "Lỗi khai thác được". Người chấm là nhóm làm công cụ, chưa có người chấm độc lập; ở vòng LG-1, bên đọc và chấm là trợ lý lập trình AI đã viết các kiểm tra đó.
 
 Trên benchmark do bên khác gắn nhãn, CamBench (Java, giữ lại) cho 200 bắt đúng, 3 báo nhầm, 13 sót. PyCryptoBench lần đầu bắt 59/108, trước Bandit (34), Dlint (30) và Semgrep (23), kém CryptoEagle (79).
 
@@ -689,7 +749,8 @@ Con số 9/9 ở E1 là kiểm chứng thiết kế, vì dữ liệu và luật 
 - **Java còn sót khóa đi qua chỗ công cụ không theo được**, như khóa trong trường của đối tượng cấu hình hoặc khóa giao cho mã C. Token và ID phiên không thuộc phạm vi chính: khi cấy byte 0, công cụ chỉ bắt 8/45.
 - **Phần hạ tầng chỉ đọc điều được khai báo.** Biến Terraform, module từ xa và template Helm có khối điều khiển cho giá trị "không rõ"; 6/6 secret cấy bị sót ở PX-2 đều nằm trong Helm. Một bucket công khai hay cổng SSH mở có thể là chủ đích, nên phần lớn kết luận là câu hỏi. Kết quả phải đối chiếu với `terraform plan`, `kubectl get` hoặc chứng chỉ máy chủ thật gửi.
 - **JavaScript là phần yếu nhất.** Hàm tra qua khóa tính lúc chạy, khóa ghi ra tệp rồi đọc lại và mã rút gọn cho giá trị "không rõ". Luật bộ đếm trong RAM (KN036) chưa có cho JavaScript, và trên 139 gói Python nó chưa có ca dương tính thật.
-- **Các luật thêm sau tài liệu ôn tập, một phần chưa được đo mù** (tag GCM ngắn, JWT nhầm thuật toán, lá Merkle 64 byte, chứng chỉ máy chủ không có serverAuth, điểm invalid curve, lỗi CRT của RSA, lặp nonce chữ ký, khóa MAC dùng chung). Điểm invalid curve và lỗi CRT chạy trên PCAP và chứng chỉ thật của lab; các luật dựa trên telemetry chữ ký thì mới có test đơn vị. Chúng mới chỉ qua test ca lỗi và ca an toàn, và một lần chạy lại trên các mẫu đã thấy. Các mục của tài liệu không phát hiện được từ tệp (kênh kề, HNP, invalid curve chạy thật, đồng thuận blockchain, Mosca) được ghi kèm lý do trong `docs/evidence/pdf-coverage.md`.
+- **Chín mẫu theo tài liệu ôn tập chưa bắt được.** Mã Vigenère tự viết; XTS dùng cho thông điệp; envelope encryption thiếu AAD; ECDH không xác thực; cộng điểm tự viết không kiểm đường cong; ghép trường không phân tách trong Python; máy chủ không bắt buộc chứng chỉ client; khóa cổ điển trước máy tính lượng tử; ML-KEM tự báo lỗi khi giải bọc sai. Phần lớn là vì tệp không cho biết ý định của người viết: báo mọi chỗ như vậy sẽ báo nhầm nhiều hơn báo đúng. Lý do từng mục nằm trong `corpus/course/cases.json`.
+- **Một số luật chưa được đo mù:** lá Merkle 64 byte, chứng chỉ máy chủ không có serverAuth, chứng chỉ hậu lượng tử đi với trao đổi khóa cổ điển, và lặp nonce chữ ký trên telemetry. Điểm ngoài đường cong và lỗi CRT của RSA mới có ca dương trên lab. Các mục không thấy được từ tệp, như kênh kề, được ghi kèm lý do trong `docs/evidence/pdf-coverage.md`.
 - **Nhận giao thức theo tên có thể sai** khi dự án đặt tên lớp trùng với một giao thức (mục 9.5).
 - **Kết quả test do nhóm phát triển nộp chưa được xác thực.** Công cụ chỉ đối chiếu với dữ liệu chạy thật.
 - **Câu bác bỏ viết khéo của LLM vẫn qua được bộ lọc.** Giao diện luôn đặt kết luận của luật cạnh lời LLM.
@@ -721,7 +782,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 
 | Mối đe dọa | SR | CR | Công cụ | Kết quả | Bằng chứng | Rủi ro còn lại |
 |---|---|---|---|---|---|---|
-| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 52/76 (JV-3); npm 73/100 (JS-2) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-3, blind-js-round-2 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
+| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 52/76 (JV-3); npm 73/100 (JS-2); cặp câu lệnh 335/364 (LG-1) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-3, blind-js-round-2, blind-logic-round-1 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
 | TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
 | TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 9/9 lỗi, 0/4 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
 | TH‑01, TH‑02, TH‑03, TH‑05, TH‑06 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
@@ -760,7 +821,7 @@ Lệnh cho từng thí nghiệm, kèm commit và SHA-256 của benchmark, nằm 
 
 # Phụ lục C. Các vòng đo trước
 
-Trang này tóm tắt các lần đo đã dẫn tới con số ở mục 11. Mọi vòng đều được công bố, kể cả vòng kém. Quy trình, đơn vị đếm và từng ca sai nằm ở `docs/evidence/CHI_TIET_PHEP_DO.md` và các tệp JSON cùng thư mục.
+Mọi vòng đo đều được công bố, kể cả vòng kém. Quy trình, đơn vị đếm và từng ca sai nằm ở `docs/evidence/CHI_TIET_PHEP_DO.md` và các tệp JSON cùng thư mục.
 
 | Phần | Các vòng, theo thứ tự thời gian | Bài học đã đưa vào thiết kế |
 |---|---|---|
@@ -774,11 +835,12 @@ Trang này tóm tắt các lần đo đã dẫn tới con số ở mục 11. M�
 | JavaScript, điểm yếu thật | JS-1: 21/60 (35%). JS-2: 16/93 (17%) | Còn là điểm yếu của phần này |
 | Hạ tầng, chứng chỉ, Solidity, TLS client: "Nghi là lỗi" là lỗi thật | PX-1: 5/28 (18%). PX-2: 6/12 (50%) | Operator cần đọc Secret; tệp mẫu cố ý sai của bộ luật; kho chứng chỉ tin cậy |
 | Như trên, lỗi cấy trên tệp đọc được | PX-1: 51/57. PX-2: 79/79 | Đĩa của máy ảo, DocumentDB; script cấy bỏ qua comment |
+| Cặp câu lệnh, Python/Java/JavaScript | LG-1, một vòng: bắt 335/364 (92%) lỗi cấy; 5/31 (16%) phát hiện là điểm yếu thật | IV do định dạng của bên khác quy định chỉ được ghi nhận; một hàm hỏng không làm hỏng lần quét |
 
 Ba điều cần biết khi đọc bảng.
 
 - **Con số sau không chỉ do sửa mà còn do mẫu.** Với PCAP, bản cũ chạy trên tệp của vòng 12 cũng đạt 83%, nên 84% và 58% phải đọc cùng nhau. Với Java ở vòng JV-2, bản cũ chạy trên cùng mẫu đạt 63%, nên phần do sửa là từ 63% lên 79%.
-- **Vòng Java thứ ba nằm ngoài kế hoạch ban đầu.** Nhóm đã đăng ký dừng ở hai vòng. Sau khi xem kết quả JV-2, nhóm sửa cách phân loại và đo thêm JV-3 trên 300 thư viện khác. Việc này được ghi vào bản đăng ký trước khi tải mẫu. JV-3 thấp hơn JV-2 về lỗi cấy (68% so với 79%) và nhỉnh hơn về điểm yếu thật (38% so với 33%); bản của JV-2 chạy trên mẫu JV-3 cũng chỉ bắt 52/76, nên phần giảm là do mẫu khó hơn, không phải do bản sửa.
+- **Vòng Java thứ ba nằm ngoài kế hoạch ban đầu.** Nhóm đã đăng ký dừng ở hai vòng, rồi sửa cách phân loại và đo thêm JV-3; việc này được ghi vào bản đăng ký trước khi tải mẫu. Bản của JV-2 chạy trên mẫu JV-3 cũng chỉ bắt 52/76, nên phần giảm so với JV-2 là do mẫu khó hơn.
 - **Người chấm là nhóm làm công cụ.** Chưa có người chấm độc lập ở bất kỳ vòng nào.
 
 # Tài liệu tham khảo

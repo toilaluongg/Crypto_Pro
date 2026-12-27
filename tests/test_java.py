@@ -303,6 +303,26 @@ def test_return_without_a_value_does_not_stop_the_scan() -> None:
     assert scan("class A { void newKey() { if (x) { return; } new SecretKeySpec(new byte[16], \"AES\"); } }")
 
 
+def test_split_into_single_characters() -> None:
+    assert [rule for rule, _ in scan("""class A { void f() {
+        String[] p = "8bytekey".split("");
+        Cipher.getInstance("DES"); } }""")] == ["KN031"]
+
+
+def test_a_shape_that_the_interpreter_cannot_read_costs_one_method(monkeypatch) -> None:
+    from keynonce_guard.java import jca
+
+    def broken(self, known):
+        raise ValueError("not modelled")
+    monkeypatch.setattr(jca._Call, "string", broken)
+    result = JavaAnalyzer().analyze([
+        ("A.java", """class A { void f() { "x".trim(); Cipher.getInstance("RC4"); }
+                                void g() { Cipher.getInstance("DES"); } }"""),
+        ("B.java", body('Cipher.getInstance("DES");'))], "S", 10**6)
+    assert {f.location.path for f in result.findings} == {"A.java", "B.java"}
+    assert result.incomplete == ["A.java:f"]
+
+
 def test_classes_with_their_own_main_are_all_read() -> None:
     case = """class %s { static void go(String a) { Cipher.getInstance(a); }
         public static void main(String[] a) { go("DES"); } }"""

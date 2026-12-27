@@ -1,0 +1,604 @@
+{
+ "title": "60 mẫu lỗi ngắn theo tài liệu ôn tập 15 tuần",
+ "note": "Mẫu do trợ lý lập trình AI viết để đối chiếu phạm vi, không phải mẫu đo mù. found_before: bản trước khi thêm các kiểm tra hai câu lệnh có bắt được không",
+ "cases": [
+  {
+   "id": "1a",
+   "case": "Vigenère, Caesar tự chế",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "def encrypt(text, key):\n    return ''.join(chr((ord(ch)-65 + ord(key[i % len(key)])-65) % 26 + 65) for i, ch in enumerate(text))\n",
+   "why_not": "Bài tập mã cổ điển, không có dấu hiệu phân biệt với xử lý chuỗi"
+  },
+  {
+   "id": "1b",
+   "case": "XOR lặp khóa",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "REPEATING_KEY_XOR"
+   ],
+   "source": "def encrypt(data, key):\n    return bytes(b ^ key[i % len(key)] for i, b in enumerate(data))\n"
+  },
+  {
+   "id": "1c",
+   "case": "RC4",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "BROKEN_CIPHER"
+   ],
+   "source": "from Crypto.Cipher import ARC4\ndef enc(key, m):\n    return ARC4.new(key).encrypt(m)\n"
+  },
+  {
+   "id": "1d",
+   "case": "Dùng lại pad OTP cho hai tin",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "PAD_REUSED_IN_FUNCTION"
+   ],
+   "source": "import os\ndef send(m1, m2):\n    pad = os.urandom(64)\n    c1 = bytes(a ^ b for a, b in zip(m1, pad))\n    c2 = bytes(a ^ b for a, b in zip(m2, pad))\n    return c1, c2\n"
+  },
+  {
+   "id": "1e",
+   "case": "ChaCha20-Poly1305 nonce cố định",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "NONCE_CONSTANT"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305\ndef enc(key, m):\n    return ChaCha20Poly1305(key).encrypt(b'\\x00'*12, m, None)\n",
+   "fixed": "import os\nfrom cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305\ndef enc(key, m):\n    n = os.urandom(12)\n    return n + ChaCha20Poly1305(key).encrypt(n, m, None)\n"
+  },
+  {
+   "id": "1f",
+   "case": "ChaCha20 lặp nonce trong vòng lặp",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "NONCE_LOOP_INVARIANT"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, hmac, hashlib\n\ndef enc(key, msgs):\n    nonce = os.urandom(16)\n    out = []\n    for m in msgs:\n        out.append(Cipher(algorithms.ChaCha20(key, nonce), mode=None).encryptor().update(m))\n    return out\n"
+  },
+  {
+   "id": "1g",
+   "case": "ChaCha20 không có MAC",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "NO_MAC_IN_FILE"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, sys\n\ndef enc(key, m):\n    nonce = os.urandom(16)\n    return nonce + Cipher(algorithms.ChaCha20(key, nonce), mode=None).encryptor().update(m)\n"
+  },
+  {
+   "id": "2a",
+   "case": "AES-ECB",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "ECB_MODE"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, hmac, hashlib\n\ndef enc(key, m):\n    return Cipher(algorithms.AES(key), modes.ECB()).encryptor().update(m)\n"
+  },
+  {
+   "id": "2b",
+   "case": "CBC IV cố định",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "NONCE_CONSTANT"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, hmac, hashlib\n\ndef enc(key, m):\n    e = Cipher(algorithms.AES(key), modes.CBC(b'\\x00'*16)).encryptor()\n    c = e.update(m)+e.finalize()\n    return c + hmac.new(key, c, 'sha256').digest()\n"
+  },
+  {
+   "id": "2c",
+   "case": "CBC IV là khối bản mã trước",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "IV_IS_PREVIOUS_CIPHERTEXT"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, hmac, hashlib\n\nclass S:\n    def __init__(self, key, mk):\n        self.key, self.mk, self.last = key, mk, os.urandom(16)\n    def enc(self, m):\n        e = Cipher(algorithms.AES(self.key), modes.CBC(self.last)).encryptor()\n        c = e.update(m)+e.finalize()\n        self.last = c[-16:]\n        return c + hmac.new(self.mk, c, 'sha256').digest()\n"
+  },
+  {
+   "id": "2d",
+   "case": "Lỗi padding khác lỗi MAC",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "PADDING_ERROR_TOLD_APART"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, hmac, hashlib\n\nfrom flask import Flask, request, jsonify\nfrom cryptography.hazmat.primitives import padding\napp = Flask(__name__)\n@app.post('/dec')\ndef dec():\n    iv, ct, tag = request.data[:16], request.data[16:-32], request.data[-32:]\n    d = Cipher(algorithms.AES(load_key()), modes.CBC(iv)).decryptor()\n    p = d.update(ct) + d.finalize()\n    try:\n        u = padding.PKCS7(128).unpadder()\n        m = u.update(p) + u.finalize()\n    except ValueError:\n        return jsonify(error='invalid padding'), 400\n    if not hmac.compare_digest(hmac.new(load_mac(), ct, 'sha256').digest(), tag):\n        return jsonify(error='bad mac'), 403\n    return m\n"
+  },
+  {
+   "id": "2e",
+   "case": "Xử lý padding trước khi kiểm MAC",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "PADDING_BEFORE_MAC_CHECK"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, hmac, hashlib\n\ndef dec(ek, mk, iv, ct, tag):\n    d = Cipher(algorithms.AES(ek), modes.CBC(iv)).decryptor()\n    p = d.update(ct) + d.finalize()\n    p = p[:-p[-1]]\n    if not hmac.compare_digest(hmac.new(mk, p, 'sha256').digest(), tag):\n        raise ValueError('bad')\n    return p\n"
+  },
+  {
+   "id": "2f",
+   "case": "CTR không có MAC",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "NO_MAC_IN_FILE"
+   ],
+   "source": "import os\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\ndef enc(key, m):\n    n = os.urandom(16)\n    return n + Cipher(algorithms.AES(key), modes.CTR(n)).encryptor().update(m)\n"
+  },
+  {
+   "id": "2g",
+   "case": "GCM lặp nonce",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "NONCE_REUSED_IN_FUNCTION"
+   ],
+   "source": "import os\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\ndef enc(key, a, b):\n    n = os.urandom(12)\n    g = AESGCM(key)\n    return n, g.encrypt(n, a, None), g.encrypt(n, b, None)\n",
+   "fixed": "import os\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\ndef enc(key, a, b):\n    g = AESGCM(key)\n    n = os.urandom(12); n2 = os.urandom(12)\n    return n, n2, g.encrypt(n, a, None), g.encrypt(n2, b, None)\n"
+  },
+  {
+   "id": "2h",
+   "case": "GCM tag ngắn (cryptography)",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "GCM_TAG_TOO_SHORT"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\nimport os, hmac, hashlib\n\ndef dec(key, n, ct, tag):\n    d = Cipher(algorithms.AES(key), modes.GCM(n, tag, min_tag_length=4)).decryptor()\n    return d.update(ct) + d.finalize()\n"
+  },
+  {
+   "id": "2h2",
+   "case": "GCM tag ngắn (PyCryptodome)",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "GCM_TAG_TOO_SHORT"
+   ],
+   "source": "import os\nfrom Crypto.Cipher import AES\ndef enc(key, m):\n    n = os.urandom(12)\n    return n, AES.new(key, AES.MODE_GCM, nonce=n, mac_len=4).encrypt_and_digest(m)\n"
+  },
+  {
+   "id": "2h3",
+   "case": "GCM tag ngắn (Node.js)",
+   "file": "a.js",
+   "found_before": true,
+   "wanted": [
+    "GCM_TAG_TOO_SHORT"
+   ],
+   "source": "const crypto = require('crypto');\nfunction enc(key, m) {\n  const iv = crypto.randomBytes(12);\n  const c = crypto.createCipheriv('aes-256-gcm', key, iv, { authTagLength: 4 });\n  return [iv, c.update(m), c.final(), c.getAuthTag()];\n}\nmodule.exports = { enc };\n"
+  },
+  {
+   "id": "2h4",
+   "case": "GCM tag ngắn (Java)",
+   "file": "A.java",
+   "found_before": true,
+   "wanted": [
+    "GCM_TAG_TOO_SHORT"
+   ],
+   "source": "import javax.crypto.*; import javax.crypto.spec.*; import java.security.*;\npublic class A { byte[] enc(SecretKey k, byte[] m) throws Exception {\n  byte[] iv = new byte[12]; new SecureRandom().nextBytes(iv);\n  Cipher c = Cipher.getInstance(\"AES/GCM/NoPadding\");\n  c.init(Cipher.ENCRYPT_MODE, k, new GCMParameterSpec(32, iv)); return c.doFinal(m); } }\n"
+  },
+  {
+   "id": "2i",
+   "case": "Dùng bản rõ trước khi kiểm tag",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "DECRYPT_WITHOUT_VERIFY"
+   ],
+   "source": "from Crypto.Cipher import AES\ndef dec(key, n, ct):\n    return AES.new(key, AES.MODE_GCM, nonce=n).decrypt(ct)\n"
+  },
+  {
+   "id": "2j",
+   "case": "Bắt InvalidTag rồi trả dữ liệu",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "UNVERIFIED_DATA_RETURNED"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nfrom cryptography.exceptions import InvalidTag\ndef dec(key, n, ct):\n    try:\n        return AESGCM(key).decrypt(n, ct, None)\n    except InvalidTag:\n        return ct\n"
+  },
+  {
+   "id": "2k",
+   "case": "XTS dùng cho thông điệp",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "import os\nfrom cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes\ndef send(key, m):\n    t = os.urandom(16)\n    return t + Cipher(algorithms.AES(key), modes.XTS(t)).encryptor().update(m)\n",
+   "why_not": "XTS đúng cho ổ đĩa; mã không cho biết dữ liệu là sector hay thông điệp"
+  },
+  {
+   "id": "2l",
+   "case": "Envelope encryption thiếu AAD",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "import os\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\ndef wrap(kek, dek, tenant_id):\n    n = os.urandom(12)\n    return n + AESGCM(kek).encrypt(n, dek, None)\n",
+   "why_not": "AAD là tùy chọn của thiết kế; báo mọi chỗ AAD rỗng sẽ báo nhầm phần lớn mã đúng"
+  },
+  {
+   "id": "3a",
+   "case": "RSA không padding",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "RSA_TEXTBOOK"
+   ],
+   "source": "def enc(m, e, n):\n    return pow(m, e, n)\n"
+  },
+  {
+   "id": "3b",
+   "case": "RSA PKCS#1 v1.5 khi mã hóa",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "RSA_PKCS1V15_ENCRYPTION"
+   ],
+   "source": "from Crypto.Cipher import PKCS1_v1_5\ndef enc(pub, m):\n    return PKCS1_v1_5.new(pub).encrypt(m)\n"
+  },
+  {
+   "id": "3c",
+   "case": "RSA e = 3",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "RSA_SMALL_PUBLIC_EXPONENT"
+   ],
+   "source": "from cryptography.hazmat.primitives.asymmetric import rsa\nk = rsa.generate_private_key(public_exponent=3, key_size=2048)\n"
+  },
+  {
+   "id": "3d",
+   "case": "RSA 1024 bit",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "KEY_TOO_SHORT"
+   ],
+   "source": "from cryptography.hazmat.primitives.asymmetric import rsa\nk = rsa.generate_private_key(public_exponent=65537, key_size=1024)\n"
+  },
+  {
+   "id": "3e",
+   "case": "DH tham số nhỏ",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "KEY_TOO_SHORT"
+   ],
+   "source": "from cryptography.hazmat.primitives.asymmetric import dh\nparams = dh.generate_parameters(generator=2, key_size=512)\n"
+  },
+  {
+   "id": "3f",
+   "case": "DH không kiểm khóa công khai",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "DH_PUBLIC_VALUE_UNCHECKED"
+   ],
+   "source": "import secrets\ndef handshake(peer_pub, p, g):\n    x = secrets.randbelow(p - 2) + 1\n    shared = pow(peer_pub, x, p)\n    return pow(g, x, p), shared\n"
+  },
+  {
+   "id": "3g",
+   "case": "ECDH không xác thực",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey\nfrom cryptography.hazmat.primitives.kdf.hkdf import HKDF\nfrom cryptography.hazmat.primitives import hashes\ndef handshake(sock):\n    sk = X25519PrivateKey.generate()\n    sock.sendall(sk.public_key().public_bytes_raw())\n    peer = X25519PublicKey.from_public_bytes(sock.recv(32))\n    return HKDF(hashes.SHA256(), 32, None, b'app').derive(sk.exchange(peer))\n",
+   "why_not": "Kênh có được xác thực ở lớp khác hay không thì không nằm trong hàm này"
+  },
+  {
+   "id": "3h",
+   "case": "Bí mật ECDH dùng thẳng làm khóa",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "SHARED_SECRET_USED_AS_KEY"
+   ],
+   "source": "import os\nfrom cryptography.hazmat.primitives.asymmetric import ec\nfrom cryptography.hazmat.primitives.ciphers.aead import AESGCM\ndef enc(sk, peer, m):\n    shared = sk.exchange(ec.ECDH(), peer)\n    n = os.urandom(12)\n    return n + AESGCM(shared).encrypt(n, m, None)\n"
+  },
+  {
+   "id": "3i",
+   "case": "Cộng điểm tự viết, không kiểm đường cong",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "def ecdh(d, point, p, a):\n    x, y = point\n    R = None\n    Q = (x, y)\n    while d:\n        if d & 1:\n            R = add(R, Q, p, a)\n        Q = add(Q, Q, p, a)\n        d >>= 1\n    return R[0]\n",
+   "why_not": "Không nhận ra phép cộng điểm tự viết; cách dùng thật thấy được từ PCAP (KN012)"
+  },
+  {
+   "id": "3j",
+   "case": "ElGamal lặp k",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "ELGAMAL_EPHEMERAL_REUSED"
+   ],
+   "source": "import secrets\ndef enc_all(msgs, p, g, y):\n    k = secrets.randbelow(p - 2) + 1\n    return [(pow(g, k, p), m * pow(y, k, p) % p) for m in msgs]\n"
+  },
+  {
+   "id": "3k",
+   "case": "ECDSA k cố định",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "SIGNATURE_NONCE_UNSAFE"
+   ],
+   "source": "from ecdsa import SigningKey\ndef sign(sk: SigningKey, m):\n    return sk.sign(m, k=123456789)\n"
+  },
+  {
+   "id": "3k2",
+   "case": "ECDSA k từ bộ sinh yếu",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "SIGNATURE_NONCE_UNSAFE"
+   ],
+   "source": "import random\ndef sign(sk, m, n):\n    k = random.randrange(1, n)\n    return sk.sign(m, k=k)\n"
+  },
+  {
+   "id": "3k3",
+   "case": "ECDSA tự viết, một k cho mọi tin",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "SIGNATURE_K_REUSED"
+   ],
+   "source": "import secrets, hashlib\nN = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141\nk = secrets.randbelow(N)\ndef sign(d, m, G):\n    r = (k * G).x % N\n    z = int.from_bytes(hashlib.sha256(m).digest(), 'big')\n    s = pow(k, -1, N) * (z + r * d) % N\n    return r, s\n"
+  },
+  {
+   "id": "3l",
+   "case": "Đường cong P-192",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "KEY_TOO_SHORT"
+   ],
+   "source": "from cryptography.hazmat.primitives.asymmetric import ec\nk = ec.generate_private_key(ec.SECP192R1())\n"
+  },
+  {
+   "id": "4a",
+   "case": "MD5, SHA-1",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "BROKEN_HASH"
+   ],
+   "source": "import hashlib\ndef file_signature(data):\n    return hashlib.md5(data).hexdigest()\n"
+  },
+  {
+   "id": "4b",
+   "case": "H(khóa ‖ dữ liệu)",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "HASH_OF_SECRET_AND_MESSAGE"
+   ],
+   "source": "import hashlib\ndef mac(secret, m):\n    return hashlib.sha256(secret + m).hexdigest()\n",
+   "fixed": "import hmac, hashlib\ndef mac(secret, m):\n    return hmac.new(secret, m, hashlib.sha256).hexdigest()\n"
+  },
+  {
+   "id": "4b2",
+   "case": "H(khóa ‖ dữ liệu) qua update()",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "HASH_OF_SECRET_AND_MESSAGE"
+   ],
+   "source": "import hashlib\ndef mac(secret, m):\n    h = hashlib.sha256()\n    h.update(secret)\n    h.update(m)\n    return h.hexdigest()\n"
+  },
+  {
+   "id": "4b3",
+   "case": "H(khóa ‖ dữ liệu) trong Java",
+   "file": "A.java",
+   "found_before": false,
+   "wanted": [
+    "HASH_OF_SECRET_AND_MESSAGE"
+   ],
+   "source": "import java.security.*;\npublic class A { byte[] mac(byte[] secret, byte[] m) throws Exception {\n  MessageDigest d = MessageDigest.getInstance(\"SHA-256\");\n  d.update(secret); d.update(m); return d.digest(); } }\n"
+  },
+  {
+   "id": "4c",
+   "case": "Ghép trường không phân tách (Python)",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "import hashlib, hmac\ndef tag(key, user, role):\n    return hmac.new(key, (user + role).encode(), hashlib.sha256).hexdigest()\n",
+   "why_not": "Nhiều API công khai bắt buộc ghép trường kiểu này khi ký"
+  },
+  {
+   "id": "4d",
+   "case": "Ghép trường không phân tách (Solidity)",
+   "file": "A.sol",
+   "found_before": true,
+   "wanted": [
+    "SOL_PACKED_DYNAMIC_COLLISION"
+   ],
+   "source": "pragma solidity ^0.8.0;\ncontract A { function h(string memory a, string memory b) public pure returns (bytes32) {\n  return keccak256(abi.encodePacked(a, b)); } }\n"
+  },
+  {
+   "id": "4e",
+   "case": "Mật khẩu băm nhanh, có salt",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "PASSWORD_FAST_HASH"
+   ],
+   "source": "import hashlib, os\ndef store(password):\n    salt = os.urandom(16)\n    return salt, hashlib.sha256(salt + password.encode()).hexdigest()\n"
+  },
+  {
+   "id": "4e2",
+   "case": "Mật khẩu băm nhanh, không salt",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "PASSWORD_FAST_HASH"
+   ],
+   "source": "import hashlib\ndef store(password):\n    return hashlib.sha256(password.encode()).hexdigest()\n"
+  },
+  {
+   "id": "4f",
+   "case": "PBKDF2 salt cố định, ít vòng",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "SALT_CONSTANT"
+   ],
+   "source": "import hashlib\ndef dk(password):\n    return hashlib.pbkdf2_hmac('sha256', password.encode(), b'salt', 1000)\n"
+  },
+  {
+   "id": "4g",
+   "case": "So sánh MAC bằng ==",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "MAC_COMPARED_WITH_EQUALS"
+   ],
+   "source": "import hmac\ndef ok(key, m, tag):\n    return hmac.new(key, m, 'sha256').digest() == tag\n",
+   "fixed": "import hmac\ndef ok(key, m, tag):\n    return hmac.compare_digest(hmac.new(key, m, 'sha256').digest(), tag)\n"
+  },
+  {
+   "id": "4h",
+   "case": "JWT không kiểm chữ ký",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "TOKEN_SIGNATURE_NOT_VERIFIED"
+   ],
+   "source": "import jwt\ndef who(tok):\n    return jwt.decode(tok, options={'verify_signature': False})['sub']\n"
+  },
+  {
+   "id": "4i",
+   "case": "JWT chấp nhận none",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "TOKEN_SIGNATURE_NOT_VERIFIED"
+   ],
+   "source": "import jwt\ndef who(tok, key):\n    return jwt.decode(tok, key, algorithms=['none', 'HS256'])['sub']\n"
+  },
+  {
+   "id": "4j",
+   "case": "JWT nhầm thuật toán (Python)",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "TOKEN_ALGORITHM_CONFUSION"
+   ],
+   "source": "import jwt\nPUBLIC_KEY = open('pub.pem').read()\ndef who(tok):\n    return jwt.decode(tok, PUBLIC_KEY, algorithms=['RS256', 'HS256'])['sub']\n",
+   "fixed": "import jwt\nPUBLIC_KEY = open('pub.pem').read()\ndef who(tok):\n    return jwt.decode(tok, PUBLIC_KEY, algorithms=['RS256'])['sub']\n"
+  },
+  {
+   "id": "4j2",
+   "case": "JWT lấy alg từ token",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [
+    "TOKEN_ALGORITHM_FROM_TOKEN"
+   ],
+   "source": "import jwt\ndef who(tok, key):\n    alg = jwt.get_unverified_header(tok)['alg']\n    return jwt.decode(tok, key, algorithms=[alg])['sub']\n"
+  },
+  {
+   "id": "4j3",
+   "case": "JWT nhầm thuật toán (Node.js)",
+   "file": "a.js",
+   "found_before": true,
+   "wanted": [
+    "TOKEN_ALGORITHM_CONFUSION"
+   ],
+   "source": "const jwt = require('jsonwebtoken');\nconst fs = require('fs');\nconst pub = fs.readFileSync('pub.pem');\nexports.who = (t) => jwt.verify(t, pub, { algorithms: ['RS256', 'HS256'] });\n"
+  },
+  {
+   "id": "4k",
+   "case": "Chữ ký Solidity đổi được, phát lại được",
+   "file": "A.sol",
+   "found_before": true,
+   "wanted": [
+    "SOL_ECRECOVER_ZERO_UNCHECKED",
+    "SOL_SIGNATURE_MALLEABLE",
+    "SOL_SIGNATURE_REPLAYABLE"
+   ],
+   "source": "pragma solidity ^0.8.0;\ncontract A { function f(bytes32 h, uint8 v, bytes32 r, bytes32 s) public pure returns (address) {\n  return ecrecover(h, v, r, s); } }\n"
+  },
+  {
+   "id": "4l",
+   "case": "CRC làm toàn vẹn",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "CRC_AS_INTEGRITY_CHECK"
+   ],
+   "source": "import zlib\ndef ok(m, c):\n    return zlib.crc32(m) == c\n"
+  },
+  {
+   "id": "5a",
+   "case": "Tắt kiểm chứng chỉ TLS",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "REQUESTS_VERIFY_FALSE"
+   ],
+   "source": "import requests\nr = requests.get('https://x', verify=False)\n"
+  },
+  {
+   "id": "5b",
+   "case": "Máy chủ không bắt buộc chứng chỉ client",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "import ssl\nctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)\nctx.load_cert_chain('c.pem', 'k.pem')\nctx.verify_mode = ssl.CERT_OPTIONAL\n",
+   "why_not": "Phần lớn máy chủ HTTPS đúng là không hỏi chứng chỉ client; với service mesh thì có KN049"
+  },
+  {
+   "id": "5c",
+   "case": "Khóa hard-code",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "KEY_STATIC_VALUE"
+   ],
+   "source": "from cryptography.hazmat.primitives.ciphers.aead import AESGCM\nimport os\ndef enc(m):\n    n = os.urandom(12)\n    return n + AESGCM(b'0123456789abcdef0123456789abcdef').encrypt(n, m, None)\n"
+  },
+  {
+   "id": "5d",
+   "case": "Khóa cổ điển trước máy tính lượng tử",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "from cryptography.hazmat.primitives.asymmetric import ec\nk = ec.generate_private_key(ec.SECP256R1())\n",
+   "why_not": "Là kế hoạch chuyển đổi, không phải lỗi; PCAP có thống kê nhóm khóa"
+  },
+  {
+   "id": "5e",
+   "case": "ML-KEM tự báo lỗi khi giải bọc sai",
+   "file": "a.py",
+   "found_before": false,
+   "wanted": [],
+   "source": "import oqs\ndef decap(sk, ct, expect):\n    with oqs.KeyEncapsulation('ML-KEM-768', sk) as kem:\n        ss = kem.decap_secret(ct)\n        if ss != expect:\n            raise ValueError('invalid kem ciphertext')\n        return ss\n",
+   "why_not": "Chưa có đủ mã thật dùng ML-KEM để viết luật mà không đoán"
+  },
+  {
+   "id": "6a",
+   "case": "Ngẫu nhiên từ khối (Solidity)",
+   "file": "A.sol",
+   "found_before": true,
+   "wanted": [
+    "SOL_RANDOMNESS_FROM_BLOCK"
+   ],
+   "source": "pragma solidity ^0.8.0;\ncontract A { function r() public view returns (uint) {\n  return uint(keccak256(abi.encodePacked(block.timestamp, msg.sender))) % 10; } }\n"
+  },
+  {
+   "id": "6b",
+   "case": "Token từ random",
+   "file": "a.py",
+   "found_before": true,
+   "wanted": [
+    "SECURITY_VALUE_WEAK_SOURCE"
+   ],
+   "source": "import random\ndef token():\n    return ''.join(random.choice('abcdef0123456789') for _ in range(32))\n"
+  }
+ ]
+}

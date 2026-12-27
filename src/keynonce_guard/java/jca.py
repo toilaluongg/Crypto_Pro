@@ -391,7 +391,8 @@ class _Call:
             return self.vm.new("[]", self.state, {
                 REST: DATA, CONTENT: frozenset(("c", k) for k in known)})
         if name == "split" and len(known) == 1 and self.strings(self.arg(0)):
-            parts = known[0].split(self.strings(self.arg(0))[0].replace("\\", ""))
+            by = self.strings(self.arg(0))[0].replace("\\", "")
+            parts = known[0].split(by) if by else list(known[0])  # "abc".split("") in Java
             return self.vm.new("[]", self.state, dict(enumerate(map(const, parts))) | {
                 REST: UNKNOWN, "length": const(len(parts))})
         other = [concrete(a) for a in self.args]
