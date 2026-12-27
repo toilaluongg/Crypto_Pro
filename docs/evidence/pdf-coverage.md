@@ -238,3 +238,12 @@ Giá trị của vòng này là **tỉ lệ báo nhầm trên dữ liệu thật
 tool vẫn bắt lỗi thật). Lỗi hiếm (CRT fault, off-curve, lặp nonce) không xuất hiện trong dữ liệu lành
 mạnh — đúng kỳ vọng; phần *khai thác được* đã chứng minh bằng test chuỗi ECDSA thật đã commit. Đây vẫn
 không phải telemetry chữ ký thu từ một hệ thống ngoài (loại đó chưa có).
+
+### Ca dương lặp nonce trên chữ ký thật
+Chạy detector production trên **1000 chữ ký ECDSA công khai thật** (celic/ecdsa-repeat-nonce): bắt
+**đúng 1 ca lặp nonce** (hai chữ ký chung r) giữa 999 r duy nhất, **0 bias giả** — ca dương thật cho
+KN007 `SIGNATURE_NONCE_REUSED` (test ghim `tests/test_real_signatures.py`, adapter
+`rng/signatures.py`, chỉ phát hiện, không khôi phục khóa). ElGamal lặp k đi qua **cùng** nhánh `signing`
+nên được bao bởi đúng đường mã này. *Giới hạn thật:* từ (z,s,r) công khai **không** suy ra được nonce
+thiên lệch (r luôn đủ rộng) — bias cần telemetry ghi độ dài bit nonce. KN055 (khóa MAC dùng chung) và
+ElGamal không có dataset công khai thật nên chỉ có corpus có nhãn + chuỗi thật trong test.

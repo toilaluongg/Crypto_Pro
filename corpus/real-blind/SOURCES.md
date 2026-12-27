@@ -15,3 +15,11 @@ Dùng nguyên trạng, không chế theo detector. Nhãn gán *sau* khi chạy. 
 Ngoài ra vòng mù còn quét: 121 CA root của trust store hệ thống (`/etc/ssl/certs`, phụ thuộc môi
 trường nên không commit — 0 phát hiện), 41 PCAP Wireshark thật trong `corpus/pcap/public`, và 39
 chữ ký ECDSA thật rút từ các cert ECDSA đã thu.
+
+## Tập chữ ký ECDSA thật (lặp nonce)
+
+`celic/ecdsa-repeat-nonce` — tệp `signatures` công khai (1000 chữ ký (z,s,r), có đúng 1 r lặp), kéo từ
+`raw.githubusercontent.com/celic/ecdsa-repeat-nonce/master/signatures`, sha256
+`fb2a0ba0cf2a57fa644b159eaabc14671f6f452162b8ca2bdc33ea6baa642da5`. Không commit cả tệp (của bên thứ
+ba); `tests/test_real_signatures.py` nhúng đúng cặp r lặp thật + vài chữ ký duy nhất để tái lập. Dùng
+để **phát hiện** (KN007), không khôi phục khóa.
