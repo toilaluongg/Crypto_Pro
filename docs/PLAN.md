@@ -23,7 +23,7 @@ Bản cục bộ trên nhánh `feat/review-compare-ci` đã qua 175 test, Docker
 
 ## Tiến độ gộp từ kế hoạch kỹ thuật
 
-Mốc đối chiếu là [main tại f58fd22](https://github.com/toilaluongg/Crypto_Pro/tree/f58fd22). Cột cuối nêu phần còn phải làm để nghiệm thu cao học. [TASK.md](../TASK.md) giữ lịch sử kỹ thuật, [Memory.md](../Memory.md) ghi cách tiếp tục phiên làm việc.
+Mốc đối chiếu là [main tại f58fd22](https://github.com/toilaluongg/Crypto_Pro/tree/f58fd22). Cột cuối nêu phần còn phải làm để nghiệm thu cao học.
 
 | Hạng mục | Bằng chứng đã có | Phần còn lại |
 |---|---|---|
@@ -86,7 +86,7 @@ Ví dụ minh họa dùng ba lần chạy của cùng bản build, mỗi lần c
 
 ### Cách đọc ngưỡng nghiệm thu
 
-[Target.md](../Target.md) quy định mốc nền T01–T14. Ngưỡng thử nghiệm cao học ở bước 7 được báo cáo riêng, không dùng kết quả phát triển thay cho tập đánh giá độc lập.
+Mốc nền T01–T14 được quy định như dưới đây. Ngưỡng thử nghiệm cao học ở bước 7 được báo cáo riêng, không dùng kết quả phát triển thay cho tập đánh giá độc lập.
 
 - **T01–T04.** Ít nhất 60 trường hợp có xuất xứ, precision ≥ 0,85, recall ≥ 0,80 và tỷ lệ dương tính giả ≤ 15% trên nhóm an toàn hoặc mơ hồ. Chỉ công bố T02–T04 sau khi khóa tập và thẩm định nhãn độc lập.
 - **T05–T08.** Kết quả fixture nhất quán qua ba lần chạy. Mọi nhận định AI có mã bằng chứng. Không chấp nhận kết luận thiếu căn cứ và không để lọt dữ liệu bí mật thử nghiệm.

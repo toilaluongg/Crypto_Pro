@@ -4,7 +4,7 @@ A source finding says what the code would do. Here the package is really called:
 under one secret, one under another, in two processes. The recorder notes HMACs of the key, nonce
 and salt that reach node:crypto or WebCrypto, so a repeat is seen and not argued.
 
-Never part of the product. Exception approved by the owner on 2026-12-25 (AGENTS.md):
+Never part of the product. Exception approved by the owner on 2026-12-25:
 - dependencies come from `npm install --ignore-scripts`, which runs no code of any package;
 - a package runs only in new mount, PID, network, IPC and UTS namespaces, in an empty root that
   holds node, its libraries and the package read-only, as nobody, without capabilities,

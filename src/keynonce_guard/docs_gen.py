@@ -94,7 +94,7 @@ def render_traceability() -> str:
         lines.append(f"| {row['threat']} | {row['requirement']} | {tests} | "
                      f"{_cell(row['evidence'])} |")
     lines += ["", ("Residual risk: kết quả chỉ áp dụng trên input đã cung cấp; nhãn held-out/public "
-              "chưa có blind review độc lập (xem `Memory.md`)."), ""]
+              "chưa có blind review độc lập."), ""]
     if trace.get("topic_matrix"):
         lines += ["## Ma trận theo đề: Threat → SR → CR → Tool/Test → Evidence → Result → Residual risk",
                   "", ("SR-01–08 và CR-01–07 ở đây là mã của đề bài (Topic 03), khác với mã SR nội bộ "

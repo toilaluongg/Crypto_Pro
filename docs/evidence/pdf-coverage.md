@@ -155,8 +155,8 @@ Bộ có nhãn vẫn cho mã nguồn 46/0/0/19 và PCAP 20/0/0/8. CamBench vẫn
 ### Bốn luật thêm sau khi mở rộng nguồn đầu vào
 
 Bốn mục trước đây ghi "không" được chuyển sang "có" vì công cụ nhận thêm đúng loại dữ liệu, và mỗi
-luật chỉ phát hiện **điều kiện khai thác được quan sát trực tiếp**, không dựng bộ khôi phục khóa (đúng
-AGENTS.md: công cụ chỉ đọc, không chạy tấn công):
+luật chỉ phát hiện **điều kiện khai thác được quan sát trực tiếp**, không dựng bộ khôi phục khóa (công
+cụ chỉ đọc, không chạy tấn công):
 
 | Luật | Nguồn | Tín hiệu | Cách kiểm |
 |---|---|---|---|
@@ -196,7 +196,7 @@ bên đo telemetry, ghi rõ trong báo cáo §11.5.
 - **Phân tích bản mã cổ điển, phân tích tuyến tính và vi sai**: là bài toán phá mã, không phải lỗi
   của hệ thống được kiểm.
 - **Điểm EC giả, Bleichenbacher chạy thật**: cần gửi gói tấn công. Công cụ chỉ probe đọc, theo quy
-  định dự án (AGENTS.md).
+  định dự án.
 - **Chuyển sang mật mã hậu lượng tử**: là kế hoạch, chưa phải điểm yếu khai thác được hôm nay.
 - **Đồng thuận, kinh tế blockchain, cấu trúc Merkle riêng**: thuộc thiết kế, không có mẫu chung.
 - **CloudFormation, Helm chưa render, Pulumi, Ansible**: chưa đọc. Báo cáo của mỗi lần quét ghi rõ
@@ -284,7 +284,7 @@ khai và phải tự sinh), mình kiểm `elgamal_recover_key` bằng cách **đ
 của `jvdsn/crypto-attacks` (nonce_reuse.py): khôi phục k từ `(s1-s2)·k ≡ m1-m2 (mod p-1)` rồi x từ
 `r·x ≡ m1-k·s1 (mod p-1)`. Trên tham số RFC 2409 Group 1 thật, cả hai cho đúng khóa riêng và khớp
 nhau (`test_elgamal_recovery_matches_an_independent_reference`). Thuật toán tham chiếu được viết lại,
-không import code ngoài (theo AGENTS.md).
+không import code ngoài.
 
 ### KN055: kiểm trên benchmark độc lập IoTPwnBench
 Đã tìm được nguồn bên thứ ba cho đúng điểm yếu: **IoTPwnBench** (arXiv:2611.15316, MIT) nhúng **một
@@ -294,7 +294,7 @@ khóa HMAC-SHA256 hardcoded** (module weak-cipher, CWE-327) vào **11 ảnh thi�
 Điều kiện này cũng có trong sản phẩm THẬT (CVE-2026-71960 Cudy WR3000, CVE-2026-92450 Kiloview E3, CVE-2026-89026 Issabel PBX — đều khóa HMAC/HS256 hardcoded dùng chung toàn fleet), xác nhận mối đe doạ là thật. Đây là benchmark **tổng hợp bên thứ ba** (như CamBench/CryptoAPI-Bench dự án đã dùng), không phải
 telemetry vận hành thật — loại telemetry khóa MAC đối xứng vẫn không có corpus công khai, nên benchmark
 độc lập là mức kiểm trung thực đạt được. Khóa và danh sách thiết bị lấy từ benchmark; không import/chạy
-mã nguồn benchmark (theo AGENTS.md).
+mã nguồn benchmark.
 
 ### ElGamal: đối chiếu từng byte với chữ ký libgcrypt thật
 Ngoài tham chiếu thuật toán (jvdsn), `elgamal_sign` được đối chiếu với **chữ ký do libgcrypt 1.5.0

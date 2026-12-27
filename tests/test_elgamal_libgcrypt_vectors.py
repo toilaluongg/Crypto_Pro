@@ -9,7 +9,7 @@ real private key. The only synthetic step is the second signature under the reus
 libgcrypt's published vectors each use a fresh k (no public ElGamal signature corpus has a reused
 nonce - PyCrypto's own note records that no public ElGamal vectors exist, so it generated these).
 
-Vectors are read as data; no outside code is imported or executed (AGENTS.md)."""
+Vectors are read as data; no outside code is imported or executed."""
 
 from __future__ import annotations
 
