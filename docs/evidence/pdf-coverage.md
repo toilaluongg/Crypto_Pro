@@ -295,3 +295,10 @@ khóa HMAC-SHA256 hardcoded** (module weak-cipher, CWE-327) vào **11 ảnh thi�
 telemetry vận hành thật — loại telemetry khóa MAC đối xứng vẫn không có corpus công khai, nên benchmark
 độc lập là mức kiểm trung thực đạt được. Khóa và danh sách thiết bị lấy từ benchmark; không import/chạy
 mã nguồn benchmark (theo AGENTS.md).
+
+### ElGamal: đối chiếu từng byte với chữ ký libgcrypt thật
+Ngoài tham chiếu thuật toán (jvdsn), `elgamal_sign` được đối chiếu với **chữ ký do libgcrypt 1.5.0
+sinh ra** (vector ElGamal của PyCrypto, 256-bit và 512-bit): mình tái tạo **đúng từng byte** cặp
+(sig1, sig2) của libgcrypt, và lặp k trên chính khóa của libgcrypt khôi phục đúng khóa riêng công bố
+(`tests/test_elgamal_libgcrypt_vectors.py`). Tức cài đặt ElGamal của mình khớp một implementation
+độc lập thứ hai; chỉ chữ ký thứ hai (lặp k) là dựng, vì vector công khai mỗi cái dùng k riêng.

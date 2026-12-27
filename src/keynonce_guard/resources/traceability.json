@@ -97,6 +97,8 @@
       "threat": "TH-02",
       "requirement": "SR-03",
       "tests": [
+        "tests/test_elgamal_libgcrypt_vectors.py::test_elgamal_sign_matches_libgcrypt_signatures",
+        "tests/test_elgamal_libgcrypt_vectors.py::test_reused_k_on_libgcrypt_keys_recovers_the_real_private_key",
         "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1",
         "tests/test_real_minerva.py::test_a_truly_truncated_rng_is_flagged",
         "tests/test_real_minerva.py::test_real_minerva_nonces_are_not_flagged_as_value_biased",
