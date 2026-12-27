@@ -216,3 +216,25 @@ bên đo telemetry, ghi rõ trong báo cáo §11.5.
   hành và certifi không báo gì sau khi chỉ coi e ≤ 257 là số mũ nhỏ.
 - Đo mù trên dữ liệu chưa từng thấy là bước tiếp theo, theo giao thức đăng ký trước như các vòng
   trước.
+
+
+## Vòng đo mù trên dữ liệu thật (blackbox)
+
+Chạy công cụ trên **artefact thật, độc lập**, nhãn gán *sau* khi chạy, không tinh chỉnh theo kết quả
+(`docs/evidence/real-blind-round.json`, nguồn ở `corpus/real-blind/SOURCES.md`):
+
+- **Chứng chỉ thật** — 121 CA root của trust store hệ thống + 6 cert test công khai của pyca/cryptography.
+  Kết quả: 5 phát hiện **đều đúng** (cryptography.io hết hạn 2018 và lifetime 1492 ngày, Let's Encrypt
+  X3 hết hạn 2021, RapidSSL G3 hết hạn 2022, VeriSign Class 3 khóa RSA 1024-bit); **0 báo nhầm**; luật
+  lỗi CRT (KN050 `RSA_*`) im đúng vì không cert nào lỗi CRT thật. Test ghim: `tests/test_real_blind.py`.
+- **PCAP thật** — 41 capture Wireshark công khai (`corpus/pcap/public`). Các luật nền bắt 49 lỗi thật
+  (RC4, 3DES, SSLv2, hostkey DSA, mật khẩu cleartext, RSA key-transport, khóa <2048...); luật mới
+  **KN012** (điểm off-curve) và **KN015** (serverAuth) cho **0 phát hiện** — stack thật gửi điểm đúng
+  đường cong, không báo nhầm.
+- **Chữ ký ECDSA thật** — 39 chữ ký rút từ các cert ECDSA đã thu: **0 lặp nonce, 0 thiên lệch** →
+  KN007 không báo nhầm.
+
+Giá trị của vòng này là **tỉ lệ báo nhầm trên dữ liệu thật** (các luật mới im trên dữ liệu lành mạnh,
+tool vẫn bắt lỗi thật). Lỗi hiếm (CRT fault, off-curve, lặp nonce) không xuất hiện trong dữ liệu lành
+mạnh — đúng kỳ vọng; phần *khai thác được* đã chứng minh bằng test chuỗi ECDSA thật đã commit. Đây vẫn
+không phải telemetry chữ ký thu từ một hệ thống ngoài (loại đó chưa có).

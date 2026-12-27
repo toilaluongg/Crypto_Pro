@@ -1,0 +1,71 @@
+{
+  "round": "real-blind-round",
+  "nature": "blackbox on real, independent artefacts; labels assigned after the run, not used to tune",
+  "date": "2026-12-27",
+  "inputs": {
+    "committed_certs": {
+      "dir": "corpus/real-blind/certs",
+      "files": 6,
+      "source": "pyca/cryptography public X.509 test vectors (see SOURCES.md)"
+    },
+    "system_trust_store": {
+      "dir": "/etc/ssl/certs",
+      "files": 121,
+      "committed": false,
+      "reason": "environment-specific",
+      "findings": 0
+    },
+    "real_pcaps": {
+      "dir": "corpus/pcap/public",
+      "files": 41,
+      "source": "public Wireshark sample captures"
+    },
+    "real_ecdsa_signatures": {
+      "count": 39,
+      "source": "signatures of the collected ECDSA-signed certs"
+    }
+  },
+  "results": {
+    "committed_certs_findings": [
+      {
+        "rule": "KN050",
+        "reason": "CERT_EXPIRED",
+        "object": "CN=www.cryptography.io,OU=Domain Control Validated - RapidSSL(R),OU=See www.rapidssl.com/resources/cps (c)14,OU=GT487429",
+        "detail": "hết hạn 2018-11-16"
+      },
+      {
+        "rule": "KN050",
+        "reason": "CERT_LEAF_LIFETIME_LONG",
+        "object": "CN=www.cryptography.io,OU=Domain Control Validated - RapidSSL(R),OU=See www.rapidssl.com/resources/cps (c)14,OU=GT487429",
+        "detail": "1492 ngày"
+      },
+      {
+        "rule": "KN050",
+        "reason": "CERT_EXPIRED",
+        "object": "CN=Let's Encrypt Authority X3,O=Let's Encrypt,C=US",
+        "detail": "hết hạn 2021-03-17"
+      },
+      {
+        "rule": "KN050",
+        "reason": "CERT_EXPIRED",
+        "object": "CN=RapidSSL SHA256 CA - G3,O=GeoTrust Inc.,C=US",
+        "detail": "hết hạn 2022-05-20"
+      },
+      {
+        "rule": "KN050",
+        "reason": "CERT_RSA_KEY_SHORT",
+        "object": "OU=Class 3 Public Primary Certification Authority,O=VeriSign\\, Inc.,C=US",
+        "detail": "1024 bit"
+      }
+    ],
+    "pcap_total_findings": 49,
+    "new_capture_rule_findings_KN012_KN015": 0,
+    "ecdsa_nonce_reuse_or_bias_false_alarms": 0
+  },
+  "reading": [
+    "Cert thật: 5 phát hiện đều đúng (hết hạn, lifetime dài, RSA-1024); 0 báo nhầm; KN050 CRT-fault im đúng vì không có cert nào lỗi CRT thật.",
+    "PCAP thật: các luật nền bắt lỗi thật (RC4/3DES/SSLv2/DSA/cleartext...); luật mới KN012 (off-curve) và KN015 (serverAuth) KHÔNG báo nhầm trên traffic thật.",
+    "Chữ ký ECDSA thật: 0 lặp nonce, 0 thiên lệch -> KN007 không báo nhầm. Dữ liệu thật lành mạnh không có lặp/thiên lệch; phần khai thác được chứng minh bằng test chuỗi ECDSA thật đã commit.",
+    "Đây là blackbox trên dữ liệu thật độc lập, KHÁC với corpus D1 có nhãn; vẫn không phải thu từ một hệ thống telemetry chữ ký ngoài (loại đó chưa có)."
+  ]
+}
