@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from .hnp import nonce_bias_zscore
+
 # Minimum output length in bits per material/profile (topic §13.2 truncated_output).
 MIN_BITS = {
     ("nonce", "AES-256-GCM"): 96, ("nonce", "AES-128-GCM"): 96,
@@ -104,7 +106,7 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
     generated: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
     device_keys: dict[str, list[dict[str, Any]]] = defaultdict(list)
     signing: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    biased: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    bias_samples: dict[str, list[int]] = defaultdict(list)
     mac_keys: dict[str, list[dict[str, Any]]] = defaultdict(list)
     short: list[dict[str, Any]] = []
     weak: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -123,8 +125,8 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
             signing[(event["key_id_hash"], fp)].append(event)
             bias_bits = _order_bits(profile)
             value_bits = event.get("value_bits")
-            if bias_bits is not None and isinstance(value_bits, int) and value_bits <= bias_bits - 8:
-                biased[event["key_id_hash"]].append(event)
+            if bias_bits is not None and isinstance(value_bits, int):
+                bias_samples[event["key_id_hash"]].append(bias_bits - value_bits)
         if (material == "key" and any(name in profile for name in MAC_PROFILES)
                 and event.get("operation") in ("key_load", "sign", "encrypt")):
             mac_keys[fp].append(event)
@@ -184,14 +186,18 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
                                    [e["event_id"] for e in group[:5]],
                                    {"key_id_hash": key, "signatures": len(group),
                                     "algorithm_profile": group[0].get("algorithm_profile")}))
-    for key, group in biased.items():
-        # several short nonces under one key: the Hidden Number Problem precondition. The finding is
-        # the bias itself; recovering the key needs a lattice, which this tool does not run.
-        if len(group) >= 3:
-            found.append(Detection("KN007", "SIGNATURE_NONCE_BIASED",
-                                   [e["event_id"] for e in group[:5]],
-                                   {"key_id_hash": key, "short_nonces": len(group),
-                                    "algorithm_profile": group[0].get("algorithm_profile")}))
+    # Nonce bias (Hidden Number Problem precondition, week 7). Bias is invisible per signature, so we
+    # test the MEAN leading-zero-bit count against the uniform expectation of 1.0: a few grossly short
+    # nonces or a large set that is subtly short both drive the z-score up. A fixed "N short nonces"
+    # count would false-alarm on big healthy sets, where ~n/256 nonces are short by chance (the real
+    # Minerva datasets, whose leak is timing not nonce value, sit right at the uniform mean).
+    for key, samples in bias_samples.items():
+        z = nonce_bias_zscore([256 - s for s in samples], 256)
+        if z is not None and z > 8.0:
+            ids = [e["event_id"] for (k, _fp), grp in signing.items() if k == key for e in grp][:5]
+            found.append(Detection("KN007", "SIGNATURE_NONCE_BIASED", ids,
+                                   {"key_id_hash": key, "bias_zscore": round(z, 1),
+                                    "signatures": len(samples)}))
 
     for group in mac_keys.values():
         devices = sorted({e["device_id"] for e in group})

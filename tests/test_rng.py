@@ -260,3 +260,49 @@ def test_real_ecdsa_signatures_flow_from_telemetry_detection_to_key_recovery(tmp
     result = TelemetryScanService(store).scan_jsonl(blob)
     assert "SIGNATURE_NONCE_BIASED" in {f.evidence["reason_codes"][0] for f in result.findings}
     assert recover_private_key(sigs, 200) == d  # the detected weakness really yields the key
+
+
+# a real ElGamal group (safe prime, g=2) for the k-reuse demonstration
+_ELGAMAL_P = 0xFFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B22514A08798E3404DDEF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A63A3620FFFFFFFFFFFFFFFF
+
+
+def test_elgamal_reused_k_is_detected_and_recovers_the_key() -> None:
+    """ElGamal signing with a reused ephemeral: the KN007 signing bucket flags it (same r), and the
+    reuse really recovers the private key. Real ElGamal arithmetic; there is no public real ElGamal
+    k-reuse corpus, so the signatures are generated here."""
+    import hashlib
+    import math
+    import random
+
+    from keynonce_guard.rng.detectors import detect
+    from keynonce_guard.rng.generator import fingerprint, key_id
+    from keynonce_guard.rng.hnp import elgamal_recover_key, elgamal_sign
+
+    p = _ELGAMAL_P
+    g, n = 2, _ELGAMAL_P - 1
+    rng = random.Random(2205)
+    x = rng.randrange(2, n)
+    y = pow(g, x, p)
+    while True:
+        k = rng.randrange(2, n)
+        if math.gcd(k, n) == 1:
+            break
+    m1 = int.from_bytes(hashlib.sha256(b"doc-A").digest(), "big") % n
+    m2 = int.from_bytes(hashlib.sha256(b"doc-B").digest(), "big") % n
+    s1 = elgamal_sign(p, g, x, m1, k)
+    s2 = elgamal_sign(p, g, x, m2, k)
+    assert s1.r == s2.r  # a reused k shows as a repeated r
+
+    # detection: feed the two signatures to the production detector as elgamal signing events
+    base = {"timestamp": "1970-01-01T00:00:00Z", "component_id": "signer", "device_id": "d0",
+            "boot_id": "d0-b0", "worker_id": "w0", "session_id": "s", "operation": "sign",
+            "material_type": "nonce", "algorithm_profile": "elgamal",
+            "generator_provider": "unknown", "lifecycle_state": "active",
+            "key_id_hash": key_id("elgamal-signer")}
+    events = [{**base, "event_id": f"e{i}",
+               "value_fingerprint": fingerprint(sig.r.to_bytes(96, "big")), "value_bits": 256}
+              for i, sig in enumerate((s1, s2))]
+    assert {(h.rule_id, h.reason) for h in detect(events)} == {("KN007", "SIGNATURE_NONCE_REUSED")}
+
+    # exploitability: the reuse yields the signing key
+    assert elgamal_recover_key(p, g, y, s1, s2) == x

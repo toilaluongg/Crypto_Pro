@@ -162,3 +162,68 @@ def recover_private_key(sigs: list[Signature], msb_zero_bits: int,
             if consistent(cand):
                 return cand
     return None
+
+
+# --- ElGamal signatures (NT2205 week 8): a reused ephemeral k leaks the signing key, like ECDSA ---
+
+@dataclass(frozen=True)
+class ElGamalSig:
+    r: int
+    s: int
+    m: int  # message hash as an integer
+
+
+def elgamal_sign(p: int, g: int, x: int, m: int, k: int) -> ElGamalSig:
+    """Classic ElGamal signature with a caller-chosen ephemeral k (gcd(k, p-1) must be 1)."""
+    r = pow(g, k, p)
+    s = (m - x * r) * pow(k, -1, p - 1) % (p - 1)
+    return ElGamalSig(r, s, m)
+
+
+def elgamal_recover_key(p: int, g: int, y: int, sig1: ElGamalSig,
+                        sig2: ElGamalSig) -> int | None:
+    """Two ElGamal signatures that reused k (same r) reveal the private key x. Candidates are checked
+    against the public key y = g^x, so the returned x is verified. Test-vector use only; returns None
+    if the congruences are too branched to enumerate."""
+    import math
+
+    if sig1.r != sig2.r:
+        return None
+    n = p - 1
+
+    def solve(a: int, b: int, mod: int) -> list[int]:
+        a %= mod
+        b %= mod
+        gc = math.gcd(a, mod)
+        if gc == 0 or b % gc:
+            return []
+        if gc > 4096:  # too many branches to enumerate safely
+            return []
+        a2, b2, m2 = a // gc, b // gc, mod // gc
+        t0 = b2 * pow(a2, -1, m2) % m2
+        return [t0 + i * m2 for i in range(gc)]
+
+    for k in solve(sig1.s - sig2.s, sig1.m - sig2.m, n):
+        if pow(g, k, p) != sig1.r:
+            continue
+        for x in solve(sig1.r, (sig1.m - sig1.s * k) % n, n):
+            if pow(g, x, p) == y:
+                return x
+    return None
+
+
+def nonce_bias_zscore(value_bits: list[int], order_bits: int) -> float | None:
+    """Statistical test for distributional nonce bias (NT2205 week 7). For a uniform nonce the number
+    of leading zero bits has mean 1.0 and variance ~2.0; a systematically short nonce raises the mean.
+    Returns the z-score of the observed mean leading-zero bits against the unbiased expectation, or
+    None if there are too few samples to judge. A large positive z is the kind of bias a lattice then
+    exploits; a small z (as in the real Minerva datasets, whose leak is timing, not nonce value) means
+    the nonce values themselves are uniform."""
+    import math
+
+    samples = [order_bits - v for v in value_bits if v is not None and 0 <= order_bits - v]
+    n = len(samples)
+    if n < 3:  # need a few signatures before a mean means anything
+        return None
+    mean = sum(samples) / n
+    return (mean - 1.0) / math.sqrt(2.0 / n)

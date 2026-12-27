@@ -29,6 +29,13 @@
       "sha256": "fb2a0ba0cf2a57fa644b159eaabc14671f6f452162b8ca2bdc33ea6baa642da5",
       "signatures": 1000,
       "note": "third-party file, used as-is; detection only, no key recovery"
+    },
+    "minerva_timing_datasets": {
+      "source": "crocs-muni/minerva data/time_athena.csv, data/time_gcrypt.csv (MIT; CHES 2020)",
+      "committed": "corpus/real-blind/minerva",
+      "signatures_each": 50000,
+      "sha256_athena": "21e06137f65e705f7a9f...",
+      "sha256_gcrypt": "1729118325b134e814a1..."
     }
   },
   "results": {
@@ -68,13 +75,21 @@
     "new_capture_rule_findings_KN012_KN015": 0,
     "ecdsa_nonce_reuse_or_bias_false_alarms": 0,
     "real_signature_set_reuse_detected": 1,
-    "real_signature_set_bias_false_alarms": 0
+    "real_signature_set_bias_false_alarms": 0,
+    "minerva_mean_leading_zero_bits": {
+      "athena": 1.0004,
+      "gcrypt": 1.0061,
+      "unbiased": 1.0,
+      "value_bias_detected": false
+    },
+    "bug_found_and_fixed_via_real_data": "Chạy trên 50k chữ ký Minerva thật phơi bày lỗi báo nhầm: luật bias cũ đếm 'N nonce ngắn' (>=3 với >=8 bit 0) báo dương trên tập lớn lành mạnh vì ~n/256 nonce ngắn do ngẫu nhiên (50k -> ~195). Đã thay bằng z-test trên trung bình số bit-0-đầu so với kỳ vọng 1.0: Minerva (nonce đều) im đúng, RNG cắt ngắn thật vẫn bị bắt."
   },
   "reading": [
     "Cert thật: 5 phát hiện đều đúng (hết hạn, lifetime dài, RSA-1024); 0 báo nhầm; KN050 CRT-fault im đúng vì không có cert nào lỗi CRT thật.",
     "PCAP thật: các luật nền bắt lỗi thật (RC4/3DES/SSLv2/DSA/cleartext...); luật mới KN012 (off-curve) và KN015 (serverAuth) KHÔNG báo nhầm trên traffic thật.",
     "Chữ ký ECDSA thật: 0 lặp nonce, 0 thiên lệch -> KN007 không báo nhầm. Dữ liệu thật lành mạnh không có lặp/thiên lệch; phần khai thác được chứng minh bằng test chuỗi ECDSA thật đã commit.",
     "Đây là blackbox trên dữ liệu thật độc lập, KHÁC với corpus D1 có nhãn; vẫn không phải thu từ một hệ thống telemetry chữ ký ngoài (loại đó chưa có).",
-    "KN007 trên chữ ký THẬT (1000 chữ ký công khai của celic/ecdsa-repeat-nonce): detector production bắt ĐÚNG 1 ca lặp nonce (hai chữ ký chung r) giữa 999 r duy nhất, 0 bias giả. Chỉ phát hiện, không khôi phục khóa. Bias KHÔNG suy ra được từ (z,s,r) công khai vì r luôn đủ rộng — cần telemetry ghi độ dài bit thực của nonce; đây là giới hạn thật, ghi trong adapter rng/signatures.py."
+    "KN007 trên chữ ký THẬT (1000 chữ ký công khai của celic/ecdsa-repeat-nonce): detector production bắt ĐÚNG 1 ca lặp nonce (hai chữ ký chung r) giữa 999 r duy nhất, 0 bias giả. Chỉ phát hiện, không khôi phục khóa. Bias KHÔNG suy ra được từ (z,s,r) công khai vì r luôn đủ rộng — cần telemetry ghi độ dài bit thực của nonce; đây là giới hạn thật, ghi trong adapter rng/signatures.py.",
+    "KN007 bias trên dữ liệu THẬT (Minerva 50k, Athena smartcard + libgcrypt): nonce VALUE đều (mean bit-0-đầu ~1.0 = không lệch) nên detector im ĐÚNG - lỗ hổng Minerva là timing side-channel, ngoài phạm vi. Dữ liệu thật này giúp sửa một bug báo nhầm trong luật bias (đếm ngưỡng -> z-test)."
   ]
 }

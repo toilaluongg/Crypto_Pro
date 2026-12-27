@@ -247,3 +247,16 @@ KN007 `SIGNATURE_NONCE_REUSED` (test ghim `tests/test_real_signatures.py`, adapt
 nên được bao bởi đúng đường mã này. *Giới hạn thật:* từ (z,s,r) công khai **không** suy ra được nonce
 thiên lệch (r luôn đủ rộng) — bias cần telemetry ghi độ dài bit nonce. KN055 (khóa MAC dùng chung) và
 ElGamal không có dataset công khai thật nên chỉ có corpus có nhãn + chuỗi thật trong test.
+
+### Bias trên dữ liệu thật + một bug được sửa nhờ nó
+Chạy luật bias trên **50.000 chữ ký ECDSA thật** của bộ Minerva (Athena IDProtect smartcard và
+libgcrypt; `corpus/real-blind/minerva`, MIT). Kết quả: **không báo bias** — vì *giá trị* nonce của
+Minerva là đều (trung bình số bit-0-đầu ≈ 1,0 = đúng kỳ vọng không lệch); lỗ hổng Minerva là **kênh
+kề thời gian**, nằm ngoài phạm vi (cần đo trực tiếp). Đây là ca âm thật đúng.
+
+Quan trọng: dữ liệu thật này **phơi bày một bug báo nhầm** trong luật bias ban đầu. Luật cũ đếm "≥3
+nonce ngắn (≥8 bit 0)" → trên tập lớn lành mạnh, ~n/256 nonce ngắn do ngẫu nhiên (50k → ~195), nên
+báo dương giả. Đã thay bằng **z-test** trên trung bình số bit-0-đầu so với kỳ vọng 1,0 (`nonce_bias_zscore`):
+Minerva (nonce đều) im đúng, RNG cắt ngắn thật (z≈870) vẫn bị bắt, và ca gross mẫu nhỏ (3 nonce rất
+ngắn) vẫn kích hoạt. Test: `tests/test_real_minerva.py`. Đây là minh hoạ rõ vì sao "test trên tệp mù,
+sát thực tế" là cần thiết.

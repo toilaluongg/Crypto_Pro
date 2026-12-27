@@ -98,6 +98,9 @@
       "requirement": "SR-03",
       "tests": [
         "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1",
+        "tests/test_real_minerva.py::test_a_truly_truncated_rng_is_flagged",
+        "tests/test_real_minerva.py::test_real_minerva_nonces_are_not_flagged_as_value_biased",
+        "tests/test_real_signatures.py::test_reuse_is_found_in_real_signatures",
         "tests/test_rng.py::test_biased_signature_nonces_flag_the_hnp_precondition",
         "tests/test_rng.py::test_elgamal_signature_nonce_reuse_is_caught",
         "tests/test_rng.py::test_hnp_does_not_invent_a_key_from_unbiased_nonces",
