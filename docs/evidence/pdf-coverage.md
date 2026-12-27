@@ -260,3 +260,12 @@ báo dương giả. Đã thay bằng **z-test** trên trung bình số bit-0-đ�
 Minerva (nonce đều) im đúng, RNG cắt ngắn thật (z≈870) vẫn bị bắt, và ca gross mẫu nhỏ (3 nonce rất
 ngắn) vẫn kích hoạt. Test: `tests/test_real_minerva.py`. Đây là minh hoạ rõ vì sao "test trên tệp mù,
 sát thực tế" là cần thiết.
+
+### KN055 (khóa MAC dùng chung giữa thiết bị): trạng thái dữ liệu thật
+Mối đe doạ là **có thật và được ghi nhận rộng**: "Mining Your Ps and Qs" (Heninger et al., USENIX
+2012) thấy 9,6% host SSH dùng chung khóa (khóa mặc định/entropy kém), và cơ sở dữ liệu `littleblackbox`
+liệt kê khóa riêng nhúng sẵn dùng chung giữa nhiều dòng thiết bị. Tuy nhiên những nguồn này là **khóa
+bất đối xứng** (SSH/TLS host key), trong khi KN055 nhắm **khóa MAC đối xứng** trong telemetry — ép dữ
+liệu host-key vào luật này là dán nhãn sai, nên không làm. Không có corpus **telemetry khóa MAC đối
+xứng** công khai; KN055 được kiểm trên corpus D1 có nhãn (ca lỗi + ca per-device lành tính) và bằng
+lập luận mối đe doạ ở trên. Đây là giới hạn do dữ liệu, ghi nhận trung thực, không tạo ca dương giả.
