@@ -1,0 +1,23 @@
+{
+  "title": "Kết quả đo mù JavaScript/TypeScript, vòng JS-3",
+  "protocol": "docs/evidence/blind-js-protocol-3.json",
+  "status": "Đã gán nhãn, chưa chạy công cụ",
+  "frozen_commit": "64b0df9",
+  "sites": 355,
+  "labels": {
+    "key": 33,
+    "nonce": 87,
+    "key_out": 29,
+    "salt": 52,
+    "token": 49,
+    "other": 105
+  },
+  "labels_sha256": "74be9233318ef9c3bf0e46035560a1ba2c6ebd53a8085ac3d260bb1ded319e19",
+  "counter_labels": {
+    "given": 50,
+    "fresh": 16,
+    "stored": 8,
+    "unclear": 3
+  },
+  "counter_labels_sha256": "a9e4f5534aa6d32bf37f3e3b2b2a70cc47f284734aeaba0585765ebf8f2f1156"
+}
