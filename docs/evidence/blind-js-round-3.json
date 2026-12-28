@@ -883,6 +883,23 @@
    "r3_judged.json": "b250635ca04eb57a52e8646a47a8eaecc5d67f5dff67455bf8ebed8fa6852524",
    "old_scan.json": "1bf46cf24f6b29c9602c57c1e1ff97c0db90dedfb2edc9bc56c214740fa6b5df",
    "old_mut.jsonl": "8031f8f3b61bf61f0f53578aa5ab291864e53b7aff218cdc8615cb5efdbfd33a"
+  },
+  "after_this_round": {
+   "note": "Bộ JS-3 nay là bộ phát triển. Các số sau không phải số đo mù.",
+   "wrong_descriptions_removed": "11/11",
+   "real_weaknesses_lost": 0,
+   "new_product_findings": 0,
+   "planted": {
+    "zeros_nonce+key": "99/120",
+    "math_random_nonce+key": "106/120",
+    "zeros_key_out": "15/29",
+    "math_random_key_out": "19/29"
+   },
+   "counter": {
+    "stored": "2/8",
+    "given": "14/50",
+    "fresh": "0/16"
+   }
   }
  }
 }

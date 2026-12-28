@@ -80,6 +80,8 @@ ONE_BLOCK = re.compile(r"cmac|subkey|(?:crypt|aes|cipher|ecb)\w*block|block\w*cr
 LABEL = re.compile(r"\bseed\b|^Noise_|(?:^|[/:._ -])v\d+$|/v\d+/", re.IGNORECASE)
 PLACEHOLDER = re.compile(r"^\s*(?:\{\{.*\}\}|\$?\{\w+\}|<[\w -]+>|%%\w+%%|__\w+__|<%.*%>)\s*$")
 ENCRYPTING = {"encrypt", "wrapKey"}
+NOT_REAL = {"dev", "test", "example", "demo", "mock", "sample", "dummy", "empty", "placeholder",
+            "cache"}
 LOGIN = re.compile(r"oauth|authorize|redirect_?uri|openid", re.IGNORECASE)  # `state` is a secret there
 CONFIG_LAST = {("jwt", "secret"), ("session", "secret"), ("token", "secret"), ("cookie", "secret"),
                ("secret", "key"), ("encryption", "key"), ("private", "key"), ("signing", "key"),
@@ -112,6 +114,7 @@ ZERO_IS_FINE = re.compile(r"hkdf|\bprk\b|extract|expand|salt|drbg|\bkdf|ratchet|
 DRBG = re.compile(r"((?:this\.)?#?_?[kK](?:ey)?)\s*=\s*(?!function)[^;]*hmac\w*\([^;]*\1\b", re.IGNORECASE)
 ONE_KEY = re.compile(r"key|hash|sha\d|bytes|buffer|derive|decode|parse|update", re.IGNORECASE)
 TRACKING = re.compile(r"telemetry|analytics|metrics|logg(?:er|ing)|tracking|tracer", re.IGNORECASE)
+PER_SESSION = re.compile(r"session|handshake|ephemeral|shared|traffic|channel", re.IGNORECASE)
 CLOCK = re.compile(r"Date\.now|new Date|hrtime|performance\.now")
 FILES = re.compile(r"#other\.(?:fs|fs/promises|fs-extra|graceful-fs)(?:\.promises)?\.\w+$")
 SIZE = re.compile(r"(?:[lL]en(?:gth)?|LEN(?:GTH)?|[sS]ize|SIZE|[bB]its|BITS|[cC]ount|_BYTES|\bn)\)*$"
@@ -346,9 +349,10 @@ class Library:
                 or CLOCK.search(text(frame.node)):
             return
         origin = self.kinds(key, state)
-        stored = origin and origin <= {"env", "file"}
+        stored = origin & {"env", "file"}  # a mix of parts would not be: `combine` keeps the best
         shared = all(n.startswith("var:") for n in names)
-        if stored or shared and origin == {"unknown"} and self._from_caller(it, api, node):
+        given = shared and origin and origin <= {"unknown", "held"}
+        if stored or given and self._from_caller(it, api, node):
             self.report(it, "KN036", "NONCE_COUNTER_NOT_PERSISTED", api, node, frame, facts,
                         counter=", ".join(sorted(n.split(":")[1] for n in names)),
                         counter_scope="process" if shared else "object",
@@ -369,31 +373,76 @@ class Library:
         named = [a for a in given if a.type not in ("string", "number")]
         return named[0] if len(named) == 1 and ONE_KEY.search(name) else None
 
+    def _behind(self, shown: Node, function: Node) -> Node:
+        """As Buffer, await importKey("raw", key, ...), options.key: goes back to `key`, `options`
+        or a field of `this`."""
+        for _ in range(8):
+            inner = shown.child_by_field_name("object") or (
+                shown.named_children[0] if shown.type in (
+                    "as_expression", "parenthesized_expression", "non_null_expression",
+                    "await_expression") else None)
+            if shown.type == "member_expression" and inner.type == "this":
+                break
+            if shown.type == "call_expression":
+                inner = self._same_key(shown)
+            elif shown.type == "identifier":
+                inner = self._given_to(shown, function)
+            if inner is None:
+                break
+            shown = inner
+        return shown
+
+    @staticmethod
+    def _given_to(name: Node, function: Node) -> Node | None:
+        """The value in `const name = value` or `const { name } = value`."""
+        return next((v for d in walk(function) if d.type == "variable_declarator"
+                     and text(name) in pattern_names(d.child_by_field_name("name"))
+                     and (v := d.child_by_field_name("value")) is not None), None)
+
+    def _from_constructor(self, it: Interpreter, frame: Frame, name: str) -> bool:
+        """`constructor(key) { this.key = key }` in a class that only its users construct."""
+        body = frame.node
+        while body is not None and body.type != "class_body":
+            body = body.parent
+        label = text(body.parent.child_by_field_name("name")) if body is not None else ""
+        if not label or PER_SESSION.search(f"{label} {name}") or any(
+                re.search(rf"\bnew {re.escape(label)}\b", m.text)
+                for path, m in it.program.modules.items() if not it.is_test(path)):
+            return False
+        made = next((n for n in body.named_children if n.type == "method_definition"
+                     and text(n.child_by_field_name("name")) == "constructor"), None)
+        writes = [n for n in walk(body) if n.type == "assignment_expression"
+                  and text(n.child_by_field_name("left")) == f"this.{name}"
+                  and text(n.child_by_field_name("right")) not in ("null", "undefined")]
+        if made is None or len(writes) > 1:
+            return False
+        taken = parameters(made)
+        if not writes:  # constructor(private readonly key: Buffer)
+            return any(re.match(r"(?:private|protected|public|readonly)\b", text(p))
+                       and name in pattern_names(p) for p in taken)
+        given = self._behind(writes[0].child_by_field_name("right"), made)
+        return given.type == "identifier" and any(text(given) in pattern_names(p) for p in taken)
+
     def _from_caller(self, it: Interpreter, api: str, node: Node) -> bool:
         """The key is a parameter that goes back to a function called from outside. A key that is
         derived or unwrapped on the way may be new for every message."""
         place = {"crypto.createCipheriv": 1, "crypto.subtle.encrypt": 1, "nacl.secretbox": 2}.get(api)
         call: Node | None = node
+        if api.startswith("noble."):  # gcm(key, nonce).encrypt(data)
+            made = node.child_by_field_name("function").child_by_field_name("object")
+            if made is not None and made.type == "identifier":
+                made = self._given_to(made, it.frames[-1].node)
+            if made is not None and made.type == "call_expression":
+                call, place = made, 0
         for frame in reversed(it.frames):
             args = [c for c in call.child_by_field_name("arguments").named_children
                     if c.type != "comment"] if call is not None and place is not None else []
             if place is None or place >= len(args):
                 return False
             shown = args[place]
-            for _ in range(8):  # as Buffer, await importKey("raw", key, ...), options.key
-                inner = shown.child_by_field_name("object") or (
-                    shown.named_children[0] if shown.type in (
-                        "as_expression", "parenthesized_expression", "non_null_expression",
-                        "await_expression") else None)
-                if shown.type == "call_expression":
-                    inner = self._same_key(shown)
-                elif shown.type == "identifier":
-                    inner = next((v for d in walk(frame.node) if d.type == "variable_declarator"
-                                  and text(d.child_by_field_name("name")) == text(shown)
-                                  and (v := d.child_by_field_name("value")) is not None), None)
-                if inner is None:
-                    break
-                shown = inner
+            shown = self._behind(shown, frame.node)
+            if shown.type == "member_expression":
+                return self._from_constructor(it, frame, text(shown).removeprefix("this."))
             around, place = frame.node, None
             while around is not None and place is None:
                 if around.type in FUNCTIONS:
@@ -575,7 +624,10 @@ class Library:
             return
         parts = meaning(name)
         kind = secret_name(name)
-        if (returned or node.type == "pair") and self.handed_out(it, name, value, node, frame):
+        first = next((c for c in node.named_children if c.type != "comment"), None)
+        names_it = returned and first is not None and words(text(first))[-1:] in (("id",), ("ids",))
+        if (returned or node.type == "pair") and not names_it \
+                and self.handed_out(it, name, value, node, frame):
             kind = kind or "key"
         if not kind and parts[-1:] == ("state",) and node.type != "pair" \
                 and LOGIN.search(frame.module.text):
@@ -618,8 +670,11 @@ class Library:
                 and not (known and set(parts[-2:]) <= set(words(t)))
                 and (known or len(t) >= 12 and re.search(r"\d", t)) for t in texts)
             if any(PUBLIC.search(t) for t in texts) or not any(texts) \
-                    or {"dev", "test", "example", "demo", "mock", "sample", "dummy"} & set(parts):
+                    or NOT_REAL & set(parts):
                 return
+            if node.type == "variable_declarator" and re.search(
+                    rf"\.(?:get|set|has|delete)(?:Item)?\(\s*{re.escape(name)}\b", frame.module.text):
+                return  # the name of the entry that holds the secret
             if in_test_data(node):
                 return
             started = [p for p, _ in it.sites] + [it.frames[0].module.path]
@@ -1121,6 +1176,8 @@ class Library:
         if name in ("createCipheriv", "createDecipheriv"):
             does = "encrypt" if name == "createCipheriv" else "decrypt"
             names = self.strings(a[0])
+            if self.filled(a[2], state) and len(names) > 1:  # with an IV it is one of the others
+                names = [n for n in names if not re.search(r"-ecb$", n, re.IGNORECASE)] or names
             mode = self.algorithm(it, names, api, node, frame, does)
             if not names:  # `aes-${bits}-ecb`
                 seen = re.search(r"-(ecb|cbc|ctr|gcm|cfb|ofb|ccm|wrap)\b", self._shown(node, 0))
@@ -1164,7 +1221,12 @@ class Library:
         if name in ("pbkdf2", "pbkdf2Sync"):
             self.salt(it, a[1], a[2], api, node, state, frame)
             return self._derived(it, a[0], a[3], "PASSWORD", api, node, state, frame, args, a[1])
-        if name in ("scrypt", "scryptSync", "argon2", "argon2Sync"):
+        if name in ("argon2", "argon2Sync"):  # (algorithm, { message, nonce, tagLength }, done)
+            secret, salt, size = (self.option(it, a[1], k, state) or UNKNOWN
+                                  for k in ("message", "nonce", "tagLength"))
+            self.salt(it, salt, None, api, node, state, frame)
+            return self._derived(it, secret, size, "PASSWORD", api, node, state, frame, args, salt)
+        if name in ("scrypt", "scryptSync"):
             self.salt(it, a[1], None, api, node, state, frame)
             return self._derived(it, a[0], a[2], "PASSWORD", api, node, state, frame, args, a[1])
         if name in ("hkdf", "hkdfSync"):
@@ -1745,6 +1807,8 @@ class Library:
         if name in ("hmac", "hkdf"):
             if name == "hmac":
                 self.secret(it, self.arg(args, 1), "KEY", api, node, state, frame, "sign")
+            else:
+                self.secret(it, self.arg(args, 1), "KEY_MATERIAL", api, node, state, frame, "derive")
             parts = [self.arg(args, 1)] + ([self.arg(args, 2)] if name == "hmac" else [])
             return self.buffer(it, state, derive(parts, state))
         if re.fullmatch(r"sha\w+|blake\w+|keccak\w+|ripemd160|md5", name):

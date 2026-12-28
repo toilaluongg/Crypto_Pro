@@ -1771,35 +1771,36 @@ class Interpreter:
         old = self.expr(target, state, frame)
         if op in ("||", "??", "&&"):
             value = self._short(op, old, node.child_by_field_name("right"), state, frame)
-        else:
-            value = self.binary(op, old, self.expr(node.child_by_field_name("right"), state, frame),
-                                state)
+            # `key ??= make()` puts one new value there; the old one is not another write
+            self.assign(target, value, state, frame, node, value if op == "&&" else value - old)
+            return value
+        value = self.binary(op, old, self.expr(node.child_by_field_name("right"), state, frame), state)
         self.assign(target, value, state, frame, node)
         return value
 
     def assign(self, target: Node, value: Value, state: State, frame: Frame,
-               node: Node | None = None) -> None:
-        kind = target.type
+               node: Node | None = None, new: Value | None = None) -> None:
+        kind, new = target.type, value if new is None else new
         if kind == "identifier":
             name = text(target)
             if node is not None:
-                self.memory.write(node, [self._variable(name, state, frame)], value)
+                self.memory.write(node, [self._variable(name, state, frame)], new)
             self.store(name, value, state, frame)
         elif kind in ("parenthesized_expression", "non_null_expression", "as_expression"):
-            self.assign(target.named_children[0], value, state, frame, node)
+            self.assign(target.named_children[0], value, state, frame, node, new)
         elif kind == "member_expression":
             owner = self.expr(target.child_by_field_name("object"), state, frame)
             name = text(target.child_by_field_name("property"))
             if node is not None:
                 owners = [self.owner_of(a, state) for a in owner]
-                self.memory.write(node, [o and ("prop", o, name) for o in owners], value)
+                self.memory.write(node, [o and ("prop", o, name) for o in owners], new)
             self.put(owner, name, value, state)
         elif kind == "subscript_expression":
             owner = self.expr(target.child_by_field_name("object"), state, frame)
             index = concrete(self.expr(target.child_by_field_name("index"), state, frame))
             if node is not None:
                 self.memory.write(node, [self.tables.get(a[1]) if a[0] == "o" else None
-                                         for a in owner], value)
+                                         for a in owner], new)
             for atom in owner:
                 obj = state.writable(atom[1]) if atom[0] == "o" else None
                 if obj is None:

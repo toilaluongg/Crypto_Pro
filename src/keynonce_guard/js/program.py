@@ -28,7 +28,8 @@ FILLS_ITS_OBJECT = re.compile(r"(?:fill|write(?!File|Json|Head)\w*)$")
 # names whose call is a sink, or makes the value that a sink needs
 SINKS = frozenset("""
 createCipher createDecipher createCipheriv createDecipheriv createHmac createHash pbkdf2 pbkdf2Sync
-scrypt scryptSync hkdf hkdfSync generateKeyPair generateKeyPairSync createDiffieHellman createSign
+scrypt scryptSync argon2 argon2Sync hkdf hkdfSync generateKeyPair generateKeyPairSync
+createDiffieHellman createSign
 createPrivateKey createSecretKey importKey encrypt decrypt deriveKey deriveBits digest sign verify
 decode MD5 SHA1 PBKDF2 EvpKDF HmacMD5 HmacSHA1 HmacSHA224 HmacSHA256 HmacSHA384 HmacSHA512 jwtVerify
 secretbox open box hmac pbkdf2Async scryptAsync session cookieSession expressSession cookieParser expressjwt expressJwt jwt

@@ -236,3 +236,86 @@ def test_the_first_key_of_an_hmac_drbg_is_fixed_by_the_standard() -> None:
       exports.make = (data) => new G(data);"""
     assert scan(drbg) == []
     assert scan(drbg.replace("this.k = crypto", "this.t = crypto")) == [("KN001", "KEY_CONSTANT")]
+
+
+# ---------------------------------------------------------------------- found by blind round JS-3
+NOBLE = ('import { gcm } from "@noble/ciphers/aes"; import { hkdf } from "@noble/hashes/hkdf";\n'
+         'import { sha256 } from "@noble/hashes/sha256"; import { randomBytes } from "crypto";\n')
+NEXT = '''let sent = 0;
+const next = () => { const b = Buffer.alloc(12); b.writeUInt32BE(++sent, 8); return b; };
+'''
+SEAL = 'const c = crypto.createCipheriv("aes-256-gcm", KEY, next()); return c.update(d);'
+
+
+@pytest.mark.parametrize("made", ["k ??= KEY;", "if (!k) k = KEY;", "k ||= KEY;"])
+def test_a_key_made_once_for_the_module(made: str) -> None:
+    code = f"let k; function key() {{ {made} return k; }}\nexports.run = (d) => {{ {seal('key()')} }};"
+    assert scan(code.replace("KEY", ZERO)) == [("KN001", "KEY_CONSTANT")]
+    assert scan(code.replace("KEY", FRESH)) == []
+
+
+@pytest.mark.parametrize(("key", "found"), [("new Uint8Array(32)", 1), ("randomBytes(32)", 0)])
+def test_input_of_noble_hkdf(key: str, found: int) -> None:
+    code = NOBLE + ("const view = (k) => hkdf(sha256, k, undefined, 'view', 32);\n"
+                    f"export function make() {{ const w = {key}; return {{ w, v: view(w) }}; }}")
+    assert [f.evidence["reason_codes"][0] for f in analyze({"src/a.mjs": code})] \
+        == ["KEY_MATERIAL_CONSTANT"] * found
+
+
+@pytest.mark.parametrize(("nonce", "found"), [
+    ('Buffer.from("fixed-salt-1234")', [("KN033", "SALT_CONSTANT")]), ("crypto.randomBytes(16)", [])])
+def test_node_argon2_takes_one_object(nonce: str, found: list) -> None:
+    assert scan("exports.hash = (p) => crypto.argon2Sync('argon2id', { message: Buffer.from(p), nonce:"
+                f" {nonce}, parallelism: 1, tagLength: 32, memory: 65536, passes: 3 }});") == found
+
+
+def test_a_cipher_with_an_iv_is_not_ecb() -> None:
+    names = 'const alg = (k) => { switch (k) { case "a": return "aes-128-ecb";' \
+            ' case "b": return "aes-128-gcm"; } };\n'
+    use = "exports.wrap = (t, k, d) => { const c = crypto.createCipheriv(alg(t), k, %s);" \
+          " return c.update(d); };"
+    assert scan(names + use % "crypto.randomBytes(12)") == []
+    assert scan(names + use % "null") == [("KN013", "ECB_MODE")]
+
+
+@pytest.mark.parametrize("source", [
+    'const HANDLE_SECRET_KEY = "hmac_secret_9912"; exports.load = async (s) => s.get(HANDLE_SECRET_KEY);',
+    'const EMPTY_SECRET_KEY = "pb_000000000000000"; exports.v = EMPTY_SECRET_KEY;',
+    ("class E { id() { return 'k_' + Math.random(); } generateNewKey() { const keyId = this.id();\n"
+    " this.m.set(keyId, crypto.randomBytes(32)); return keyId; } } module.exports = E;")])
+def test_a_name_that_is_not_the_secret_itself(source: str) -> None:
+    assert scan(source) == []
+
+
+def field(made: str, *, name: str = "Box", more: str = "", last: str = "module.exports = Box;") -> str:
+    return NEXT + (f"class {name} {{ constructor(key) {{ this.key = {made}; }} {more}\n"
+                    f" seal(d) {{ {SEAL.replace('KEY', 'this.key')} }} }}\n{last}")
+
+
+@pytest.mark.parametrize(("source", "reported"), [
+    (field("key"), True),
+    (field('Buffer.from(key ?? process.env.KEY, "hex")'), True),
+    (field("key", last="exports.f = (s) => new Box(agree(s));"), False),
+    (field("key", more="rekey(k) { this.key = k; }"), False),
+    (field("mix(key, 1)"), False),
+    (field("key", name="Session", last="module.exports = Session;"), False),
+])
+def test_a_counter_of_the_module_with_a_key_kept_in_an_object(source: str, reported: bool) -> None:
+    assert scan(source) == [("KN036", "NONCE_COUNTER_NOT_PERSISTED")] * reported
+
+
+@pytest.mark.parametrize(("body", "reported"), [
+    ("const { key } = o; " + SEAL.replace("KEY", "key"), True),
+    ("const { key } = agree(o); " + SEAL.replace("KEY", "key"), False)])
+def test_a_counter_with_a_key_taken_from_options(body: str, reported: bool) -> None:
+    assert scan(NEXT + f"exports.run = (d, o) => {{ {body} }};") \
+        == [("KN036", "NONCE_COUNTER_NOT_PERSISTED")] * reported
+
+
+@pytest.mark.parametrize(("body", "found"), [
+    ("return gcm(key, next()).encrypt(d);", ["KN036"]),
+    ("const c = gcm(key, next()); return c.encrypt(d);", ["KN036"]),
+    ("const k = randomBytes(32); return gcm(k, next()).encrypt(d);", [])])
+def test_a_counter_with_noble(body: str, found: list) -> None:
+    code = NOBLE + NEXT + f"export function run(d, key) {{ {body} }}"
+    assert [f.rule_id for f in analyze({"src/a.mjs": code})] == found
