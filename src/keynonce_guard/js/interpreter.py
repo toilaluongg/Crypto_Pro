@@ -18,6 +18,7 @@ from itertools import count, product
 
 from tree_sitter import Node
 
+from .memory import Memory, freeze, receiver, thaw, weak
 from .program import (
     FUNCTIONS,
     Module,
@@ -25,6 +26,7 @@ from .program import (
     callee_of,
     function_name,
     is_await,
+    last_name,
     parameters,
     pattern_names,
     text,
@@ -49,6 +51,12 @@ from .values import (
 MAX_DEPTH = 14
 MAX_UNROLL = 40
 MAX_ELEMENTS = 12
+MAX_READINGS = 2
+ENCODES = re.compile(r"(?:(?:bytes|buffer|array)?_?to_?)?(?:base_?(?:16|32|58|62|64)|hex)_?(?:url)?"
+                     r"(?:encode)?$|encode(?:_?(?:base_?\d\d|hex))?$", re.IGNORECASE)
+# a buffer is only looked at: verifyKey(key), getPublicKey(key)
+READS = re.compile(r"(?:get|to|is|verify|encode|sign|publicKey|sha)(?:[A-Z0-9_]|$)(?!andom)|privateKeyVerify")
+MAX_TABLE = 12  # functions of a table, `actions[name](...)`, that are tried one by one
 MAX_HELPER_DEPTH = 5  # nesting of calls that cannot reach a sink themselves
 STEPS_PER_ROOT = 12_000
 STEPS_PER_MODULE = 60_000
@@ -109,14 +117,22 @@ class Frame:
         self.breaks: list[list[State]] = []
         self.continues: list[list[State]] = []
         self.name = function_name(node) if node.type in FUNCTIONS else "<module>"
+        self.fid = 0  # closure that is run
+        self.site: Node | None = None  # the call that started it
         self.inline = False  # a callback handed to code that is not followed
         self.machine: tuple[str, object, dict] | None = None  # see `_state_machine`
 
 
 class Interpreter:
     def __init__(self, program: Program, library: object,
-                 is_test: Callable[[str], bool] = lambda _: False) -> None:
+                 is_test: Callable[[str], bool] = lambda _: False,
+                 memory: Memory | None = None) -> None:
         self.program, self.is_test = program, is_test
+        self.memory = memory or Memory(program)
+        self.tables: dict[object, tuple] = {}  # `{}` or a Map -> the place of its elements
+        self.holders: dict[object, tuple] = {}  # object made at the top level -> owner of its places
+        self.starts: dict[str, set[Value]] = {}  # "var:n", "this:n" -> the value it has at first
+        self.initial: dict[tuple, Value] = {}  # field of an `instance` -> what the constructor left
         self.library = library
         self.ids = count(1)
         self.closures: dict[int, Closure] = {}
@@ -150,6 +166,26 @@ class Interpreter:
             rest = [f for f in roots if names[f] in self.called]
             for fid in [*first, *rest]:
                 self._start(fid, State(self.base))
+            if group is not tests:
+                self._run_writers()
+                for _ in range(MAX_READINGS):  # a stored value turned out to be weak
+                    for fid in sorted(self.memory.learn()):
+                        self._start(fid, State(self.base), again=True)
+
+    def _run_writers(self) -> None:
+        """`function init() { key = Buffer.alloc(32); }` reaches no cipher, but fills what one uses."""
+        for write in [*self.memory.missing(), *self.memory.makers]:
+            node = write.function
+            fid = next((f for f, c in self.closures.items() if c.node.id == node.id), None)
+            if fid is None:
+                owner = next(((cid, info) for cid, info in self.classes.items() if node in (
+                    *info.methods.values(), *info.statics.values())), None)
+                if owner is None:
+                    continue
+                this = frozenset({("k", owner[0])}) if node in owner[1].statics.values() else None
+                fid = next(iter(self.function(node, owner[1].scope, owner[1].module, this,
+                                              owner[0])))[1]
+            self._start(fid, State(self.base), any_function=True)
 
     def _methods(self) -> list[int]:
         found = []
@@ -160,14 +196,17 @@ class Interpreter:
                     found.append(int(next(iter(fid))[1]))
         return found
 
-    def _start(self, fid: int, state: State) -> None:
+    def _start(self, fid: int, state: State, any_function: bool = False,
+               again: bool = False) -> None:
         """Runs a function that no followed call reached, with unknown arguments."""
         queue = [(fid, state)]
         while queue:
             fid, state = queue.pop(0)
             closure = self.closures[fid]
-            if closure.node.id in self.visited or closure.node.id not in self.hot:
+            if closure.node.id in self.visited and not again or not (
+                    any_function or again or closure.node.id in self.hot):
                 continue
+            any_function = again = False
             exhausted = self.total > STEPS_IN_ALL
             if exhausted and closure.node.id not in self.direct:
                 continue
@@ -184,6 +223,7 @@ class Interpreter:
                 except STOPPED:
                     finished = False
                 self.library.settle(self, trial)
+                self.memory.settle(trial, finished and not self.is_test(closure.module.path))
                 self.total += self.steps
                 if finished:
                     break
@@ -211,11 +251,16 @@ class Interpreter:
         state.add(scope, Obj("scope"))
         frame = Frame(module, module.root, scope, frozenset({("o", ("exports", path))}))
         self.frames.append(frame)
+        waiting, self.memory.pending = self.memory.pending, []
+        finished = not self.is_test(path)
         try:
             self.block(module.root, state, frame)
         except STOPPED:
             self.incomplete.append(f"{path}:<module>")
+            finished = False
         self.library.settle(self, state)
+        self.memory.settle(state, finished)
+        self.memory.pending = waiting
         self.total += self.steps
         self.base.update(state.heap)
         self.steps, self.limit, self.frames, self.sites, self.helpers, self.max_depth = saved
@@ -249,6 +294,76 @@ class Interpreter:
         self.closures[fid] = Closure(node, scope, module, this, owner)
         self.waiting.append(fid)
         return frozenset({("f", fid)})
+
+    # ------------------------------------------------------------------ places that outlive a call
+    def recall(self, place: tuple, current: Value | None, state: State) -> Value | None:
+        """What the project stores there, when all of it is known and weak; see `memory.py`."""
+        start = self.frames[0] if self.frames[0].fid else self.frames[-1]
+        known = self.memory.read(place, start.fid)
+        if known is None:
+            return None
+        now = freeze(current, state) if current else frozenset()
+        if now and not weak(now, place[2]):
+            return None
+        return join(thaw(known | now, self.new, state))
+
+    def owner_of(self, atom: tuple, state: State) -> tuple | None:
+        """Whose property `atom.name` is. None when that is not known."""
+        if atom[0] == "k":
+            info = self.classes[atom[1]]
+            return ("static", info.node.id, info.name)
+        obj = state.get(atom[1]) if atom[0] == "o" else None
+        if obj is None:
+            return None
+        if isinstance(obj.cls, tuple) and obj.cls[0] == "class":
+            node = self.classes[obj.cls[1]].node.id
+            return ("class", self.memory.root.get(node, node))
+        if isinstance(atom[1], tuple) and atom[1][0] == "exports":
+            return ("object", atom[1], "exports")
+        return self.holders.get(atom[1], ("local", 0, ""))
+
+    def hold(self, value: Value, node: Node, table: bool) -> Value:
+        """Remembers under which name an object literal or a Map was made."""
+        key, parent = next(iter(value))[1], node.parent
+        while parent is not None and parent.type in ("as_expression", "parenthesized_expression",
+                                                     "satisfies_expression"):
+            parent = parent.parent
+        kind = parent.type if parent is not None else ""
+        if kind == "variable_declarator":
+            holder, name = "", text(parent.child_by_field_name("name"))
+        elif kind == "assignment_expression":
+            left = parent.child_by_field_name("left")
+            if left.type != "member_expression":
+                return value
+            holder = receiver(left.child_by_field_name("object"))
+            name = text(left.child_by_field_name("property"))
+        elif kind in ("field_definition", "public_field_definition"):
+            static = any(c.type == "static" for c in parent.children)
+            body = parent.parent.parent if parent.parent is not None else None
+            holder = text(body.child_by_field_name("name")) if static and body is not None \
+                else "this"
+            name = text(parent.child_by_field_name("property") or parent.child_by_field_name("name"))
+        else:
+            return value
+        path = self.frames[-1].module.path
+        self.holders[key] = ("object", node.id, name)
+        if table:
+            self.tables[key] = ("each", ("table", path, node.id, holder), name)
+        return value
+
+    def is_counter(self, held_name: str) -> bool:
+        """`n` starts as a number in the code and is only ever increased or set to a number."""
+        name = held_name.split(":")[1]
+        starts, writes = self.starts.get(held_name), self.memory.writes.get(name, [])
+        return bool(starts) and bool(writes) and all(
+            len(v) == 1 and isinstance(next(iter(v))[1], int) for v in starts
+            if next(iter(v))[0] == "c") and all(next(iter(v))[0] == "c" for v in starts) \
+            and any(w.step for w in writes) and all(w.step or w.reset for w in writes)
+
+    def is_table(self, value: Value, name: str, path: str) -> bool:
+        """A Map or a `{}` of which the code only replaces elements, never the table itself."""
+        return bool(value) and all(a[0] == "o" and a[1] in self.tables for a in value) and all(
+            w.element for w in self.memory.writes.get(name, ()) if w.path == path)
 
     def _overwritten(self, key: object, name: str) -> bool:
         """`config.key` made at the top level of a module and assigned by some function."""
@@ -301,7 +416,18 @@ class Interpreter:
         if obj is None:
             return UNKNOWN
         if self._overwritten(atom[1], name):
-            return UNKNOWN
+            value = obj.fields.get(name)
+            if value and self.is_table(value, name, self.made_in.get(atom[1], "")):
+                return value
+            owner = self.owner_of(atom, state)
+            known = self.recall(("prop", owner, name), value, state) \
+                if owner and owner[0] == "object" else None
+            return known if known is not None else UNKNOWN
+        if (atom[1], name) in self.initial and obj.fields.get(name) in (None, held(f"this:{name}")):
+            known = self.recall(("prop", self.owner_of(atom, state), name),
+                                thaw(self.initial[atom[1], name], self.new, state), state)
+            if known is not None:
+                return known
         if name in obj.fields:
             value = obj.fields[name]
             if self.in_function and (atom[1] in self.made_in or isinstance(atom[1], tuple)):
@@ -347,7 +473,11 @@ class Interpreter:
         info = self.classes[cid]
         bag = state.get(("static", cid))
         if bag is not None and name in bag.fields:
-            return UNKNOWN if name in info.module.written else bag.fields[name]
+            value = bag.fields[name]
+            if name not in info.module.written or self.is_table(value, name, info.module.path):
+                return value
+            known = self.recall(("prop", ("static", info.node.id, info.name), name), value, state)
+            return known if known is not None else UNKNOWN
         if name in info.statics:
             return self.function(info.statics[name], info.scope, info.module,
                                  frozenset({("k", cid)}), cid)
@@ -411,7 +541,16 @@ class Interpreter:
                 if name in frame.module.shared and owner != frame.node.id \
                         and not self._inside(owner):
                     value = obj.fields[name]
-                    return value if any(a[0] in "fk" for a in value) else held(f"var:{name}")
+                    if any(a[0] in "fk" for a in value) \
+                            or self.is_table(value, name, frame.module.path):
+                        return value
+                    known = self.recall(("var", ("scope", frame.module.path, owner), name), value,
+                                        state)
+                    if known is not None:
+                        return known
+                    if parent is None and value != held(f"var:{name}"):  # not after n += 1
+                        self.starts.setdefault(f"var:{name}", set()).add(value)
+                    return held(f"var:{name}")
                 if parent is None and self.in_function:
                     return self.aged(obj.fields[name], name, state)
                 return obj.fields[name]
@@ -523,7 +662,7 @@ class Interpreter:
         state.add(scope, Obj("scope"))
         frame = Frame(closure.module, node, scope,
                       closure.this if closure.this is not None else this, closure.owner)
-        frame.inline = inline
+        frame.inline, frame.fid, frame.site = inline, fid, site
         if site is not None:
             self.sites.append((self.frames[-1].module.path, site.start_point[0] + 1))
         self.frames.append(frame)
@@ -544,7 +683,9 @@ class Interpreter:
             if body.type == "statement_block":
                 self.block(body, state, frame)
             else:
-                frame.returns.append((self.expr(body, state, frame), state.copy()))
+                value = self.expr(body, state, frame)
+                self.library.named(self, frame.name, value, body, state, frame, returned=True)
+                frame.returns.append((value, state.copy()))
                 state.alive = False
         finally:
             self.frames.pop()
@@ -565,7 +706,8 @@ class Interpreter:
 
     def call(self, callee: Value, this: Value, args: list[Value], state: State, node: Node,
              frame: Frame) -> Value:
-        targets = sorted((a for a in callee), key=repr)[:4]
+        many = len(callee) <= MAX_TABLE and all(a[0] == "f" for a in callee)
+        targets = sorted((a for a in callee), key=repr)[:MAX_TABLE if many else 4]
         ends, results = [], []
         for atom in targets:
             branch = state if len(targets) == 1 else state.copy()
@@ -606,7 +748,12 @@ class Interpreter:
 
     def unfollowed(self, args: list[Value], state: State, node: Node) -> Value:
         """Code that is not known: a function handed to it may run, with unknown arguments."""
-        self.forget(args, state)
+        name = last_name(callee_of(node))
+        if ENCODES.match(name) and args and args[0] and all(
+                a[0] in "dw" or a[0] == "o" and state.get(a[1]).cls == "Buf" for a in args[0]):
+            return derive(args[:1], state)  # base32.encode(bytes) of some package
+        if not READS.match(name):
+            self.forget(args, state)
         self.library.handed(self, args, state, node)
         for value in args:
             self.library.leaves(self, value, state)
@@ -683,8 +830,17 @@ class Interpreter:
         while chain is not None and seen < 8:
             info = self.classes[chain]
             for obj in self.objects(value, state, write=True):
+                for name in info.changed - obj.fields.keys() - info.methods.keys():
+                    self.initial[next(iter(value))[1], name] = frozenset()
                 for name in list(obj.fields):
-                    if name in info.changed or obj.fields[name] == UNKNOWN:
+                    if self.is_table(obj.fields[name], name, info.module.path):
+                        continue
+                    filled = any(not w.clear and w.receiver == "this" and w.owner == info.node.id
+                                 and function_name(w.function) != "constructor"
+                                 for w in self.memory.writes.get(name, ()) if w.function)
+                    if name in info.changed or filled or obj.fields[name] == UNKNOWN:
+                        self.initial[next(iter(value))[1], name] = freeze(obj.fields[name], state)
+                        self.starts.setdefault(f"this:{name}", set()).add(obj.fields[name])
                         obj.fields[name] = held(f"this:{name}")
                     elif origins(obj.fields[name], state) == {("s",)}:
                         obj.fields[name] = held(f"once:this.{name}")
@@ -1361,7 +1517,8 @@ class Interpreter:
         if any(a == ("m", "process.env") for a in target):
             return held("env:?")
         value = self.item(target, known, state)
-        return value if known is not None else self._chosen(value, index, state)
+        table = any(a[0] == "o" and a[1] in self.tables for a in target)
+        return value if known is not None or table else self._chosen(value, index, state)
 
     def _chosen(self, value: Value, index: Value, state: State) -> Value:
         """`letters[Math.floor(Math.random() * n)]` is as random as its index."""
@@ -1376,6 +1533,14 @@ class Interpreter:
         for atom in value:
             if atom[0] == "o":
                 obj = state.get(atom[1])
+                if obj is not None and atom[1] in self.tables:
+                    known = self.recall(self.tables[atom[1]], obj.fields.get(REST), state)
+                    out.append(known if known is not None else UNKNOWN)
+                    continue
+                if obj is not None and obj.cls == "{}" and index is None and obj.fields and all(
+                        a[0] == "f" for v in obj.fields.values() for a in v):
+                    out.append(join(*obj.fields.values()))  # actions[name](...)
+                    continue
                 if obj is None or obj.cls not in ("[]", "Buf"):
                     out.append(UNKNOWN)
                     continue
@@ -1438,6 +1603,7 @@ class Interpreter:
                 self.library.named(self, name, fields[name], child, state, frame)
             elif child.type == "shorthand_property_identifier":
                 fields[text(child)] = self._e_identifier(child, state, frame)
+                self.library.handed_out(self, text(child), fields[text(child)], child, frame)
             elif child.type == "method_definition":
                 fields[text(child.child_by_field_name("name"))] = self.function(
                     child, frame.scope, frame.module, value)
@@ -1445,7 +1611,7 @@ class Interpreter:
                 fields.update(self.spread(self._first(child, state, frame), state))
         for obj in self.objects(value, state, write=True):  # none if a call in it always throws
             obj.fields = fields
-        return value
+        return self.hold(value, node, table=not fields)
 
     def _function(self, node: Node, _: State, frame: Frame) -> Value:
         arrow = node.type == "arrow_function"
@@ -1467,6 +1633,8 @@ class Interpreter:
         info = ClassInfo(node, frame.scope, frame.module, parent)
         info.name = text(node.child_by_field_name("name"))
         self.classes[cid] = info
+        base = next((self.classes[a[1]].node.id for a in parent if a[0] == "k"), node.id)
+        self.memory.root[node.id] = self.memory.root.get(base, base)
         self._bag(("static", cid), state)
         this = frozenset({("k", cid)})
         for member in node.child_by_field_name("body").named_children:
@@ -1512,6 +1680,8 @@ class Interpreter:
             return {str: "string", bool: "boolean", int: "number", float: "number"}.get(
                 type(atom[1]))
         obj = state.get(atom[1]) if atom[0] == "o" else None
+        if obj is not None and obj.cls == "Json":
+            return "string"
         return "function" if atom[0] in "fk" else "object" if obj is not None else None
 
     def _e_binary_expression(self, node: Node, state: State, frame: Frame) -> Value:
@@ -1564,6 +1734,8 @@ class Interpreter:
         if op == "+" and (left == const("") or right == const("")):
             left = right if left == const("") else left
             return derive([left], state)
+        if op in ("<<", ">>", ">>>") and a is None and ("d",) in left:
+            return derive([left], state)  # bits taken out of fixed bytes; how far is a position
         return derive([left, right], state)
 
     def _e_ternary_expression(self, node: Node, state: State, frame: Frame) -> Value:
@@ -1586,7 +1758,7 @@ class Interpreter:
     def _e_assignment_expression(self, node: Node, state: State, frame: Frame) -> Value:
         target = node.child_by_field_name("left")
         value = self.expr(node.child_by_field_name("right"), state, frame)
-        self.assign(target, value, state, frame)
+        self.assign(target, value, state, frame, node)
         from .program import last_name
         name = last_name(target)
         if name:
@@ -1602,21 +1774,32 @@ class Interpreter:
         else:
             value = self.binary(op, old, self.expr(node.child_by_field_name("right"), state, frame),
                                 state)
-        self.assign(target, value, state, frame)
+        self.assign(target, value, state, frame, node)
         return value
 
-    def assign(self, target: Node, value: Value, state: State, frame: Frame) -> None:
+    def assign(self, target: Node, value: Value, state: State, frame: Frame,
+               node: Node | None = None) -> None:
         kind = target.type
         if kind == "identifier":
-            self.store(text(target), value, state, frame)
+            name = text(target)
+            if node is not None:
+                self.memory.write(node, [self._variable(name, state, frame)], value)
+            self.store(name, value, state, frame)
         elif kind in ("parenthesized_expression", "non_null_expression", "as_expression"):
-            self.assign(target.named_children[0], value, state, frame)
+            self.assign(target.named_children[0], value, state, frame, node)
         elif kind == "member_expression":
             owner = self.expr(target.child_by_field_name("object"), state, frame)
-            self.put(owner, text(target.child_by_field_name("property")), value, state)
+            name = text(target.child_by_field_name("property"))
+            if node is not None:
+                owners = [self.owner_of(a, state) for a in owner]
+                self.memory.write(node, [o and ("prop", o, name) for o in owners], value)
+            self.put(owner, name, value, state)
         elif kind == "subscript_expression":
             owner = self.expr(target.child_by_field_name("object"), state, frame)
             index = concrete(self.expr(target.child_by_field_name("index"), state, frame))
+            if node is not None:
+                self.memory.write(node, [self.tables.get(a[1]) if a[0] == "o" else None
+                                         for a in owner], value)
             for atom in owner:
                 obj = state.writable(atom[1]) if atom[0] == "o" else None
                 if obj is None:
@@ -1634,6 +1817,16 @@ class Interpreter:
                     self.append(atom, value, state)
         elif kind in ("object_pattern", "array_pattern"):
             self.bind(target, value, state, frame, declare=False)
+
+    def _variable(self, name: str, state: State, frame: Frame) -> tuple:
+        scope = frame.scope
+        while scope is not None:
+            obj = state.get(scope)
+            if obj is not None and name in obj.fields:
+                break
+            scope = self.scopes[scope][0]
+        owner = self.scopes[scope][1] if scope is not None else 0
+        return ("var", ("scope", frame.module.path, owner), name)
 
     @staticmethod
     def is_content(target: Node, value: Value) -> bool:

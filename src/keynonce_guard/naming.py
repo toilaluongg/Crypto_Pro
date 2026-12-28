@@ -43,3 +43,21 @@ def secret_name(name: str) -> str:
     if parts[-1] in SECRET_LAST:
         return parts[-1]
     return " ".join(parts[-2:]) if tuple(parts[-2:]) in SECRET_PAIRS else ""
+
+
+ENCRYPTS = re.compile(r"createCipher|\bencrypt|createHmac|secretbox|subtle\."
+                      r"|['\"](?:node:)?crypto['\"]")
+MAKES = {"generate", "gen", "create", "make", "new", "random", "derive", "get", "load", "ensure"}
+NOT_A_KEY = {"public", "cache", "zero", "empty", "blank", "null", "dummy", "fake", "mock", "test",
+             "placeholder", "alloc", "wipe", "clear", "sort", "primary", "foreign", "idempotency"}
+
+
+def key_name(name: str, source: str = "") -> bool:
+    """`encryptionKey`, `master.key`, and `generateKey` in a file that encrypts."""
+    parts = tuple(p for p in words(name) if p not in (
+        "hex", "base64", "bytes", "buffer", "sync", "path", "file", "pem"))
+    if not parts or set(parts) & NOT_A_KEY:
+        return False
+    if parts[-1] in ("dek", "kek", "cek") or parts[-1] == "key" and secret_name("_".join(parts)):
+        return True
+    return parts[-1] in ("key", "secret") and parts[0] in MAKES and ENCRYPTS.search(source) is not None

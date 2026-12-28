@@ -32,6 +32,8 @@
         "tests/test_analyzer.py::test_hardcoded_key_is_detected",
         "tests/test_js.py::test_misuse_is_reported",
         "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_js_memory.py::test_a_stored_key_is_followed_to_the_cipher",
+        "tests/test_js_memory.py::test_no_finding_when_the_value_may_be_another",
         "tests/test_java.py::test_padding_loop_keeps_the_copied_key"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
@@ -427,7 +429,9 @@
       "requirement": "SR-03",
       "tests": [
         "tests/test_py_counter.py::test_counter_that_a_restart_resets",
-        "tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent"
+        "tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent",
+        "tests/test_js_memory.py::test_a_counter_in_memory_with_a_key_that_outlives_it",
+        "tests/test_js_memory.py::test_a_counter_that_starts_over_with_its_key"
       ],
       "evidence": "docs/evidence/unseen-packages.json"
     },

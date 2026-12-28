@@ -23,6 +23,8 @@ _BUILT = re.compile(r"(?:^|/)(?:dist|build|out|lib|es|esm|cjs|umd|public)/")
 _MINIFIED = re.compile(r"[.-](?:min|bundle|prod(?:uction)?)\.[cm]?js$")
 _DECLARES = re.compile(r"\.d\.[cm]?ts$")
 LONG_LINE = 2_000
+# buffer.writeUInt32BE(n, 0), not fs.writeFileSync(path, bytes)
+FILLS_ITS_OBJECT = re.compile(r"(?:fill|write(?!File|Json|Head)\w*)$")
 # names whose call is a sink, or makes the value that a sink needs
 SINKS = frozenset("""
 createCipher createDecipher createCipheriv createDecipheriv createHmac createHash pbkdf2 pbkdf2Sync
@@ -118,6 +120,19 @@ def last_name(node: Node | None) -> str:
         node = node.child_by_field_name("property")
     return text(node) if node is not None and node.type in (
         "identifier", "property_identifier", "private_property_identifier") else ""
+
+
+def table_of(function: Node) -> str:
+    """`const actions = { seal(x) {...} }`: the name that `actions[kind](x)` goes through."""
+    node = function if function.type == "method_definition" else function.parent
+    if node is None or node.type not in ("method_definition", "pair") or node.parent is None \
+            or node.parent.type != "object" or node.parent.parent is None:
+        return ""
+    holder = node.parent.parent
+    if holder.type == "as_expression":
+        holder = holder.parent
+    return last_name(holder.child_by_field_name("name") or holder.child_by_field_name("left")
+                     or holder.child_by_field_name("property"))
 
 
 def function_name(node: Node) -> str:
@@ -262,8 +277,8 @@ class Program:
                 callee = callee_of(node)
                 name = last_name(callee)
                 args = node.child_by_field_name("arguments")
-                if callee is not None and callee.type == "member_expression" and re.match(
-                        r"(?:write\w+|fill|set|copy|push|splice)$", name):
+                if callee is not None and callee.type == "member_expression" and (
+                        FILLS_ITS_OBJECT.match(name) or name in ("set", "copy", "push", "splice")):
                     target = callee.child_by_field_name("object")
                 elif name in ("randomFillSync", "randomFill", "getRandomValues", "sodium_increment",
                               "randombytes_buf") and args is not None and args.named_children:
@@ -323,8 +338,10 @@ class Program:
                     inside.append((node, names))
                     around = (*around, names)
                 elif node.type in ("call_expression", "new_expression"):
-                    name = last_name(callee_of(node)
-                                     or node.child_by_field_name("constructor"))
+                    callee = callee_of(node) or node.child_by_field_name("constructor")
+                    name = last_name(callee)
+                    if callee is not None and callee.type == "subscript_expression":
+                        name = last_name(callee.child_by_field_name("object")) + "[]"
                     for names in around:
                         names.add(name)
                 stack.extend((child, around) for child in node.named_children)
@@ -342,6 +359,8 @@ class Program:
                     changed = True
                     if name and name not in hot_names and name not in _COMMON:
                         hot_names.add(name)
+                    if table_of(node):
+                        hot_names.add(table_of(node) + "[]")
         modules = [p for p, (names, direct) in top.items() if direct or names & hot_names
                    or self.modules[p].uses_library]
         return hot, {n.id for n, _, _, direct in functions if direct}, modules, called

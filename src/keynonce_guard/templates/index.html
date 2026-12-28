@@ -742,6 +742,7 @@ function detail(f) {
   return `<dl class="kv">
     <dt>Finding ID</dt><dd><code>${esc(f.finding_id)}</code> · evidence ${f.evidence_ids.map(e => `<code>${esc(e)}</code>`).join(' ')}</dd>
     <dt>${esc(f.exploitability.label)}</dt><dd>${exploitText(f.exploitability)}</dd>
+    ${(f.also_in || []).length ? `<dt>Cũng có ở</dt><dd>${f.also_in.map(p => `<code>${esc(p)}</code>`).join('<br>')}</dd>` : ''}
     <dt>Khắc phục</dt><dd>${esc(f.recommendation)}${f.component ? `<br><b>Nâng <code>${esc(f.component.name)}</code> ${esc(f.component.version)} → ${esc(f.recommended_version || 'bản đã vá')}</b>` : ''}</dd>
     <dt>Truy vết</dt><dd>${esc(f.traceability.threat)} ${esc(f.traceability.threat_text)} → ${esc(f.traceability.requirement)} ${esc(f.traceability.requirement_text)}</dd>
     <dt>CVE ứng viên</dt><dd>${cves.length ? cves.map(c => `<b>${c.source_url ? `<a target="_blank" rel="noopener" href="${esc(c.source_url)}">${esc(c.id)}</a>` : esc(c.id)}</b>${c.kev ? ' <span class="pill sev-critical">KEV</span>' : ''} <span class="pill">${esc(c.match)}${c.observed_version ? ' ' + esc(c.observed_version) : ''}</span> ${esc(c.title)}`).join('<br>') : '—'}</dd>

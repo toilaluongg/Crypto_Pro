@@ -10,16 +10,17 @@ from tree_sitter import Node
 
 from ..models import Confidence, Finding, FindingStatus, Location
 from ..rules import RULES
-from .facts import annotate, code_role
+from .facts import annotate, code_role, one_per_build
 from .interpreter import Frame, Interpreter
+from .memory import Memory
 from .node_crypto import Library
 from .program import Program
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 TOOL_ID = "node-crypto-analyzer"
 _ALGORITHM = re.compile(r"[A-Za-z0-9/_.+-]{1,48}")
 # an operation that uses a derived key says more than the derivation itself
-_DERIVES = {"derive"}
+_DERIVES = {"derive", "leaves"}
 
 
 @dataclass
@@ -100,15 +101,17 @@ class JsAnalyzer:
                 recommendation=rule.recommendation)
             return found[key].evidence["facts"]
 
+        memory = Memory(program, {p for p in program.modules if role(p) == "test"})
         library = Library(report)
-        machine = Interpreter(program, library, lambda p: role(p) in ("test", "example"))
+        machine = Interpreter(program, library, lambda p: role(p) in ("test", "example"), memory)
         machine.run()
         library.flush()
         result.incomplete = machine.incomplete
         result.without_calls = machine.without_calls
-        result.findings = sorted(self._once(list(found.values())), key=lambda f: (
+        findings = sorted(self._once(list(found.values())), key=lambda f: (
             f.location.path, f.location.line, f.rule_id, f.evidence["reason_codes"]))
-        annotate(program, original, result.findings)
+        annotate(program, original, findings)
+        result.findings = one_per_build(findings)
         return result
 
     @staticmethod
