@@ -827,18 +827,22 @@ Node, không chạy `npm install`. Giá trị được theo qua hàm, closure, l
 | KN005, KN035 | Giải mã GCM không kiểm tra tag; JWT không ký hoặc chỉ `decode` |
 | KN013, KN031, KN032 | ECB; DES, RC4; MD5, SHA-1 |
 | KN033, KN034 | Salt cố định, ít vòng lặp, khóa là một lần băm nhanh của mật khẩu; khóa RSA ngắn |
+| KN036 | Nonce lấy từ bộ đếm chỉ nằm trong RAM, trong khi khóa đọc từ env, tệp hoặc do nơi gọi đưa vào |
 
 Thư viện được hiểu: `node:crypto`, WebCrypto, `crypto-js`, `jsonwebtoken`, `jose`, `node-forge`, `tweetnacl`, `libsodium`,
 `@noble/ciphers`, `@noble/hashes`, `@stablelib`, `aes-js` và các thư viện phiên của Express, Fastify, Koa, Nest.
 
 `node_modules`, tệp khai báo `.d.ts`, bản đóng gói (`dist`, khi có mã gốc) và mã rút gọn được bỏ qua; số tệp bỏ qua có trong kết quả.
 
-Kết quả đo mù (`docs/evidence/blind-js-round-1.json`, `blind-js-round-2.json`): mô tả đúng mã 78% rồi 85%; khóa và nonce
-bị thay bằng byte 0 được bắt 80% rồi 73%. Chỉ 35% rồi 17% phát hiện còn mở là điểm yếu thật, nên hãy trả lời câu hỏi
+Khóa cất ở một nơi rồi lấy ra ở nơi khác (tệp cùng đường dẫn, `JSON.stringify`, thuộc tính tĩnh, `Map`) được theo tiếp nếu thấy
+mọi chỗ ghi. Cùng một lỗi nằm trong nhiều bản dựng chỉ hiện một lần; các vị trí còn lại ở dòng "Cũng có ở".
+
+Kết quả đo mù qua ba vòng (`docs/evidence/blind-js-round-1.json` tới `blind-js-round-3.json`): mô tả đúng mã 78%, 85% rồi 90%; khóa và
+nonce bị thay bằng byte 0 được bắt 80%, 73% rồi 82%. Chỉ 35%, 17% rồi 27% phát hiện còn mở là điểm yếu thật, nên hãy trả lời câu hỏi
 "Cần xác minh" trước khi coi là lỗi.
 
-Giới hạn: hàm tra theo tên tính lúc chạy, khóa ghi ra tệp rồi đọc lại và mã rút gọn cho giá trị "không biết". Bộ đếm
-trong RAM (KN036) chưa có cho JavaScript.
+Giới hạn: khóa đi qua lớp lưu trữ do nơi gọi đưa vào, đường dẫn tệp không rõ và mã rút gọn cho giá trị "không biết". KN036 còn bỏ
+sót nhiều (vòng JS-3 bắt 13/58), nên không có KN036 không có nghĩa là bộ đếm đã được lưu.
 
 ## Lỗi cần đọc hai câu lệnh cùng lúc
 

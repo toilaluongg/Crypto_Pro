@@ -18,7 +18,7 @@ KeyNonce Guard nhận mã nguồn, gói tin mạng, nhật ký truy cập khóa,
 
 - Lỗi nằm ở trạng thái, không ở một giá trị. Luật theo trạng thái bắt 9/9 kịch bản, kiểm định thống kê bắt 1/9.
 - LLM đọc mã ngắn tốt gần bằng luật, nhưng một dòng comment giả mạo làm nó bỏ sót tới 7 trong 41 lỗi. Luật không đổi kết quả lần nào trong 164 lần thử.
-- Trên dữ liệu chưa từng thấy, công cụ bắt 182/240 (76%) lỗi cấy vào mã Python, Java và JavaScript, và 95% dịch vụ yếu trong PCAP. Với lỗi chỉ thấy khi đọc hai câu lệnh cùng lúc, công cụ bắt 335/364 (92%).
+- Trên dữ liệu chưa từng thấy, công cụ bắt 207/260 (80%) lỗi cấy vào mã Python, Java và JavaScript, và 95% dịch vụ yếu trong PCAP. Với lỗi chỉ thấy khi đọc hai câu lệnh cùng lúc, công cụ bắt 335/364 (92%).
 
 Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM chỉ giải thích.
 
@@ -330,7 +330,7 @@ Trong Hình 6, bản thân `seal` không sai. Tóm tắt của nó cho biết th
 Hai phần bổ sung dùng cùng cây cú pháp:
 
 - **Giá trị cụ thể** (`py_policy.py`). Kiểm tra thuật toán cần biết đúng chữ `"md5"` hay số `1024`. Bộ này tra mọi biểu thức mà một tên có thể mang, với ngân sách 4.000 bước cho mỗi câu hỏi.
-- **Bộ đếm trong RAM** (`py_counter.py`, luật KN036). Bộ đếm bắt đầu từ 0 là đúng nếu mỗi phiên có khóa mới, như TLS hay SSH. Vì vậy luật chỉ báo khi có dấu hiệu khóa sống lâu hơn bộ đếm: bộ đếm thuộc cả tiến trình còn khóa đến từ bên ngoài, hoặc khóa được đọc từ tệp hay kho khóa.
+- **Bộ đếm trong RAM** (`py_counter.py`, luật KN036). Bộ đếm bắt đầu từ 0 là đúng nếu mỗi phiên có khóa mới, như TLS hay SSH. Vì vậy luật chỉ báo khi có dấu hiệu khóa sống lâu hơn bộ đếm: bộ đếm thuộc cả tiến trình còn khóa đến từ bên ngoài, hoặc khóa được đọc từ tệp hay kho khóa. JavaScript dùng cùng tiêu chí trong `js/node_crypto.py`.
 
 **Giới hạn.** Reflection, giá trị nạp từ cấu hình ngoài và thư viện không kèm mã cho nhãn "không rõ". Nhãn này không sinh cảnh báo, nên lỗi ở đó bị bỏ sót chứ không bị báo nhầm.
 
@@ -377,11 +377,12 @@ Chạy ví dụ trên cho đúng một phát hiện: KN003 tại dòng tạo `GC
 
 **Kiểm soát thời gian chạy.** Mở mọi lời gọi có thể bùng nổ theo cấp số nhân. Mỗi điểm vào có ngân sách 10.000 bước và cả lượt quét có 3 triệu bước. Hết ngân sách thì phương thức được đọc lại mà không theo lời gọi, và báo cáo ghi rõ có bao nhiêu điểm vào bị đọc nông. Dự án lớn được đọc các tệp có gọi mật mã trước.
 
-**JavaScript và TypeScript** (`js/`). Phần này dùng cùng ý tưởng nhưng có bộ diễn giải riêng, vì trong JavaScript hàm là giá trị, đối tượng thay đổi được và mỗi tệp là một mô đun. Có bốn điểm khác Java.
+**JavaScript và TypeScript** (`js/`). Phần này dùng cùng ý tưởng nhưng có bộ diễn giải riêng, vì trong JavaScript hàm là giá trị, đối tượng thay đổi được và mỗi tệp là một mô đun. Có năm điểm khác Java.
 
 - **Hàm là giá trị.** Closure, callback, `async`, lớp và hàm được gán vào thuộc tính đều được theo, kể cả khi đi qua `require`, `import` và export của tệp khác.
 - **Bộ đệm có trạng thái.** `Buffer.alloc(12)` là 12 byte 0 cho tới khi có dữ liệu được ghi vào. Công cụ nhớ bộ đệm còn trống hay đã được `randomFillSync`, `copy`, `set` làm đầy.
 - **Ba tuổi thọ.** Giá trị sinh ở cấp mô đun sống theo tiến trình, giá trị trong đối tượng sống theo đối tượng, giá trị trong hàm là mới. Nhờ vậy phân biệt được nonce sinh một lần khi khởi động với nonce sinh mỗi lần gọi.
+- **Bộ nhớ của dự án** (`memory.py`). Khóa hay được cất ở một hàm rồi dùng ở hàm khác: ghi ra tệp rồi đọc lại, đi qua `JSON.stringify`, nằm trong thuộc tính tĩnh hay `Map`. Công cụ ghi lại mọi giá trị được đưa vào từng nơi như vậy. Nơi đọc chỉ nhận lại giá trị khi mọi chỗ ghi đều đã thấy và đều là giá trị yếu; còn một chỗ không rõ thì công cụ im lặng.
 - **Mô hình thư viện** (`node_crypto.py`). Mô tả `node:crypto`, WebCrypto, `crypto-js`, `jsonwebtoken`, `jose`, `node-forge`, `tweetnacl`, `libsodium`, `@noble` và một số thư viện phiên. Lời gọi lạ trả về "không rõ".
 
 ```
@@ -656,7 +657,7 @@ Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫ
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1818 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1887 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -690,10 +691,22 @@ Có ba câu hỏi khác nhau, và một công cụ có thể tốt ở câu này
 | Python | 1.729 gói PyPI cho recall; 18.333 gói cho điểm yếu | 57/64 (89%; KTC 79–95%) | 61/125 (49%; KTC 40–57%) |
 | PCAP | 1.128 capture từ 54 kho | 1.167/1.230 dịch vụ yếu (95%), đo hộp đen riêng | 59/70 (84%; KTC 74–91%) |
 | Java | 300 thư viện Maven | 52/76 (68%; KTC 57–78%) | 42/110 (38%; KTC 30–48%) |
-| JavaScript | 200 gói npm | 73/100 (73%) | 16/93 (17%) |
+| JavaScript | 200 gói npm | 98/120 (82%; KTC 74–88%) | 18/66 (27%; KTC 18–39%) |
 | Hạ tầng, chứng chỉ, Solidity, TLS phía client | 260 gói npm (PX-2) | 79/85 (93%; KTC 85–97%) | "Nghi là lỗi": 6/12 (50%; KTC 25–75%) |
 
 Java là vòng JV-3, vòng thứ ba, nằm ngoài kế hoạch hai vòng. Bắt được lỗi thấp hơn JV-2 (79%) là do mẫu: bản của JV-2 chạy trên cùng các vị trí cấy của JV-3 cũng bắt đúng 52/76. Khi lỗi là `java.util.Random` thay cho `SecureRandom`, công cụ bắt 57/76 (75%). Mô tả đúng mã 95/110 (86%), thấp nhất ở nhóm "Nghi là lỗi" (12/21).
+
+**JavaScript là vòng JS-3.** Vòng JS-2 từng được đăng ký là vòng cuối, nên vòng này phá quy tắc đó. Lý do là bộ phân tích đã được sửa nhiều và số của JS-2 không còn mô tả bản đang dùng. Để biết phần nào do sửa, nhóm chạy cả bản cũ trên cùng 200 gói và cùng các vị trí cấy:
+
+| Lỗi cấy trong JS-3 | Bản cũ | Bản đóng băng |
+|---|---|---|
+| Nonce thành byte 0 | 78/87 | 79/87 |
+| Khóa thành byte 0 | 14/33 | 19/33 |
+| Khóa trả ra hoặc ghi ra ngoài, thành byte 0 (đếm riêng) | 1/29 | 15/29 |
+| Khóa và nonce thành `Math.random` | 104/120 | 106/120 |
+| Bộ đếm trong RAM, khóa sống lâu hơn (luật mới) | không có luật | 13/58 |
+
+Nói cách khác, trên khóa và nonce phần do sửa là từ 77% lên 82%. Phần còn lại của mức tăng so với 73% ở JS-2 là do mẫu khác. Mô tả đúng mã 101/112 (90%).
 
 **Lỗi cần đọc hai câu lệnh (mục 9.12), vòng LG-1.** Nhóm đóng băng mã, đăng ký tiêu chí, rồi rút 650 gói lạ: 300 PyPI, 200 npm, 150 Maven. Lỗi được cấy cạnh mã mật mã có sẵn, ví dụ thêm một lần mã hóa với cùng nonce.
 
@@ -748,7 +761,8 @@ Con số 9/9 ở E1 là kiểm chứng thiết kế, vì dữ liệu và luật 
 - **Không có cảnh báo không có nghĩa là an toàn.** Reflection, cấu hình ngoài tệp và thư viện thiếu mã nguồn cho giá trị "không rõ". Phân tích mã không thay được telemetry và test lúc chạy.
 - **Java còn sót khóa đi qua chỗ công cụ không theo được**, như khóa trong trường của đối tượng cấu hình hoặc khóa giao cho mã C. Token và ID phiên không thuộc phạm vi chính: khi cấy byte 0, công cụ chỉ bắt 8/45.
 - **Phần hạ tầng chỉ đọc điều được khai báo.** Biến Terraform, module từ xa và template Helm có khối điều khiển cho giá trị "không rõ"; 6/6 secret cấy bị sót ở PX-2 đều nằm trong Helm. Một bucket công khai hay cổng SSH mở có thể là chủ đích, nên phần lớn kết luận là câu hỏi. Kết quả phải đối chiếu với `terraform plan`, `kubectl get` hoặc chứng chỉ máy chủ thật gửi.
-- **JavaScript là phần yếu nhất.** Hàm tra qua khóa tính lúc chạy, khóa ghi ra tệp rồi đọc lại và mã rút gọn cho giá trị "không rõ". Luật bộ đếm trong RAM (KN036) chưa có cho JavaScript, và trên 139 gói Python nó chưa có ca dương tính thật.
+- **JavaScript vẫn là phần yếu nhất ở câu hỏi "có phải điểm yếu thật không".** Cứ bốn phát hiện còn mở thì khoảng một là điểm yếu thật. Khóa thành byte 0 còn sót 14/33, thường khi khóa đi qua nhiều hàm bất đồng bộ, qua lớp lưu trữ do nơi gọi đưa vào, hoặc khi gói quá lớn nên hết ngân sách bước. Mã rút gọn không được đọc.
+- **Luật bộ đếm trong RAM (KN036) còn bỏ sót nhiều.** Trên JavaScript nó bắt 13/58 lỗi cấy, trong đó 0/8 khi khóa đọc từ nơi lưu. Đổi lại, nó không báo nhầm ca nào trong 16 ca có khóa mới cho mỗi lần mã hóa. Trên 139 gói Python nó chưa có ca dương tính thật.
 - **Chín mẫu theo tài liệu ôn tập chưa bắt được.** Mã Vigenère tự viết; XTS dùng cho thông điệp; envelope encryption thiếu AAD; ECDH không xác thực; cộng điểm tự viết không kiểm đường cong; ghép trường không phân tách trong Python; máy chủ không bắt buộc chứng chỉ client; khóa cổ điển trước máy tính lượng tử; ML-KEM tự báo lỗi khi giải bọc sai. Phần lớn là vì tệp không cho biết ý định của người viết: báo mọi chỗ như vậy sẽ báo nhầm nhiều hơn báo đúng. Lý do từng mục nằm trong `corpus/course/cases.json`.
 - **Một số luật chưa được đo mù:** lá Merkle 64 byte, chứng chỉ máy chủ không có serverAuth, chứng chỉ hậu lượng tử đi với trao đổi khóa cổ điển, và lặp nonce chữ ký trên telemetry. Điểm ngoài đường cong và lỗi CRT của RSA mới có ca dương trên lab. Các mục không thấy được từ tệp, như kênh kề, được ghi kèm lý do trong `docs/evidence/pdf-coverage.md`.
 - **Nhận giao thức theo tên có thể sai** khi dự án đặt tên lớp trùng với một giao thức (mục 9.5).
@@ -763,7 +777,7 @@ Với giả định ở mục 2 và kẻ tấn công ở mục 4, các phép đo
 2. LLM đọc mã ngắn tốt gần bằng luật nhưng không ổn định và bị lừa được bằng nội dung trong mã. Nó phù hợp để giải thích và đề xuất sửa, với luật kiểm tra lại, và chưa phù hợp để ra quyết định phát hành.
 3. Chỉ khẳng định CVE khi khớp phiên bản loại bỏ được toàn bộ 608 liên kết sai của cách khớp tên.
 
-Hướng tiếp theo: nhờ người ngoài gắn nhãn, đo trên log của một hệ thống thật, mô hình hóa thuật toán được chọn lúc chạy, và mang kỹ thuật theo hướng dùng từ Java sang JavaScript, nơi tỉ lệ điểm yếu thật còn thấp nhất.
+Hướng tiếp theo: nhờ người ngoài gắn nhãn, đo trên log của một hệ thống thật, mô hình hóa thuật toán được chọn lúc chạy, và mang kỹ thuật theo hướng dùng từ Java sang JavaScript, nơi tỉ lệ điểm yếu thật còn thấp nhất trong ba ngôn ngữ.
 
 # Sử dụng có trách nhiệm
 
@@ -782,7 +796,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 
 | Mối đe dọa | SR | CR | Công cụ | Kết quả | Bằng chứng | Rủi ro còn lại |
 |---|---|---|---|---|---|---|
-| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 52/76 (JV-3); npm 73/100 (JS-2); cặp câu lệnh 335/364 (LG-1) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-3, blind-js-round-2, blind-logic-round-1 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
+| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 52/76 (JV-3); npm 98/120 (JS-3); cặp câu lệnh 335/364 (LG-1) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-3, blind-js-round-3, blind-logic-round-1 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
 | TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
 | TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 9/9 lỗi, 0/4 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
 | TH‑01, TH‑02, TH‑03, TH‑05, TH‑06 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
@@ -831,15 +845,15 @@ Mọi vòng đo đều được công bố, kể cả vòng kém. Quy trình, đ
 | PCAP, hộp đen qua HTTP | 11 vòng: 1.167/1.230 dịch vụ yếu (95%) | Một gói hỏng chỉ mất chính nó |
 | Java, khóa và nonce thành byte 0 | JV-1: 25/54 (46%). JV-2: 53/67 (79%). JV-3: 52/76 (68%) | Theo lambda, đối tượng tạo ở nơi khác |
 | Java, điểm yếu thật trong phát hiện còn mở | JV-1: 27/149 (18%). JV-2: 42/127 (33%). JV-3: 42/110 (38%) | Phân loại theo hướng dùng và theo giao thức |
-| JavaScript, khóa và nonce thành byte 0 | JS-1: 94/117 (80%). JS-2: 73/100 (73%) | Hai vòng, dừng đúng như đăng ký |
-| JavaScript, điểm yếu thật | JS-1: 21/60 (35%). JS-2: 16/93 (17%) | Còn là điểm yếu của phần này |
+| JavaScript, khóa và nonce thành byte 0 | JS-1: 94/117 (80%). JS-2: 73/100 (73%). JS-3: 98/120 (82%) | Nhớ giá trị qua tệp, JSON, `Map`. JS-3 nằm ngoài kế hoạch hai vòng |
+| JavaScript, điểm yếu thật | JS-1: 21/60 (35%). JS-2: 16/93 (17%). JS-3: 18/66 (27%) | Một lỗi ở nhiều bản dựng chỉ báo một lần |
 | Hạ tầng, chứng chỉ, Solidity, TLS client: "Nghi là lỗi" là lỗi thật | PX-1: 5/28 (18%). PX-2: 6/12 (50%) | Operator cần đọc Secret; tệp mẫu cố ý sai của bộ luật; kho chứng chỉ tin cậy |
 | Như trên, lỗi cấy trên tệp đọc được | PX-1: 51/57. PX-2: 79/79 | Đĩa của máy ảo, DocumentDB; script cấy bỏ qua comment |
 | Cặp câu lệnh, Python/Java/JavaScript | LG-1, một vòng: bắt 335/364 (92%) lỗi cấy; 5/31 (16%) phát hiện là điểm yếu thật | IV do định dạng của bên khác quy định chỉ được ghi nhận; một hàm hỏng không làm hỏng lần quét |
 
 Ba điều cần biết khi đọc bảng.
 
-- **Con số sau không chỉ do sửa mà còn do mẫu.** Với PCAP, bản cũ chạy trên tệp của vòng 12 cũng đạt 83%, nên 84% và 58% phải đọc cùng nhau. Với Java ở vòng JV-2, bản cũ chạy trên cùng mẫu đạt 63%, nên phần do sửa là từ 63% lên 79%.
+- **Con số sau không chỉ do sửa mà còn do mẫu.** Với PCAP, bản cũ chạy trên tệp của vòng 12 cũng đạt 83%, nên 84% và 58% phải đọc cùng nhau. Với Java ở vòng JV-2, bản cũ chạy trên cùng mẫu đạt 63%, nên phần do sửa là từ 63% lên 79%. Với JavaScript ở vòng JS-3, bản cũ đạt 92/120 (77%), nên phần do sửa là từ 77% lên 82%.
 - **Vòng Java thứ ba nằm ngoài kế hoạch ban đầu.** Nhóm đã đăng ký dừng ở hai vòng, rồi sửa cách phân loại và đo thêm JV-3; việc này được ghi vào bản đăng ký trước khi tải mẫu. Bản của JV-2 chạy trên mẫu JV-3 cũng chỉ bắt 52/76, nên phần giảm so với JV-2 là do mẫu khó hơn.
 - **Người chấm là nhóm làm công cụ.** Chưa có người chấm độc lập ở bất kỳ vòng nào.
 

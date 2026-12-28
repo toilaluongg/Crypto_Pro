@@ -166,3 +166,33 @@ def test_logic_round_evidence_adds_up() -> None:
     report = (ROOT / "docs/report/BAO_CAO.md").read_text("utf-8")
     assert f"{whole['hits']}/{whole['total']}" in report
     assert f"{judged['real_weakness']['hits']}/{judged['judged']}" in report
+
+
+def test_javascript_round_three_adds_up() -> None:
+    data = json.loads((ROOT / "docs/evidence/blind-js-round-3.json").read_text("utf-8"))
+    plan = json.loads((ROOT / "docs/evidence/blind-js-protocol-3.json").read_text("utf-8"))
+    run = data["results"]
+    assert run["source_sha256"] == plan["frozen_source_sha256"]
+    assert run["scan"]["packages"] == len(data["packages"]) == plan["sampling"]["packages"]
+    assert sum(data["labels"].values()) == data["sites"]
+    judged, product = run["precision"], run["scan"]["product_by_class"]
+    assert judged["judged"] == sum(product.values()) == run["scan"]["by_code"]["product"]
+    assert judged["real_weakness_open"]["of"] == product["likely"] + product["unproven"]
+    wrong = judged["described_correctly_all"]
+    assert sum(run["wrong_descriptions"].values()) == wrong["of"] - wrong["hit"]
+    old = run["same_sample_old_build"]
+    for how in ("zeros", "math_random"):
+        planted, before = run["recall_planted"], old["recall_planted"]
+        whole = planted[f"{how}_nonce+key"]
+        for field in ("hit", "of"):
+            assert whole[field] == sum(planted[f"{how}_{k}"][field] for k in ("nonce", "key"))
+        changed = old["pairs_nonce_key"][how]
+        assert whole["hit"] - before[f"{how}_nonce+key"]["hit"] \
+            == changed["only_new"] - changed["only_old"]
+    assert {k: v["of"] for k, v in run["counter"].items()} == data["counter_labels"]
+    report = (ROOT / "docs/report/BAO_CAO.md").read_text("utf-8")
+    caught = run["recall_planted"]["zeros_nonce+key"]
+    assert f"{caught['hit']}/{caught['of']} ({caught['share']:.0%}" in report
+    assert f"{judged['real_weakness_open']['hit']}/{judged['real_weakness_open']['of']} (27%" in report
+    pooled = 57 + 52 + caught["hit"], 64 + 76 + caught["of"]  # Python and Java, section 11.2
+    assert f"{pooled[0]}/{pooled[1]} ({pooled[0] / pooled[1]:.0%})" in report

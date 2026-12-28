@@ -80,7 +80,7 @@ Các điểm rút ra từ bảng:
 
 Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc luồng, khóa ở biến module, hoặc giá trị đi qua hàm bọc của thư viện khác.
 
-**Java, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, rút ngẫu nhiên 300 thư viện từ chỉ mục hằng tuần của Maven Central, mỗi nhóm một thư viện, chạy một lần. Chỉ giữ thư viện có dùng API mật mã. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước.
+**Java, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, rút ngẫu nhiên 300 thư viện từ chỉ mục hằng tuần của Maven Central, mỗi nhóm một thư viện, chạy một lần. Chỉ giữ thư viện có dùng API mật mã. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước. Vòng JS-3 sau này phá quy tắc đó, xem C.14.
 
 | Phép đo, lần chạy đầu | Vòng JV-1 | Vòng JV-2 |
 |---|---|---|
@@ -102,7 +102,7 @@ Các điểm cần đọc kèm:
 - Một thư viện làm công cụ dừng ở vòng 1; vòng 2 không có ca nào.
 - Người gán nhãn và chấm là nhóm làm công cụ.
 
-**JavaScript, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, tải 200 gói npm chưa từng dùng, chạy một lần. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước.
+**JavaScript, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, tải 200 gói npm chưa từng dùng, chạy một lần. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước. Vòng JS-3 sau này phá quy tắc đó, xem C.14.
 
 | Phép đo, lần chạy đầu | Vòng JS-1 | Vòng JS-2 |
 |---|---|---|
@@ -400,3 +400,45 @@ Tổng 335/364 (92%; KTC 89–94%). Trong bản đăng ký còn phép "bỏ HKDF
 **Sau vòng này.** Đã sửa: `split("")` làm hỏng cả lần quét Java (lỗi có từ trước), hai ca mô tả sai, IV do giao thức quy định, `update()` ngoài `try`, `getBytes()`, và phép so với `None` không còn được coi là danh sách cho phép. `joserfc` được thêm vào luật: chạy thử bản 1.8.0 thì thư viện này nhận token `none` khi `algorithms` lấy từ chính token. Bản đã sửa chạy lại trên chính mẫu này còn hỏi 13 ca, trong đó có đủ 5 điểm yếu thật, và 12 ca được ghi nhận kèm lý do. JWT cấy trong Python còn 117/138 vì công cụ im lặng khi khóa đã được nạp thành đối tượng khóa công khai: chạy thử PyJWT 2.15.1 thì thư viện từ chối cả HS256 lẫn `none` với khóa đó.
 
 Bên đọc và chấm là trợ lý lập trình AI đã viết các kiểm tra này. Tên gói có điểm yếu được giữ kín.
+
+## C.14. JavaScript/TypeScript, vòng JS-3
+
+Đăng ký: `blind-js-protocol-3.json`. Kết quả: `blind-js-round-3.json`. Bản đóng băng: commit `64b0df9`.
+
+JS-2 từng được đăng ký là vòng cuối; vòng này phá quy tắc đó. Danh sách nguồn, cách chấm và mã băm được commit trước khi tìm tên gói, và mã băm của nhãn được đẩy lên trước khi chạy công cụ. Người chấm là trợ lý AI đã viết các sửa đổi, không phải người độc lập.
+
+Mẫu: 24.418 gói tìm được, 22.189 gói đủ điều kiện, giữ 200. Mọi gói và scope của các vòng trước bị loại. Có 355 vị trí sinh số ngẫu nhiên: 33 khóa, 87 nonce, 29 khóa trả ra ngoài, 52 salt, 49 token, 105 ngoài phạm vi.
+
+| Lỗi cấy, lần chạy đầu | Bản cũ `3fde047` | Bản đóng băng | KTC 95% (Wilson) |
+|---|---|---|---|
+| Khóa và nonce thành byte 0 (số chính) | 92/120 | 98/120 (82%) | 74–88% |
+| Riêng nonce | 78/87 | 79/87 (91%) | 83–95% |
+| Riêng khóa | 14/33 | 19/33 (58%) | 41–73% |
+| Khóa và nonce thành `Math.random` | 104/120 | 106/120 (88%) | 81–93% |
+| Khóa trả ra ngoài, byte 0 | 1/29 | 15/29 (52%) | 34–69% |
+| Khóa trả ra ngoài, `Math.random` | 15/29 | 19/29 (66%) | 47–80% |
+| Salt, byte 0 | 30/52 | 30/52 (58%) | 44–70% |
+| Token, byte 0 | 0/49 | 2/49 (4%) | 1–14% |
+
+Không vị trí nào bản cũ bắt được mà bản mới bỏ sót, xét trên khóa và nonce. Chênh lệch giữa hai bản là 6 vị trí (byte 0) và 2 vị trí (`Math.random`), nên phần lớn mức tăng so với JS-2 là do mẫu.
+
+| Nonce lấy từ bộ đếm trong RAM (KN036) | Có báo | Cách đọc |
+|---|---|---|
+| Khóa đọc từ env, tệp hoặc cố định | 0/8 | Báo là đúng; cả tám ca đều sót |
+| Khóa do nơi gọi đưa vào | 13/50 | Báo là đúng |
+| Khóa mới cho mỗi lần mã hóa | 0/16 | Báo là sai; không có báo nhầm |
+| Đọc mã không rõ | 0/3 | Không tính |
+
+| Phát hiện trên gói gốc, ngoài mã test | Kết quả | KTC 95% (Wilson) |
+|---|---|---|
+| Mô tả đúng mã, mọi mức | 101/112 (90%) | 83–94% |
+| Mô tả đúng mã, còn mở | 57/66 (86%) | 76–93% |
+| Là điểm yếu thật, còn mở | 18/66 (27%) | 18–39% |
+| "Nghi là lỗi" là điểm yếu thật | 5/11 | 21–72% |
+| "Cần xác minh" là điểm yếu thật | 13/55 | 14–36% |
+
+Bản cũ hiện 125 phát hiện ngoài mã test trên cùng mẫu, bản mới hiện 112. Một phần là do các bản dựng của cùng một lỗi nay gộp thành một. Không lần quét nào hỏng; 36/200 gói hết ngân sách bước ở một số điểm vào.
+
+Mười một mô tả sai có sáu nguyên nhân: tham số `argon2` nằm trong một object (4); bọc khóa bằng GCM bị đọc thành ECB (2); dấu vân tay của máy bị đọc thành hằng số (2); tên ô lưu trữ, mã số của khóa và giá trị giữ chỗ bị đọc thành bí mật (mỗi loại 1).
+
+**Sau vòng này** nhóm đã sửa các nguyên nhân trên và luật KN036. Chạy lại trên chính mẫu này: 11/11 mô tả sai đã hết, không mất điểm yếu thật nào, không có phát hiện mới; khóa và nonce thành byte 0 là 99/120, KN036 là 2/8 và 14/50. Đây là số trên dữ liệu đã đọc, không phải đo mù. KN036 trên JavaScript vẫn là phần yếu.
