@@ -3,14 +3,23 @@
 Base URL mặc định `http://127.0.0.1:8000`. OpenAPI/Swagger tương tác: `/docs`; schema: `/openapi.json`.
 Lỗi input trả `400` với `{"detail": "..."}`; không tìm thấy trả `404`.
 
+## Đăng nhập
+
+Chỉ cần khi máy chủ đặt `KNG_API_TOKEN`. Khi đó mọi đường dẫn `/api/` đòi `Authorization: Bearer <token>` hoặc cookie phiên; thiếu thì trả `401`. `/`, `/health` không đòi token.
+
+| Method | Path | Body | Trả về |
+|---|---|---|---|
+| `POST` | `/api/v1/session` | JSON `{"token": "..."}` | `{"auth": "ok"}` kèm cookie HttpOnly, SameSite=Strict, sống 8 giờ; `{"auth": "disabled"}` nếu máy chủ không dùng token; `401` nếu sai token |
+
 ## Scan
 
 | Method | Path | Body | Trả về |
 |---|---|---|---|
 | `POST` | `/api/v1/captures/scans` | multipart, field `files` lặp lại (pcap/pcapng/zip + keylog/topology tùy chọn) | `{summary, stats, findings}` |
-| `POST` | `/api/v1/scans` | multipart `file` (.py/.zip) | `{summary, findings, parse_errors}` |
+| `POST` | `/api/v1/scans` | multipart `file`: mã Python, Java, JavaScript, TypeScript (`.py`, `.java`, `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts`, `.tsx`) hoặc gói `.zip`, `.whl`, `.tar.gz` | `{summary, findings, parse_errors}` |
 | `POST` | `/api/v1/telemetry/scans` | multipart `file` (.jsonl) | `{summary, event_count, findings}` |
 | `POST` | `/api/v1/config/scans` | multipart, field `files` lặp lại (sshd_config, nginx.conf, ssl.conf, openssl.cnf, .zip) | `{summary, recognized, findings}` |
+| `POST` | `/api/v1/posture/scans` | multipart, field `files` lặp lại (Terraform, Kubernetes/Istio, Dockerfile, chứng chỉ, CSR, CRL, khóa công khai, .zip); tối đa 500 tệp, tổng 50 MiB | `{summary, recognized, findings}` |
 | `GET` | `/api/v1/probe/scope` | — | scope phía máy chủ (`KNG_SCOPE_FILE`); `403` nếu chưa cấu hình |
 | `POST` | `/api/v1/probe` | JSON `{"targets": ["host:port", …]}` (tùy chọn; mặc định mọi target trong scope) | `{scope, targets, scan_id, summary, findings}`; target ngoài scope có `decision: deny` |
 | `POST` | `/api/v1/keys/scans` | multipart, field `files` lặp lại (AWS `describe-key` [+ `KeyRotationEnabled`/`RotationPeriodInDays`/`NextRotationDate`/`Tags`], `gcloud kms keys list --format=json`, `az keyvault key list/show` [+ `rotationPolicy`], inventory YAML/JSON `keys:`, .zip) | `{summary, keys, findings}`; `keys` gồm key_count, states, sources, reason_counts, policy, evaluated_at, provider_managed; finding KN006 `needs_review` có `key` (metadata) và `reason_codes`; file chứa key material bị từ chối 400 |
@@ -35,9 +44,9 @@ packets, finding_ids}}`, `unassigned_files`, `duplicate_files`, `findings_in_eve
 |---|---|---|
 | POST | `/api/v1/assessments` | `files` (gói bằng chứng), `previous` (mã AS- lần trước, tùy chọn) |
 | GET | `/api/v1/assessments` | Danh sách |
-| GET | `/api/v1/assessments/{id}?format=json\|html` | `steps[]`, `requirements[]`, `controls[]`, `issues[]`, `contradictions[]`, `retest`, `gate`, `signoff` |
-| POST | `/api/v1/assessments/{id}/signoff` | JSON `decision` (approve, reject), `reviewer`, `reason` |
-| POST | `/api/v1/assessments/examples/{1.4.0\|1.4.1}` | Chạy gói mẫu |
+| GET | `/api/v1/assessments/{assessment_id}?format=json\|html` | `steps[]`, `requirements[]`, `controls[]`, `issues[]`, `contradictions[]`, `retest`, `gate`, `signoff` |
+| POST | `/api/v1/assessments/{assessment_id}/signoff` | JSON `decision` (approve, reject), `reviewer`, `reason` |
+| POST | `/api/v1/assessments/examples/{version}` | Chạy gói mẫu; `version` là `1.4.0` hoặc `1.4.1` |
 
 ## Kết quả và báo cáo
 
@@ -56,7 +65,8 @@ packets, finding_ids}}`, `unassigned_files`, `duplicate_files`, `findings_in_eve
 | `GET` | `/api/v1/rules` | Danh mục rule |
 | `GET` | `/api/v1/evaluation` | Số liệu đánh giá corpus (từ `docs/evidence`) |
 | `POST` | `/api/v1/fixtures/runs` | Chạy fixture allowlist |
-| `GET` | `/health` | `{"status": "ok"}` |
+| `GET` | `/health` | `{"status": "ok", "version": "..."}` |
+| `GET` | `/` | Giao diện web |
 
 ### Cấu trúc báo cáo JSON
 

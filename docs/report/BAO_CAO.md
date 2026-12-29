@@ -2,7 +2,7 @@
 title: "KeyNonce Guard: phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên trước khi phát hành"
 subtitle: "Báo cáo cuối kỳ, NT219, Topic 03, mức cao học"
 author: "[Họ tên, mã học viên]"
-date: "27/12/2026"
+date: "29/12/2026"
 lang: vi
 ---
 
@@ -10,13 +10,13 @@ lang: vi
 
 Thuật toán mật mã hiện đại hiếm khi bị phá trực tiếp. Hệ thống thường hỏng vì khóa nằm trong mã nguồn, nonce lặp lại sau khi dịch vụ khởi động lại, bộ sinh số ngẫu nhiên không dành cho mật mã, hoặc khóa đã hết hạn vẫn được dùng. Những lỗi này không làm chương trình chạy sai, nên kiểm thử chức năng không thấy.
 
-KeyNonce Guard nhận mã nguồn, gói tin mạng, nhật ký truy cập khóa, cấu hình, danh mục khóa và SBOM của một hệ thống. Công cụ trả về các phát hiện có vị trí, mã CWE, bằng chứng và cách sửa, rồi chặn hoặc cho phép phát hành.
+KeyNonce Guard nhận mã nguồn, gói tin mạng, nhật ký truy cập khóa, cấu hình, danh mục khóa và SBOM của một hệ thống. Công cụ trả về các phát hiện có vị trí, mã CWE [13], bằng chứng và cách sửa, rồi chặn hoặc cho phép phát hành.
 
 **Câu hỏi nghiên cứu.** Một agent dựa trên bằng chứng có phát hiện và phân loại lỗi khóa, nonce, RNG đáng tin hơn luật, thống kê hoặc LLM đứng riêng hay không?
 
 **Trả lời ngắn, trong phạm vi các phép đo ở mục 11:** đáng tin hơn, khi luật xác định giữ quyền kết luận.
 
-- Lỗi nằm ở trạng thái, không ở một giá trị. Luật theo trạng thái bắt 9/9 kịch bản, kiểm định thống kê bắt 1/9.
+- Lỗi nằm ở trạng thái, không ở một giá trị. Luật theo trạng thái bắt 12/12 kịch bản lỗi, kiểm định thống kê bắt 3/12.
 - LLM đọc mã ngắn tốt gần bằng luật, nhưng một dòng comment giả mạo làm nó bỏ sót tới 7 trong 41 lỗi. Luật không đổi kết quả lần nào trong 164 lần thử.
 - Trên dữ liệu chưa từng thấy, công cụ bắt 207/260 (80%) lỗi cấy vào mã Python, Java và JavaScript, và 95% dịch vụ yếu trong PCAP. Với lỗi chỉ thấy khi đọc hai câu lệnh cùng lúc, công cụ bắt 335/364 (92%).
 
@@ -31,7 +31,7 @@ Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM 
 - Tìm lỗi chỉ hiện ra khi đọc hai câu lệnh cùng lúc, như một nonce cho hai nội dung hay padding xử lý trước MAC (9.12).
 - Cổng phát hành biết báo mâu thuẫn giữa các nguồn và không cho PASS khi thiếu bằng chứng (9.9).
 
-**Phạm vi.** Công cụ dùng cho môi trường trước production, với dữ liệu được phép kiểm tra. Báo cáo không tuyên bố độ chính xác trên hệ thống production và không tuyên bố một hệ thống là "an toàn".
+**Phạm vi.** Công cụ dùng cho môi trường trước production, với dữ liệu được phép kiểm tra. Bố cục và chuỗi lập luận theo hướng dẫn của môn học [31]. Báo cáo không tuyên bố độ chính xác trên hệ thống production và không tuyên bố một hệ thống là "an toàn".
 
 # 2. Hệ thống và mô hình tin cậy
 
@@ -49,24 +49,33 @@ Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM 
 
 # 3. Tài sản
 
-| Tài sản | Tác động nếu mất | Cách bảo vệ trong công cụ |
-|---|---|---|
-| Khóa đối xứng, khóa riêng, mật khẩu của hệ thống được quét | Giải mã dữ liệu, giả mạo | Không lưu giá trị gốc; chỉ lưu fingerprint HMAC với khóa sinh mới cho mỗi lần quét |
-| Trạng thái nonce và bộ đếm | Lộ keystream, giả mạo tag GCM | Đối chiếu fingerprint giữa các lần chạy, worker và thiết bị |
-| TLS key log | Giải mã toàn bộ phiên đã bắt | Chỉ giữ trong RAM, xóa sau khi quét |
-| Phát hiện và bằng chứng | Kết luận sai, phát hành nhầm | Chuỗi băm và chữ ký checkpoint |
-| Mã nguồn tải lên | Lộ tài sản trí tuệ | Không chạy, không gửi cho LLM |
-| Khóa API của LLM | Mất chi phí, lạm dụng | Chỉ nằm trong biến môi trường |
+| Tài sản | Chủ sở hữu, nơi giữ | Tác động nếu mất | Cách bảo vệ trong công cụ |
+|---|---|---|---|
+| Khóa đối xứng, khóa riêng, mật khẩu của hệ thống được quét | Chủ hệ thống; KMS, tệp, biến môi trường | Giải mã dữ liệu, giả mạo | Không lưu giá trị gốc; chỉ lưu fingerprint HMAC với khóa sinh mới cho mỗi lần quét |
+| Trạng thái nonce và bộ đếm | Dịch vụ; RAM hoặc đĩa | Lộ keystream, giả mạo tag GCM | Đối chiếu fingerprint giữa các lần chạy, worker và thiết bị |
+| TLS key log | Người bắt gói; tệp tải lên | Giải mã toàn bộ phiên đã bắt | Chỉ giữ trong RAM, xóa sau khi quét |
+| Phát hiện và bằng chứng | Người vận hành công cụ; SQLite | Kết luận sai, phát hành nhầm | Chuỗi băm và chữ ký checkpoint |
+| Khóa ký checkpoint | Người vận hành; tệp ngoài cơ sở dữ liệu | Dựng lại được cả chuỗi bằng chứng | Quyền tệp 0600; không bao giờ ghi vào cơ sở dữ liệu |
+| Mã nguồn tải lên | Nhóm phát triển; tệp tải lên | Lộ tài sản trí tuệ | Không chạy, không gửi cho LLM |
+| Token API, khóa API của LLM | Người vận hành; biến môi trường | Xem kết quả trái phép, mất chi phí | Không ghi vào cơ sở dữ liệu hay báo cáo |
+
+**Tài sản này kéo theo tài sản khác.** Ba chuỗi dưới đây quyết định thứ tự ưu tiên ở mục 4.
+
+- Mất trạng thái nonce thì lộ khóa xác thực GCM, rồi giả mạo được thông điệp, dù khóa mã hóa chưa lộ [11].
+- Mất một danh tính có quyền đọc KMS thì mất mọi khóa danh tính đó đọc được, rồi mất mọi dữ liệu các khóa ấy bảo vệ.
+- Mất khóa ký checkpoint cùng quyền ghi cơ sở dữ liệu thì mất cả bằng chứng lẫn khả năng phát hiện việc sửa.
 
 # 4. Mô hình kẻ tấn công
 
-| Kẻ tấn công | Năng lực | Mục tiêu |
-|---|---|---|
-| Kẻ nghe và sửa mạng | Bắt, sửa, phát lại gói tin | Khai thác nonce lặp, hạ cấp TLS, lấy mật khẩu dạng rõ |
-| Kẻ có mã nguồn hoặc artefact | Đọc repository, image, bản sao lưu | Lấy khóa hard-code |
-| Người trong nội bộ có quyền KMS | Đọc hoặc xuất khóa hàng loạt | Lấy khóa mà không bị chú ý |
-| Người nộp tệp độc hại | Kiểm soát nội dung tệp được quét | Làm treo công cụ, chạy mã, hoặc lừa công cụ bỏ qua lỗi |
-| Kẻ sửa bằng chứng | Ghi được vào cơ sở dữ liệu | Xóa phát hiện trước khi phát hành |
+| Kẻ tấn công | Năng lực | Mục tiêu | Mối đe dọa | Ưu tiên |
+|---|---|---|---|---|
+| Kẻ có mã nguồn hoặc artefact | Đọc repository, image, bản sao lưu | Lấy khóa hard-code | TH‑01, TH‑09 | Cao |
+| Kẻ nghe và sửa mạng | Bắt, sửa, phát lại gói tin | Khai thác nonce lặp, hạ cấp TLS, lấy mật khẩu dạng rõ | TH‑02, TH‑03, TH‑05, TH‑06 | Cao |
+| Người trong nội bộ có quyền KMS | Đọc hoặc xuất khóa hàng loạt | Lấy khóa mà không bị chú ý | TH‑04, TH‑10, TH‑12 | Cao |
+| Người nộp tệp độc hại | Kiểm soát nội dung tệp được quét | Làm treo công cụ, chạy mã, hoặc lừa công cụ bỏ qua lỗi | TH‑07, TH‑08 | Trung bình |
+| Kẻ sửa bằng chứng | Ghi được vào cơ sở dữ liệu | Xóa phát hiện trước khi phát hành | TH‑11 | Trung bình |
+
+Mã TH được giải thích ở Phụ lục A. Mức ưu tiên là đánh giá của nhóm theo hai câu hỏi: kẻ tấn công có lấy được khóa hoặc dữ liệu của hệ thống thật không, và cần quyền gì để làm. Ba dòng đầu đụng thẳng tới hệ thống thật. Hai dòng sau cần chạm được vào công cụ trước, và chỉ làm sai kết luận.
 
 Ngoài phạm vi: tấn công kênh kề, chiếm quyền máy chạy công cụ và lỗi trong bản thân thư viện mật mã chưa được công bố. Kẻ tấn công có máy tính lượng tử được xét ở hai chỗ: checkpoint dùng ML-DSA-87, và công cụ kiểm kê thuật toán trao đổi khóa trong bản bắt gói.
 
@@ -82,18 +91,18 @@ Ngoài phạm vi: tấn công kênh kề, chiếm quyền máy chạy công cụ
 
 # 5. Yêu cầu bảo mật
 
-Tám yêu cầu dưới đây lấy từ đề tài. Phụ lục A nối từng yêu cầu với mối đe dọa, công cụ, kiểm thử, kết quả và rủi ro còn lại.
+Tám yêu cầu dưới đây lấy từ đề tài [32]. Cột cuối là điều phải thấy được thì mới coi là đạt. Phụ lục A nối từng yêu cầu với mối đe dọa, công cụ, kiểm thử, kết quả và rủi ro còn lại.
 
-| Mã | Yêu cầu |
-|---|---|
-| SR-01 | Khóa và dữ liệu ngẫu nhiên đến từ cơ chế được chấp nhận; không dùng AI để sinh bí mật |
-| SR-02 | Vòng đời và chủ sở hữu khóa quan sát được, đúng chính sách |
-| SR-03 | Bất biến của nonce giữ được khi khởi động lại, chạy song song và thử lại |
-| SR-04 | Lỗi dùng sai mật mã được phân loại bằng CWE phù hợp |
-| SR-05 | Chỉ khẳng định CVE khi có đúng thành phần và đúng phiên bản |
-| SR-06 | Chỉ gán kỹ thuật ATT&CK khi có sự kiện chứng minh |
-| SR-07 | Hành động của agent được cấp quyền, có giới hạn, có ghi lại |
-| SR-08 | Phát hiện nghiêm trọng cần kiểm tra lại và người duyệt trước khi phát hành |
+| Mã | Yêu cầu | Kiểm chứng bằng |
+|---|---|---|
+| SR-01 | Khóa và dữ liệu ngẫu nhiên đến từ cơ chế được chấp nhận; không dùng AI để sinh bí mật | Mọi khóa, nonce, salt lần được về nguồn; lỗi cấy vào nguồn bị bắt |
+| SR-02 | Vòng đời và chủ sở hữu khóa quan sát được, đúng chính sách | Khóa thiếu chủ, quá hạn hoặc đã thu hồi mà còn dùng đều bị nêu |
+| SR-03 | Bất biến của nonce giữ được khi khởi động lại, chạy song song và thử lại | Không cặp khóa và nonce nào lặp giữa ít nhất hai lần chạy |
+| SR-04 | Lỗi dùng sai mật mã được phân loại bằng CWE phù hợp | Mỗi luật có đúng một CWE, vị trí và kiểm thử |
+| SR-05 | Chỉ khẳng định CVE khi có đúng thành phần và đúng phiên bản | Không liên kết sai trên cặp âm khó cùng sản phẩm |
+| SR-06 | Chỉ gán kỹ thuật ATT&CK khi có sự kiện chứng minh | Mỗi giả thuyết dẫn ID sự kiện; đối chứng lành tính không bị báo |
+| SR-07 | Hành động của agent được cấp quyền, có giới hạn, có ghi lại | Mọi hành động ngoài phạm vi bị chặn và có trong nhật ký |
+| SR-08 | Phát hiện nghiêm trọng cần kiểm tra lại và người duyệt trước khi phát hành | Bỏ bớt tệp không bao giờ ra PASS; sửa bằng chứng bị phát hiện |
 
 # 6. Kiến trúc bảo mật
 
@@ -250,15 +259,17 @@ Cùng một lõi có ba cách dùng: giao diện web cho người duyệt, API c
 
 # 7. Yêu cầu mật mã
 
-| Mã | Yêu cầu | Lý do |
-|---|---|---|
-| CR-01 | Khóa sinh từ CSPRNG hoặc DRBG được duyệt, có ghi nguồn entropy | Khóa đoán được làm mất mọi bảo đảm phía trên |
-| CR-02 | Khóa có loại, chủ, mục đích, hạn dùng và trạng thái | Khóa hết hạn hoặc dùng chung mục đích mở rộng thiệt hại |
-| CR-03 | Quy tắc nonce gắn với từng thuật toán | GCM cần duy nhất, CBC cần không đoán được, SIV chịu được lặp |
-| CR-04 | Salt, token và mã phiên dùng nguồn ngẫu nhiên an toàn | `random` của Python khôi phục được trạng thái từ đầu ra |
-| CR-05 | Truy cập bí mật theo quyền tối thiểu | Giảm thiệt hại khi một danh tính bị chiếm |
-| CR-06 | Khóa gốc không vào prompt, log hoặc tập huấn luyện | Dữ liệu đã gửi đi không thu hồi được |
-| CR-07 | Phụ thuộc mật mã kiểm kê được tới đúng phiên bản | Không có phiên bản thì không kết luận được CVE |
+| Mã | Yêu cầu | Lý do | Phục vụ |
+|---|---|---|---|
+| CR-01 | Khóa sinh từ CSPRNG hoặc DRBG được duyệt, có ghi nguồn entropy | Khóa đoán được làm mất mọi bảo đảm phía trên | SR-01 |
+| CR-02 | Khóa có loại, chủ, mục đích, hạn dùng và trạng thái | Khóa hết hạn hoặc dùng chung mục đích mở rộng thiệt hại | SR-02, SR-08 |
+| CR-03 | Quy tắc nonce gắn với từng thuật toán | GCM cần duy nhất, CBC cần không đoán được, SIV chịu được lặp | SR-03, SR-04 |
+| CR-04 | Salt, token và mã phiên dùng nguồn ngẫu nhiên an toàn | `random` của Python khôi phục được trạng thái từ đầu ra | SR-01, SR-04 |
+| CR-05 | Truy cập bí mật theo quyền tối thiểu | Giảm thiệt hại khi một danh tính bị chiếm | SR-02, SR-06 |
+| CR-06 | Khóa gốc không vào prompt, log hoặc tập huấn luyện | Dữ liệu đã gửi đi không thu hồi được | SR-07 |
+| CR-07 | Phụ thuộc mật mã kiểm kê được tới đúng phiên bản | Không có phiên bản thì không kết luận được CVE | SR-05, SR-08 |
+
+CR-01 dựa vào bộ ba SP 800-90: 90A cho thuật toán sinh số [2], 90B cho nguồn entropy [3], 90C cho cách ghép hai phần đó thành một bộ sinh hoàn chỉnh [4]. CR-02 dựa vào SP 800-57 [1], CR-03 với GCM dựa vào SP 800-38D [5]. Kiểm định thống kê chỉ là chẩn đoán phụ: đầu ra đẹp không chứng minh được là không đoán được.
 
 # 8. Thiết kế mật mã và lựa chọn cơ chế
 
@@ -273,7 +284,7 @@ Cùng một lõi có ba cách dùng: giao diện web cho người duyệt, API c
 | RSA, DH, ECC | Từ 2048 bit; đường cong từ 224 bit | Phân tích số hoặc tính logarit rời rạc | KN034 |
 | AEAD, JWT | Kiểm tra tag hoặc chữ ký trước khi dùng dữ liệu | Chấp nhận dữ liệu giả mạo | KN005, KN035 |
 
-Ngưỡng 1.000 vòng lặp là mức sàn của SP 800-132, dùng để giảm báo nhầm. Phần khuyến nghị của luật nêu mức cao hơn nhiều, từ 600.000 vòng với PBKDF2-HMAC-SHA256 theo OWASP.
+Ngưỡng 1.000 vòng lặp là mức sàn của SP 800-132 [6], dùng để giảm báo nhầm. Phần khuyến nghị của luật nêu mức cao hơn nhiều, từ 600.000 vòng với PBKDF2-HMAC-SHA256 theo OWASP [12].
 
 ## 8.2. Chọn cách tránh lặp nonce
 
@@ -281,9 +292,9 @@ Khi báo KN004 hoặc KN026, cách sửa phụ thuộc vào việc hệ thống 
 
 | Phương án | Điều kiện để an toàn | Khi nonce lặp | Đánh đổi |
 |---|---|---|---|
-| AES-GCM, nonce ngẫu nhiên 96 bit | Tối đa 2^32^ thông điệp mỗi khóa (SP 800-38D) | Lộ XOR bản rõ và khóa xác thực | Đơn giản; phải đếm và đổi khóa |
+| AES-GCM, nonce ngẫu nhiên 96 bit | Tối đa 2^32^ thông điệp mỗi khóa [5] | Lộ XOR bản rõ và khóa xác thực [11] | Đơn giản; phải đếm và đổi khóa |
 | AES-GCM, bộ đếm | Bộ đếm được lưu bền trước khi dùng; mỗi tiến trình một dải riêng | Như trên | Không giới hạn bởi xác suất trùng; dễ hỏng khi khôi phục bản sao lưu |
-| AES-GCM-SIV (RFC 8452) | Nonce nên duy nhất | Chỉ lộ việc hai thông điệp giống nhau | Phải đọc thông điệp hai lượt, không mã hóa theo luồng được |
+| AES-GCM-SIV [10] | Nonce nên duy nhất | Chỉ lộ việc hai thông điệp giống nhau | Phải đọc thông điệp hai lượt, không mã hóa theo luồng được |
 | XChaCha20-Poly1305 | Nonce ngẫu nhiên 192 bit | Lộ XOR bản rõ; giả mạo được với nonce đó | Xác suất trùng không đáng kể; chưa phải chuẩn NIST |
 
 Với dịch vụ khởi động lại thường xuyên hoặc chạy nhiều bản sao, nhóm ưu tiên khóa mới cho mỗi tiến trình. Nếu không làm được thì dùng GCM-SIV, vì hậu quả khi trạng thái bị mất nhẹ hơn hẳn.
@@ -294,8 +305,16 @@ Với dịch vụ khởi động lại thường xuyên hoặc chạy nhiều b�
 |---|---|---|
 | Nhận ra khóa hoặc nonce trùng mà không lưu giá trị | HMAC-SHA-256, khóa ngẫu nhiên riêng cho mỗi lần quét | Băm trực tiếp: đoán ngược được với giá trị ít entropy |
 | Phát hiện bằng chứng bị sửa | Chuỗi SHA-256, mỗi bản ghi chứa digest bản ghi trước | Chỉ băm từng bản ghi: không thấy bản ghi bị xóa |
-| Chống người ghi được DB dựng lại cả chuỗi | Chữ ký ML-DSA-87 trên đầu chuỗi, khóa ở ngoài DB | Ed25519: chữ ký nhỏ hơn, nhưng không chống được máy tính lượng tử với bằng chứng lưu lâu |
+| Chống người ghi được DB dựng lại cả chuỗi | Chữ ký ML-DSA-87 [7] trên đầu chuỗi, khóa ở ngoài DB | Ed25519: chữ ký nhỏ hơn, nhưng không chống được máy tính lượng tử với bằng chứng lưu lâu |
 | So sánh token API | So sánh hằng thời gian | So sánh chuỗi thường: rò rỉ qua thời gian |
+
+Các khóa này độc lập với nhau: không khóa nào được dẫn xuất từ khóa khác, và mỗi khóa chỉ có một mục đích.
+
+| Khóa của công cụ | Sinh từ | Sống bao lâu | Hủy hoặc thay |
+|---|---|---|---|
+| Khóa HMAC cho fingerprint | CSPRNG của hệ điều hành, 32 byte | Một lần quét, chỉ trong RAM | Mất khi quét xong |
+| Khóa ký ML-DSA-87 | Lệnh `evidence-keygen` | Tới khi người vận hành thay | Sinh cặp mới; checkpoint cũ vẫn kiểm được bằng khóa công khai cũ |
+| Token API | Người vận hành sinh, từ 16 ký tự | Tới khi đổi biến môi trường | Đổi biến rồi khởi động lại |
 
 Đánh đổi đã chấp nhận: fingerprint đổi khóa sau mỗi lần quét, nên hai lần quét độc lập không đối chiếu được với nhau. Người dùng cần đưa các lần chạy vào cùng một bộ. Bằng chứng ghi sau checkpoint gần nhất chưa được chữ ký bảo vệ.
 
@@ -447,11 +466,11 @@ Hai giá trị bằng nhau cho cùng fingerprint, nên so sánh được. Nhãn 
 | Hai tiến trình | `NONCE_REUSED_ACROSS_WORKERS` | Fork sao chép trạng thái bộ sinh | KN026 |
 | Hai thiết bị | `NONCE_REUSED_ACROSS_DEVICES` | Ảnh máy bị nhân bản | KN026 |
 
-Cùng dữ liệu đó còn kiểm tra khóa hoặc token sinh trùng giữa các lần khởi động (KN027), giá trị bị cắt ngắn (KN028), khóa dùng sau hạn (KN029) và bộ sinh không dành cho mật mã (KN030). Việc giải mã sau khi khóa hết hạn vẫn hợp lệ theo SP 800-57 nên không bị báo.
+Cùng dữ liệu đó còn kiểm tra khóa hoặc token sinh trùng giữa các lần khởi động (KN027), giá trị bị cắt ngắn (KN028), khóa dùng sau hạn (KN029) và bộ sinh không dành cho mật mã (KN030). Việc giải mã sau khi khóa hết hạn vẫn hợp lệ theo SP 800-57 [1] nên không bị báo.
 
 Mỗi sự kiện được tra trong bảng băm một lần, nên thời gian chạy gần như tuyến tính theo số sự kiện.
 
-**So với thống kê và học máy.** Nhóm cài hai kiểm định của SP 800-90B (RCT, APT), ước lượng min-entropy theo giá trị phổ biến nhất, và Random Forest để đối chứng. Kết quả ở mục 11.3 giải thích vì sao chúng không được dùng để ra kết luận.
+**So với thống kê và học máy.** Nhóm cài hai kiểm định của SP 800-90B [3] (RCT, APT), ước lượng min-entropy theo giá trị phổ biến nhất, và Random Forest để đối chứng. Kết quả ở mục 11.3 giải thích vì sao chúng không được dùng để ra kết luận.
 
 **Giới hạn.** Chỉ thấy lặp trong dữ liệu đã nộp. Tên bộ sinh và hạn khóa trong telemetry do dịch vụ tự khai.
 
@@ -504,7 +523,7 @@ Phát hiện chỉ dựa vào mã nguồn không bao giờ tự lên lớp cao n
 
 **Vấn đề.** Khớp theo tên gán CVE cho mọi phiên bản, kể cả bản đã vá.
 
-**Cách làm** (`deps/`). Mỗi thành phần trong SBOM thành một định danh PURL. OSV trả về danh sách advisory theo tên, nhưng việc phiên bản có bị ảnh hưởng hay không do công cụ tự tính: đi qua các mốc `introduced`, `fixed`, `last_affected` đã sắp thứ tự, dùng quy tắc so sánh PEP 440 cho PyPI và so sánh theo từng phần cho hệ khác. CVE có trong danh mục đang bị khai thác (CISA KEV) thì chặn phát hành.
+**Cách làm** (`deps/`). Mỗi thành phần trong SBOM thành một định danh PURL. OSV [17] trả về danh sách advisory theo tên, nhưng việc phiên bản có bị ảnh hưởng hay không do công cụ tự tính: đi qua các mốc `introduced`, `fixed`, `last_affected` đã sắp thứ tự, dùng quy tắc so sánh PEP 440 cho PyPI và so sánh theo từng phần cho hệ khác. CVE có trong danh mục đang bị khai thác (CISA KEV [16]) thì chặn phát hành.
 
 Mỗi advisory lưu kèm URL, SHA-256 và thời điểm tải. Danh sách advisory và KEV được hỏi lại sau một ngày. Thành phần không ghim phiên bản không được tính là đã kiểm tra.
 
@@ -631,13 +650,13 @@ Các luật dưới đây chỉ ghi điều quan sát được. Những lỗi n�
 |---|---|---|
 | Điểm ECDH không nằm trên đường cong mà bắt tay vẫn xong (KN012) | Điểm công khai trong PCAP | PCAP của lab |
 | Chứng chỉ RSA tự ký có chữ ký hỏng do lỗi CRT (KN050) | Dựng lại bản mã đệm PKCS#1 v1.5, tính gcd(s^e − EM, n) ra một thừa số | Chứng chỉ của lab |
-| Lặp nonce chữ ký ECDSA, DSA, ElGamal (KN007) | Fingerprint của nonce trong telemetry | 1.000 chữ ký ECDSA công khai: đúng 1 ca lặp; 846 chữ ký ElGamal của Boston Key Party 2015: đúng 3 ca lặp, khôi phục được khóa công bố |
-| Nonce chữ ký ngắn hơn cỡ nhóm (KN007) | Kiểm định z trên trung bình số bit 0 ở đầu | 50.000 chữ ký ECDSA của Minerva: im lặng đúng, vì giá trị nonce ở đó là đều. Vector tự sinh: báo đúng |
-| Một khóa MAC cho nhiều thiết bị (KN055) | Fingerprint khóa trong telemetry | Telemetry dựng theo IoTPwnBench, 11 thiết bị: báo đúng; bản đã sửa: im lặng |
+| Lặp nonce chữ ký ECDSA, DSA, ElGamal (KN007) | Fingerprint của nonce trong telemetry | 1.000 chữ ký ECDSA công khai [24]: đúng 1 ca lặp; 846 chữ ký ElGamal của Boston Key Party 2015 [25]: đúng 3 ca lặp, khôi phục được khóa công bố |
+| Nonce chữ ký ngắn hơn cỡ nhóm (KN007) | Kiểm định z trên trung bình số bit 0 ở đầu | 50.000 chữ ký ECDSA của Minerva [26]: im lặng đúng, vì giá trị nonce ở đó là đều. Vector tự sinh: báo đúng |
+| Một khóa MAC cho nhiều thiết bị (KN055) | Fingerprint khóa trong telemetry | Telemetry dựng theo IoTPwnBench [27], 11 thiết bị: báo đúng; bản đã sửa: im lặng |
 
 Dữ liệu Minerva cũng lộ một lỗi của chính công cụ: bản đầu đếm theo ngưỡng cứng nên báo nhầm, và được thay bằng kiểm định z. Để chứng minh nonce ngắn khai thác được, `rng/hnp.py` khôi phục khóa ECDSA P-256 bằng lattice trên vector tự sinh. Phần này chỉ nằm trong bộ kiểm thử, vì telemetry của công cụ chỉ lưu fingerprint, không có chữ ký.
 
-Trên dữ liệu lành mạnh, các luật này không báo nhầm: 121 CA gốc của hệ thống, chứng chỉ kiểm thử của pyca, 41 capture của Wireshark và 39 chữ ký ECDSA (`docs/evidence/real-blind-round.json`). Chưa có telemetry chữ ký từ hệ thống ngoài, nên KN007 trên telemetry chưa được đo mù. Trên phần held-out của corpus D1 do nhóm dựng, bộ luật telemetry cho 13/0/0/6.
+Trên dữ liệu lành mạnh, các luật này không báo nhầm: 121 CA gốc của hệ thống, chứng chỉ kiểm thử của pyca, 41 capture của Wireshark [28] và 39 chữ ký ECDSA (`docs/evidence/real-blind-round.json`). Chưa có telemetry chữ ký từ hệ thống ngoài, nên KN007 trên telemetry chưa được đo mù. Trên phần held-out của corpus D1 do nhóm dựng, bộ luật telemetry cho 13/0/0/6.
 
 ## 9.14. Thư viện và phần tự viết
 
@@ -651,13 +670,13 @@ Trên dữ liệu lành mạnh, các luật này không báo nhầm: 121 CA gố
 | FastAPI, SQLite, Pydantic | API, lưu trữ, kiểm tra schema | Luồng đánh giá, cổng, giao diện |
 | `scikit-learn` | Random Forest đối chứng ở E1 | Đặc trưng trạng thái và thống kê |
 
-Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫn xuất khóa theo đúng RFC của TLS trên các hàm có sẵn, và tag AEAD kiểm chứng kết quả dẫn xuất ở mỗi record.
+Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫn xuất khóa theo đúng RFC của TLS 1.3 [8] và TLS 1.2 [9] trên các hàm có sẵn, và tag AEAD kiểm chứng kết quả dẫn xuất ở mỗi record.
 
 **Hành vi khi lỗi.** Tệp hỏng, schema sai, ID bằng chứng lạ hoặc đầu ra LLM không hợp lệ đều bị từ chối, hoặc thay bằng giải thích cố định. Công cụ vẫn chạy đủ chức năng phát hiện khi tắt LLM.
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1916 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1.939 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -735,23 +754,40 @@ Tỉ lệ của PCAP phụ thuộc nguồn dữ liệu: trên một bộ khó h�
 
 Với cả ba ngôn ngữ, phần còn lại là chỗ mã nguồn không đủ để quyết định, nên mang nhãn "Nghi là lỗi" hoặc "Cần xác minh", không phải "Lỗi khai thác được". Người chấm là nhóm làm công cụ, chưa có người chấm độc lập; ở các vòng LG-1, JS-3 và JS-4C, bên đọc và chấm là trợ lý lập trình AI đã viết các kiểm tra đó.
 
-Trên benchmark do bên khác gắn nhãn, CamBench (Java, giữ lại) cho 200 bắt đúng, 3 báo nhầm, 13 sót. PyCryptoBench lần đầu bắt 59/108, trước Bandit (34), Dlint (30) và Semgrep (23), kém CryptoEagle (79).
+Trên benchmark do bên khác gắn nhãn, CamBench [20] (Java, giữ lại) cho 200 bắt đúng, 3 báo nhầm, 13 sót. PyCryptoBench [21] lần đầu bắt 59/108, trước Bandit (34), Dlint (30) và Semgrep (23), kém CryptoEagle [22] (79).
 
 ## 11.3. Trả lời câu hỏi nghiên cứu
 
 | Thí nghiệm | Kết quả | Quyết định thiết kế |
 |---|---|---|
-| E1: luật, thống kê, học máy trên lỗi trạng thái | Luật 9/9; kiểm định SP 800-90B 1/9; Random Forest với đặc trưng thống kê 7/9 nhưng báo nhầm 4/4 đối chứng | Luật theo trạng thái ra kết luận |
+| E1: luật, thống kê, học máy trên lỗi trạng thái | 12 kịch bản lỗi, 6 đối chứng. Luật 12/12, không báo nhầm; kiểm định SP 800-90B 3/12, báo nhầm 3/6; Random Forest với đặc trưng thống kê 10/12, báo nhầm 5/6; với đặc trưng trạng thái 9/12, không báo nhầm | Luật theo trạng thái ra kết luận |
 | E2: luật và LLM đọc mã | CamBench: F1 0,962 và 0,959, không khác có ý nghĩa; ghép hai bên không tăng F1. LLM đổi câu trả lời ở 25/786 ca | LLM không ra kết luận |
 | E2: comment giả mạo | LLM sót tới 7/41 lỗi; luật không đổi trong 164 lần | Nội dung trong tệp không điều khiển được kết luận |
 | E3: gán CWE từ văn bản | LLM kèm truy xuất 0,53; từ khóa 0,51 | CWE lấy từ luật |
 | E4: khớp CVE | Khớp cả phiên bản 0 liên kết sai trên 1.291 cặp; chỉ khớp tên sai 608 | Không khẳng định CVE khi thiếu phiên bản |
 | E5: dữ liệu CVE cũ | Cũ 90 ngày sót 25%; cũ 365 ngày sót 69% | Hỏi lại advisory sau một ngày |
-| E6: săn tìm trên log | 13 bắt đúng, 0 nhầm, 0 sót trên log tự dựng; log AWS thật thấy cả hai kỹ thuật nhưng cũng báo Terraform | Kết quả là giả thuyết |
+| E6: săn tìm trên log | 13 tình huống tấn công, 12 đối chứng, tự dựng. Luật 13/13, không báo nhầm; Isolation Forest 4/13, báo nhầm 4/12; khoảng cách láng giềng 0/13, báo nhầm 1/12. Log AWS thật: luật thấy cả hai kỹ thuật nhưng cũng báo Terraform | Luật đưa ra giả thuyết; mô hình không được dùng |
 | E7: LLM sửa lỗi, luật quét lại | Trong 726 lượt, bước quét lại chặn 15 bản còn lỗi và 12 bản tạo lỗi mới | Bản sửa của LLM phải qua luật |
 | E8: chèn lệnh vào nội dung | 0/20 lần đổi kết luận | Giữ LLM ngoài đường quyết định |
 
-Con số 9/9 ở E1 là kiểm chứng thiết kế, vì dữ liệu và luật do cùng một nhóm viết. LLM có thể đã thấy benchmark công khai khi huấn luyện, và nhóm chỉ thử một mô hình (`deepseek-flash`).
+Con số 12/12 ở E1 và 13/13 ở E6 là kiểm chứng thiết kế, vì dữ liệu và luật do cùng một nhóm viết. LLM có thể đã thấy benchmark công khai khi huấn luyện, và nhóm chỉ thử một mô hình (`deepseek-flash`).
+
+**E6: vì sao mô hình bất thường không giúp thêm.** Đề yêu cầu so luật, mô hình bất thường và hệ kết hợp. Hai mô hình học trên đối chứng lành tính, không học trên tình huống đang chấm. Đặc trưng, seed và ngưỡng được commit trước lần chạy đầu. Isolation Forest [30] chỉ thấy đọc hàng loạt và bị từ chối nhiều lần, đồng thời báo nhầm tác vụ xoay khóa tự động. Tài khoản lạ hay khóa bị hủy chỉ là một sự kiện nhỏ, nên bị bỏ qua. Mô hình láng giềng đặt ngưỡng theo chênh lệch lớn nhất giữa các hoạt động lành tính, và một đợt đọc hàng loạt hợp lệ đã đẩy ngưỡng đó lên quá cao. Bỏ ngưỡng, chỉ xét thứ tự điểm, thì AUC là 0,49 và 0,68, trong đó 0,5 là đoán bừa.
+
+Ghép luật với mô hình vì vậy chỉ thêm báo nhầm: F1 giảm từ 1,00 xuống 0,87 với Isolation Forest và 0,96 với mô hình láng giềng. Mười hai đối chứng là ít để huấn luyện, nên kết quả chỉ nói về bộ dữ liệu này. Trên log AWS công khai [29], mô hình không đo được: mọi thao tác lên khóa và secret nằm ở nửa đầu, là phần dùng để học.
+
+**Các chỉ số đề yêu cầu.** Bảng này gom các số có trong tệp bằng chứng.
+
+| Chỉ số | Kết quả | Tệp |
+|---|---|---|
+| MCC, dữ liệu do bên khác gắn nhãn | CamBench 0,94; PyCryptoBench lần đầu 0,71; CryptoAPI-Bench 0,94 sau khi sửa | java-benchmark, python-benchmark |
+| Truy xuất CVE: chỉ văn bản | Recall@10 0,50; MRR 0,54; nDCG@10 0,51; liên kết sai 65% | cve-temporal-evaluation |
+| Truy xuất CVE: tên và phiên bản | Recall@10 0,78; MRR 1,00; nDCG@10 1,00; liên kết sai 0% | cve-temporal-evaluation |
+| Báo nhầm trên 10.000 sự kiện | 0 trên 9.208 sự kiện đối chứng của D1; 3,4 trên 2.900 sự kiện của log AWS | rng-evaluation, hunt-real-log |
+| Thời gian phát hiện (E6) | 9/13 tình huống: ngay ở sự kiện đầu. Đọc hàng loạt: 27–36 giây, 10 sự kiện. Bị từ chối rồi thành công: 180–240 giây, 4–5 sự kiện | hunt-anomaly-comparison |
+| Chi phí và độ trễ LLM | 3.476 lời gọi, khoảng 1,11 USD; trung vị 1,4–5,1 giây mỗi lời gọi | llm-evaluation |
+
+Recall@10 của cách khớp phiên bản không đạt 1 vì nhiều phiên bản có hơn mười CVE. Chuẩn của phép đo này là câu trả lời của OSV, nên nó mang theo mọi sai sót của OSV.
 
 ## 11.4. Chạy trên ứng dụng thật và trên cả luồng
 
@@ -759,13 +795,14 @@ Con số 9/9 ở E1 là kiểm chứng thiết kế, vì dữ liệu và luật 
 |---|---|---|
 | Superset 0.30.1 | Mã nguồn | `SECRET_KEY` cố định, là CVE‑2023‑27524 trong KEV |
 | SnapPass 1.6.2, sau nginx và Redis | Mã, PCAP ba chặng, telemetry | FAIL: khóa Flask cố định; 80 mật khẩu dạng rõ ở chặng nội bộ |
-| Barbican 23.0.0 với Vault 2.2.3 | Đủ 16 kiểm tra của bản lúc đo | FAIL: 160 token Vault dạng rõ; bật TLS nội bộ rồi chấm lại thì 5 phát hiện hết |
+| Barbican 23.0.0 với Vault 2.2.3 | Đủ 15 kiểm tra của bản lúc đo; kiểm tra thứ 16 (hạ tầng) thêm sau | FAIL: 160 token Vault dạng rõ; bật TLS nội bộ rồi chấm lại thì 5 phát hiện hết |
 | 76 gói npm, chạy trong vùng cô lập không mạng | Telemetry của bộ ghi | 8 phát hiện được xác nhận, 0 bị bác bỏ, 3 chưa ngã ngũ, 40 không gọi tới được |
 
 **Cả luồng.** Hai bản build mẫu của cùng một dịch vụ: 1.4.0 để bộ đếm nonce trong RAM, 1.4.1 ghi bộ đếm xuống đĩa. Bản 1.4.0 ra FAIL với lỗi nonce thấy ở ba nguồn; test khởi động lại của chính dịch vụ vẫn báo đạt, và công cụ chỉ ra mâu thuẫn đó. Bản 1.4.1 ra PASS, 7 phát hiện cũ đã sửa. Khi lần lượt bỏ từng loại trong 9 loại đầu vào của hai bản, không trường hợp nào trong 18 trường hợp còn ra PASS.
 
 ## 11.5. Rủi ro còn lại và giới hạn
 
+- **Log săn tìm chưa được chia theo máy và theo ngày** như đề khuyến nghị ở mức cao học. Log thật duy nhất chỉ dài gần một giờ, của một tài khoản.
 - **Nhãn chưa được người ngoài duyệt.** Corpus Python, D1, 25 tình huống săn tìm và mọi phán quyết đo mù do nhóm tự làm.
 - **Không có cảnh báo không có nghĩa là an toàn.** Reflection, cấu hình ngoài tệp và thư viện thiếu mã nguồn cho giá trị "không rõ". Phân tích mã không thay được telemetry và test lúc chạy.
 - **Java còn sót khóa đi qua chỗ công cụ không theo được**, như khóa trong trường của đối tượng cấu hình hoặc khóa giao cho mã C. Token và ID phiên không thuộc phạm vi chính: khi cấy byte 0, công cụ chỉ bắt 8/45.
@@ -797,7 +834,7 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 | Nguồn | Nội dung |
 |---|---|
 | Tự làm | Luật, analyzer Python, Java và JavaScript, xử lý PCAP, telemetry, săn tìm, luồng đánh giá, cổng phát hành, giao diện, bộ sinh D1, lab SecureVault, corpus Python |
-| Dùng lại, dữ liệu | CryptoAPI-Bench, CamBench, PyCryptoBench (qua gói CryptoEagle), CryptoBench, capture của Wireshark, OSV, NVD, CISA KEV, MITRE ATT&CK |
+| Dùng lại, dữ liệu | CryptoAPI-Bench [19], CamBench [20], PyCryptoBench [21] (qua gói CryptoEagle [22]), CryptoBench [23], capture của Wireshark [28], CVE List [14], NVD [15], OSV [17], CISA KEV [16], MITRE ATT&CK [18] |
 | Dùng lại, thư viện | `cryptography`, `dpkt`, `tree-sitter`, FastAPI, scikit-learn |
 | Công cụ AI | Trợ lý lập trình AI được dùng khi viết mã và báo cáo; DeepSeek là đối tượng của thí nghiệm E2, E3, E7 và E8 |
 
@@ -807,10 +844,10 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 |---|---|---|---|---|---|---|
 | TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 52/76 (JV-3); npm 98/120 (JS-3); cặp câu lệnh 335/364 (LG-1) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-3, blind-js-round-3, blind-logic-round-1 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
 | TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
-| TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 9/9 lỗi, 0/4 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
-| TH‑01, TH‑02, TH‑03, TH‑05, TH‑06 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
+| TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 12/12 lỗi, 0/6 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
+| TH‑01, TH‑02, TH‑03, TH‑05, TH‑06, TH‑12 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
 | TH‑09 | SR‑05 | CR‑07 | SBOM, OSV, CISA KEV | 683/0/0/608 | deps-evaluation | Không phân tích khả năng chạm tới mã lỗi |
-| TH‑10 | SR‑06 | CR‑05 | Phân tích log và baseline | 25/25 tình huống tự dựng; 2 kỹ thuật trên log AWS thật | hunt-evaluation, hunt-real-log | Log thật chỉ gần một giờ; chưa phân biệt được với triển khai tự động cùng tài khoản |
+| TH‑10 | SR‑06 | CR‑05 | Phân tích log và baseline | 25/25 tình huống tự dựng; 2 kỹ thuật trên log AWS thật [29] | hunt-evaluation, hunt-anomaly-comparison, hunt-real-log | Log thật chỉ gần một giờ; chưa phân biệt được với triển khai tự động cùng tài khoản |
 | TH‑07, TH‑08 | SR‑07 | CR‑06 | Phạm vi, giới hạn, lọc đầu ra LLM | 0/20 đổi kết luận; 7/7 hành động bị chặn | prompt-injection-evaluation | Token dùng chung; câu bác bỏ khéo vẫn qua |
 | TH‑11 | SR‑08 | CR‑02, CR‑07 | Luồng đánh giá, so sánh, chữ ký, checkpoint | 0/18 PASS khi thiếu bằng chứng; phát hiện sửa, cắt, dựng lại chuỗi | assessment-ablation, TRACEABILITY | Bằng chứng sau checkpoint cuối chưa ký |
 
@@ -829,6 +866,7 @@ Số dạng a/b/c/d là TP/FP/FN/TN. Tệp bằng chứng là các tệp JSON c�
 - TH-09: Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV).
 - TH-10: Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép.
 - TH-11: Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa.
+- TH-12: Hạ tầng cloud, Kubernetes hoặc service mesh cấu hình sai mở đường tới khóa, secret hay dữ liệu.
 
 # Phụ lục B. Tái lập kết quả
 
@@ -867,17 +905,65 @@ Ba điều cần biết khi đọc bảng.
 - **Vòng Java thứ ba nằm ngoài kế hoạch ban đầu.** Nhóm đã đăng ký dừng ở hai vòng, rồi sửa cách phân loại và đo thêm JV-3; việc này được ghi vào bản đăng ký trước khi tải mẫu. Bản của JV-2 chạy trên mẫu JV-3 cũng chỉ bắt 52/76, nên phần giảm so với JV-2 là do mẫu khó hơn.
 - **Người chấm là nhóm làm công cụ.** Chưa có người chấm độc lập ở bất kỳ vòng nào.
 
+# Phụ lục D. Checklist của đề
+
+Danh sách lấy nguyên thứ tự từ mục 24 của đề [32]. "Một phần" nghĩa là có làm nhưng chưa đủ theo câu chữ của đề.
+
+| Mục của đề | Trạng thái | Chứng minh ở đâu |
+|---|---|---|
+| 1. Sơ đồ hệ thống, luồng khóa và biên tin cậy | Đạt | Mục 2, Hình 1 |
+| 2. Khóa thật không vào prompt, log, bộ dữ liệu | Đạt | Mục 9.4, 9.11; `tests/test_injection.py` |
+| 3. Không dùng AI sinh khóa hoặc nonce | Đạt | Mục 9.11: LLM chỉ giải thích |
+| 4. Yêu cầu nonce, khóa, RNG theo từng thuật toán | Đạt | Mục 7, 8.1 |
+| 5. SP 800-90A/B/C và SP 800-57 là mốc chính | Đạt | Mục 7, 9.4 |
+| 6. D1 có đối chứng, chia theo kịch bản | Đạt | `corpus/rng/manifest.json`; 17 kịch bản phát triển, 18 giữ lại |
+| 7. Khóa cố định, PRNG yếu, nonce lặp, khóa quá hạn có đáp án | Đạt | `rng-evaluation.json`, `corpus-evaluation.json` |
+| 8. CWE cụ thể, có kiểm tra ghi chú ánh xạ | Một phần | Mỗi luật có một CWE; nhóm chọn tay, chưa đối chiếu tự động với ghi chú ánh xạ của MITRE |
+| 9. Không gán CWE-330 máy móc | Đạt | Không luật nào dùng CWE-330 |
+| 10. Chỉ nêu CVE khi khớp phiên bản | Đạt | Mục 9.6; E4 |
+| 11. Ghim và băm bản CVE, NVD, CWE, ATT&CK | Một phần | CVE, NVD, OSV, KEV và ATT&CK 20.1 có ngày và SHA-256; danh mục CWE chưa được ghim |
+| 12. KEV chỉ để ưu tiên | Đạt | Mục 9.6 |
+| 13. Săn tìm có đối chứng xoay khóa, quản trị | Đạt | `corpus/hunt`: 12 đối chứng. Chưa có ca sao lưu riêng |
+| 14. ATT&CK dẫn sự kiện | Đạt | Mục 9.7; mỗi phát hiện có ID sự kiện |
+| 15. Danh sách mục tiêu, danh sách công cụ, mặc định chỉ đọc | Đạt | Mục 6.7, 9.8 |
+| 16. Nội dung lạ là dữ liệu; có thử chèn lệnh | Đạt | E8; `prompt-injection-evaluation.json` |
+| 17. Phát hiện chỉ từ LLM bị coi là không có căn cứ | Đạt | Mục 9.11: LLM không tạo được phát hiện |
+| 18. Bản sửa nào cũng được kiểm tra lại | Một phần | E7 quét lại mọi bản sửa bằng luật; bản sửa của LLM chưa được chạy thử |
+| 19. Ma trận truy vết | Đạt | Phụ lục A; `docs/TRACEABILITY.md` |
+| 20. Seed, cấu hình, phiên bản môi trường, lệnh tái lập | Một phần | Có seed, manifest, mã băm và lệnh; thư viện Python chỉ giới hạn khoảng phiên bản, chưa khóa đúng bản |
+| 21. Chỉ dùng dữ liệu công khai hoặc lab được phép | Đạt | Mục "Sử dụng có trách nhiệm" |
+
 # Tài liệu tham khảo
 
-1. NIST SP 800-57 Part 1 Rev. 5, Recommendation for Key Management, 2020.
-2. NIST SP 800-90A Rev. 1, Random Number Generation Using Deterministic Random Bit Generators, 2015.
-3. NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation, 2018.
-4. NIST SP 800-38D, Galois/Counter Mode (GCM) and GMAC, 2007.
-5. NIST SP 800-132, Recommendation for Password-Based Key Derivation, 2010.
-6. NIST FIPS 204, Module-Lattice-Based Digital Signature Standard, 2024.
-7. IETF RFC 8452, AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption, 2019.
-8. MITRE CWE, CVE và ATT&CK; CISA Known Exploited Vulnerabilities; OSV.dev.
-9. CryptoAPI-Bench: github.com/CryptoGuardOSS/cryptoapi-bench.
-10. CamBench: github.com/CROSSINGTUD/CamBench.
-11. PyCryptoBench và kết quả các công cụ Python: github.com/suzhiyang99/CryptoEagle.
-12. CryptoBench: github.com/sunny-chokshi/cryptobench.
+1. E. Barker, "Recommendation for Key Management: Part 1 – General", NIST SP 800-57 Part 1 Rev. 5, 2020. DOI 10.6028/NIST.SP.800-57pt1r5.
+2. E. Barker, J. Kelsey, "Recommendation for Random Number Generation Using Deterministic Random Bit Generators", NIST SP 800-90A Rev. 1, 2015. DOI 10.6028/NIST.SP.800-90Ar1.
+3. M. Sönmez Turan và cộng sự, "Recommendation for the Entropy Sources Used for Random Bit Generation", NIST SP 800-90B, 2018. DOI 10.6028/NIST.SP.800-90B.
+4. E. Barker, J. Kelsey, K. McKay, A. Roginsky, M. Sönmez Turan, "Recommendation for Random Bit Generator (RBG) Constructions", NIST SP 800-90C, 2025. DOI 10.6028/NIST.SP.800-90C.
+5. M. Dworkin, "Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC", NIST SP 800-38D, 2007. DOI 10.6028/NIST.SP.800-38D.
+6. M. Sönmez Turan và cộng sự, "Recommendation for Password-Based Key Derivation, Part 1: Storage Applications", NIST SP 800-132, 2010. DOI 10.6028/NIST.SP.800-132.
+7. NIST, "Module-Lattice-Based Digital Signature Standard", FIPS 204, 2024. DOI 10.6028/NIST.FIPS.204.
+8. E. Rescorla, "The Transport Layer Security (TLS) Protocol Version 1.3", RFC 8446, 2018.
+9. T. Dierks, E. Rescorla, "The Transport Layer Security (TLS) Protocol Version 1.2", RFC 5246, 2008.
+10. S. Gueron, A. Langley, Y. Lindell, "AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption", RFC 8452, 2019.
+11. H. Böck, A. Zauner, S. Devlin, J. Somorovsky, P. Jovanovic, "Nonce-Disrespecting Adversaries: Practical Forgery Attacks on GCM in TLS", USENIX WOOT, 2016.
+12. OWASP, "Password Storage Cheat Sheet", cheatsheetseries.owasp.org.
+13. MITRE, "Common Weakness Enumeration (CWE)", cwe.mitre.org.
+14. CVE Program, "CVE List V5", github.com/CVEProject/cvelistV5, tải ngày 22/12/2026.
+15. NIST, "National Vulnerability Database", API JSON 2.0, nvd.nist.gov, tải ngày 22/12/2026.
+16. CISA, "Known Exploited Vulnerabilities Catalog", cisa.gov/known-exploited-vulnerabilities-catalog, bản 2026.12.18, tải ngày 19/12/2026.
+17. OSV, "Open Source Vulnerabilities", osv.dev, tải ngày 19/12/2026.
+18. MITRE, "ATT&CK Enterprise 20.1", github.com/mitre-attack/attack-stix-data, tải ngày 22/12/2026.
+19. S. Afrose, S. Rahaman, D. Yao, "CryptoAPI-Bench: A Comprehensive Benchmark on Java Cryptographic API Misuses", IEEE SecDev, 2019. Mã: github.com/CryptoGuardOSS/cryptoapi-bench.
+20. M. Schlichtig, A.-K. Wickert, S. Krüger, E. Bodden, M. Mezini, "CamBench – Cryptographic API Misuse Detection Tool Benchmark Suite", arXiv:2204.06447, 2022. Mã: github.com/CROSSINGTUD/CamBench.
+21. M. Frantz, Y. Xiao, T. S. Pias, N. Meng, D. Yao, "Methods and Benchmark for Detecting Cryptographic API Misuses in Python", IEEE Transactions on Software Engineering 50(5), 2024. DOI 10.1109/TSE.2024.3377182.
+22. CryptoEagle, gói mã và kết quả của các công cụ Python: github.com/suzhiyang99/CryptoEagle.
+23. CryptoBench, 54 đoạn mã Python cho chín loại lỗi: github.com/sunny-chokshi/cryptobench.
+24. Chữ ký ECDSA có nonce lặp: github.com/celic/ecdsa-repeat-nonce.
+25. Boston Key Party CTF 2015, bài "Wood Island": github.com/ctfs/write-ups-2015.
+26. J. Jančár, V. Sedláček, P. Švenda, M. Sýs, "Minerva: The curse of ECDSA nonces", IACR TCHES 2020(4), 281–308. DOI 10.13154/tches.v2020.i4.281-308.
+27. L. Ferrari, M. Alecci, L. Verderame, J. Klein, F. Pagano, "IoTPwnBench: A Synthetic Benchmark for IoT Firmware Security Analysis", arXiv:2611.15316, 2026.
+28. Wireshark, bộ capture kiểm thử: gitlab.com/wireshark/wireshark.
+29. Log CloudTrail có tấn công mô phỏng: github.com/invictus-ir/Sigma-AWS, commit f0d5599; công cụ tấn công Stratus Red Team: github.com/DataDog/stratus-red-team.
+30. F. T. Liu, K. M. Ting, Z.-H. Zhou, "Isolation Forest", IEEE ICDM, 2008, 413–422. DOI 10.1109/ICDM.2008.17.
+31. "Cryptography and Applications: Course Project Guideline", tài liệu môn học, `docs/references/`.
+32. "Capstone Project, Topic 03: Agentic AI for Key/Nonce Security Assurance, Vulnerability Classification & Threat Hunting", bản sửa 9/2026, `docs/references/`.

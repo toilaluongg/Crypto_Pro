@@ -12,6 +12,34 @@ Nội dung tải lên chỉ được **parse**, không bao giờ được import
 token và keylog chỉ tồn tại trong RAM của một lần scan; nơi khác chỉ có HMAC fingerprint ngẫu nhiên
 theo scan.
 
+## Mục lục
+
+- [1. Cài đặt và khởi chạy](#1-cài-đặt-và-khởi-chạy)
+- [2. Đánh giá một bản phát hành (luồng chính)](#2-đánh-giá-một-bản-phát-hành-luồng-chính)
+- [3. Dòng lệnh (CLI)](#3-dòng-lệnh-cli)
+- [4. Tự bắt capture từ hệ thống của bạn](#4-tự-bắt-capture-từ-hệ-thống-của-bạn)
+  - [4.1. Chạy chương trình nhiều lần: cho tool biết tệp nào thuộc lần chạy nào](#41-chạy-chương-trình-nhiều-lần-cho-tool-biết-tệp-nào-thuộc-lần-chạy-nào)
+  - [4.2. Tải cả bộ: PCAP + log + SBOM trong một lần](#42-tải-cả-bộ-pcap--log--sbom-trong-một-lần)
+- [5. Quét hệ thống thật: probe endpoint và file cấu hình](#5-quét-hệ-thống-thật-probe-endpoint-và-file-cấu-hình)
+  - [5.1. Viết scope (bắt buộc, deny-by-default)](#51-viết-scope-bắt-buộc-deny-by-default)
+  - [5.2. Chạy probe](#52-chạy-probe)
+  - [5.3. Quét file cấu hình](#53-quét-file-cấu-hình)
+  - [5.4. Thư viện / phụ thuộc có CVE (SBOM, lockfile)](#54-thư-viện--phụ-thuộc-có-cve-sbom-lockfile)
+  - [5.5. Threat hunting trên audit log thật](#55-threat-hunting-trên-audit-log-thật)
+  - [5.6. Người duyệt ký, kiểm tra lại sau khi sửa và chạy trong CI](#56-người-duyệt-ký-kiểm-tra-lại-sau-khi-sửa-và-chạy-trong-ci)
+  - [5.7. Quy trình dùng trên hệ thống thật, từ đầu đến cuối](#57-quy-trình-dùng-trên-hệ-thống-thật-từ-đầu-đến-cuối)
+  - [5.8. Ký checkpoint evidence (chống sửa DB)](#58-ký-checkpoint-evidence-chống-sửa-db)
+  - [5.9. Vòng đời khóa từ KMS / Key Vault](#59-vòng-đời-khóa-từ-kms--key-vault)
+- [6. Dữ liệu CVE / ATT&CK](#6-dữ-liệu-cve--attck)
+- [7. Xử lý sự cố](#7-xử-lý-sự-cố)
+- [8. Giao diện web: các tab quét lẻ](#8-giao-diện-web-các-tab-quét-lẻ)
+- [9. Telemetry trạng thái khóa/nonce (KN026–KN030)](#9-telemetry-trạng-thái-khóanonce-kn026kn030)
+- [10. Phân tích Java (JCA)](#10-phân-tích-java-jca)
+- [11. Phân tích JavaScript và TypeScript (Node.js)](#11-phân-tích-javascript-và-typescript-nodejs)
+- [12. Lỗi cần đọc hai câu lệnh cùng lúc](#12-lỗi-cần-đọc-hai-câu-lệnh-cùng-lúc)
+- [13. Thuật toán và tham số trong mã Python](#13-thuật-toán-và-tham-số-trong-mã-python)
+- [14. Bật giải thích bằng LLM](#14-bật-giải-thích-bằng-llm)
+
 ---
 
 ## 1. Cài đặt và khởi chạy
@@ -207,62 +235,6 @@ ký, chữ ký bị đánh dấu không còn khớp. Trong CI, `assess` trả m�
 
 ---
 
-## Giao diện web: các tab quét lẻ
-
-Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
-
-1. **Quét lẻ** — nút **Demo hệ thống có lỗ hổng** / **Demo hệ thống đã gia cố** chạy ngay bộ capture
-   mẫu (không cần file). Bên dưới là số liệu đánh giá trên corpus của dự án.
-2. **Pentest PCAP** — kéo thả nhiều `.pcap/.pcapng`, bản nén `.gz`, `.bz2`, `.xz`, hoặc một `.zip`, `.tar`, `.tar.gz`.
-   Công cụ nhận ra capture theo nội dung, không theo đuôi tệp. Cộng thêm (tùy chọn):
-   - `sslkeylog.txt` (định dạng NSS: `CLIENT_RANDOM …`, `CLIENT_TRAFFIC_SECRET_0 …`) để giải mã TLS
-     trong RAM;
-   - `topology.json` để gán vai trò máy (ví dụ `{"10.0.0.5": "kms"}`).
-
-   Giới hạn: 200 file, tổng 256 MiB (đổi bằng `KNG_MAX_CAPTURE_MB`), 1 triệu gói. Tệp quá số gói vẫn
-   được đọc tới giới hạn và báo cáo ghi rõ đã đọc bao nhiêu gói. Gói hoặc kết nối dị dạng chỉ mất chính nó và được nêu trong
-   phần giới hạn.
-3. **Quét mã nguồn** — một `.py`, `.java`, `.js`, `.ts`, `.zip`, `.whl` hoặc `.tar.gz` (tải lên ≤ 64 MiB, giải nén ≤ 256 MiB, ≤ 5.000 file
-   nguồn; đổi bằng `KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`). Dự án quá lớn được phân tích một phần, mã test xếp sau, và các
-   file chưa phân tích được liệt kê. Thử với
-   `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031;
-   `examples/node/orders-service-1.0.0.zip` phải ra 9 phát hiện, còn bản 1.1.0 thì không.
-4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,
-   key_fingerprint, nonce_fingerprint, source_id`; fingerprint dạng `hmac-sha256:<64 hex>`.
-   Trường thô `key/nonce/iv/secret` bị từ chối. Mẫu: `corpus/telemetry/`.
-5. **Lịch sử scan** — mọi scan đã chạy; bấm để mở lại. Nút **Kiểm tra toàn vẹn evidence** xác minh
-   chuỗi hash của evidence.
-6. **Rule & tài liệu** — danh mục rule, ý nghĩa trạng thái, đường dẫn tài liệu và OpenAPI (`/docs`).
-
-### Đọc trang kết quả
-
-- **Release gate**: `PASS` / `CONDITIONAL` / `FAIL` — khuyến nghị xác định, **luôn cần người duyệt ký**.
-  - `FAIL`: có finding high/critical đã xác nhận động và khai thác được, hoặc evidence bị sửa.
-  - `CONDITIONAL`: còn finding medium/cần review, phát hiện nghi là lỗi từ mã nguồn, hoặc có giới hạn phân tích (phiên TLS không giải mã
-    được, giao thức chỉ kiểm kê, mất gói).
-  - `PASS`: không finding và không giới hạn nào trong phạm vi input.
-- **Phát hiện**: xếp theo bốn nhóm ở trên, lỗi khai thác được đứng đầu. Bấm một dòng để xem finding/evidence ID, cách khắc phục, truy vết
-  Threat → Requirement, **CVE ứng viên** và **kỹ thuật MITRE ATT&CK**. Nút **Giải thích chi tiết** gọi
-  AI (hoặc fallback xác định); AI không thể đổi status/severity/confidence.
-- **Threat hunting (ATT&CK)**: giả thuyết săn tìm và cách loại trừ trường hợp lành tính.
-- **Độ phủ giao thức** (PCAP): giao thức nào được phân tích sâu, giao thức nào **chỉ kiểm kê**
-  (QUIC, SMB3, SIP…). Không có finding ≠ an toàn.
-- **Giới hạn**, **content digest**, **config fingerprint**: dùng để tái lập và kiểm toán.
-- Nút **Mở báo cáo HTML**, **JSON**, **SARIF**: tải báo cáo để nộp hoặc đưa vào CI (GitHub code
-  scanning đọc được SARIF 2.1.0).
-
-### Ý nghĩa trạng thái finding
-
-| Status | Nghĩa |
-|---|---|
-| `dynamic_confirmed` | Quan sát trực tiếp trong input (capture/telemetry/fixture) |
-| `static_suspicion` | Nghi vấn từ phân tích tĩnh, cần xác nhận |
-| `needs_review` | Cần người duyệt (ví dụ: SSH chỉ *offer* thuật toán yếu; tên chứng chỉ lệch SNI) |
-| `fixed` / `not_fixed` | Kết quả re-test sau khi sửa mã |
-| `not_verified` (chỉ trong report) | Chuỗi evidence không hợp lệ nên không tin kết luận |
-
----
-
 ## 3. Dòng lệnh (CLI)
 
 ```bash
@@ -280,6 +252,7 @@ keynonce-guard intel-sync [--nvd]                             # import CVE/ATT&C
 keynonce-guard docs                                           # sinh lại docs/RULES.md, TRACEABILITY.md
 keynonce-guard probe --scope scope.yaml [--target host:port] [--save-captures dir] [--report html --output r.html]
 keynonce-guard config-scan sshd_config nginx.conf ssl.conf    # quét file cấu hình (hoặc một .zip)
+keynonce-guard posture-scan main.tf deploy.yaml server.pem    # Terraform, Kubernetes/Istio, Dockerfile, chứng chỉ, CSR, CRL, khóa công khai (tệp, thư mục hoặc .zip)
 keynonce-guard audit [--limit 50]                             # nhật ký mọi kết nối được phép / bị từ chối
 keynonce-guard sbom-scan sbom.json package-lock.json [--offline]  # phụ thuộc có CVE (OSV + CISA KEV)
 keynonce-guard evaluate-cve [--output docs/evidence/cve-temporal-evaluation.json]  # E4/E5: xếp hạng, độ cũ của snapshot, chia theo thời gian
@@ -288,7 +261,8 @@ keynonce-guard hunt-scan logs… [--baseline baseline.yaml]      # hunting Cloud
 keynonce-guard telemetry-scan events.jsonl       # nonce/khóa/token: restart, fork, entropy boot, hết hạn
 keynonce-guard rng-corpus --out DIR [--scale 8]   # sinh lại corpus D1 (chỉ manifest nằm trong repo)
 keynonce-guard evaluate-rng [--output docs/evidence/rng-evaluation.json]  # E1; nhánh ML cần pip install -e '.[ml]'
-keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E5: analytic + benign control
+keynonce-guard evaluate-hunt [--output docs/evidence/hunt-evaluation.json]  # E6: luật trên 25 tình huống có đối chứng
+keynonce-guard evaluate-hunt --arms [--cloudtrail DIR]  # E6: so luật, mô hình bất thường và cả hai; cần pip install -e '.[ml]'
 python scripts/evaluate_java.py CRYPTOAPI_DIR [CAMBENCH_DIR] --output docs/evidence/java-benchmark.json  # E2: benchmark Java
 python -I scripts/sample_npm.py PROTOCOL.json EXCLUDE.txt OUT_DIR LIST.json   # rút gói npm, chỉ tải và giải nén
 python scripts/evaluate_js.py scan|sites|mutants OUT_DIR OUT.json             # đo analyzer JavaScript, không chạy gói
@@ -556,7 +530,8 @@ Terraform dựng 20 secret bằng tài khoản người bị báo giống hệt 
 Mỗi lần nhận tối đa 2.000 tệp log, 50 MB.
 
 Nếu không có baseline, tool học từ nửa đầu khoảng thời gian của log và chỉ đánh giá nửa sau. Đánh giá
-E5: `keynonce-guard evaluate-hunt`, kết quả ở `docs/evidence/hunt-evaluation.json`.
+E6: `keynonce-guard evaluate-hunt`, kết quả ở `docs/evidence/hunt-evaluation.json`. So với mô hình bất thường:
+thêm `--arms`, kết quả ở `docs/evidence/hunt-anomaly-comparison.json`. Mô hình chỉ dùng trong thí nghiệm này, không dùng khi quét.
 
 **Nhiều lần chạy.** Log được gán lần chạy theo đúng quy tắc của PCAP ở mục 4.1: `runs.json`, thư
 mục `run1/`, `run2/` hoặc tên `run-N`. Đặt log và PCAP của cùng một lần chạy trong thư mục cùng
@@ -565,7 +540,7 @@ nội dung bị bỏ qua để không đếm sự kiện hai lần. Baseline và
 
 ---
 
-## 5.6. Người duyệt ký, kiểm tra lại sau khi sửa và chạy trong CI
+### 5.6. Người duyệt ký, kiểm tra lại sau khi sửa và chạy trong CI
 
 **Ký duyệt từng finding.** Mở finding trong trang kết quả, chọn quyết định, ghi tên và lý do:
 
@@ -617,7 +592,7 @@ Lệnh `ci` nhận thư mục hoặc ZIP giống `bundle-scan` (PCAP, log, SBOM)
 1 khi gate đạt hoặc vượt ngưỡng, 2 khi không đọc được tệp nào. File cấu hình (`sshd_config`, nginx, Apache, `openssl.cnf`) đặt
 chung trong thư mục cũng được quét, như `config-scan`.
 
-## 5.7. Quy trình dùng trên hệ thống thật, từ đầu đến cuối
+### 5.7. Quy trình dùng trên hệ thống thật, từ đầu đến cuối
 
 Chỉ làm trên hệ thống bạn sở hữu hoặc có văn bản cho phép kiểm thử.
 
@@ -654,7 +629,7 @@ Chỉ làm trên hệ thống bạn sở hữu hoặc có văn bản cho phép k
 Tool không chứng minh hệ thống an toàn ngoài dữ liệu đã đưa vào, và không thay thế đánh giá của
 người có thẩm quyền.
 
-## 5.8. Ký checkpoint evidence (chống sửa DB)
+### 5.8. Ký checkpoint evidence (chống sửa DB)
 
 Mỗi run có hash chain trong SQLite, nhưng ai sửa được DB thì có thể tính lại cả chain hoặc xóa bản ghi
 cuối. Checkpoint ghi đầu chuỗi và số bản ghi của từng run, ký bằng khóa ML-DSA-87 (FIPS 204) không
@@ -681,7 +656,7 @@ keynonce-guard evidence-verify --checkpoint checkpoint-2026-12-21.json --public-
 - Tool từ chối ký khi chain đang hỏng. Bản ghi sau checkpoint mới nhất chưa được bảo vệ; tạo
   checkpoint mới sau mỗi đợt quét quan trọng.
 
-## 5.9. Vòng đời khóa từ KMS / Key Vault
+### 5.9. Vòng đời khóa từ KMS / Key Vault
 
 Kiểm owner, mục đích, hạn dùng, rotation và thu hồi của khóa (rule KN006) từ **metadata** đã export.
 Không gửi key material: file có trường như `key_material`, `privateKey` hoặc JWK `d` bị từ chối.
@@ -749,7 +724,61 @@ phiên bản lấy từ bản ghi gốc.
 | Không có finding | Xem bảng *Độ phủ giao thức* và *Giới hạn* trước khi kết luận |
 | Muốn xóa dữ liệu | Dừng server và xóa file SQLite ở `KEYNONCE_DB_PATH` |
 
-## Telemetry trạng thái khóa/nonce (KN026–KN030)
+## 8. Giao diện web: các tab quét lẻ
+
+Ngoài tab **Đánh giá phát hành**, mỗi loại dữ liệu có tab riêng:
+
+1. **Quét lẻ** — nút **Demo hệ thống có lỗ hổng** / **Demo hệ thống đã gia cố** chạy ngay bộ capture
+   mẫu (không cần file). Bên dưới là số liệu đánh giá trên corpus của dự án.
+2. **Pentest PCAP** — kéo thả nhiều `.pcap/.pcapng`, bản nén `.gz`, `.bz2`, `.xz`, hoặc một `.zip`, `.tar`, `.tar.gz`.
+   Công cụ nhận ra capture theo nội dung, không theo đuôi tệp. Cộng thêm (tùy chọn):
+   - `sslkeylog.txt` (định dạng NSS: `CLIENT_RANDOM …`, `CLIENT_TRAFFIC_SECRET_0 …`) để giải mã TLS
+     trong RAM;
+   - `topology.json` để gán vai trò máy (ví dụ `{"10.0.0.5": "kms"}`).
+
+   Giới hạn: 200 file, tổng 256 MiB (đổi bằng `KNG_MAX_CAPTURE_MB`), 1 triệu gói. Tệp quá số gói vẫn
+   được đọc tới giới hạn và báo cáo ghi rõ đã đọc bao nhiêu gói. Gói hoặc kết nối dị dạng chỉ mất chính nó và được nêu trong
+   phần giới hạn.
+3. **Quét mã nguồn** — một `.py`, `.java`, `.js`, `.ts`, `.zip`, `.whl` hoặc `.tar.gz` (tải lên ≤ 64 MiB, giải nén ≤ 256 MiB, ≤ 5.000 file
+   nguồn; đổi bằng `KNG_MAX_SOURCE_FILES`, `KNG_MAX_AST_NODES`). Dự án quá lớn được phân tích một phần, mã test xếp sau, và các
+   file chưa phân tích được liệt kê. Thử với
+   `examples/java/PaymentCrypto.java`: phải ra KN001, KN003 và KN031;
+   `examples/node/orders-service-1.0.0.zip` phải ra 9 phát hiện, còn bản 1.1.0 thì không.
+4. **Telemetry** — file `.jsonl`, mỗi dòng có `event_id, timestamp, operation, algorithm,
+   key_fingerprint, nonce_fingerprint, source_id`; fingerprint dạng `hmac-sha256:<64 hex>`.
+   Trường thô `key/nonce/iv/secret` bị từ chối. Mẫu: `corpus/telemetry/`.
+5. **Lịch sử scan** — mọi scan đã chạy; bấm để mở lại. Nút **Kiểm tra toàn vẹn evidence** xác minh
+   chuỗi hash của evidence.
+6. **Rule & tài liệu** — danh mục rule, ý nghĩa trạng thái, đường dẫn tài liệu và OpenAPI (`/docs`).
+
+### Đọc trang kết quả
+
+- **Release gate**: `PASS` / `CONDITIONAL` / `FAIL` — khuyến nghị xác định, **luôn cần người duyệt ký**.
+  - `FAIL`: có finding high/critical đã xác nhận động và khai thác được, hoặc evidence bị sửa.
+  - `CONDITIONAL`: còn finding medium/cần review, phát hiện nghi là lỗi từ mã nguồn, hoặc có giới hạn phân tích (phiên TLS không giải mã
+    được, giao thức chỉ kiểm kê, mất gói).
+  - `PASS`: không finding và không giới hạn nào trong phạm vi input.
+- **Phát hiện**: xếp theo bốn nhóm ở trên, lỗi khai thác được đứng đầu. Bấm một dòng để xem finding/evidence ID, cách khắc phục, truy vết
+  Threat → Requirement, **CVE ứng viên** và **kỹ thuật MITRE ATT&CK**. Nút **Giải thích chi tiết** gọi
+  AI (hoặc fallback xác định); AI không thể đổi status/severity/confidence.
+- **Threat hunting (ATT&CK)**: giả thuyết săn tìm và cách loại trừ trường hợp lành tính.
+- **Độ phủ giao thức** (PCAP): giao thức nào được phân tích sâu, giao thức nào **chỉ kiểm kê**
+  (QUIC, SMB3, SIP…). Không có finding ≠ an toàn.
+- **Giới hạn**, **content digest**, **config fingerprint**: dùng để tái lập và kiểm toán.
+- Nút **Mở báo cáo HTML**, **JSON**, **SARIF**: tải báo cáo để nộp hoặc đưa vào CI (GitHub code
+  scanning đọc được SARIF 2.1.0).
+
+### Ý nghĩa trạng thái finding
+
+| Status | Nghĩa |
+|---|---|
+| `dynamic_confirmed` | Quan sát trực tiếp trong input (capture/telemetry/fixture) |
+| `static_suspicion` | Nghi vấn từ phân tích tĩnh, cần xác nhận |
+| `needs_review` | Cần người duyệt (ví dụ: SSH chỉ *offer* thuật toán yếu; tên chứng chỉ lệch SNI) |
+| `fixed` / `not_fixed` | Kết quả re-test sau khi sửa mã |
+| `not_verified` (chỉ trong report) | Chuỗi evidence không hợp lệ nên không tin kết luận |
+
+## 9. Telemetry trạng thái khóa/nonce (KN026–KN030)
 
 Mỗi dòng JSONL là một lần sinh hoặc dùng khóa, nonce, token. Trường bắt buộc: `event_id`, `timestamp`
 (có múi giờ), `component_id`, `device_id`, `boot_id`, `operation`, `material_type`, `algorithm_profile`,
@@ -784,7 +813,7 @@ aead.encrypt(nonce, data, aad)   # như cũ, và ghi thêm một dòng JSON
 - Fernet của `cryptography` 51 viết bằng Rust, không móc vào bên trong được. Hãy ghi IV từ token: `base64.urlsafe_b64decode(token)[9:25]` (ví dụ: `lab/realapp/snappass_run.py`).
 - Lỗi ghi tệp không làm dừng dịch vụ; số sự kiện mất nằm ở `recorder.dropped`.
 
-## Phân tích Java (JCA)
+## 10. Phân tích Java (JCA)
 
 Mã Java được đọc bằng `tree-sitter` rồi diễn giải trừu tượng; không biên dịch, không chạy. Hằng số được
 lần theo qua biến, field, mảng, `Map`, tham số và giá trị trả về giữa các lớp trong cùng lần upload.
@@ -814,7 +843,7 @@ Kết quả đo trên benchmark do bên khác gắn nhãn (`docs/evidence/java-b
 Giới hạn: lời gọi qua reflection, framework DI, cấu hình ngoài file và thư viện không có mã nguồn đều cho giá
 trị "không biết", tức là không cảnh báo. Khi hết ngân sách, phần chưa lần theo lời gọi được ghi trong báo cáo.
 
-## Phân tích JavaScript và TypeScript (Node.js)
+## 11. Phân tích JavaScript và TypeScript (Node.js)
 
 Công cụ đọc `.js .mjs .cjs .jsx .ts .mts .cts .tsx` bằng `tree-sitter` rồi diễn giải trừu tượng. Không chạy mã, không cần
 Node, không chạy `npm install`. Giá trị được theo qua hàm, closure, lớp, `require`/`import` và giữa các tệp.
@@ -845,7 +874,7 @@ Giới hạn: khóa đi qua lớp lưu trữ do nơi gọi đưa vào, đường
 sót nhiều (bắt 13/58 ở vòng JS-3, 12/24 ở vòng JS-4C), nên không có KN036 không có nghĩa là bộ đếm đã được lưu. KN036 cũng có thể
 báo nhầm (5/25 ở JS-4C) khi hàm mã hóa được export nhưng dự án luôn đưa vào khóa mới. Hãy xem khóa đến từ đâu trước khi sửa.
 
-## Lỗi cần đọc hai câu lệnh cùng lúc
+## 12. Lỗi cần đọc hai câu lệnh cùng lúc
 
 Các kiểm tra dưới đây xét **cách dùng** khóa và nonce, không chỉ nguồn gốc của chúng. Tất cả có status `needs_review`
 và nằm ở nhóm "Cần xác minh", trừ KN043 và `mac_len` ngắn của KN005: hai lỗi này giữ status `static_suspicion`. Mã: `py_logic.py`, `py_protocol.py`,
@@ -869,9 +898,9 @@ và nằm ở nhóm "Cần xác minh", trừ KN043 và `mac_len` ngắn của KN
 
 Giới hạn: hai lần mã hóa nằm ở hai hàm hoặc hai tệp khác nhau thì mã nguồn không cho thấy; cần PCAP hoặc telemetry.
 
-## Thuật toán và tham số trong mã Python
+## 13. Thuật toán và tham số trong mã Python
 
-Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB), KN031–KN034 như bảng Java ở trên, và:
+Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB), KN031–KN034 như bảng Java ở mục 10, và:
 
 | Rule | Bắt gì | Không báo |
 |---|---|---|
@@ -884,7 +913,7 @@ Từ analyzer 0.2.0, mã Python cũng được kiểm tra các lỗi KN013 (ECB)
 
 Số đo: `docs/evidence/python-benchmark.json` và `docs/evidence/unseen-packages.json` (139 gói PyPI thật) và `docs/evidence/held-out-benchmark.json` (đo recall trên lỗi cấy vào gói lạ: 16/63, 17/31, 19/32, rồi 57/64 ở bộ H sau khi sửa; 803 gói đo báo nhầm: 12/137). Trên mã lạ analyzer vẫn bỏ sót một phần lỗi; hãy nộp thêm telemetry, PCAP và kết quả test. Báo nhầm đã biết: ECB dùng làm khối dựng trong AES Key Wrap.
 
-## Bật giải thích bằng LLM
+## 14. Bật giải thích bằng LLM
 
 Ví dụ với DeepSeek (endpoint tương thích OpenAI). Key chỉ đặt trong môi trường:
 

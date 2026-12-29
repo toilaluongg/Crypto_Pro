@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:800907bc0232b32f4ac0703d35e166bec9fce6307c88e92e0e6dc958f3a92a64",
+  "corpus_digest": "sha256:b6ea98e28172c5441325a4ab84187d64b1633cd9f89a9982f1cb5b15099c0348",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",
@@ -65,7 +65,8 @@
     "exploitability.json": "sha256:83c9702fc4ec05cd8f8c8900d076c3a553a489f9a9b987f31dca8a2e80115c4a",
     "external-captures.json": "sha256:e908f60885e209d2ee5bc48fd808e9fa86dd2123e72ea906bb2ffb76bf4e07b4",
     "held-out-benchmark.json": "sha256:2b4a6a05e959e076b2a7011e12d601bc6cc494e9dcd24edfe8f7c5c5ac65fcf0",
-    "hunt-evaluation.json": "sha256:344a92a51b6dd3be40c91228ccd3d869174d36b393caada544d5a5a977d149ac",
+    "hunt-anomaly-comparison.json": "sha256:455172580f3a4584e3fb8071899f43fbefc1c5c6bb5e1a6a06c4e6b24fe8fade",
+    "hunt-evaluation.json": "sha256:499674ca38923037af29a9b7e2ec68bb7507c5925f723c4e25223cf4189f34b2",
     "hunt-real-log-protocol.json": "sha256:8d4ab381ed9173e156f3e81e57256dd4466c24e972b67b3c4c4319affdb36b84",
     "hunt-real-log.json": "sha256:7e70800fee2670d01f13915098c66ec70b9c1f64644e4c9312d325c12a21eab7",
     "java-benchmark.json": "sha256:8dd8ec1f4d7b85699f22e3286c2b0d6c021f4a4770164a4694b9f3c08c6738df",

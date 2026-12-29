@@ -99,11 +99,12 @@ def add_contents(doc, pages: dict[str, int]) -> None:
         line = first.insert_paragraph_before(f"{heading.text}\t{pages.get(heading.text, 1)}")
         line.paragraph_format.tab_stops.add_tab_stop(
             Cm(16.5), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
-        line.paragraph_format.space_after = Pt(0.5)
+        line.paragraph_format.space_after = Pt(0)
+        line.runs[0].font.size = Pt(11)
         line.paragraph_format.keep_with_next = False
         if heading.style.name.lower() == "heading 2":
             line.paragraph_format.left_indent = Cm(0.7)
-            line.runs[0].font.size = Pt(10.5)
+            line.runs[0].font.size = Pt(10)
     first.paragraph_format.page_break_before = True
 
 

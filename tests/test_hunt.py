@@ -161,7 +161,7 @@ def test_api_hunt_scan_with_baseline(tmp_path: Path) -> None:
     assert bad.status_code == 400
 
 
-def test_hunt_corpus_meets_e5_acceptance() -> None:
+def test_hunt_corpus_meets_e6_acceptance() -> None:
     result = evaluate_hunt(ROOT / "corpus" / "hunt")
     labels = {c["label"] for c in result["cases"]}
     assert labels == {"positive", "benign_control"}

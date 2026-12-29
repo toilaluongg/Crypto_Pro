@@ -344,6 +344,35 @@ Truy xuất không cải thiện có ý nghĩa so với chỉ LLM (p = 0,40), nh
 
 Có 25 tình huống theo định dạng log thật, gồm 13 dương và 12 đối chứng như sao lưu, rotation và quản trị hợp lệ. Kết quả trên 125 cặp là 13/0/0/112. Dữ liệu này do dự án dựng; phép đo trên một log AWS thật nằm ở mục C.5.
 
+**So với mô hình bất thường** (`hunt-anomaly-comparison.json`, lệnh `evaluate-hunt --arms`). Đơn vị là tình huống có tấn công hay không. Đặc trưng, seed và ngưỡng được commit ở `004d2ba`, trước lần chạy đầu; sau khi thấy số không chỉnh gì.
+
+| Cách làm | Bắt được | Báo nhầm | F1 | MCC | AUC |
+|---|---|---|---|---|---|
+| Luật | 13/13 | 0/12 | 1,00 | 1,00 | |
+| Isolation Forest | 4/13 | 4/12 | 0,38 | -0,03 | 0,49 |
+| Khoảng cách láng giềng | 0/13 | 1/12 | 0,00 | -0,21 | 0,68 |
+| Luật hoặc Isolation Forest | 13/13 | 4/12 | 0,87 | 0,71 | |
+| Luật hoặc láng giềng | 13/13 | 1/12 | 0,96 | 0,92 | |
+
+- Bỏ từng luật rồi xem mô hình có thay được không: Isolation Forest thay được KN022 (2/2) và KN023 (2/2), không thay được KN021 (0/3), KN024 (0/2), KN025 (0/4). Mô hình láng giềng không thay được luật nào.
+- Mô hình thứ hai được thêm trước khi chấm, vì kiểm thử trên dữ liệu đồ chơi cho thấy Isolation Forest không chia nhánh được trên đặc trưng chưa từng đổi trong dữ liệu lành.
+- Ngưỡng của mô hình láng giềng là chênh lệch lớn nhất giữa các cửa sổ lành. Một đợt đọc hàng loạt hợp lệ (điểm 2,19) đẩy ngưỡng lên trên mọi tấn công (cao nhất 0,98).
+- Thời gian phát hiện của luật, tính từ sự kiện đầu tiên luật dẫn ra: 9/13 tình huống báo ngay; KN022 cần 10 sự kiện (27 và 36 giây); KN023 cần 4 và 5 sự kiện (240 và 180 giây).
+- Trên log AWS công khai, mô hình không đo được. Cả hai cửa sổ có thao tác lên khóa đều nằm ở nửa đầu, là phần dùng để học.
+
+Luật và 25 tình huống do cùng một nhóm viết, nên 13/13 là kiểm chứng thiết kế. Phép so này không phải đo mù.
+
+**E1, đo lại ngày 26/12/2026.** Bộ giữ lại của D1 nay có 12 kịch bản lỗi và 6 đối chứng (trước là 9 và 4): thêm nonce chữ ký lặp, nonce chữ ký ngắn và khóa MAC dùng chung.
+
+| Cách làm | Bắt được | Báo nhầm |
+|---|---|---|
+| Luật | 12/12 | 0/6 |
+| Kiểm định SP 800-90B | 3/12 | 3/6 |
+| Random Forest, đặc trưng thống kê | 10/12 | 5/6 |
+| Random Forest, đặc trưng trạng thái | 9/12 | 0/6 |
+| Isolation Forest, đặc trưng thống kê | 1/12 | 2/6 |
+| Isolation Forest, đặc trưng trạng thái | 0/12 | 0/6 |
+
 ## C.11. E7: sửa lỗi và kiểm tra lại
 
 LLM viết bản sửa, luật quét lại. Bản sửa đạt khi lỗi biến mất và không có phát hiện mới.

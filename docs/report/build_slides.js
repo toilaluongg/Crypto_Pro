@@ -137,7 +137,7 @@ s.addShape(pres.ShapeType.roundRect, { x: 0.6, y: 1.8, w: 12.1, h: 0.95, rectRad
 text(s, "fingerprint = HMAC-SHA-256(K_lần_quét, miền || 0x00 || giá_trị)", { x: 0.85, y: 1.8, w: 11.6, h: 0.95, fontSize: 20, bold: true, fontFace: "Courier New", color: WHITE, valign: "middle" });
 [["Cùng nonce, cùng bản mã", "Một bản tin được gửi lại. Bỏ qua, không báo."], ["Cùng nonce, khác bản mã", "Nonce lặp thật. Báo KN004 kèm tệp và số gói."]].forEach(([h, b], i) => card(s, 0.6, 3.05 + i * 1.8, 4.3, 1.6, h, b, i ? { fill: "FBE9E0", hc: HOT } : {}));
 table(s, [["Nonce lặp giữa", "Nguyên nhân thường gặp", "Luật"], ["Cùng một phiên", "Sinh nonce ngoài vòng lặp", "KN004"], ["Hai lần khởi động", "Bộ đếm chỉ nằm trong RAM", "KN026"], ["Hai tiến trình", "Fork sao chép trạng thái bộ sinh", "KN026"], ["Hai thiết bị", "Ảnh máy bị nhân bản", "KN026"]], 5.2, 3.05, 7.5, [2.5, 3.8, 1.2]);
-source(s, "Mô đun evidence.py, capture/detectors.py, rng/detectors.py. Thực nghiệm E1: 9/9 kịch bản lỗi, 0/4 báo nhầm");
+source(s, "Mô đun evidence.py, capture/detectors.py, rng/detectors.py. Thực nghiệm E1: 12/12 kịch bản lỗi, 0/6 báo nhầm");
 
 s = content("Cách sửa nonce tùy hệ thống có giữ được trạng thái", "Phần thiết kế mật mã. Không có một cách nonce đúng cho mọi trường hợp. Với dịch vụ khởi động lại nhiều hoặc chạy nhiều bản sao, ưu tiên khóa mới cho mỗi tiến trình. Nếu không được thì GCM-SIV, vì khi nonce lặp chỉ lộ việc hai thông điệp giống nhau.");
 table(s, [["Phương án", "Điều kiện", "Khi nonce lặp", "Đánh đổi"],
@@ -227,9 +227,10 @@ table(s, [["Đo mù", "Các vòng theo thứ tự"],
   ["JavaScript, điểm yếu thật", "35%, 17%, rồi 27%"],
   ["Hạ tầng: Nghi là lỗi đúng", "18%, rồi 50%"]], 0.6, 1.8, 5.9, [2.4, 3.5], 16);
 table(s, [["Thí nghiệm", "Kết quả"],
-  ["E1: lỗi trạng thái", "Luật 9/9; kiểm định thống kê 1/9"],
+  ["E1: lỗi trạng thái", "Luật 12/12; kiểm định thống kê 3/12"],
   ["E2: luật và LLM", "F1 0,962 và 0,959; ghép không hơn"],
   ["E4: CVE theo phiên bản", "0 liên kết sai; chỉ khớp tên sai 608"],
+  ["E6: săn tìm trên log", "Luật 13/13; mô hình bất thường 4/13, báo nhầm 4/12"],
   ["E7: LLM sửa lỗi", "Quét lại chặn 27 bản sửa hỏng trên 726"],
   ["E8: chèn lệnh", "Luật 0/164 đổi; LLM sót tới 7/41"]], 6.8, 1.8, 5.9, [2.4, 3.5], 16);
 text(s, "Vòng ba của Java và JavaScript nằm ngoài kế hoạch hai vòng; mọi vòng đều công bố.", { x: 0.6, y: 6.2, w: 12.1, h: 0.45, fontSize: 18, bold: true });
@@ -253,7 +254,7 @@ source(s, "Mã nguồn: src/keynonce_guard. Hợp đồng giữa các lớp: bá
 
 s = content("Dự phòng: truy vết từ mối đe dọa đến bằng chứng", "Hướng dẫn môn học yêu cầu chuỗi: đe dọa, yêu cầu bảo mật, yêu cầu mật mã, cơ chế, kiểm thử, bằng chứng. Đây là ba dòng tiêu biểu; ma trận đủ tám yêu cầu nằm ở phụ lục A.");
 table(s, [["Mối đe dọa", "Yêu cầu bảo mật", "Yêu cầu mật mã", "Kiểm soát", "Kết quả đo"],
-  ["Nonce lặp sau khởi động lại", "SR-03: bất biến nonce giữ qua khởi động lại, song song, thử lại", "CR-03: quy tắc nonce theo từng thuật toán", "Đối chiếu nhiều lần chạy trên PCAP và telemetry", "9/9 kịch bản lỗi, 0/4 báo nhầm"],
+  ["Nonce lặp sau khởi động lại", "SR-03: bất biến nonce giữ qua khởi động lại, song song, thử lại", "CR-03: quy tắc nonce theo từng thuật toán", "Đối chiếu nhiều lần chạy trên PCAP và telemetry", "12/12 kịch bản lỗi, 0/6 báo nhầm"],
   ["Khóa nằm trong mã nguồn", "SR-01: khóa từ cơ chế được chấp nhận", "CR-01: CSPRNG hoặc DRBG", "Phân tích luồng giá trị Python, Java, JavaScript", "CamBench: 200 bắt đúng, 3 báo nhầm, 13 sót"],
   ["Thư viện có CVE", "SR-05: chỉ khẳng định khi đúng phiên bản", "CR-07: kiểm kê tới phiên bản", "SBOM, OSV, CISA KEV", "0 liên kết sai trên 1.291 cặp"]],
   0.6, 1.8, 12.1, [2.1, 2.9, 2.4, 2.5, 2.2]);

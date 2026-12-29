@@ -1,5 +1,5 @@
 {
-  "experiment": "E5 hunting analytics",
+  "experiment": "E6 hunting analytics",
   "note": "Synthetic records in documented vendor schemas; each positive has a benign control. Labels fixed before running analytics. Controlled corpus only: not evidence of accuracy on production logs.",
   "decision_unit": "(case, rule) pairs over KN021-KN025",
   "case_count": 25,
