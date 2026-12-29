@@ -319,3 +319,75 @@ def test_a_counter_with_a_key_taken_from_options(body: str, reported: bool) -> N
 def test_a_counter_with_noble(body: str, found: list) -> None:
     code = NOBLE + NEXT + f"export function run(d, key) {{ {body} }}"
     assert [f.rule_id for f in analyze({"src/a.mjs": code})] == found
+
+
+# ---------------------------------------------------------- the way of a key back to where it is from
+def counted_with(key: str, before: str = "") -> str:
+    return NEXT + f"{before}\nexports.run = async (d, o, id) => {{ {SEAL.replace('KEY', key)} }};"
+
+
+def in_class(members: str, last: str = "module.exports = Box;") -> str:
+    return NEXT + f"class Box {{ {members}\n seal(d) {{ {SEAL.replace('KEY', 'this.key')} }} }}\n{last}"
+
+
+LASTS = {
+    "helper_that_returns_it": counted_with("await imported(o.key)",
+        "async function imported(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, []); }"),
+    "made_once_by_a_helper": NEXT + "exports.make = (raw) => { let p; const load = () => p ??= Buffer.from(raw);\n"
+        f" return (d) => {{ {SEAL.replace('KEY', 'load()')} }}; }};",
+    "either_form": counted_with("Buffer.isBuffer(o.key) ? o.key : Buffer.from(String(o.key), 'hex')"),
+    "options_passed_on": NEXT + "function low({ key, d }) { " + SEAL.replace("KEY", "key") + " }\n"
+        "exports.high = (d, o) => low({ key: o.master, d });",
+    "options_spread": NEXT + "function low(d, { key }) { " + SEAL.replace("KEY", "key") + " }\n"
+        "exports.high = (d, o) => low(d, { size: 1, ...o });",
+    "set_by_a_method": in_class("key = null; async open(raw) { this.key = await load(raw); }",
+        "const load = async (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, []);\n"
+        "module.exports = Box;"),
+    "key_given_where_it_is_constructed": in_class("constructor(key) { this.key = key; }",
+        "exports.make = (o) => new Box(Buffer.from(o.key));"),
+    "key_ring": counted_with("ring.get(id)", "const ring = new Map(); exports.add = (id, k) => ring.set(id, k);"),
+    "stored_salt": counted_with("crypto.scryptSync(o.pass, process.env.SALT, 32)"),
+    "hmac_of_the_key": counted_with("crypto.createHmac('sha256', o.key).update('files').digest()"),
+}
+NEW_EACH_TIME = {
+    "helper_that_makes_one": counted_with("fresh(o.key)",
+        "function fresh(k) { return k ? crypto.createHash('sha256').update(crypto.randomBytes(32)).digest() : k; }"),
+    "one_branch_is_new": counted_with("o.key ? o.key : agree(o)"),
+    "options_with_a_new_key": NEXT + "function low(d, { key }) { " + SEAL.replace("KEY", "key") + " }\n"
+        "exports.high = (d) => low(d, { key: wasm.newKey() });",
+    "field_set_twice": in_class("open(raw) { this.key = raw; } next(o) { this.key = agree(o); }"),
+    "field_set_to_a_new_key": in_class("key = null; open(o) { this.key = agree(o); }"),
+    "constructed_with_a_new_key": in_class("constructor(key) { this.key = key; }",
+        "exports.make = (o) => new Box(agree(o));"),
+    "ring_of_new_keys": counted_with("ring.get(id)",
+        "const ring = new Map(); exports.add = (id, o) => ring.set(id, agree(o));"),
+    "new_salt": counted_with("derive(o.pass)",
+        "function derive(p) { return crypto.scryptSync(p, crypto.randomBytes(16), 32); }"),
+    "salt_of_the_message": counted_with("derive(o.pass, makeSalt())",
+        "function derive(p, salt) { return crypto.scryptSync(p, salt, 32); }"),
+    "agreement": counted_with("await crypto.subtle.deriveKey({ name: 'ECDH', public: o.pub }, o.mine, 'AES-GCM',"
+                              " false, [])"),
+    "key_of_a_session": counted_with("o.sessionKey"),
+    "salt_from_the_caller": counted_with("crypto.scryptSync(o.pass, o.salt, 32)"),
+    "given_to_a_callback": NEXT + "exports.wrap = (d, kms) => kms.withDataKey((key) => { "
+        + SEAL.replace("KEY", "key") + " });",
+    "a_clock_in_the_nonce": counted_with("o.key").replace("b.writeUInt32BE(++sent, 8)",
+        "b.writeUInt32BE(++sent, 8); b.writeUInt32BE(Date.now() / 1000, 0)"),
+}
+
+
+@pytest.mark.parametrize("name", LASTS)
+def test_a_counter_with_a_key_that_can_be_followed_back(name: str) -> None:
+    assert scan(LASTS[name]) == [("KN036", "NONCE_COUNTER_NOT_PERSISTED")]
+
+
+@pytest.mark.parametrize("name", NEW_EACH_TIME)
+def test_a_counter_with_a_key_that_may_be_new(name: str) -> None:
+    assert scan(NEW_EACH_TIME[name]) == []
+
+
+def test_a_nonce_that_the_caller_may_give() -> None:
+    code = NEXT + "exports.run = (d, key, iv) => { const n = iv ? Buffer.from(iv, 'hex') : next();\n" \
+        + SEAL.replace("KEY", "key").replace("next()", "n") + " };"
+    (found,) = analyze({"src/a.js": HEAD + code})
+    assert found.rule_id == "KN036" and found.evidence["depends_on_path"]

@@ -1,5 +1,10 @@
 # Project Documents
 
+## Báo cáo và slide
+
+- [Báo cáo (PDF)](report/BAO_CAO.pdf) · [Word](report/BAO_CAO.docx) · [nguồn Markdown](report/BAO_CAO.md)
+- [Slide bảo vệ (PDF)](report/BAO_VE.pdf) · [PowerPoint](report/BAO_VE.pptx)
+
 ## Kế hoạch cao học
 
 - [KeyNonce Guard — phạm vi, thứ tự triển khai, tiêu chí nghiệm thu và thí nghiệm E1–E8](PLAN.md)
@@ -27,10 +32,11 @@ instructions. The implementation scope and verified status are captured in the r
 
 ## Implementation and evidence
 
+- [Chi tiết từng phép đo, kể cả các vòng đo mù](evidence/CHI_TIET_PHEP_DO.md)
 - [Corpus evaluation output](evidence/corpus-evaluation.json)
 - [AI contract harness output](evidence/ai-harness-report.json)
 - [Capture (PCAP) corpus evaluation output](evidence/capture-evaluation.json)
 
-The evidence JSON files are point-in-time outputs for version `0.1.0`. Regenerate them after any
-rule, corpus, verifier or AI contract change.
+Mỗi tệp JSON trong `evidence/` là kết quả tại thời điểm chạy, không tự cập nhật theo mã. Vòng đo mù chỉ
+chạy một lần và không được tạo lại. Các tệp corpus, capture và AI harness thì chạy lại sau khi đổi luật.
 

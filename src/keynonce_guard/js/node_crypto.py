@@ -8,13 +8,27 @@ library's own documentation. A call that is not listed returns an unknown value 
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import ClassVar
 
 from tree_sitter import Node
 
 from ..naming import key_name, meaning, secret_name, words
+from .interpreter import Frame, Interpreter
 from .memory import FILE_READERS, FILE_WRITERS
-from .program import FUNCTIONS, last_name, parameters, pattern_names, text, walk
+from .program import (
+    FUNCTIONS,
+    Module,
+    callee_of,
+    function_name,
+    is_await,
+    last_name,
+    parameters,
+    pattern_names,
+    text,
+    walk,
+)
 from .values import (
     DATA,
     NOTES,
@@ -35,9 +49,6 @@ from .values import (
     join,
     origins,
 )
-
-if TYPE_CHECKING:
-    from .interpreter import Frame, Interpreter
 
 MIN_ITERATIONS = 1000
 PACKAGES = {
@@ -112,10 +123,14 @@ ZERO_IS_FINE = re.compile(r"hkdf|\bprk\b|extract|expand|salt|drbg|\bkdf|ratchet|
                           r"\bseed", re.IGNORECASE)
 # K = HMAC(K, V || 0 || seed): SP 800-90A starts its generator with a key of zeros
 DRBG = re.compile(r"((?:this\.)?#?_?[kK](?:ey)?)\s*=\s*(?!function)[^;]*hmac\w*\([^;]*\1\b", re.IGNORECASE)
-ONE_KEY = re.compile(r"key|hash|sha\d|bytes|buffer|derive|decode|parse|update", re.IGNORECASE)
+ONE_KEY = re.compile(r"key|hash|sha\d|bytes|buffer|derive|decode|encode|parse|update", re.IGNORECASE)
+STRETCHES = re.compile(r"pbkdf2|scrypt|argon2|hkdf|^derive(?:Key|Bits)$", re.IGNORECASE)
+RANDOM = re.compile(r"random|generate|ephemeral|encaps", re.IGNORECASE)
+READ_BACK = FILE_READERS | {"getItem", "getPassword"}  # a file, localStorage, the system keychain
 TRACKING = re.compile(r"telemetry|analytics|metrics|logg(?:er|ing)|tracking|tracer", re.IGNORECASE)
 PER_SESSION = re.compile(r"session|handshake|ephemeral|shared|traffic|channel", re.IGNORECASE)
 CLOCK = re.compile(r"Date\.now|new Date|hrtime|performance\.now")
+DATED = re.compile(r"\w+: (?:Date\.now\(\)|new Date\(\)[\w.()]*)(?=\s*[,}])")  # a field, no nonce
 FILES = re.compile(r"#other\.(?:fs|fs/promises|fs-extra|graceful-fs)(?:\.promises)?\.\w+$")
 SIZE = re.compile(r"(?:[lL]en(?:gth)?|LEN(?:GTH)?|[sS]ize|SIZE|[bB]its|BITS|[cC]ount|_BYTES|\bn)\)*$"
                   r"|^[^\[{'\"]*(?:[/*]|>>)\s*\d+\)*$")
@@ -138,6 +153,445 @@ def in_test_data(node: Node | None) -> bool:
             return True
         node = node.parent
     return False
+
+
+class Untraced(Exception):
+    """A step on the way to the key that the code does not show, or that makes a new key."""
+
+
+@dataclass(frozen=True)
+class Place:
+    """A function on the way from the cipher back to where the key comes from."""
+    frame: Frame
+    arguments: tuple[Node, ...] | None = None  # None: called from outside of the project
+    caller: Place | None = None
+    known: bool = True  # False: the arguments are not those of the call that is shown
+    calls: tuple[tuple[tuple[Node, ...], Place], ...] = ()  # when several calls may have run it
+
+
+class KeyRoute:
+    """Follows the text of a key back through helpers, fields and options.
+
+    A key that ends at a parameter of a function called from outside is `given`, one read from a
+    file, the environment or a keychain is `stored`. Every branch has to end there. A new key, a
+    key of one session, a key derived with a new salt and a call that is not known raise `Untraced`,
+    since a nonce may then start from zero again."""
+
+    KEY_AT: ClassVar = {"crypto.createCipheriv": 1, "crypto.subtle.encrypt": 1, "nacl.secretbox": 2,
+                        "nacl.box.after": 2}
+
+    def __init__(self, it: Interpreter, state: State) -> None:
+        self.it, self.state, self.left = it, state, 300
+        self.open: set[tuple] = set()
+        self.places: list[Place] = []
+        for frame in it.frames:
+            shown = frame.site.child_by_field_name("arguments") if frame.site is not None else None
+            callee = frame.site.child_by_field_name("function") if frame.site is not None else None
+            self.places.append(Place(
+                frame, None if frame.site is None else self._listed(shown),
+                self.places[-1] if self.places else None,
+                not frame.inline and last_name(callee) not in ("call", "apply")))
+
+    @staticmethod
+    def _listed(arguments: Node | None) -> tuple[Node, ...]:
+        return tuple(a for a in arguments.named_children if a.type != "comment") \
+            if arguments is not None else ()
+
+    def ends(self, api: str, node: Node) -> set[str]:
+        """{"given"}, {"stored"} or both; empty when some part of the way is not known"""
+        at, here = self.KEY_AT.get(api), self.places[-1]
+        try:
+            if api.startswith("noble."):  # gcm(key, nonce).encrypt(data)
+                made = node.child_by_field_name("function").child_by_field_name("object")
+                if made is not None and made.type == "identifier":
+                    made = next((v for d in walk(here.frame.node) if d.type == "variable_declarator"
+                                 and text(d.child_by_field_name("name")) == text(made)
+                                 and (v := d.child_by_field_name("value")) is not None), None)
+                if made is not None and made.type == "call_expression":
+                    node, at = made, 0
+            arguments = self._listed(node.child_by_field_name("arguments"))
+            if at is None or at >= len(arguments):
+                return set()
+            return self.follow(arguments[at], here, ()) & {"given", "stored"}
+        except Untraced:
+            return set()
+
+    def all(self, nodes: Iterable[Node], place: Place, path: tuple[str, ...]) -> set[str]:
+        """Every one of them has to end; `null` and "" say that there is no key yet."""
+        return set().union(*[self.follow(n, place, path) for n in nodes
+                             if text(n) not in ("null", "undefined", '""', "''", "false")])
+
+    def follow(self, node: Node | None, place: Place, path: tuple[str, ...]) -> set[str]:
+        """`path`: the fields that are still to be taken from the value, `options.key` -> ("key",)"""
+        self.left -= 1
+        if node is None or self.left < 0:
+            raise Untraced
+        kind = node.type
+        if kind in ("parenthesized_expression", "as_expression", "satisfies_expression",
+                    "non_null_expression", "await_expression"):
+            return self.follow(node.named_children[0], place, path)
+        if kind in ("string", "number"):
+            return {"fixed"}
+        if kind == "template_string":
+            return self.all([c.named_children[0] for c in node.named_children
+                             if c.type == "template_substitution"], place, ()) | {"fixed"}
+        if kind == "ternary_expression":
+            return self.all([node.child_by_field_name("consequence"),
+                             node.child_by_field_name("alternative")], place, path)
+        if kind == "binary_expression" and text(node.child_by_field_name("operator")) in ("||", "??"):
+            return self.all([node.child_by_field_name("left"), node.child_by_field_name("right")],
+                            place, path)
+        if kind in ("assignment_expression", "augmented_assignment_expression"):
+            return self.follow(node.child_by_field_name("right"), place, path)
+        if kind == "object" and path:
+            return self._entry(node, place, path)
+        if kind == "member_expression":
+            return self._member(node, place, path)
+        if kind == "identifier":
+            return self._name(node, place, path)
+        if kind == "call_expression":
+            return self._call(node, place, path)
+        if kind == "new_expression":
+            made = self._listed(node.child_by_field_name("arguments"))
+            if text(node.child_by_field_name("constructor")) in ("Uint8Array", "Buffer", "Map") and made:
+                return self.follow(made[0], place, path)
+        raise Untraced
+
+    def _entry(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        for entry in reversed(node.named_children):
+            if entry.type == "spread_element":
+                return self.follow(entry.named_children[0], place, path)
+            name = entry.child_by_field_name("key") or entry
+            if text(name).strip("'\"") == path[0]:
+                if entry.type == "shorthand_property_identifier":
+                    return self._named(text(entry), place, path[1:])
+                return self.follow(entry.child_by_field_name("value"), place, path[1:])
+        raise Untraced
+
+    def _member(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        owner, name = node.child_by_field_name("object"), text(node.child_by_field_name("property"))
+        if text(owner) in ("process.env", "import.meta.env"):
+            return {"stored"}
+        if PER_SESSION.search(name):
+            raise Untraced
+        if owner.type == "this":
+            return self._field(name, place, path)
+        return self.follow(owner, place, (name, *path))
+
+    def _call(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        callee, given = callee_of(node), self._listed(node.child_by_field_name("arguments"))
+        if is_await(node):
+            return self.follow(given[-1], place, path)
+        name = last_name(callee)
+        owner = callee.child_by_field_name("object") if callee.type == "member_expression" else None
+        if name in READ_BACK and not PER_SESSION.search(text(callee)):
+            return {"stored"}
+        followed = self._followed(callee, owner, name, place)
+        if followed:
+            try:
+                return set().union(*[self._returned(c, given, place, path) for c in followed])
+            except Untraced:
+                if any(RANDOM.search(text(c.node)) for c in followed):
+                    raise
+        elif STRETCHES.search(name):
+            return self._stretched(name, given, place)
+        if name == "update" and owner is not None and given:  # createHmac("sha256", key).update(use)
+            return self.all([owner, given[0]], place, ())
+        if name in ("createHash", "createHmac", "createSecretKey", "from", "String") and given:
+            return self.follow(given[1 if name == "createHmac" and len(given) > 1 else 0], place, path)
+        if name == "get" and owner is not None:
+            return self._ring(owner, place, path)
+        if owner is not None and name in _KEEPS | {"digest", "map", "filter", "find", "padEnd",
+                                                   "padStart"} - {"pop", "shift", "at", "split"}:
+            return self.follow(owner, place, path)
+        if name == "importKey" and len(given) > 1:
+            return self.follow(given[1], place, path)
+        named = [a for a in given if a.type not in ("string", "number", "array")]
+        if len(named) <= 1 and given and ONE_KEY.search(name) and not RANDOM.search(name):
+            return self.follow((named or given)[0], place, path)
+        raise Untraced
+
+    def _ring(self, table: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        """`keys.get(id)`: what `keys.set(id, key)` put there, or the table that was handed over"""
+        name, puts = text(table), []
+        for node in walk(self._root(place.frame.node)):
+            if node.type == "call_expression" and text(callee_of(node)) == f"{name}.set":
+                given = self._listed(node.child_by_field_name("arguments"))
+                puts.append((given[-1], self._function_of(node)))
+        if len(puts) > 2:
+            raise Untraced
+        if puts:
+            return set().union(*[self.follow(v, self._writer(f, place), path) for v, f in puts])
+        return self.follow(table, place, path)
+
+    def _stretched(self, name: str, given: tuple[Node, ...], place: Place) -> set[str]:
+        """A password gives the same key again when its salt is the same. A salt that the caller
+        gives may be new for every message."""
+        if name in ("deriveKey", "deriveBits") and len(given) > 1 and given[0].type == "object":
+            if re.search(r"DH|X25519|X448", text(given[0])):
+                raise Untraced
+            salt, secret = self._entry(given[0], place, ("salt",)), given[1]
+        else:
+            first = 1 if re.search("hkdf", name, re.IGNORECASE) else 0
+            if len(given) < first + 2:
+                raise Untraced
+            secret, salt = given[first], self.follow(given[first + 1], place, ())
+        if "given" in salt:
+            raise Untraced
+        return salt | self.follow(secret, place, ())
+
+    def _followed(self, callee: Node, owner: Node | None, name: str, place: Place) -> list:
+        """The functions of the project that a call can reach."""
+        it, frame = self.it, place.frame
+        if frame.scope is None:
+            return []
+        if owner is None:
+            found = it.lookup(name, self.state, frame) if callee.type == "identifier" else None
+        elif owner.type == "this":
+            cid = frame.owner or self._class_of(frame)
+            while cid is not None and name not in it.classes[cid].methods:
+                cid = next((a[1] for a in it.classes[cid].parent if a[0] == "k"), None)
+            if cid is None:
+                return []
+            info = it.classes[cid]
+            return [Frame(info.module, info.methods[name], info.scope, frame.this, cid)]
+        elif owner.type == "identifier":
+            held_by = it.lookup(text(owner), self.state, frame)
+            if not held_by or any(a[0] != "o" for a in held_by):
+                return []
+            found = it.get(held_by, name, self.state.copy())
+        else:
+            return []
+        if not found or any(a[0] != "f" for a in found):
+            return []
+        made = [it.closures[a[1]] for a in found]
+        return [Frame(c.module, c.node, c.scope, c.this, c.owner) for c in made]
+
+    def _class_of(self, frame: Frame) -> int | None:
+        """The class around an arrow function in one of its methods"""
+        node = frame.node
+        while node is not None and node.type != "class_body":
+            node = node.parent
+        return next((i for i, c in self.it.classes.items() if node is not None
+                     and c.node.id == node.parent.id), None)
+
+    def _returned(self, frame: Frame, given: tuple[Node, ...], place: Place,
+                  path: tuple[str, ...]) -> set[str]:
+        body = frame.node.child_by_field_name("body")
+        if body is None:
+            raise Untraced
+        shown = [body] if body.type != "statement_block" else [
+            r.named_children[0] for r in walk(body, into=False)
+            if r.type == "return_statement" and r.named_children]
+        if (frame.node.id, path) in self.open:
+            return set()
+        self.open.add((frame.node.id, path))
+        try:
+            ends = self.all(shown, Place(frame, given, place), path)
+        finally:
+            self.open.discard((frame.node.id, path))
+        if not ends:
+            raise Untraced
+        return ends
+
+    def _name(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        return self._named(text(node), place, path)
+
+    def _named(self, name: str, place: Place, path: tuple[str, ...]) -> set[str]:
+        if PER_SESSION.search(name):
+            raise Untraced
+        around = place.frame.node
+        while around is not None:
+            if around.type in FUNCTIONS or around.parent is None:
+                key = (around.id, name, path)
+                if key in self.open:  # key = Buffer.from(key)
+                    return set()
+                self.open.add(key)
+                try:
+                    ends = self._bound(name, around, place, path)
+                finally:
+                    self.open.discard(key)
+                if ends is not None:
+                    return ends
+            around = around.parent
+        raise Untraced
+
+    def _bound(self, name: str, around: Node, place: Place, path: tuple[str, ...]) -> set[str] | None:
+        """What the function `around`, or the module, gives to a name; None when it has no such name."""
+        module = around.parent is None
+        found, values = False, []
+        for node in walk(around, into=module):
+            if node.type == "variable_declarator" and (
+                    not module or self._function_of(node) is None):
+                taken = self._taken(node.child_by_field_name("name"), name)
+                if taken is not None:
+                    found = True
+                    value = node.child_by_field_name("value")
+                    if value is not None:
+                        values.append((value, (*taken, *path), place))
+        at = None
+        if not module:
+            for index, parameter in enumerate(parameters(around)):
+                taken = self._taken(parameter, name)
+                if taken is not None:
+                    at, found = (index, parameter, taken), True
+        if not found:
+            return None
+        written = {}
+        for node in walk(around):
+            if node.type in ("assignment_expression", "augmented_assignment_expression") \
+                    and text(node.child_by_field_name("left")) == name:
+                right = node.child_by_field_name("right")
+                if text(right) not in ("null", "undefined"):
+                    written[text(right)] = (right, self._function_of(node))
+        ends: set[str] = set()
+        if module and len(written) + len(values) > 1 and not all(
+                text(v) in ("null", "undefined") for v, *_ in values):
+            raise Untraced
+        for value, rest, where in values:
+            ends |= self.all([value], where, rest)
+        for right, function in written.values():
+            where = place
+            if module or function is not None and function.id != place.frame.node.id:
+                where = self._writer(function, place)
+            ends |= self.all([right], where, path)
+        if at is not None:
+            ends |= self._parameter(*at, around, place, path)
+        if not ends:
+            raise Untraced
+        return ends
+
+    @staticmethod
+    def _function_of(node: Node) -> Node | None:
+        node = node.parent
+        while node is not None and node.type not in FUNCTIONS:
+            node = node.parent
+        return node
+
+    def _writer(self, function: Node | None, place: Place) -> Place:
+        """The function that sets a variable or a field that others read, with the calls of it."""
+        frame = place.frame
+        if function is None:
+            return Place(Frame(frame.module, self._root(frame.node), frame.scope, frame.this,
+                               frame.owner), known=False)
+        name, made = function_name(function), "call_expression"
+        if name == "constructor":
+            around = function.parent.parent
+            name, made = text(around.child_by_field_name("name")), "new_expression"
+        inner = Frame(frame.module, function, frame.scope, frame.this, frame.owner)
+        if not name:
+            return Place(inner, known=False)
+        calls = []
+        for path, module in self.it.program.modules.items():
+            if self.it.is_test(path) or not re.search(rf"(?<![\w$]){re.escape(name)}\s*\(", module.text):
+                continue
+            for node in walk(module.root):
+                if node.type == made and last_name(node.child_by_field_name(
+                        "constructor") if made == "new_expression" else callee_of(node)) == name:
+                    calls.append((self._listed(node.child_by_field_name("arguments")),
+                                  self._around(node, module, frame)))
+        if len(calls) > 4:
+            return Place(inner, known=False)
+        return Place(inner, calls=tuple(calls))
+
+    def _around(self, node: Node, module: Module, frame: Frame) -> Place:
+        """The place of a call that no run went through: its function is taken to be called from
+        outside, unless the project calls it as well."""
+        function = self._function_of(node) or module.root
+        scope = next((c.scope for c in self.it.closures.values() if c.module is module),
+                     frame.scope if module is frame.module else None)
+        name = function_name(function) if function.type in FUNCTIONS else ""
+        called = name and re.search(rf"(?<!function )(?<![\w$]){re.escape(name)}\s*\("
+                                    r"(?![^()]*\)[^;(){}]*\{)", module.text)
+        return Place(Frame(module, function, scope, UNKNOWN), known=not called)
+
+    @staticmethod
+    def _root(node: Node) -> Node:
+        while node.parent is not None:
+            node = node.parent
+        return node
+
+    def _taken(self, pattern: Node | None, name: str) -> tuple[str, ...] | None:
+        """Where a pattern takes a name from: `{ a: { key } }` -> ("a", "key")"""
+        if pattern is None:
+            return None
+        if pattern.type in ("identifier", "shorthand_property_identifier_pattern"):
+            if text(pattern) != name:
+                return None
+            return () if pattern.type == "identifier" else (name,)
+        if pattern.type in ("required_parameter", "optional_parameter"):
+            return self._taken(pattern.child_by_field_name("pattern"), name)
+        if pattern.type in ("assignment_pattern", "object_assignment_pattern"):
+            return self._taken(pattern.child_by_field_name("left"), name)
+        if pattern.type == "object_pattern":
+            for child in pattern.named_children:
+                inner = child.child_by_field_name("value") if child.type == "pair_pattern" else child
+                taken = self._taken(inner, name)
+                if taken is not None:
+                    return (text(child.child_by_field_name("key")), *taken) \
+                        if child.type == "pair_pattern" else taken
+        elif name in pattern_names(pattern):
+            raise Untraced  # an element of a list
+        return None
+
+    def _parameter(self, index: int, parameter: Node, taken: tuple[str, ...], around: Node,
+                   place: Place, path: tuple[str, ...]) -> set[str]:
+        if around.id != place.frame.node.id:  # of a function around this one
+            place = next((p for p in reversed(self.places) if p.frame.node.id == around.id), None)
+            if place is None:
+                return {"given"}  # it made this function for a caller
+        if not place.known:
+            raise Untraced
+        if place.calls:
+            return set().union(*[self._parameter(index, parameter, taken, around, Place(
+                place.frame, given, caller), path) for given, caller in place.calls])
+        if place.arguments is None:
+            return {"given"}
+        if index < len(place.arguments):
+            if any(a.type == "spread_element" for a in place.arguments[:index + 1]):
+                raise Untraced
+            return self.all([place.arguments[index]], place.caller, (*taken, *path))
+        default = parameter.child_by_field_name("right") or parameter.child_by_field_name("value")
+        return self.follow(default, place, (*taken, *path))
+
+    def _field(self, name: str, place: Place, path: tuple[str, ...]) -> set[str]:
+        """`this.key`, set at one place of the class"""
+        body = place.frame.node
+        while body is not None and body.type != "class_body":
+            body = body.parent
+        label = text(body.parent.child_by_field_name("name")) if body is not None else ""
+        if body is None or PER_SESSION.search(f"{label} {name}"):
+            raise Untraced
+        key = (body.id, "this." + name, path)
+        if key in self.open:
+            return set()
+        written: dict[str, tuple[Node, Node | None]] = {}
+        for node in walk(body):
+            left = value = None
+            if node.type in ("assignment_expression", "augmented_assignment_expression"):
+                left, value = node.child_by_field_name("left"), node.child_by_field_name("right")
+                left = left if text(left) == f"this.{name}" else None
+            elif node.type in ("field_definition", "public_field_definition") and node.parent.id == body.id:
+                left = node.child_by_field_name("property") or node.child_by_field_name("name")
+                left, value = left if text(left) == name else None, node.child_by_field_name("value")
+            if left is not None and value is not None and text(value) not in ("null", "undefined"):
+                written[text(value)] = (value, self._function_of(node))
+        if len(written) > 1:
+            raise Untraced
+        for value, function in written.values():
+            self.open.add(key)
+            try:
+                return self.follow(value, self._writer(function, place), path)
+            finally:
+                self.open.discard(key)
+        made = next((n for n in body.named_children if n.type == "method_definition"
+                     and text(n.child_by_field_name("name")) == "constructor"), None)
+        for index, parameter in enumerate(parameters(made) if made is not None else ()):
+            # constructor(private readonly key: Buffer)
+            if re.match(r"(?:private|protected|public|readonly)\b", text(parameter)) \
+                    and name in pattern_names(parameter):
+                return self._parameter(index, parameter, (), made, self._writer(made, place), path)
+        raise Untraced
 
 
 class Library:
@@ -328,7 +782,7 @@ class Library:
                                 partial=True)
         elif facts["key"] != "fresh" and self._from_key(value, key, node, frame):
             found = self.report(it, "KN003", f"{what}_DERIVED_FROM_KEY", api, node, frame, facts)
-        elif kinds == {"held"} and mode not in ("CBC", "ECB"):
+        elif "held" in kinds <= {"held", "unknown"} and mode not in ("CBC", "ECB"):
             self._counted(it, value, key, facts, api, node, state, frame)
         for source in ("prng", "time"):
             if source in kinds:
@@ -344,120 +798,24 @@ class Library:
         TLS, SSH and Noise count from zero too, correctly: their key is new in each session. So the
         key must come from a file or the environment, or, when the counter belongs to the module,
         from outside of it."""
-        names = {a[1] for a in origins(value, state) if a[0] == "e"}
+        names = {a[1] for a in origins(value, state) if a[0] == "e"}  # the rest may come from the caller
+        makers = [frame.node, *[w.function for n in names
+                                for w in it.memory.writes.get(n.split(":")[1], ()) if w.function]]
         if not names or not all(it.is_counter(n) for n in names) \
-                or CLOCK.search(text(frame.node)):
+                or any(CLOCK.search(DATED.sub("", text(f))) for f in makers):
             return
         origin = self.kinds(key, state)
         stored = origin & {"env", "file"}  # a mix of parts would not be: `combine` keeps the best
         shared = all(n.startswith("var:") for n in names)
-        given = shared and origin and origin <= {"unknown", "held"}
-        if stored or given and self._from_caller(it, api, node):
+        ends = {"stored"} if stored or origin == {"data"} else set()
+        if not ends and origin and origin <= {"unknown", "held"}:
+            ends = KeyRoute(it, state).ends(api, node)
+        if "stored" in ends or shared and "given" in ends:
             self.report(it, "KN036", "NONCE_COUNTER_NOT_PERSISTED", api, node, frame, facts,
+                        partial="unknown" in self.kinds(value, state),
                         counter=", ".join(sorted(n.split(":")[1] for n in names)),
                         counter_scope="process" if shared else "object",
-                        key_origin="stored" if stored else "given")
-
-    @staticmethod
-    def _same_key(call: Node) -> Node | None:
-        """The part of a call that decides the key: the same input gives the same key."""
-        callee = call.child_by_field_name("function")
-        name, arguments = last_name(callee), call.child_by_field_name("arguments")
-        given = [a for a in arguments.named_children if a.type != "comment"] if arguments else []
-        if name in ("digest", "slice", "subarray"):
-            return callee.child_by_field_name("object")
-        if name == "importKey" and len(given) > 1:
-            return given[1]
-        if name in ("from", "createSecretKey") and given:
-            return given[0]
-        named = [a for a in given if a.type not in ("string", "number")]
-        return named[0] if len(named) == 1 and ONE_KEY.search(name) else None
-
-    def _behind(self, shown: Node, function: Node) -> Node:
-        """As Buffer, await importKey("raw", key, ...), options.key: goes back to `key`, `options`
-        or a field of `this`."""
-        for _ in range(8):
-            inner = shown.child_by_field_name("object") or (
-                shown.named_children[0] if shown.type in (
-                    "as_expression", "parenthesized_expression", "non_null_expression",
-                    "await_expression") else None)
-            if shown.type == "member_expression" and inner.type == "this":
-                break
-            if shown.type == "call_expression":
-                inner = self._same_key(shown)
-            elif shown.type == "identifier":
-                inner = self._given_to(shown, function)
-            if inner is None:
-                break
-            shown = inner
-        return shown
-
-    @staticmethod
-    def _given_to(name: Node, function: Node) -> Node | None:
-        """The value in `const name = value` or `const { name } = value`."""
-        return next((v for d in walk(function) if d.type == "variable_declarator"
-                     and text(name) in pattern_names(d.child_by_field_name("name"))
-                     and (v := d.child_by_field_name("value")) is not None), None)
-
-    def _from_constructor(self, it: Interpreter, frame: Frame, name: str) -> bool:
-        """`constructor(key) { this.key = key }` in a class that only its users construct."""
-        body = frame.node
-        while body is not None and body.type != "class_body":
-            body = body.parent
-        label = text(body.parent.child_by_field_name("name")) if body is not None else ""
-        if not label or PER_SESSION.search(f"{label} {name}") or any(
-                re.search(rf"\bnew {re.escape(label)}\b", m.text)
-                for path, m in it.program.modules.items() if not it.is_test(path)):
-            return False
-        made = next((n for n in body.named_children if n.type == "method_definition"
-                     and text(n.child_by_field_name("name")) == "constructor"), None)
-        writes = [n for n in walk(body) if n.type == "assignment_expression"
-                  and text(n.child_by_field_name("left")) == f"this.{name}"
-                  and text(n.child_by_field_name("right")) not in ("null", "undefined")]
-        if made is None or len(writes) > 1:
-            return False
-        taken = parameters(made)
-        if not writes:  # constructor(private readonly key: Buffer)
-            return any(re.match(r"(?:private|protected|public|readonly)\b", text(p))
-                       and name in pattern_names(p) for p in taken)
-        given = self._behind(writes[0].child_by_field_name("right"), made)
-        return given.type == "identifier" and any(text(given) in pattern_names(p) for p in taken)
-
-    def _from_caller(self, it: Interpreter, api: str, node: Node) -> bool:
-        """The key is a parameter that goes back to a function called from outside. A key that is
-        derived or unwrapped on the way may be new for every message."""
-        place = {"crypto.createCipheriv": 1, "crypto.subtle.encrypt": 1, "nacl.secretbox": 2}.get(api)
-        call: Node | None = node
-        if api.startswith("noble."):  # gcm(key, nonce).encrypt(data)
-            made = node.child_by_field_name("function").child_by_field_name("object")
-            if made is not None and made.type == "identifier":
-                made = self._given_to(made, it.frames[-1].node)
-            if made is not None and made.type == "call_expression":
-                call, place = made, 0
-        for frame in reversed(it.frames):
-            args = [c for c in call.child_by_field_name("arguments").named_children
-                    if c.type != "comment"] if call is not None and place is not None else []
-            if place is None or place >= len(args):
-                return False
-            shown = args[place]
-            shown = self._behind(shown, frame.node)
-            if shown.type == "member_expression":
-                return self._from_constructor(it, frame, text(shown).removeprefix("this."))
-            around, place = frame.node, None
-            while around is not None and place is None:
-                if around.type in FUNCTIONS:
-                    place = next((i for i, p in enumerate(parameters(around)) if text(
-                        shown) in pattern_names(p)), None)
-                around = around.parent
-            if place is None or shown.type != "identifier":
-                return False
-            if around is not None and not any(text(shown) in pattern_names(p)
-                                              for p in parameters(frame.node)):
-                return True  # of the function around it, which made this one for a caller
-            call = frame.site
-            if call is None:
-                return True
-        return True
+                        key_origin="given" if "given" in ends else "stored")
 
     def _from_key(self, value: Value, key: Value, node: Node, frame: Frame) -> bool:
         """`createCipheriv(alg, key, key.slice(0, 16))`: the same IV for as long as the key lives."""

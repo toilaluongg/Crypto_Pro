@@ -1,6 +1,8 @@
 # KeyNonce Guard – Công cụ kiểm tra trước phát hành theo Topic 03
 
 > **Kế hoạch cao học · Bản 5 · 19/12/2026**
+> **Trạng thái hiện tại nằm ở [báo cáo](report/BAO_CAO.md) và [chi tiết phép đo](evidence/CHI_TIET_PHEP_DO.md).** Tệp này giữ nguyên kế hoạch ngày 19/12/2026. Số test, tên nhánh và cột "Phần còn lại" là của thời điểm đó.
+>
 > Các tiêu chí nghiệm thu dưới đây là mục tiêu triển khai. Kết quả thử cục bộ được ghi riêng và chưa chứng minh mức độ sẵn sàng của nhánh `main`.
 
 **Topic 03 · Cao học.** Chạy cùng chương trình nhiều lần, thu bằng chứng rồi đưa cả bộ vào hệ thống. Hệ thống tự phân loại dữ liệu, phân tích từng lần chạy, so sánh giữa các lần và xuất một báo cáo đánh giá bảo mật. Người dùng chỉ cần nộp dữ liệu và xem kết quả. PCAP là một lựa chọn.
@@ -17,7 +19,7 @@
 
 ## Bằng chứng hiện có
 
-Bản cục bộ trên nhánh `feat/review-compare-ci` đã qua 175 test, Docker và thử trình duyệt. Mốc [`main` tại 2b4b1e4](https://github.com/toilaluongg/Crypto_Pro/tree/2b4b1e4) chưa chứa các thay đổi này. Kết quả trên 1.291 cặp đánh giá và 25 tình huống log có nhãn chỉ áp dụng cho bộ đã đo. Từ 21/12/2026, `capture/runs.py` trên `main` gán lần chạy theo `runs.json`, thư mục hoặc tên `run-N`, và báo chưa xác định nếu thiếu căn cứ. Tệp trùng nội dung bị loại để không đếm đôi finding. Log dùng chung quy tắc và mã lần chạy với PCAP. `POST /api/v1/bundles` và `bundle-scan` nhận một ZIP trộn PCAP, log và SBOM, rồi ghép theo mã lần chạy với gate gộp. Báo cáo SBOM hiển thị độ phủ x/y và không cho PASS khi độ phủ chưa đủ.
+Bản cục bộ trên nhánh `feat/review-compare-ci` đã qua 175 test (số lúc lập kế hoạch), Docker và thử trình duyệt. Mốc [`main` tại 2b4b1e4](https://github.com/toilaluongg/Crypto_Pro/tree/2b4b1e4) chưa chứa các thay đổi này. Kết quả trên 1.291 cặp đánh giá và 25 tình huống log có nhãn chỉ áp dụng cho bộ đã đo. Từ 21/12/2026, `capture/runs.py` trên `main` gán lần chạy theo `runs.json`, thư mục hoặc tên `run-N`, và báo chưa xác định nếu thiếu căn cứ. Tệp trùng nội dung bị loại để không đếm đôi finding. Log dùng chung quy tắc và mã lần chạy với PCAP. `POST /api/v1/bundles` và `bundle-scan` nhận một ZIP trộn PCAP, log và SBOM, rồi ghép theo mã lần chạy với gate gộp. Báo cáo SBOM hiển thị độ phủ x/y và không cho PASS khi độ phủ chưa đủ.
 
 **Ví dụ cần xử lý đúng.** SBOM Cosign có 258 PURL, bộ dữ liệu offline thiếu 254 mục. Ngày 21/12/2026, `go.mod` của Cosign v3.1.7 cho kết quả offline 3/294 (CONDITIONAL vì độ phủ) và online 294/294 với 0 advisory áp dụng ([bằng chứng](evidence/cosign-sbom-coverage.json)). Hai bộ log OTRF đọc được nhưng thiếu nhãn dương độc lập. Người dùng cần thấy ngay phần chưa xác minh để tránh kết luận an toàn từ số 0.
 

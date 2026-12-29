@@ -9,6 +9,9 @@ AI chỉ giải thích evidence đã được làm sạch.
 
 ## Tài liệu dự án
 
+- **Báo cáo đồ án:** [PDF](docs/report/BAO_CAO.pdf) · [Word](docs/report/BAO_CAO.docx) · [nguồn Markdown](docs/report/BAO_CAO.md)
+- **Slide bảo vệ:** [PDF](docs/report/BAO_VE.pdf) · [PowerPoint](docs/report/BAO_VE.pptx)
+- [Chi tiết từng phép đo và giới hạn](docs/evidence/CHI_TIET_PHEP_DO.md)
 - [Proposal, guideline, revised requirements và evidence](docs/README.md)
 - [Hướng dẫn sử dụng](docs/USER_GUIDE.md) · [Kịch bản demo](docs/DEMO_SCRIPT.md) · [API](docs/API.md)
 - [Rule](docs/RULES.md) · [Traceability](docs/TRACEABILITY.md)

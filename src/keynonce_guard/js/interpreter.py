@@ -354,10 +354,10 @@ class Interpreter:
     def is_counter(self, held_name: str) -> bool:
         """`n` starts as a number in the code and is only ever increased or set to a number."""
         name = held_name.split(":")[1]
-        starts, writes = self.starts.get(held_name), self.memory.writes.get(name, [])
-        return bool(starts) and bool(writes) and all(
-            len(v) == 1 and isinstance(next(iter(v))[1], int) for v in starts
-            if next(iter(v))[0] == "c") and all(next(iter(v))[0] == "c" for v in starts) \
+        # read in a loop it is the first number or what it became
+        starts = [v - held(held_name) for v in self.starts.get(held_name, ())]
+        writes = self.memory.writes.get(name, [])
+        return any(starts) and all(a[0] == "c" and isinstance(a[1], int) for v in starts for a in v) \
             and any(w.step for w in writes) and all(w.step or w.reset for w in writes)
 
     def is_table(self, value: Value, name: str, path: str) -> bool:
