@@ -196,3 +196,23 @@ def test_javascript_round_three_adds_up() -> None:
     assert f"{judged['real_weakness_open']['hit']}/{judged['real_weakness_open']['of']} (27%" in report
     pooled = 57 + 52 + caught["hit"], 64 + 76 + caught["of"]  # Python and Java, section 11.2
     assert f"{pooled[0]}/{pooled[1]} ({pooled[0] / pooled[1]:.0%})" in report
+
+
+def test_javascript_round_four_adds_up() -> None:
+    data = json.loads((ROOT / "docs/evidence/blind-js-round-4.json").read_text("utf-8"))
+    plan = json.loads((ROOT / "docs/evidence/blind-js-protocol-4.json").read_text("utf-8"))
+    run, old = data["results"], data["results"]["same_sample_old_build"]
+    assert run["source_sha256"] == plan["frozen_source_sha256"]
+    assert run["scan"]["packages"] == len(data["packages"]) == plan["sampling"]["packages"]
+    report = (ROOT / "docs/report/BAO_CAO.md").read_text("utf-8")
+    for build in (run, old):
+        count = build["counter"]
+        assert {k: count[k]["of"] for k in data["counter_labels"]} == data["counter_labels"]
+        for field in ("hit", "of"):
+            assert count["stored+given"][field] == count["stored"][field] + count["given"][field]
+        for part in ("stored+given", "fresh"):  # hits and false alarms stand side by side
+            assert f"| {count[part]['hit']}/{count[part]['of']}" in report
+    for part, pairs in (("stored+given", "pairs_stored_given"), ("fresh", "pairs_fresh")):
+        assert run["counter"][part]["hit"] - old["counter"][part]["hit"] \
+            == old[pairs]["only_new"] - old[pairs]["only_old"]
+    assert sum(run["false_alarms"].values()) == run["counter"]["fresh"]["hit"]

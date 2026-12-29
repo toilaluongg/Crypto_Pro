@@ -842,7 +842,8 @@ nonce bị thay bằng byte 0 được bắt 80%, 73% rồi 82%. Chỉ 35%, 17% 
 "Cần xác minh" trước khi coi là lỗi.
 
 Giới hạn: khóa đi qua lớp lưu trữ do nơi gọi đưa vào, đường dẫn tệp không rõ và mã rút gọn cho giá trị "không biết". KN036 còn bỏ
-sót nhiều (vòng JS-3 bắt 13/58), nên không có KN036 không có nghĩa là bộ đếm đã được lưu.
+sót nhiều (bắt 13/58 ở vòng JS-3, 12/24 ở vòng JS-4C), nên không có KN036 không có nghĩa là bộ đếm đã được lưu. KN036 cũng có thể
+báo nhầm (5/25 ở JS-4C) khi hàm mã hóa được export nhưng dự án luôn đưa vào khóa mới. Hãy xem khóa đến từ đâu trước khi sửa.
 
 ## Lỗi cần đọc hai câu lệnh cùng lúc
 

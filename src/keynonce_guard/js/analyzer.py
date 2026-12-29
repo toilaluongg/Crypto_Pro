@@ -16,7 +16,7 @@ from .memory import Memory
 from .node_crypto import Library
 from .program import Program
 
-VERSION = "0.2.2"
+VERSION = "0.2.3"
 TOOL_ID = "node-crypto-analyzer"
 _ALGORITHM = re.compile(r"[A-Za-z0-9/_.+-]{1,48}")
 # an operation that uses a derived key says more than the derivation itself

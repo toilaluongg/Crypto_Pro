@@ -331,6 +331,7 @@ def in_class(members: str, last: str = "module.exports = Box;") -> str:
 
 
 LASTS = {
+    "first_of_several": in_class("constructor(o) { this.key = o.keys.map((k) => Buffer.from(k))[0]; }"),
     "helper_that_returns_it": counted_with("await imported(o.key)",
         "async function imported(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, []); }"),
     "made_once_by_a_helper": NEXT + "exports.make = (raw) => { let p; const load = () => p ??= Buffer.from(raw);\n"
@@ -350,6 +351,9 @@ LASTS = {
     "hmac_of_the_key": counted_with("crypto.createHmac('sha256', o.key).update('files').digest()"),
 }
 NEW_EACH_TIME = {
+    "called_on_the_spot": NEXT + "function step(g) { return new Promise((ok) => ok(g().next())); }\n"
+        "exports.run = (d) => step(function* () { const [k] = yield make(); return yield function (key) {"
+        " return step(function* () { " + SEAL.replace("KEY", "key") + " }); }(k); });",
     "helper_that_makes_one": counted_with("fresh(o.key)",
         "function fresh(k) { return k ? crypto.createHash('sha256').update(crypto.randomBytes(32)).digest() : k; }"),
     "one_branch_is_new": counted_with("o.key ? o.key : agree(o)"),
@@ -384,6 +388,15 @@ def test_a_counter_with_a_key_that_can_be_followed_back(name: str) -> None:
 @pytest.mark.parametrize("name", NEW_EACH_TIME)
 def test_a_counter_with_a_key_that_may_be_new(name: str) -> None:
     assert scan(NEW_EACH_TIME[name]) == []
+
+
+def test_a_password_in_the_code_with_a_new_salt() -> None:
+    """The password is a finding, the counter is not: the key is new for each message."""
+    code = NEXT + "const derive = (p, salt) => { let k = crypto.pbkdf2Sync(p, salt, 500000, 32, 'sha256');" \
+        " k = crypto.pbkdf2Sync(k, Buffer.concat([salt, Buffer.from('v1')]), 100000, 32, 'sha256');" \
+        " return k; };\nconst lock = (d, p) => { const salt = SALT; " \
+        + SEAL.replace("KEY", "derive(p, salt)") + " };\nconst done = lock('x', 'a password for the demo');"
+    assert scan(code.replace("SALT", "crypto.randomBytes(32)")) == [("KN001", "KEY_CONSTANT")]
 
 
 def test_a_nonce_that_the_caller_may_give() -> None:

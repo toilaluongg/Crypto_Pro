@@ -657,7 +657,7 @@ Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫ
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1887 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1916 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -708,6 +708,15 @@ Java là vòng JV-3, vòng thứ ba, nằm ngoài kế hoạch hai vòng. Bắt 
 
 Nói cách khác, trên khóa và nonce phần do sửa là từ 77% lên 82%. Phần còn lại của mức tăng so với 73% ở JS-2 là do mẫu khác. Mô tả đúng mã 101/112 (90%).
 
+**Riêng luật bộ đếm trong RAM, vòng JS-4C.** Sau JS-3 nhóm sửa cách công cụ lần theo khóa qua hàm phụ, tham số và thuộc tính. Vì vậy 13/58 không còn mô tả bản đang dùng, và nhóm đo thêm một vòng hẹp chỉ cho luật này: đăng ký trước, 200 gói npm mới, chạy một lần, chạy cả bản cũ trên cùng mẫu.
+
+| Nonce thay bằng bộ đếm trong RAM, vòng JS-4C | Bản cũ | Bản đóng băng |
+|---|---|---|
+| Khóa sống lâu hơn tiến trình: báo là đúng | 10/24 | 12/24 (50%; KTC 31–69%) |
+| Khóa mới cho mỗi lần mã hóa: báo là sai | 3/25 | 5/25 (20%; KTC 9–39%) |
+
+Trên mẫu này phần do sửa là nhỏ: thêm 2 ca đúng và thêm 2 ca báo nhầm. Mức tăng từ 13/58 lên 12/24 chủ yếu do mẫu khác. Mẫu chỉ có 24 và 25 vị trí nên khoảng tin cậy rộng. Trên mã gốc của 200 gói, luật không báo ca nào, nên vòng này không cho biết luật đúng bao nhiêu phần trăm trên mã thật. Hai trong năm ca báo nhầm là lỗi của công cụ và đã được sửa. Chạy lại trên chính mẫu này được 13/24 và 3/25; đây là số trên dữ liệu đã đọc, không phải đo mù.
+
 **Lỗi cần đọc hai câu lệnh (mục 9.12), vòng LG-1.** Nhóm đóng băng mã, đăng ký tiêu chí, rồi rút 650 gói lạ: 300 PyPI, 200 npm, 150 Maven. Lỗi được cấy cạnh mã mật mã có sẵn, ví dụ thêm một lần mã hóa với cùng nonce.
 
 | Câu hỏi | Kết quả | Theo ngôn ngữ |
@@ -724,7 +733,7 @@ Vòng này lộ một lỗi nặng của công cụ: một gói Java gọi `spli
 
 Tỉ lệ của PCAP phụ thuộc nguồn dữ liệu: trên một bộ khó hơn, nhiều máy quét và mã tấn công, nó chỉ là 58%. Người dùng phải mở gói tin được chỉ ra trước khi kết luận.
 
-Với cả ba ngôn ngữ, phần còn lại là chỗ mã nguồn không đủ để quyết định, nên mang nhãn "Nghi là lỗi" hoặc "Cần xác minh", không phải "Lỗi khai thác được". Người chấm là nhóm làm công cụ, chưa có người chấm độc lập; ở vòng LG-1, bên đọc và chấm là trợ lý lập trình AI đã viết các kiểm tra đó.
+Với cả ba ngôn ngữ, phần còn lại là chỗ mã nguồn không đủ để quyết định, nên mang nhãn "Nghi là lỗi" hoặc "Cần xác minh", không phải "Lỗi khai thác được". Người chấm là nhóm làm công cụ, chưa có người chấm độc lập; ở các vòng LG-1, JS-3 và JS-4C, bên đọc và chấm là trợ lý lập trình AI đã viết các kiểm tra đó.
 
 Trên benchmark do bên khác gắn nhãn, CamBench (Java, giữ lại) cho 200 bắt đúng, 3 báo nhầm, 13 sót. PyCryptoBench lần đầu bắt 59/108, trước Bandit (34), Dlint (30) và Semgrep (23), kém CryptoEagle (79).
 
@@ -762,7 +771,7 @@ Con số 9/9 ở E1 là kiểm chứng thiết kế, vì dữ liệu và luật 
 - **Java còn sót khóa đi qua chỗ công cụ không theo được**, như khóa trong trường của đối tượng cấu hình hoặc khóa giao cho mã C. Token và ID phiên không thuộc phạm vi chính: khi cấy byte 0, công cụ chỉ bắt 8/45.
 - **Phần hạ tầng chỉ đọc điều được khai báo.** Biến Terraform, module từ xa và template Helm có khối điều khiển cho giá trị "không rõ"; 6/6 secret cấy bị sót ở PX-2 đều nằm trong Helm. Một bucket công khai hay cổng SSH mở có thể là chủ đích, nên phần lớn kết luận là câu hỏi. Kết quả phải đối chiếu với `terraform plan`, `kubectl get` hoặc chứng chỉ máy chủ thật gửi.
 - **JavaScript vẫn là phần yếu nhất ở câu hỏi "có phải điểm yếu thật không".** Cứ bốn phát hiện còn mở thì khoảng một là điểm yếu thật. Khóa thành byte 0 còn sót 14/33, thường khi khóa đi qua nhiều hàm bất đồng bộ, qua lớp lưu trữ do nơi gọi đưa vào, hoặc khi gói quá lớn nên hết ngân sách bước. Mã rút gọn không được đọc.
-- **Luật bộ đếm trong RAM (KN036) còn bỏ sót nhiều.** Trên JavaScript nó bắt 13/58 lỗi cấy, trong đó 0/8 khi khóa đọc từ nơi lưu. Đổi lại, nó không báo nhầm ca nào trong 16 ca có khóa mới cho mỗi lần mã hóa. Trên 139 gói Python nó chưa có ca dương tính thật.
+- **Luật bộ đếm trong RAM (KN036) còn bỏ sót nhiều.** Trên JavaScript nó bắt 13/58 lỗi cấy ở vòng JS-3 và 12/24 ở vòng JS-4C, tức còn sót khoảng một nửa. Nó cũng báo nhầm khi khóa mới cho mỗi lần mã hóa: 0/16 ở JS-3, nhưng 5/25 ở JS-4C. Ba trong năm ca đó là hàm được export mà chính dự án luôn gọi với khóa mới. Trên 139 gói Python và 200 gói npm của JS-4C, luật chưa có ca dương tính thật nào.
 - **Chín mẫu theo tài liệu ôn tập chưa bắt được.** Mã Vigenère tự viết; XTS dùng cho thông điệp; envelope encryption thiếu AAD; ECDH không xác thực; cộng điểm tự viết không kiểm đường cong; ghép trường không phân tách trong Python; máy chủ không bắt buộc chứng chỉ client; khóa cổ điển trước máy tính lượng tử; ML-KEM tự báo lỗi khi giải bọc sai. Phần lớn là vì tệp không cho biết ý định của người viết: báo mọi chỗ như vậy sẽ báo nhầm nhiều hơn báo đúng. Lý do từng mục nằm trong `corpus/course/cases.json`.
 - **Một số luật chưa được đo mù:** lá Merkle 64 byte, chứng chỉ máy chủ không có serverAuth, chứng chỉ hậu lượng tử đi với trao đổi khóa cổ điển, và lặp nonce chữ ký trên telemetry. Điểm ngoài đường cong và lỗi CRT của RSA mới có ca dương trên lab. Các mục không thấy được từ tệp, như kênh kề, được ghi kèm lý do trong `docs/evidence/pdf-coverage.md`.
 - **Nhận giao thức theo tên có thể sai** khi dự án đặt tên lớp trùng với một giao thức (mục 9.5).
@@ -846,6 +855,7 @@ Mọi vòng đo đều được công bố, kể cả vòng kém. Quy trình, đ
 | Java, khóa và nonce thành byte 0 | JV-1: 25/54 (46%). JV-2: 53/67 (79%). JV-3: 52/76 (68%) | Theo lambda, đối tượng tạo ở nơi khác |
 | Java, điểm yếu thật trong phát hiện còn mở | JV-1: 27/149 (18%). JV-2: 42/127 (33%). JV-3: 42/110 (38%) | Phân loại theo hướng dùng và theo giao thức |
 | JavaScript, khóa và nonce thành byte 0 | JS-1: 94/117 (80%). JS-2: 73/100 (73%). JS-3: 98/120 (82%) | Nhớ giá trị qua tệp, JSON, `Map`. JS-3 nằm ngoài kế hoạch hai vòng |
+| JavaScript, bộ đếm nonce trong RAM (KN036) | JS-3: 13/58 (22%), báo nhầm 0/16. JS-4C: 12/24 (50%), báo nhầm 5/25 | Lần theo khóa qua hàm phụ, tham số, thuộc tính. Bản cũ trên mẫu JS-4C: 10/24 và 3/25 |
 | JavaScript, điểm yếu thật | JS-1: 21/60 (35%). JS-2: 16/93 (17%). JS-3: 18/66 (27%) | Một lỗi ở nhiều bản dựng chỉ báo một lần |
 | Hạ tầng, chứng chỉ, Solidity, TLS client: "Nghi là lỗi" là lỗi thật | PX-1: 5/28 (18%). PX-2: 6/12 (50%) | Operator cần đọc Secret; tệp mẫu cố ý sai của bộ luật; kho chứng chỉ tin cậy |
 | Như trên, lỗi cấy trên tệp đọc được | PX-1: 51/57. PX-2: 79/79 | Đĩa của máy ảo, DocumentDB; script cấy bỏ qua comment |

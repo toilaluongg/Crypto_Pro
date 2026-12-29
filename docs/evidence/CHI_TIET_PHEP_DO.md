@@ -442,3 +442,27 @@ Bản cũ hiện 125 phát hiện ngoài mã test trên cùng mẫu, bản mới
 Mười một mô tả sai có sáu nguyên nhân: tham số `argon2` nằm trong một object (4); bọc khóa bằng GCM bị đọc thành ECB (2); dấu vân tay của máy bị đọc thành hằng số (2); tên ô lưu trữ, mã số của khóa và giá trị giữ chỗ bị đọc thành bí mật (mỗi loại 1).
 
 **Sau vòng này** nhóm đã sửa các nguyên nhân trên và luật KN036. Chạy lại trên chính mẫu này: 11/11 mô tả sai đã hết, không mất điểm yếu thật nào, không có phát hiện mới; khóa và nonce thành byte 0 là 99/120, KN036 là 2/8 và 14/50. Đây là số trên dữ liệu đã đọc, không phải đo mù. KN036 trên JavaScript vẫn là phần yếu.
+
+## C.15. Bộ đếm nonce trong RAM trên JavaScript, vòng JS-4C
+
+Đăng ký: `blind-js-protocol-4.json`. Kết quả: `blind-js-round-4.json`. Bản đóng băng: commit `36edf0b`.
+
+Vòng hẹp, ngoài kế hoạch, chỉ đo KN036. Sau JS-3 luật này được sửa hai lần, nên 13/58 không còn mô tả bản đang dùng. Bản đăng ký được đẩy lên trước khi tìm tên gói, và mã băm của nhãn được đẩy lên trước khi chạy. Người chấm là trợ lý AI đã viết các sửa đổi, không phải người độc lập.
+
+Mẫu: 24.449 gói tìm được, 21.861 gói đủ điều kiện, giữ 200. Mọi gói và scope của các vòng trước bị loại, kể cả JS-3. Trong 330 vị trí sinh số ngẫu nhiên có 54 nonce của AEAD hoặc CTR. IV của CBC và hàm phụ trả về số ngẫu nhiên dùng chung không được tính, như ở JS-3.
+
+| Nonce thay bằng bộ đếm trong RAM, lần chạy đầu | Bản cũ `42067ba` | Bản đóng băng | KTC 95% (Wilson) | Cách đọc |
+|---|---|---|---|---|
+| Khóa cũ, gộp hai dòng dưới (số chính) | 10/24 | 12/24 (50%) | 31–69% | Báo là đúng |
+| Khóa đọc từ env, tệp hoặc cố định | 2/6 | 3/6 | 19–81% | Báo là đúng |
+| Khóa do nơi gọi đưa vào | 8/18 | 9/18 | 29–71% | Báo là đúng |
+| Khóa mới cho mỗi lần mã hóa | 3/25 | 5/25 (20%) | 9–39% | Báo là sai |
+| Đọc mã không rõ | 0/5 | 1/5 | | Không tính |
+
+**Đọc kết quả.** Bản sửa thêm 2 ca đúng và 2 ca báo nhầm, không mất ca nào bản cũ bắt được. Trên mẫu JS-3 đã đọc, cùng bản này đạt 32/58 và 0/16. Chênh lệch đó cho thấy vì sao không dùng số trên dữ liệu đã đọc: nó không báo trước được các ca báo nhầm.
+
+**Trên mã gốc** của 200 gói không có KN036 nào ở cả hai bản. Vòng này vì vậy không đo được tỉ lệ đúng của luật trên mã thật. Cả 142 phát hiện của các luật khác giống hệt nhau ở hai bản. Không lần quét nào hỏng.
+
+**Năm ca báo nhầm** có ba nguyên nhân: hàm mã hóa được export, nên công cụ coi khóa là do bên ngoài đưa vào, trong khi dự án luôn gọi nó với khóa mới (3); mật khẩu cố định đi với salt mới bị coi là khóa cố định (1); hàm vô danh gọi ngay tại chỗ bị coi là gọi được từ ngoài (1).
+
+**Sau vòng này** nhóm sửa hai nguyên nhân sau và cho công cụ theo khóa qua phần tử của danh sách. Chạy lại trên chính mẫu này: 13/24 và 3/25, trên mã gốc vẫn không có KN036; mẫu JS-3 giữ nguyên 32/58 và 0/16. Đây là số trên dữ liệu đã đọc, không phải đo mù. Ba ca hàm được export được để nguyên: đọc riêng gói đó thì không loại trừ được nơi gọi khác đưa khóa cũ vào.

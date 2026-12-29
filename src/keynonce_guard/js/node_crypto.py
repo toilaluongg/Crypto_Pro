@@ -198,7 +198,7 @@ class KeyRoute:
             if arguments is not None else ()
 
     def ends(self, api: str, node: Node) -> set[str]:
-        """{"given"}, {"stored"} or both; empty when some part of the way is not known"""
+        """Of {"given", "stored", "fixed"}; empty when some part of the way is not known"""
         at, here = self.KEY_AT.get(api), self.places[-1]
         try:
             if api.startswith("noble."):  # gcm(key, nonce).encrypt(data)
@@ -212,7 +212,7 @@ class KeyRoute:
             arguments = self._listed(node.child_by_field_name("arguments"))
             if at is None or at >= len(arguments):
                 return set()
-            return self.follow(arguments[at], here, ()) & {"given", "stored"}
+            return self.follow(arguments[at], here, ())
         except Untraced:
             return set()
 
@@ -247,6 +247,8 @@ class KeyRoute:
             return self._entry(node, place, path)
         if kind == "member_expression":
             return self._member(node, place, path)
+        if kind == "subscript_expression":  # keys[0]
+            return self.follow(node.child_by_field_name("object"), place, path)
         if kind == "identifier":
             return self._name(node, place, path)
         if kind == "call_expression":
@@ -538,21 +540,32 @@ class KeyRoute:
                    place: Place, path: tuple[str, ...]) -> set[str]:
         if around.id != place.frame.node.id:  # of a function around this one
             place = next((p for p in reversed(self.places) if p.frame.node.id == around.id), None)
-            if place is None:
-                return {"given"}  # it made this function for a caller
+            if place is None:  # it made this function for a caller
+                return self._from_outside(around)
         if not place.known:
             raise Untraced
         if place.calls:
             return set().union(*[self._parameter(index, parameter, taken, around, Place(
                 place.frame, given, caller), path) for given, caller in place.calls])
         if place.arguments is None:
-            return {"given"}
+            return self._from_outside(around)
         if index < len(place.arguments):
             if any(a.type == "spread_element" for a in place.arguments[:index + 1]):
                 raise Untraced
             return self.all([place.arguments[index]], place.caller, (*taken, *path))
         default = parameter.child_by_field_name("right") or parameter.child_by_field_name("value")
         return self.follow(default, place, (*taken, *path))
+
+    @staticmethod
+    def _from_outside(function: Node) -> set[str]:
+        """`(function (key) { ... })(await newKey())` is called where it stands, and by nobody else."""
+        node, called = function, function.parent
+        while called is not None and called.type in ("parenthesized_expression", "member_expression"):
+            node, called = called, called.parent
+        if called is not None and called.type == "call_expression" \
+                and called.child_by_field_name("function").id == node.id:
+            raise Untraced
+        return {"given"}
 
     def _field(self, name: str, place: Place, path: tuple[str, ...]) -> set[str]:
         """`this.key`, set at one place of the class"""
@@ -807,9 +820,12 @@ class Library:
         origin = self.kinds(key, state)
         stored = origin & {"env", "file"}  # a mix of parts would not be: `combine` keeps the best
         shared = all(n.startswith("var:") for n in names)
-        ends = {"stored"} if stored or origin == {"data"} else set()
-        if not ends and origin and origin <= {"unknown", "held"}:
+        ends = {"stored"} if stored else set()
+        if not ends and origin and (origin <= {"unknown", "held"} or origin == {"data"}):
             ends = KeyRoute(it, state).ends(api, node)
+            if origin == {"data"}:  # a password in the code with a new salt has no end
+                shown = api in KeyRoute.KEY_AT or api.startswith("noble.")
+                ends = {"stored"} if ends or not shown else set()
         if "stored" in ends or shared and "given" in ends:
             self.report(it, "KN036", "NONCE_COUNTER_NOT_PERSISTED", api, node, frame, facts,
                         partial="unknown" in self.kinds(value, state),

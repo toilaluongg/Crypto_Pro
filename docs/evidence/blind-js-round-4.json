@@ -1,7 +1,7 @@
 {
  "title": "Kết quả đo mù luật KN036 trên JavaScript/TypeScript, vòng JS-4C",
  "protocol": "docs/evidence/blind-js-protocol-4.json",
- "status": "Đã gán nhãn, chưa chạy công cụ",
+ "status": "Đã chạy một lần; số của lần chạy đầu",
  "frozen_commit": "36edf0b",
  "sites": 330,
  "counter_labels": {
@@ -15,6 +15,219 @@
  "found_by_search": 24449,
  "eligible": 21861,
  "looked_at": 768,
+ "run_on": "2026-12-29",
+ "results": {
+  "commit": "36edf0b",
+  "source_sha256": "8dc57eeb4fad93bd8d769cb747fc81f9f282b15388435aded5e8a93389843f24",
+  "counter": {
+   "stored": {
+    "hit": 3,
+    "of": 6,
+    "share": 0.5,
+    "wilson95": [
+     0.188,
+     0.812
+    ],
+    "bootstrap95_by_package": [
+     0.167,
+     0.833
+    ],
+    "packages": 6
+   },
+   "given": {
+    "hit": 9,
+    "of": 18,
+    "share": 0.5,
+    "wilson95": [
+     0.29,
+     0.71
+    ],
+    "bootstrap95_by_package": [
+     0.25,
+     0.75
+    ],
+    "packages": 16
+   },
+   "fresh": {
+    "hit": 5,
+    "of": 25,
+    "share": 0.2,
+    "wilson95": [
+     0.089,
+     0.391
+    ],
+    "bootstrap95_by_package": [
+     0.045,
+     0.37
+    ],
+    "packages": 22
+   },
+   "unclear": {
+    "hit": 1,
+    "of": 5,
+    "share": 0.2,
+    "wilson95": [
+     0.036,
+     0.624
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.75
+    ],
+    "packages": 4
+   },
+   "stored+given": {
+    "hit": 12,
+    "of": 24,
+    "share": 0.5,
+    "wilson95": [
+     0.314,
+     0.686
+    ],
+    "bootstrap95_by_package": [
+     0.28,
+     0.708
+    ],
+    "packages": 22
+   }
+  },
+  "counter_reading": "stored, given: báo là đúng. fresh: báo là sai. unclear: không tính",
+  "scan": {
+   "packages": 200,
+   "crashed": 0,
+   "packages_out_of_budget": 48,
+   "findings": 142,
+   "kn036": 0
+  },
+  "precision": "Không có KN036 nào trên mã gốc, nên vòng này không cho biết tỉ lệ đúng của luật trên mã thật",
+  "false_alarms": {
+   "exported_function_that_the_project_calls_with_a_new_key": 3,
+   "password_in_the_code_with_a_new_salt_taken_for_a_fixed_key": 1,
+   "function_called_where_it_stands_taken_for_callable_from_outside": 1
+  },
+  "same_sample_old_build": {
+   "commit": "42067ba",
+   "counter": {
+    "stored": {
+     "hit": 2,
+     "of": 6,
+     "share": 0.333,
+     "wilson95": [
+      0.097,
+      0.7
+     ],
+     "bootstrap95_by_package": [
+      0.0,
+      0.667
+     ],
+     "packages": 6
+    },
+    "given": {
+     "hit": 8,
+     "of": 18,
+     "share": 0.444,
+     "wilson95": [
+      0.246,
+      0.663
+     ],
+     "bootstrap95_by_package": [
+      0.2,
+      0.7
+     ],
+     "packages": 16
+    },
+    "fresh": {
+     "hit": 3,
+     "of": 25,
+     "share": 0.12,
+     "wilson95": [
+      0.042,
+      0.3
+     ],
+     "bootstrap95_by_package": [
+      0.0,
+      0.259
+     ],
+     "packages": 22
+    },
+    "unclear": {
+     "hit": 0,
+     "of": 5,
+     "share": 0.0,
+     "wilson95": [
+      0,
+      0.434
+     ],
+     "bootstrap95_by_package": [
+      0.0,
+      0.0
+     ],
+     "packages": 4
+    },
+    "stored+given": {
+     "hit": 10,
+     "of": 24,
+     "share": 0.417,
+     "wilson95": [
+      0.245,
+      0.612
+     ],
+     "bootstrap95_by_package": [
+      0.208,
+      0.63
+     ],
+     "packages": 22
+    }
+   },
+   "scan": {
+    "packages": 200,
+    "crashed": 0,
+    "packages_out_of_budget": 48,
+    "findings": 142,
+    "kn036": 0
+   },
+   "pairs_stored_given": {
+    "both": 10,
+    "only_new": 2,
+    "only_old": 0
+   },
+   "pairs_fresh": {
+    "both": 3,
+    "only_new": 2,
+    "only_old": 0
+   },
+   "other_findings": "Hai bản cho cùng một tập phát hiện"
+  },
+  "judged_by": "Trợ lý AI đã viết các sửa đổi này; không phải người chấm độc lập",
+  "withheld": "Tên gói của từng ca và vị trí của điểm yếu chưa công bố",
+  "sha256": {
+   "mutants": "f63a301b91e58970f84af5ba8c7c94561f6eb3f24e7a4de906819da1dbcc37b0",
+   "mutants_old_build": "4373328b0bec5f67bd2b46d57860e0a4f5b62ae1763d56ca6f1302006341568f",
+   "scan": "689295f74f7c25dfea8d686c3b5d7ff1cead368e1b032b9c9ee76e20c129d441",
+   "scan_old_build": "e7bfaa8b83d5afed8963d8df89d32d9a10ede4f1a35bd9ba48fe03c263a4eb0b",
+   "package_list": "23bf5e32bec0f31259443645df58ae6023754071ead3e7d8a3010084f363de80"
+  },
+  "after_this_round": {
+   "not_blind": true,
+   "changed": [
+    "Mật khẩu cố định với salt mới không còn được coi là khóa cố định",
+    "Hàm vô danh gọi ngay tại chỗ không còn được coi là gọi được từ ngoài",
+    "Theo khóa qua phần tử của danh sách, keys[0]"
+   ],
+   "counter": {
+    "stored": "3/6",
+    "given": "10/18",
+    "fresh": "3/25",
+    "unclear": "1/5",
+    "stored+given": "13/24"
+   },
+   "kn036_on_original_code": 0,
+   "js_3_sample": {
+    "stored+given": "32/58",
+    "fresh": "0/16"
+   }
+  }
+ },
  "packages": [
   "@panal/sdk@0.49.0 7f3ab8eb3b6f9e1d",
   "@usdnet/solana-wallet@1.3.1 a68dac8e2e715f64",
