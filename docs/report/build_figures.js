@@ -237,7 +237,7 @@ F["java-analysis"] = [1200, 590, [
 F["gate-logic"] = [1200, 520, [
   box(8, 10, 260, 200, "Phát hiện", ["mã nguồn, PCAP,", "telemetry, SBOM,", "log, cấu hình"], "soft"),
   arrow([[270, 110], [306, 110]]),
-  box(310, 10, 270, 200, "Chín họ điểm yếu", ["gộp bằng chứng", "cùng loại; hai nguồn", "thì tin hơn"], "soft"),
+  box(310, 10, 270, 200, "Mười hai họ điểm yếu", ["gộp bằng chứng", "cùng loại; hai nguồn", "thì tin hơn"], "soft"),
   arrow([[582, 110], [618, 110]]),
   box(622, 10, 280, 200, "16 kiểm tra", ["vi phạm, chờ duyệt,", "thiếu đầu vào,", "một phần, đạt"], "main"),
   arrow([[904, 110], [940, 110]]),
