@@ -1,4 +1,4 @@
-"""Evaluate hunting analytics (experiment E5) on the labelled corpus/hunt cases."""
+"""Evaluate hunting analytics (experiment E6) on the labelled corpus/hunt cases."""
 
 from __future__ import annotations
 

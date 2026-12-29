@@ -167,9 +167,14 @@ def main() -> int | None:
     hunt.add_argument("paths", type=Path, nargs="+")
     hunt.add_argument("--baseline", type=Path,
                       help="baseline.yaml (known principals, automation roles, regions)")
-    eval_hunt = sub.add_parser("evaluate-hunt", help="E5: hunting analytics on corpus/hunt")
+    eval_hunt = sub.add_parser("evaluate-hunt", help="E6: hunting analytics on corpus/hunt")
     eval_hunt.add_argument("--corpus", type=Path, default=Path("corpus/hunt"))
     eval_hunt.add_argument("--output", type=Path)
+    eval_hunt.add_argument("--arms", action="store_true",
+                           help="compare rules, an anomaly model and both (needs '.[ml]')")
+    eval_hunt.add_argument("--cloudtrail", type=Path, metavar="DIR",
+                           help="with --arms: also the public AWS log named in "
+                                "docs/evidence/hunt-real-log-protocol.json")
     telemetry = sub.add_parser("telemetry-scan", help="Scan secret-free key/nonce/token events "
                                                       "(JSONL): restart, fork, entropy, expiry")
     telemetry.add_argument("path", type=Path)
@@ -338,14 +343,22 @@ def main() -> int | None:
     if args.command == "evaluate-hunt":
         from .hunt.evaluate import evaluate_hunt
 
-        result = evaluate_hunt(args.corpus)
+        if args.arms:
+            from .hunt.anomaly import evaluate_arms
+
+            result = evaluate_arms(args.corpus, args.cloudtrail)
+        else:
+            result = evaluate_hunt(args.corpus)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n",
                                    encoding="utf-8")
             print(f"wrote {args.output}")
-        print(json.dumps({k: result[k] for k in ("case_count", "cases_passed", "overall")},
-                         indent=2))
+        shown = ("status", "reason", "synthetic_cases", "public_cloudtrail_log") if args.arms \
+            else ("case_count", "cases_passed", "overall")
+        print(json.dumps({k: {n: v for n, v in result[k].items() if n != "cases"}
+                          if isinstance(result[k], dict) else result[k]
+                          for k in shown if k in result}, indent=2))
         return
     if args.command in {"evidence-keygen", "evidence-checkpoint", "evidence-verify"}:
         from .checkpoint import (

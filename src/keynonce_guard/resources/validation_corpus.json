@@ -9,7 +9,7 @@
       "files": 1
     },
     "hunt": {
-      "digest": "sha256:3915b3ca45c2b3e7b83845434aa46f434b132b3ebc2ee106cef95a0273441bb1",
+      "digest": "sha256:a8999b1295de52d595b0adf5e7d577be09262e3af5926c7953fa2b8464c5bf42",
       "files": 37
     },
     "pcap": {
@@ -25,7 +25,7 @@
       "files": 1
     }
   },
-  "corpus_digest": "sha256:694238b04060d48ca387fcbba7f1bde08194ceb70f76cf5cb6ac72e48a43222c",
+  "corpus_digest": "sha256:800907bc0232b32f4ac0703d35e166bec9fce6307c88e92e0e6dc958f3a92a64",
   "evaluation_evidence": {
     "ai-harness-report.json": "sha256:a6f0962bf79baa6baef0e185e9ab03821c4f98eebee89776dc6d2987330eba14",
     "assessment-ablation.json": "sha256:09b162affa24dbfde11ad4d53ca1e23630d2f556eb52c236ca7c53b87fe1c71a",

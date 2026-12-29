@@ -1,4 +1,4 @@
-"""Build the labelled hunting corpus (experiment E5) in real vendor log formats.
+"""Build the labelled hunting corpus (experiment E6) in real vendor log formats.
 
 Every case is synthetic but follows the documented record schemas:
 
@@ -315,7 +315,7 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "cases").mkdir(parents=True)
-    manifest = {"schema_version": "1.0", "experiment": "E5 hunting analytics",
+    manifest = {"schema_version": "1.0", "experiment": "E6 hunting analytics",
                 "note": "Synthetic records in documented vendor schemas; each positive has a "
                         "benign control. Labels fixed before running analytics. Controlled "
                         "corpus only: not evidence of accuracy on production logs.",
