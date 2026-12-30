@@ -5,7 +5,8 @@
 | Bạn là | Đọc theo thứ tự |
 |---|---|
 | Người chấm | [Báo cáo (PDF)](report/BAO_CAO.pdf), trong đó Phụ lục D là checklist 21 mục của đề → [Slide](report/BAO_VE.pdf) → [Ma trận truy vết](TRACEABILITY.md) → [Chi tiết từng phép đo](evidence/CHI_TIET_PHEP_DO.md) |
-| Người dùng công cụ | [Hướng dẫn sử dụng](USER_GUIDE.md) → [Kịch bản demo 11 phút](DEMO_SCRIPT.md) → [Danh mục luật](RULES.md) |
+| Người trình bày | [Tài liệu ôn bảo vệ](report/ON_BAO_VE.md) → [Kịch bản demo 3 phút](DEMO_SCRIPT.md#bản-3-phút) → [Slide](report/BAO_VE.pdf) |
+| Người dùng công cụ | [Hướng dẫn sử dụng](USER_GUIDE.md) → [Kịch bản demo](DEMO_SCRIPT.md) → [Danh mục luật](RULES.md) |
 | Người phát triển, tích hợp | [REST API](API.md) → [Danh mục luật](RULES.md) → [Ma trận truy vết](TRACEABILITY.md) → [Kế hoạch ban đầu](PLAN.md) |
 
 ## Báo cáo, slide và đề tài
@@ -13,7 +14,9 @@
 | Tài liệu | Tệp |
 |---|---|
 | Báo cáo | [PDF](report/BAO_CAO.pdf) · [Word](report/BAO_CAO.docx) · [Markdown](report/BAO_CAO.md) |
-| Slide bảo vệ | [PDF](report/BAO_VE.pdf) · [PowerPoint](report/BAO_VE.pptx) |
+| Slide bảo vệ | [PDF](report/BAO_VE.pdf) · [PowerPoint](report/BAO_VE.pptx); 14 trang chính, từ trang 15 là dự phòng |
+| Tóm tắt một trang | [PDF](report/TOM_TAT.pdf) · [Word](report/TOM_TAT.docx) · [Markdown](report/TOM_TAT.md) |
+| Tài liệu ôn bảo vệ | [PDF](report/ON_BAO_VE.pdf) · [Word](report/ON_BAO_VE.docx) · [Markdown](report/ON_BAO_VE.md) |
 | Proposal | [PDF](proposal/Agentic_Key_Nonce_Security_Proposal_VI.pdf) · [Word](proposal/Agentic_Key_Nonce_Security_Proposal_VI.docx) |
 | Hướng dẫn đồ án của môn học | [Word](references/Cryptography_and_Applications_Project_Guideline.docx) |
 | Đề Topic 03, bản sửa | [Word](references/Topic_03_Agentic_AI_Key_Nonce_Vulnerability_Hunting_Revised.docx) |

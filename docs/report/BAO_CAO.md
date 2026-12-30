@@ -622,7 +622,7 @@ Một phát hiện chặn phát hành khi nó ở mức high hoặc critical và
 | X-TEST | Test khởi động lại đạt, dữ liệu chạy thật có nonce lặp |
 | X-TAG | Test sửa tag đạt, vẫn có phát hiện về bỏ qua tag |
 
-**Cổng.** Cổng là hàm cố định của 15 trạng thái và các mâu thuẫn:
+**Cổng.** Cổng là hàm cố định của 16 trạng thái và các mâu thuẫn:
 
 | Điều kiện | Kết quả |
 |---|---|
@@ -712,7 +712,7 @@ Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫ
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1.947 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1.954 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|

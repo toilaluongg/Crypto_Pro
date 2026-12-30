@@ -7,7 +7,8 @@ Kết luận đến từ luật và kiểm thử chạy lại được. AI chỉ
 ## Tài liệu
 
 - **Báo cáo:** [PDF](docs/report/BAO_CAO.pdf) · [Word](docs/report/BAO_CAO.docx) · [Markdown](docs/report/BAO_CAO.md)
-- **Slide bảo vệ:** [PDF](docs/report/BAO_VE.pdf) · [PowerPoint](docs/report/BAO_VE.pptx)
+- **Tóm tắt một trang:** [PDF](docs/report/TOM_TAT.pdf) · [Word](docs/report/TOM_TAT.docx)
+- **Slide bảo vệ:** [PDF](docs/report/BAO_VE.pdf) · [PowerPoint](docs/report/BAO_VE.pptx) · [Tài liệu ôn bảo vệ](docs/report/ON_BAO_VE.pdf)
 - **Dùng công cụ:** [Hướng dẫn sử dụng](docs/USER_GUIDE.md) · [Kịch bản demo](docs/DEMO_SCRIPT.md) · [REST API](docs/API.md)
 - **Tra cứu:** [Mục lục tài liệu và bằng chứng](docs/README.md) · [Luật](docs/RULES.md) · [Ma trận truy vết](docs/TRACEABILITY.md)
 

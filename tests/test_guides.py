@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -18,7 +19,8 @@ from keynonce_guard.config import Settings
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = [ROOT / "README.md", *(ROOT / "docs" / name for name in
         ("README.md", "USER_GUIDE.md", "API.md", "DEMO_SCRIPT.md", "TRACEABILITY.md", "RULES.md",
-         "PLAN.md", "evidence/CHI_TIET_PHEP_DO.md", "report/BAO_CAO.md"))]
+         "PLAN.md", "evidence/CHI_TIET_PHEP_DO.md", "report/BAO_CAO.md", "report/ON_BAO_VE.md",
+         "report/TOM_TAT.md"))]
 REPORT = (ROOT / "docs/report/BAO_CAO.md").read_text(encoding="utf-8")
 
 
@@ -188,3 +190,34 @@ def test_figures_are_numbered_in_order_and_exist() -> None:
     assert [int(n) for n, _ in figures] == list(range(1, len(figures) + 1))
     assert all((ROOT / "docs/report" / path).is_file() for _, path in figures)
     assert all(int(n) <= len(figures) for n in re.findall(r"Hình (\d+)", REPORT))
+
+
+def test_talk_fits_fifteen_minutes_and_is_the_one_in_the_study_guide() -> None:
+    notes = re.findall(r'"(\[\d+:\d\d–\d+:\d\d\] (?:[^"\\]|\\.)*)"', read("docs/report/build_slides.js"))
+    clocks = [re.findall(r"\d+:\d\d", note)[:2] for note in notes]
+    assert len(notes) == 14
+    assert clocks[0][0] == "0:00"
+    assert clocks[-1][1] == "15:00"
+    assert all(before[1] == after[0] for before, after in pairwise(clocks))
+    assert sum(len(note.split()) for note in notes) <= 1800
+    guide = read("docs/report/ON_BAO_VE.md")
+    for note in notes:
+        assert note.split("] ", 1)[1] in guide
+
+
+def test_study_guide_points_at_real_files() -> None:
+    guide = read("docs/report/ON_BAO_VE.md")
+    named = re.findall(r"`((?:src|docs|scripts|examples)/[^`\s]+)`", guide)
+    assert len(named) > 30
+    assert [name for name in named if not (ROOT / name).exists()] == []
+
+
+@pytest.mark.parametrize("name", ["ON_BAO_VE.md", "TOM_TAT.md", "build_slides.js"])
+def test_short_documents_quote_the_stored_numbers(name: str) -> None:
+    numbers = blind_numbers()
+    code = [numbers[part][0].split("/") for part in ("Python", "Java", "JavaScript")]
+    caught, planted = (sum(int(pair[i]) for pair in code) for i in (0, 1))
+    text = read(f"docs/report/{name}")
+    # The deck says the total in words, in the notes of the results slide.
+    assert f"{caught}/{planted}" in text or f"{caught} trên {planted}" in text
+    assert numbers["PCAP"][0] in text
