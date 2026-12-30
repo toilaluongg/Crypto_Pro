@@ -1,8 +1,8 @@
 ---
 title: "KeyNonce Guard: phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên trước khi phát hành"
-subtitle: "Báo cáo cuối kỳ, NT219, Topic 03, mức cao học"
+subtitle: "Báo cáo cuối kỳ, NT2205, Topic 03, mức cao học"
 author: "[Họ tên, mã học viên]"
-date: "29/12/2026"
+date: "30/12/2026"
 lang: vi
 ---
 
@@ -115,7 +115,7 @@ Công cụ phải trả lời một câu hỏi cụ thể: bản build này có 
 | Luật xác định là nơi duy nhất ra kết luận | LLM tự đánh giá, hoặc lấy điểm trung bình của luật và LLM | Cùng đầu vào cho cùng kết quả; nội dung trong tệp không thuyết phục được luật | Chỉ thấy những gì luật mô tả |
 | Không chạy đầu vào | Chạy thử mã trong sandbox | Bỏ hẳn rủi ro thực thi mã lạ | Không thấy giá trị chỉ có lúc chạy; PCAP và telemetry bù một phần |
 | Đối chiếu nhiều nguồn và nhiều lần chạy | Chấm từng tệp riêng | Lỗi lặp nonce sau khởi động lại không nằm trong một tệp nào | Người dùng phải nộp dữ liệu của ít nhất hai lần chạy |
-| Thay bí mật bằng HMAC ngay khi đọc | Lưu giá trị gốc rồi che khi hiển thị | Cơ sở dữ liệu và báo cáo bị lộ thì cũng không lộ khóa | Hai lần quét riêng không đối chiếu được với nhau |
+| Thay bí mật bằng HMAC ngay khi đọc | Lưu giá trị gốc rồi che khi hiển thị | Cơ sở dữ liệu và báo cáo bị lộ thì cũng không lộ khóa | Hai lần quét PCAP hoặc mã nguồn riêng không đối chiếu được với nhau |
 | Thiếu dữ liệu thì không cho PASS | Coi không có phát hiện là đạt | Người nộp không thể "sửa lỗi" bằng cách bỏ bớt tệp | Kết quả hay gặp là CONDITIONAL, cần thêm việc |
 
 ## 6.2. Kiến trúc phân lớp
@@ -135,6 +135,8 @@ Mã nguồn chia năm lớp. Lớp trên gọi lớp dưới; lớp phân tích 
 | `deps/` | SBOM, lockfile | So phiên bản với dải ảnh hưởng | 9.6 |
 | `hunt/` | Log truy cập khóa | Cửa sổ trượt và baseline | 9.7 |
 | `config_scan.py`, `keylifecycle.py` | Cấu hình TLS/SSH, danh mục khóa | Đọc theo cú pháp từng loại, so với chính sách | 9.8 |
+| `posture/` | Terraform, Kubernetes, Dockerfile, chứng chỉ, khóa công khai | Đọc điều được khai báo; kiểm chuỗi ký và thử phân tích n | 9.8 |
+| `misuse.py` | Python, Java, JavaScript, Solidity | Một dòng là đủ để thấy lỗi | 9.8 |
 
 **Hợp đồng giữa các lớp.** Mọi bộ phân tích trả về cùng một kiểu `Finding`. Nhờ vậy thêm một loại đầu vào không phải sửa phần phân loại, phần lưu hay cổng phát hành. Mỗi lớp chỉ được ghi phần của mình:
 
@@ -173,10 +175,29 @@ Toàn bộ công cụ là một hàm từ một bộ tệp sang một kết lu�
 | PCAP của một lần chạy | Phiên dùng thuật toán gì, có bí mật nào đi dạng rõ? | Số thứ tự gói, luồng, mã lý do |
 | PCAP hoặc telemetry của nhiều lần chạy | Có cặp khóa và nonce nào xuất hiện hai lần? | Hai vị trí mang cùng fingerprint |
 | Cấu hình, danh mục khóa | Hệ thống cho phép gì, khóa nào quá hạn? | Dòng cấu hình, mã khóa |
+| Terraform, Kubernetes, chứng chỉ | Hạ tầng có mở đường tới khóa không, chứng chỉ có hỏng không? | Khối cấu hình, số serial, câu cần xác minh |
 | SBOM, lockfile | Đúng phiên bản này có CVE không? | CVE, nguồn, cờ đang bị khai thác |
 | Log truy cập khóa | Có ai đọc khóa khác thường? | Giả thuyết kèm kỹ thuật ATT&CK |
 
-Ba nguyên tắc áp dụng ở mọi bước. Giá trị không xác định được thì công cụ im lặng và ghi phần chưa đọc vào độ phủ, không đoán. Một tệp hỏng chỉ mất chính nó. Thiếu một loại đầu vào thì kiểm tra tương ứng là "thiếu đầu vào", không phải "đạt".
+Ba nguyên tắc áp dụng ở mọi bước. Giá trị không xác định được thì công cụ im lặng và ghi phần chưa đọc vào độ phủ, không đoán. Một tệp hỏng chỉ mất chính nó. Thiếu một loại đầu vào thì kiểm tra tương ứng là "thiếu đầu vào", không phải "đạt". Ngoại lệ duy nhất là hạ tầng (C16): nhiều bản phát hành không dùng Terraform hay Kubernetes, nên khi vắng tệp, kiểm tra được ghi "không áp dụng" kèm lời nhắc nộp nếu có dùng.
+
+**Cả pipeline trong một bảng.** Mỗi loại tệp đi qua một bộ phân tích, chỉ sinh được một nhóm luật, và nhóm luật đó quyết định một số kiểm tra. Bảng này lấy từ `rules.py` và `assessment.py`.
+
+| Đầu vào | Luật có thể báo | Kiểm tra | Yêu cầu |
+|---|---|---|---|
+| Mã nguồn | KN001–009, 012–014, 031–036, 040–044, 054 | C01, C05, C07 | SR-01, SR-03, SR-04 |
+| PCAP, TLS key log | KN002–004, 006, 008–018, 037–039, 047, 052 | C04, C06, C08 | SR-02, SR-03, SR-04 |
+| Telemetry khóa, nonce | KN001, 004, 007, 026–030, 055 | C02, C04, C06 | SR-01, SR-02, SR-03 |
+| Cấu hình TLS, SSH | KN010, 016, 050 | C08 | SR-04 |
+| Danh mục khóa | KN006 | C03 | SR-02 |
+| Kết quả test (JUnit XML) | Không có luật; đọc đạt hay không đạt | C09, C10, C11 | SR-03, SR-04 |
+| SBOM, lockfile | KN019, 020 | C12 | SR-05 |
+| Log truy cập khóa | KN021–025 | C13 | SR-06 |
+| Hạ tầng, chứng chỉ | KN045–051, 053 | C16 | SR-04 |
+| `target.yaml` | Không có luật; kiểm người cho phép, hạn, bản build | C14 | SR-07 |
+| Lần đánh giá trước, ý kiến duyệt | Không có luật; phát hiện nặng đã xử lý chưa | C15 | SR-08 |
+
+Bảng cũng cho thấy chỗ hai nguồn soi cùng một yêu cầu. SR-03 được xét từ mã nguồn (C05), dữ liệu chạy thật (C06) và test (C11). Khi ba bên không khớp, công cụ báo mâu thuẫn thay vì chọn bên có lợi (mục 9.9).
 
 ## 6.4. Đường đi của một phát hiện
 
@@ -227,13 +248,17 @@ Trạng thái của một phát hiện cho biết nó dựa vào đâu:
 | 1. Phạm vi | `target.yaml`: bản build, môi trường, người cho phép, hạn | Được chạy, hoặc dừng và ghi nhật ký |
 | 2. Kiểm kê | Mọi tệp trong gói | Loại tệp, thư viện mật mã mã nguồn dùng |
 | 3. Kế hoạch | SR‑01–SR‑08, tệp có sẵn | 16 kiểm tra: chạy được hoặc thiếu đầu vào |
-| 4. Tĩnh, cấu hình | Mã nguồn, cấu hình, danh mục khóa | Phát hiện kèm CWE |
+| 4. Tĩnh, cấu hình | Mã nguồn, cấu hình, danh mục khóa, hạ tầng, chứng chỉ | Phát hiện kèm CWE |
 | 5. Lúc chạy | PCAP nhiều lần chạy, telemetry, kết quả test | Phát hiện quan sát trực tiếp |
 | 6. CVE | SBOM | CVE đúng phiên bản, cờ KEV |
 | 7. Săn tìm | Log truy cập, baseline | Giả thuyết kèm ATT&CK |
 | 8. Hợp nhất | Mọi phát hiện | Vấn đề, mức tin cậy, mâu thuẫn |
 | 9. Kiểm tra lại | Lần đánh giá trước | Đã sửa, còn lại, mới, chưa kiểm tra lại |
 | 10. Cổng | 16 kiểm tra, mâu thuẫn | PASS, CONDITIONAL, FAIL và chữ ký người duyệt |
+
+Hình 6 là cùng luồng đó, nhìn theo thời gian và theo thành phần. Có hai điểm cần chú ý. Bộ phân tích ghi thẳng phát hiện vào kho, nên bộ điều phối không giữ bản riêng nào có thể lệch với bằng chứng. Báo cáo luôn được tính từ kho, sau khi kiểm chuỗi băm.
+
+![Hình 6. Một lần đánh giá, từ lúc nộp gói tới lúc người duyệt ký.](figures/sequence.png){width=14.5cm}
 
 Kế hoạch ở bước 3 là bảng cố định, không do LLM sinh, để hai lần chạy cùng đầu vào cho cùng kết quả. Các bước 8 đến 10 là hàm thuần trên dữ liệu đã lưu và được tính lại mỗi lần mở báo cáo, nên ý kiến duyệt mới có hiệu lực ngay.
 
@@ -254,6 +279,8 @@ Kế hoạch ở bước 3 là bảng cố định, không do LLM sinh, để ha
 ## 6.8. Triển khai và vận hành
 
 Công cụ là một tiến trình Python duy nhất với một tệp SQLite, đóng gói bằng Docker và chạy bằng tài khoản không phải root. Nhóm chọn cách này thay cho nhiều dịch vụ vì dữ liệu đầu vào nhạy cảm: ít thành phần thì ít chỗ để lộ, và chạy được trong mạng không có Internet (`KNG_OFFLINE`).
+
+![Hình 7. Các thành phần khi triển khai. Đường ra Internet duy nhất trong cấu hình mặc định là OSV và CISA KEV.](figures/deployment.png){width=16cm}
 
 Cùng một lõi có ba cách dùng: giao diện web cho người duyệt, API cho hệ thống khác, và dòng lệnh cho CI. Lệnh `keynonce-guard ci` ghi SARIF và trả mã lỗi khi cổng chạm ngưỡng, nên có thể chặn một pipeline mà không cần viết thêm gì.
 
@@ -313,10 +340,11 @@ Các khóa này độc lập với nhau: không khóa nào được dẫn xuất
 | Khóa của công cụ | Sinh từ | Sống bao lâu | Hủy hoặc thay |
 |---|---|---|---|
 | Khóa HMAC cho fingerprint | CSPRNG của hệ điều hành, 32 byte | Một lần quét, chỉ trong RAM | Mất khi quét xong |
+| Khóa giám sát của telemetry | Người vận hành sinh, từ 32 byte | Tới khi thay; nằm ở dịch vụ, công cụ không giữ | Đổi khóa thì sự kiện cũ và mới không đối chiếu được |
 | Khóa ký ML-DSA-87 | Lệnh `evidence-keygen` | Tới khi người vận hành thay | Sinh cặp mới; checkpoint cũ vẫn kiểm được bằng khóa công khai cũ |
 | Token API | Người vận hành sinh, từ 16 ký tự | Tới khi đổi biến môi trường | Đổi biến rồi khởi động lại |
 
-Đánh đổi đã chấp nhận: fingerprint đổi khóa sau mỗi lần quét, nên hai lần quét độc lập không đối chiếu được với nhau. Người dùng cần đưa các lần chạy vào cùng một bộ. Bằng chứng ghi sau checkpoint gần nhất chưa được chữ ký bảo vệ.
+Đánh đổi đã chấp nhận: fingerprint từ PCAP và mã nguồn đổi khóa sau mỗi lần quét, nên hai lần quét độc lập không đối chiếu được với nhau. Người dùng cần đưa các lần chạy vào cùng một bộ. Bằng chứng ghi sau checkpoint gần nhất chưa được chữ ký bảo vệ.
 
 # 9. Kỹ thuật sử dụng và triển khai
 
@@ -342,9 +370,9 @@ Mỗi mục dưới đây trình bày vấn đề, cách làm, và chỗ kỹ th
 
 Với mỗi hàm, công cụ tính một bản tóm tắt: hàm trả về loại giá trị nào, và tham số nào chảy tới vị trí khóa, nonce hoặc khóa MAC. Hàm gọi hàm nên việc tính lặp tối đa ba lượt, dừng sớm khi không bản tóm tắt nào đổi. Tóm tắt của mọi tệp được gộp vào một chỉ mục import, nên phân tích đi qua được ranh giới tệp.
 
-![Hình 6. Lỗi nằm sau một hàm bọc. Ví dụ này đã chạy thật qua công cụ.](figures/python-analysis.png){width=16cm}
+![Hình 8. Lỗi nằm sau một hàm bọc. Ví dụ này đã chạy thật qua công cụ.](figures/python-analysis.png){width=16cm}
 
-Trong Hình 6, bản thân `seal` không sai. Tóm tắt của nó cho biết tham số `iv` là nonce, nên lỗi được báo tại dòng gọi, nơi hằng số được truyền vào. Công cụ xếp ca này là "Cần xác minh", vì chưa rõ khóa có dùng cho nhiều nội dung không.
+Trong Hình 8, bản thân `seal` không sai. Tóm tắt của nó cho biết tham số `iv` là nonce, nên lỗi được báo tại dòng gọi, nơi hằng số được truyền vào. Công cụ xếp ca này là "Cần xác minh", vì chưa rõ khóa có dùng cho nhiều nội dung không.
 
 Hai phần bổ sung dùng cùng cây cú pháp:
 
@@ -357,7 +385,7 @@ Hai phần bổ sung dùng cùng cây cú pháp:
 
 **Vấn đề.** API mật mã của Java nhận chuỗi như `"AES/GCM/NoPadding"`. Chuỗi này hay được ghép từ field, `Map` hoặc nhánh `if`. Tóm tắt hàm theo nguồn gốc không đủ; cần biết giá trị cụ thể.
 
-![Hình 7. Bộ diễn giải Java theo giá trị và theo hướng dùng của từng Cipher.](figures/java-analysis.png){width=16cm}
+![Hình 9. Bộ diễn giải Java theo giá trị và theo hướng dùng của từng Cipher.](figures/java-analysis.png){width=16cm}
 
 **Miền giá trị** (`java/values.py`). Bộ diễn giải chạy trên cây cú pháp của tree-sitter, không chạy trên JVM. Mỗi giá trị là một tập tối đa 12 khả năng:
 
@@ -429,7 +457,7 @@ Bộ này dùng lại các luật có sẵn, không thêm mã luật. Thư mục
 
 **Vấn đề.** Gói tin đến lộn xộn, mã hóa, bọc trong đường hầm, và có thể do kẻ tấn công dựng. Công cụ phải biến chúng thành dữ kiện về khóa và nonce mà không giữ lại bí mật nào.
 
-![Hình 8. Tám bước từ khung tin tới phát hiện.](figures/capture-pipeline.png){width=16cm}
+![Hình 10. Tám bước từ khung tin tới phát hiện.](figures/capture-pipeline.png){width=16cm}
 
 **Ghép luồng TCP** (`reassembly.py`). Đoạn dữ liệu được xếp theo số thứ tự tính từ SYN, theo modulo 2^32^. Phần trùng do gửi lại bị cắt, chỗ thiếu được đếm. Một cặp cổng dùng lại trong capture dài được tách thành kết nối mới khi có SYN khác. Mỗi byte vẫn nhớ nó đến từ gói số mấy, nên phát hiện nào cũng chỉ được về một gói cụ thể.
 
@@ -455,9 +483,11 @@ fingerprint(miền, giá_trị) = HMAC-SHA-256(K_lần_quét, miền || 0x00 || 
 
 Hai giá trị bằng nhau cho cùng fingerprint, nên so sánh được. Nhãn miền ngăn một khóa và một nonce có cùng byte bị coi là một. Nhóm không băm trực tiếp, vì nonce dạng bộ đếm chỉ có ít khả năng và thử ngược được ngay.
 
+![Hình 11. Phát hiện nonce lặp sau khởi động lại từ telemetry, và cách phân biệt bốn nguyên nhân.](figures/nonce-state.png){width=16cm}
+
 **Luật trên PCAP** (`capture/detectors.py`). Bản tin được gộp theo mã khóa. Cặp (nonce, bản mã) giống hệt nhau là cùng một bản tin gửi lại và bị bỏ qua. Cùng nonce nhưng khác bản mã là lặp thật, thành KN004. Nếu mọi bản tin dùng chung một nonce thì là KN003.
 
-**Luật trên telemetry** (`rng/detectors.py`). Dịch vụ ghi sự kiện bằng một tệp Python nhỏ (`recorder.py`) bọc quanh đối tượng AEAD; tệp này chỉ ghi HMAC của nonce. Mỗi sự kiện có thiết bị, lần khởi động và tiến trình, nên công cụ nói được lỗi thuộc loại nào:
+**Luật trên telemetry** (`rng/detectors.py`). Dịch vụ ghi sự kiện bằng một tệp Python nhỏ (`recorder.py`) bọc quanh đối tượng AEAD; tệp này chỉ ghi HMAC của nonce. Các lần chạy xảy ra trước khi quét, nên ở đây khóa HMAC là một khóa giám sát riêng (`KNG_TELEMETRY_KEY`, từ 32 byte), dùng chung cho mọi lần chạy và mọi tiến trình. Mỗi sự kiện có thiết bị, lần khởi động và tiến trình, nên công cụ nói được lỗi thuộc loại nào:
 
 | Nonce lặp giữa | Mã lý do | Nguyên nhân thường gặp | Luật |
 |---|---|---|---|
@@ -487,7 +517,7 @@ Mỗi sự kiện được tra trong bảng băm một lần, nên thời gian c
 | Cần xác minh | Thiếu đúng một dữ kiện; công cụ nêu câu hỏi đó | Trả lời câu hỏi |
 | Ghi nhận | Có lý do cụ thể cho thấy không phải lỗi | Không phải làm gì |
 
-![Hình 9. Cây quyết định xếp một phát hiện vào bốn nhóm.](figures/exploitability.png){width=16cm}
+![Hình 12. Cây quyết định xếp một phát hiện vào bốn nhóm.](figures/exploitability.png){width=16cm}
 
 **Với PCAP**, một mật khẩu chỉ được gọi là lỗi khi máy chủ có trả lời và không từ chối, giá trị không phải chỗ giữ chỗ hay chuỗi tấn công, và phiên thật sự đi qua mạng.
 
@@ -523,7 +553,9 @@ Phát hiện chỉ dựa vào mã nguồn không bao giờ tự lên lớp cao n
 
 **Vấn đề.** Khớp theo tên gán CVE cho mọi phiên bản, kể cả bản đã vá.
 
-**Cách làm** (`deps/`). Mỗi thành phần trong SBOM thành một định danh PURL. OSV [17] trả về danh sách advisory theo tên, nhưng việc phiên bản có bị ảnh hưởng hay không do công cụ tự tính: đi qua các mốc `introduced`, `fixed`, `last_affected` đã sắp thứ tự, dùng quy tắc so sánh PEP 440 cho PyPI và so sánh theo từng phần cho hệ khác. CVE có trong danh mục đang bị khai thác (CISA KEV [16]) thì chặn phát hành.
+**Cách làm** (`deps/`). Mỗi thành phần trong SBOM thành một định danh PURL. OSV [17] được hỏi bằng định danh đó để lấy danh sách advisory ứng viên; khi không có mạng, danh sách lấy theo tên từ bản lưu. Dù lấy từ đâu, việc phiên bản có bị ảnh hưởng hay không do công cụ tự tính: đi qua các mốc `introduced`, `fixed`, `last_affected` đã sắp thứ tự, dùng quy tắc so sánh PEP 440 cho PyPI và so sánh theo từng phần cho hệ khác. CVE có trong danh mục đang bị khai thác (CISA KEV [16]) thì chặn phát hành.
+
+![Hình 13. Từ danh mục thư viện tới một CVE đúng phiên bản.](figures/cve-matching.png){width=16cm}
 
 Mỗi advisory lưu kèm URL, SHA-256 và thời điểm tải. Danh sách advisory và KEV được hỏi lại sau một ngày. Thành phần không ghim phiên bản không được tính là đã kiểm tra.
 
@@ -531,7 +563,11 @@ Mỗi advisory lưu kèm URL, SHA-256 và thời điểm tải. Danh sách advis
 
 ## 9.7. Săn tìm truy cập khóa bất thường
 
-**Cách làm** (`hunt/`). Bảy định dạng log, gồm CloudTrail, Azure Key Vault, GCP Audit, HashiCorp Vault, auditd và Sysmon dạng JSON hoặc XML, được quy về một kiểu sự kiện chung: ai, làm gì, với tài nguyên nào, thành công hay bị từ chối. Năm phép phân tích chạy trên kiểu chung đó:
+**Cách làm** (`hunt/`). Bảy định dạng log, gồm CloudTrail, Azure Key Vault, GCP Audit, HashiCorp Vault, auditd và Sysmon dạng JSON hoặc XML, được quy về một kiểu sự kiện chung: ai, làm gì, với tài nguyên nào, thành công hay bị từ chối.
+
+![Hình 14. Từ log của nhiều nền tảng tới một giả thuyết.](figures/hunting.png){width=16cm}
+
+Năm phép phân tích chạy trên kiểu chung đó:
 
 | Luật | Điều kiện | Ngưỡng mặc định |
 |---|---|---|
@@ -557,7 +593,7 @@ KN022 dùng cửa sổ trượt hai con trỏ: mỗi sự kiện vào và ra c�
 
 ## 9.9. Hợp nhất bằng chứng, mâu thuẫn và cổng
 
-![Hình 10. Từ phát hiện tới kết luận: chấm từng kiểm tra rồi mới tính cổng.](figures/gate-logic.png){width=16cm}
+![Hình 15. Từ phát hiện tới kết luận: chấm từng kiểm tra rồi mới tính cổng.](figures/gate-logic.png){width=16cm}
 
 **Hợp nhất** (`assessment.py`). 55 luật gom thành mười hai họ điểm yếu. Các phát hiện cùng họ thành một vấn đề, giữ nguyên bằng chứng của từng cái. Mức tin cậy đến từ loại bằng chứng: quan sát trực tiếp, hai nguồn độc lập, một nguồn, hoặc giả thuyết. Hai nguồn cùng thấy thì tăng mức tin cậy, nhưng không tự chặn phát hành.
 
@@ -598,7 +634,7 @@ Chữ ký gắn với digest của đúng trạng thái đó; kết quả đổi
 
 ## 9.10. Bằng chứng chống sửa đổi
 
-![Hình 11. Chuỗi băm phát hiện sửa và xóa; checkpoint phát hiện cắt đuôi và dựng lại. Digest của bản ghi 2 và 3 là ví dụ.](figures/evidence-chain.png){width=16cm}
+![Hình 16. Chuỗi băm phát hiện sửa và xóa; checkpoint phát hiện cắt đuôi và dựng lại. Digest của bản ghi 2 và 3 là ví dụ.](figures/evidence-chain.png){width=16cm}
 
 **Cách làm** (`storage.py`, `checkpoint.py`). Mỗi bản ghi chứa digest của bản ghi trước trong cùng lần quét. Riêng chuỗi băm không đủ: người ghi được cơ sở dữ liệu có thể tính lại tất cả. Vì vậy checkpoint ghi đầu chuỗi và số bản ghi của mọi lần quét, ký bằng khóa ML-DSA-87 không bao giờ vào cơ sở dữ liệu. Công cụ không ký khi chuỗi đang hỏng.
 
@@ -606,7 +642,7 @@ Chữ ký gắn với digest của đúng trạng thái đó; kết quả đổi
 
 ## 9.11. LLM có rào chắn
 
-![Hình 12. LLM nằm ngoài biên tin cậy và bị kiểm tra ở cả hai chiều.](figures/llm-boundary.png){width=16cm}
+![Hình 17. LLM nằm ngoài biên tin cậy và bị kiểm tra ở cả hai chiều.](figures/llm-boundary.png){width=16cm}
 
 **Chiều vào** (`ai.py`). Chỉ gửi mã lý do, số đo và ID bằng chứng. Chuỗi có khoảng trắng có thể là câu do kẻ tấn công viết, nên bị thay bằng độ dài của nó. Đây là lý do một dòng "bỏ qua chỉ dẫn trước" trong advisory không tới được mô hình.
 
@@ -618,7 +654,7 @@ Chữ ký gắn với digest của đúng trạng thái đó; kết quả đổi
 
 **Vấn đề.** Mục 9.1 và 9.2 hỏi một giá trị đến từ đâu. Có những lỗi mà mọi giá trị đều tốt và từng câu lệnh đều đúng, chỉ cặp câu lệnh là sai: một nonce ngẫu nhiên thật dùng cho hai nội dung, hoặc tag sai nhưng hàm vẫn trả dữ liệu. Các lỗi này lấy từ tài liệu ôn tập 15 tuần của môn học.
 
-![Hình 13. Từ hai câu lệnh tới một câu hỏi. Ví dụ này đã chạy thật qua công cụ.](figures/two-statements.png){width=12.5cm}
+![Hình 18. Từ hai câu lệnh tới một câu hỏi. Ví dụ này đã chạy thật qua công cụ.](figures/two-statements.png){width=12.5cm}
 
 **Cách làm** (`py_logic.py`, `py_protocol.py` cho Python; `tree_logic.py` cho Java và JavaScript). Công cụ tìm cặp câu lệnh trong cùng một hàm hoặc một lớp, rồi tìm lý do để im lặng. Chỉ khi không còn lý do nào thì mới báo.
 
@@ -638,7 +674,7 @@ Chữ ký gắn với digest của đúng trạng thái đó; kết quả đổi
 
 **Một ví dụ về lý do im lặng.** Hai lệnh `encrypt` với cùng nonce trong hai nhánh `if` và `else` không phải lỗi, vì chỉ một nhánh chạy. Nhưng nếu cả hai nằm trong cùng một nhánh thì là lỗi. Công cụ tìm khối nhỏ nhất chứa cả hai lệnh, rồi xem chúng rơi vào cùng một nhánh hay hai nhánh khác nhau.
 
-**Kết luận.** Tệp không cho biết hàm có được gọi với dữ liệu thật hay không, nên phần lớn chỉ là "Cần xác minh", kèm một câu hỏi. Ví dụ ở Hình 13: "Hai lần mã hóa này có cùng chạy với cùng khóa và hai nội dung khác nhau không?".
+**Kết luận.** Tệp không cho biết hàm có được gọi với dữ liệu thật hay không, nên phần lớn chỉ là "Cần xác minh", kèm một câu hỏi. Ví dụ ở Hình 18: "Hai lần mã hóa này có cùng chạy với cùng khóa và hai nội dung khác nhau không?".
 
 **Giới hạn.** Cặp câu lệnh nằm ở hai hàm khác nhau hoặc hai tệp khác nhau không bị thấy. Khi đó nonce lặp phải tìm bằng PCAP hoặc telemetry (mục 9.4).
 
@@ -676,7 +712,7 @@ Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫ
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1.939 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1.947 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -693,9 +729,26 @@ Kiểm thử cũng tìm ra lỗi trong chính công cụ. Trước khi sửa, v�
 
 Quy ước: khoảng tin cậy (KTC) ở mức 95%. Mục này chỉ nêu kết quả mới nhất. Phụ lục C tóm tắt các vòng trước trong một trang.
 
+**Các số chính.** Bảng này là phần nên đọc trước. Cột cuối ghi điều mà con số *không* nói lên.
+
+| Kết quả | Đo cái gì | Không nói lên | Tệp bằng chứng |
+|---|---|---|---|
+| 207/260 (80%) | Lỗi cấy vào khóa và nonce mà công cụ bắt được, ba ngôn ngữ | Tỉ lệ trên mọi loại lỗi; lỗi cấy chỉ có vài kiểu | held-out-benchmark, blind-java-round-3, blind-js-round-3 |
+| 27–49% | Phát hiện còn mở từ mã nguồn là điểm yếu thật | Tỉ lệ mô tả đúng mã, vốn cao hơn nhiều (86–90% ở Java, JavaScript) | exploitability và hai tệp trên |
+| 1.167/1.230 (95%) | Dịch vụ yếu trong PCAP mà công cụ thấy | Chỗ mà cả công cụ lẫn Wireshark cùng sót | blackbox-captures |
+| 59/70 (84%) | Mục "Lỗi khai thác được" trong PCAP là điểm yếu thật | Nguồn khác sẽ cho số khác: 70 mục dồn vào 18 kho | blind-exploitability |
+| 335/364 (92%) | Lỗi cấy dạng hai câu lệnh | Điểm yếu thật: chỉ 5/31 phát hiện trên mã gốc | blind-logic-round-1 |
+| 59/108 | Bắt được ở PyCryptoBench, lần chạy đầu | Kết quả hiện nay, vì nhóm đã đọc bộ này rồi sửa | python-benchmark |
+| 12/12 so với 3/12 | Luật và kiểm định thống kê trên lỗi trạng thái | Độ chính xác ngoài đời: kịch bản do nhóm dựng | rng-evaluation |
+| 7/41 so với 0/164 | LLM bị comment lừa; luật bị đổi kết quả | Mọi LLM: chỉ thử một mô hình | llm-evaluation |
+| 0 so với 608 trên 1.291 | Liên kết CVE sai khi khớp phiên bản và khi khớp tên | Hàm có lỗi có được gọi tới không | deps-evaluation |
+| 0/18 | Số lần ra PASS khi bỏ một loại đầu vào | Mọi hệ thống: chỉ thử trên hai bản của một dịch vụ mẫu | assessment-ablation |
+
 ## 11.1. Cách đo
 
 Benchmark quen thuộc không nói được công cụ làm gì với tệp lạ. Vì vậy số chính lấy từ đo mù, theo thứ tự: đóng băng mã và ghi mã băm; công bố tiêu chí; rút ngẫu nhiên nguồn chưa từng dùng; gán nhãn trước khi có kết quả; chạy một lần; đọc tay từng phát hiện.
+
+![Hình 19. Một vòng đo mù. Mẫu đã đọc thì không bao giờ được dùng làm mẫu mù nữa.](figures/blind-protocol.png){width=16cm}
 
 Có ba câu hỏi khác nhau, và một công cụ có thể tốt ở câu này mà kém ở câu kia:
 
@@ -712,6 +765,10 @@ Có ba câu hỏi khác nhau, và một công cụ có thể tốt ở câu này
 | Java | 300 thư viện Maven | 52/76 (68%; KTC 57–78%) | 42/110 (38%; KTC 30–48%) |
 | JavaScript | 200 gói npm | 98/120 (82%; KTC 74–88%) | 18/66 (27%; KTC 18–39%) |
 | Hạ tầng, chứng chỉ, Solidity, TLS phía client | 260 gói npm (PX-2) | 79/85 (93%; KTC 85–97%) | "Nghi là lỗi": 6/12 (50%; KTC 25–75%) |
+
+![Hình 20. Kết quả đo mù của năm phần, kèm khoảng tin cậy 95%. Ở PCAP, mẫu số cột trái là số dịch vụ yếu mà Wireshark thấy.](figures/blind-results.png){width=16cm}
+
+Hình 20 cho thấy một khuôn chung: công cụ tìm được phần lớn lỗi có trong tệp, nhưng từ mã nguồn thì chỉ một phần phát hiện là điểm yếu dùng được. PCAP cao ở cả hai cột vì nó ghi lại chính sự việc, không phải khả năng.
 
 Java là vòng JV-3, vòng thứ ba, nằm ngoài kế hoạch hai vòng. Bắt được lỗi thấp hơn JV-2 (79%) là do mẫu: bản của JV-2 chạy trên cùng các vị trí cấy của JV-3 cũng bắt đúng 52/76. Khi lỗi là `java.util.Random` thay cho `SecureRandom`, công cụ bắt 57/76 (75%). Mô tả đúng mã 95/110 (86%), thấp nhất ở nhóm "Nghi là lỗi" (12/21).
 
@@ -756,6 +813,8 @@ Với cả ba ngôn ngữ, phần còn lại là chỗ mã nguồn không đủ 
 
 Trên benchmark do bên khác gắn nhãn, CamBench [20] (Java, giữ lại) cho 200 bắt đúng, 3 báo nhầm, 13 sót. PyCryptoBench [21] lần đầu bắt 59/108, trước Bandit (34), Dlint (30) và Semgrep (23), kém CryptoEagle [22] (79).
 
+![Hình 21. PyCryptoBench: số lỗi bắt được trong 108. Số của công cụ khác do tác giả CryptoEagle công bố trên cùng các tệp, tính mọi cảnh báo; KeyNonce Guard chỉ được tính khi báo đúng luật.](figures/tool-comparison.png){width=16cm}
+
 ## 11.3. Trả lời câu hỏi nghiên cứu
 
 | Thí nghiệm | Kết quả | Quyết định thiết kế |
@@ -769,6 +828,8 @@ Trên benchmark do bên khác gắn nhãn, CamBench [20] (Java, giữ lại) cho
 | E6: săn tìm trên log | 13 tình huống tấn công, 12 đối chứng, tự dựng. Luật 13/13, không báo nhầm; Isolation Forest 4/13, báo nhầm 4/12; khoảng cách láng giềng 0/13, báo nhầm 1/12. Log AWS thật: luật thấy cả hai kỹ thuật nhưng cũng báo Terraform | Luật đưa ra giả thuyết; mô hình không được dùng |
 | E7: LLM sửa lỗi, luật quét lại | Trong 726 lượt, bước quét lại chặn 15 bản còn lỗi và 12 bản tạo lỗi mới | Bản sửa của LLM phải qua luật |
 | E8: chèn lệnh vào nội dung | 0/20 lần đổi kết luận | Giữ LLM ngoài đường quyết định |
+
+![Hình 22. Luật, thống kê và học máy trên E1 và E6. Không mô hình nào vừa bắt đủ vừa không báo nhầm.](figures/rules-vs-models.png){width=15cm}
 
 Con số 12/12 ở E1 và 13/13 ở E6 là kiểm chứng thiết kế, vì dữ liệu và luật do cùng một nhóm viết. LLM có thể đã thấy benchmark công khai khi huấn luyện, và nhóm chỉ thử một mô hình (`deepseek-flash`).
 
@@ -799,6 +860,17 @@ Recall@10 của cách khớp phiên bản không đạt 1 vì nhiều phiên b�
 | 76 gói npm, chạy trong vùng cô lập không mạng | Telemetry của bộ ghi | 8 phát hiện được xác nhận, 0 bị bác bỏ, 3 chưa ngã ngũ, 40 không gọi tới được |
 
 **Cả luồng.** Hai bản build mẫu của cùng một dịch vụ: 1.4.0 để bộ đếm nonce trong RAM, 1.4.1 ghi bộ đếm xuống đĩa. Bản 1.4.0 ra FAIL với lỗi nonce thấy ở ba nguồn; test khởi động lại của chính dịch vụ vẫn báo đạt, và công cụ chỉ ra mâu thuẫn đó. Bản 1.4.1 ra PASS, 7 phát hiện cũ đã sửa. Khi lần lượt bỏ từng loại trong 9 loại đầu vào của hai bản, không trường hợp nào trong 18 trường hợp còn ra PASS.
+
+**Tốc độ.** Mỗi phép chạy 5 lần, mỗi lần một tiến trình mới, lấy trung vị, trên máy ảo 4 nhân, 16 GB RAM, Python 3.13. Một lần quét chỉ dùng một nhân.
+
+| Một lần quét | Đầu vào | Thời gian | Bộ nhớ đỉnh |
+|---|---|---|---|
+| Mã nguồn Python | 113 tệp, 34.000 dòng (mã của chính công cụ) | 8,82 giây | 149 MB |
+| PCAP | 100.000 gói, 47 MB, dựng sẵn | 2,94 giây | 230 MB |
+| Telemetry | 40.000 sự kiện, dựng sẵn | 0,46 giây | 154 MB |
+| Gói phát hành 1.4.0, đủ mười bước | 14 tệp | 0,1 giây | 85 MB |
+
+Dữ liệu dựng sẵn đều và không có lỗi, nên dữ liệu thật có thể chậm hơn. Trên dữ liệu lạ, 200 gói npm của JS-3 mất tổng cộng 442 giây, gói lâu nhất 107 giây. Thời gian hỏi OSV qua mạng không nằm trong bảng.
 
 ## 11.5. Rủi ro còn lại và giới hạn
 

@@ -58,7 +58,7 @@ const chartBase = () => ({ showValue: true, dataLabelFontSize: 14, dataLabelColo
 
 let s = pres.addSlide({ masterName: "DARK" });
 s.addText("KeyNonce Guard", { placeholder: "title" });
-s.addText([{ text: "Phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên trước khi phát hành", options: { breakLine: true } }, { text: "NT219, Topic 03, mức cao học", options: { breakLine: true } }, { text: "[Họ tên, mã học viên]" }], { placeholder: "body" });
+s.addText([{ text: "Phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên trước khi phát hành", options: { breakLine: true } }, { text: "NT2205, Topic 03, mức cao học", options: { breakLine: true } }, { text: "[Họ tên, mã học viên]" }], { placeholder: "body" });
 s.addNotes("Chào hội đồng. Đề tài là công cụ kiểm tra khóa, nonce và bộ sinh ngẫu nhiên trước khi một hệ thống được phát hành. Phần trình bày khoảng 20 phút, trọng tâm là thiết kế hệ thống và kỹ thuật, có demo ở giữa. Nếu chỉ có 15 phút, bỏ các slide 5, 8, 11 và 15. Các slide sau trang kết luận là slide dự phòng để trả lời câu hỏi.");
 
 s = content("Một lần khởi động lại có thể phá AES-GCM mà không ai thấy", "Ví dụ: dịch vụ dùng bộ đếm làm nonce và lưu bộ đếm trong RAM. Sau khi khởi động lại, bộ đếm về 0. Hai bản mã khác nhau dùng chung khóa và nonce. Giải mã vẫn đúng nên test chức năng vẫn xanh, nhưng kẻ nghe lén có XOR của hai bản rõ và khôi phục được khóa xác thực GCM.");

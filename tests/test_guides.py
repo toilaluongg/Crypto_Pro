@@ -12,6 +12,7 @@ import pytest
 
 from keynonce_guard import cli
 from keynonce_guard.app import create_app
+from keynonce_guard.assessment import CONTROLS
 from keynonce_guard.config import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,3 +120,71 @@ def test_report_quotes_the_stored_e1_and_e6_numbers() -> None:
     failures, controls = level["tp"] + level["fn"], level["fp"] + level["tn"]
     assert f"{failures} kịch bản lỗi, {controls} đối chứng" in row
     assert f"SP 800-90B {level['tp']}/{failures}, báo nhầm {level['fp']}/{controls}" in row
+
+
+def evidence(name: str) -> dict:
+    return json.loads(read(f"docs/evidence/{name}.json"))
+
+
+def blind_numbers() -> dict[str, tuple[str, str]]:
+    """Planted errors found and findings that are real, for every part measured blind."""
+    python = evidence("held-out-benchmark")["sets"]["H"]["mutation_in_scope"]["frozen_analyzer"]
+    weak = evidence("exploitability")["all_rounds"]
+    wire = evidence("blackbox-captures")["blind_total"]
+    capture = evidence("blind-exploitability")["last_code_measured"]
+    java, js = evidence("blind-java-round-3"), evidence("blind-js-round-3")["results"]
+    posture = evidence("blind-posture-round-2")
+    planted = java["recall_planted"]["zeros"]["in_scope_key_and_nonce"]
+    js_planted, js_real = js["recall_planted"]["zeros_nonce+key"], js["precision"]["real_weakness_open"]
+    found = sum(n for k, n in posture["planted"]["by_operator"].items() if k.endswith("detected"))
+    read_by_hand = posture["read_by_hand"]["total"]
+    real = java["precision"]["real_weakness"]
+    return {
+        "Python": (f"{python['detected']}/{python['total']}",
+                   f"{weak['really_exploitable']}/{weak['claimed_exploitable']}"),
+        "PCAP": (f"{wire['found']:,}/{wire['expected']:,}".replace(",", "."),
+                 f"{capture['really_exploitable']}/{capture['claimed_exploitable']}"),
+        "Java": (f"{planted['hits']}/{planted['total']}", f"{real['hits']}/{real['total']}"),
+        "JavaScript": (f"{js_planted['hit']}/{js_planted['of']}", f"{js_real['hit']}/{js_real['of']}"),
+        "Hạ tầng": (f"{found}/{posture['planted']['sites']}",
+                    f"{read_by_hand['likely_real']}/{read_by_hand['likely']}"),
+    }
+
+
+@pytest.mark.parametrize("part", ["Python", "PCAP", "Java", "JavaScript", "Hạ tầng"])
+def test_blind_results_are_the_stored_ones(part: str) -> None:
+    section = REPORT.split("## 11.2.")[1].split("## 11.3.")[0]
+    row = next(line for line in section.splitlines() if re.match(rf"\| {part}\b", line))
+    readme = next(line for line in read("README.md").splitlines()
+                  if re.match(rf"\| {part}\b.*\d+/\d+", line))
+    for number in blind_numbers()[part]:
+        assert number in row
+        assert number in readme
+
+
+def test_speed_table_is_the_stored_one() -> None:
+    results = evidence("performance")["results"]
+    section = REPORT.split("**Tốc độ.**")[1].split("## 11.5.")[0]
+    for name, kind in (("Mã nguồn Python", "source"), ("PCAP", "capture"),
+                       ("Telemetry", "telemetry"), ("Gói phát hành", "assessment")):
+        row = next(line for line in section.splitlines() if line.startswith(f"| {name}"))
+        assert f"| {results[kind]['seconds_median']} giây |".replace(".", ",") in row
+        assert f"| {results[kind]['peak_mb_median']} MB |" in row
+
+
+def test_pipeline_table_matches_the_checks() -> None:
+    table = REPORT.split("**Cả pipeline trong một bảng.**")[1].split("## 6.4.")[0]
+    requirement = {c.control_id: c.sr for c in CONTROLS}
+    seen = set()
+    for controls, needs in re.findall(r"\| ([C\d, ]+) \| ([SR\d, -]+) \|$", table, re.MULTILINE):
+        named = controls.split(", ")
+        assert {requirement[c] for c in named} == set(needs.split(", "))
+        seen |= set(named)
+    assert seen == set(requirement)
+
+
+def test_figures_are_numbered_in_order_and_exist() -> None:
+    figures = re.findall(r"^!\[Hình (\d+)\. .*?\]\((.+?)\)", REPORT, re.MULTILINE)
+    assert [int(n) for n, _ in figures] == list(range(1, len(figures) + 1))
+    assert all((ROOT / "docs/report" / path).is_file() for _, path in figures)
+    assert all(int(n) <= len(figures) for n in re.findall(r"Hình (\d+)", REPORT))

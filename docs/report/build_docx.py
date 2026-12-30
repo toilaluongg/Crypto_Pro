@@ -81,6 +81,7 @@ def format_code_and_figures(doc) -> None:
         if paragraph._p.findall(".//" + qn("w:drawing")):
             paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
             paragraph.paragraph_format.keep_with_next = True
+            paragraph.paragraph_format.space_before = Pt(10)
 
 
 def headings(doc) -> list:

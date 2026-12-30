@@ -45,5 +45,6 @@ Hai tệp trong `references/` được giữ nguyên như khi nhận. `RULES.md`
 | Chữ ký và khóa MAC từ nguồn ngoài | [real-blind-round](evidence/real-blind-round.json) |
 | Ứng dụng thật | [SnapPass](evidence/realapp-snappass.json), [Barbican](evidence/realapp-barbican.json) |
 | Cổng phát hành khi thiếu đầu vào | [assessment-ablation](evidence/assessment-ablation.json) |
+| Thời gian và bộ nhớ một lần quét | [performance](evidence/performance.json), đo bằng `scripts/measure_speed.py` |
 
 Tệp có chữ `protocol` trong tên là tiêu chí chấm, được đăng trước khi tải dữ liệu của vòng đó. Mỗi tệp JSON là kết quả tại thời điểm chạy, không tự cập nhật theo mã. Vòng đo mù chỉ chạy một lần và không được tạo lại.
