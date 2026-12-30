@@ -286,7 +286,7 @@ F["sequence"] = [1200, 820, (() => {
   self("o", 538, ["hợp nhất, mâu thuẫn", "16 kiểm tra, cổng"]);
   msg("o", "u", 652, "PASS, CONDITIONAL hoặc FAIL, kèm việc còn lại");
   out.push(dashed(12, 676, 1188, 676), label(1186, 700, "sau khi đọc báo cáo", { color: HOT, anchor: "end" }));
-  msg("u", "o", 738, "duyệt: tên, lý do (gọi qua API)");
+  msg("u", "o", 738, "duyệt: tên và lý do");
   msg("o", "s", 782, "FAIL thì từ chối; còn lại ghi vào chuỗi");
   return out.join("");
 })()];
