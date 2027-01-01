@@ -1,0 +1,444 @@
+% Sinh từ BAO_CAO.md bằng build_latex.py. Sửa ở đó, không sửa ở đây.
+
+\chapter{Kiến trúc bảo mật}\label{ch:6}
+
+\Needspace*{354pt}
+
+\section{Mục tiêu và năm quyết định thiết kế}\label{sec:6.1}
+
+Công cụ phải trả lời một câu hỏi cụ thể: bản build này có được phát hành không, và dựa vào bằng chứng nào. Từ đó có bốn mục tiêu thiết kế: kết luận lặp lại được, truy ngược được về dữ liệu gốc, không làm lộ bí mật của hệ thống được quét, và nói rõ phần nào chưa xem được.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1971}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2252}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2596}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3182}}@{}}
+\caption{Năm quyết định thiết kế và phương án bị loại}\label{tab:6}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Quyết định}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Phương án bị loại}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Lý do}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Cái giá phải trả}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Quyết định}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Phương án bị loại}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Lý do}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Cái giá phải trả}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Luật xác định là nơi duy nhất ra kết luận & LLM tự đánh giá, hoặc lấy điểm trung bình của luật và LLM & Cùng đầu vào cho cùng kết quả; nội dung trong tệp không thuyết phục được luật & Chỉ thấy những gì luật mô tả \\*\addlinespace[3.5pt]
+Không chạy đầu vào & Chạy thử mã trong sandbox & Bỏ hẳn rủi ro thực thi mã lạ & Không thấy giá trị chỉ có lúc chạy; PCAP và telemetry bù một phần \\*\addlinespace[3.5pt]
+Đối chiếu nhiều nguồn và nhiều lần chạy & Chấm từng tệp riêng & Lỗi lặp nonce sau khởi động lại không nằm trong một tệp nào & Người dùng phải nộp dữ liệu của ít nhất hai lần chạy \\*\addlinespace[3.5pt]
+Thay bí mật bằng HMAC ngay khi đọc & Lưu giá trị gốc rồi che khi hiển thị & Cơ sở dữ liệu và báo cáo bị lộ thì cũng không lộ khóa & Hai lần quét PCAP hoặc mã nguồn riêng không đối chiếu được với nhau \\*\addlinespace[3.5pt]
+Thiếu dữ liệu thì không cho PASS & Coi không có phát hiện là đạt & Người nộp không thể ``sửa lỗi'' bằng cách bỏ bớt tệp & Kết quả hay gặp là CONDITIONAL, cần thêm việc \\
+\end{longtable}
+
+\section{Kiến trúc phân lớp}\label{sec:6.2}
+
+Mã nguồn chia năm lớp. Lớp trên gọi lớp dưới; lớp phân tích không biết gì về giao diện hay LLM.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{layers}
+\caption[{Năm lớp và các mô đun chính trong \ma{src/\allowbreak{}keynonce\_\allowbreak{}guard}}]{Năm lớp và các mô đun chính trong \ma{src/\allowbreak{}keynonce\_\allowbreak{}guard}.}\label{fig:layers}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2994}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2831}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3219}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0955}}@{}}
+\caption{Các bộ phân tích và kỹ thuật chính}\label{tab:7}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Bộ phân tích}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Kỹ thuật chính}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Mục}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Bộ phân tích}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Kỹ thuật chính}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Mục}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\ma{analyzer.\allowbreak{}py}, \ma{py\_\allowbreak{}policy.\allowbreak{}py}, \ma{py\_\allowbreak{}counter.\allowbreak{}py} & Python & Cây cú pháp, nguồn gốc giá trị, tóm tắt hàm & 9.1 \\*\addlinespace[3.5pt]
+\ma{py\_\allowbreak{}logic.\allowbreak{}py}, \ma{py\_\allowbreak{}protocol.\allowbreak{}py}, \ma{tree\_\allowbreak{}logic.\allowbreak{}py} & Python, Java, JavaScript & Cặp câu lệnh trong một hàm hoặc một lớp & 9.12 \\\addlinespace[3.5pt]
+\ma{java/} & Java & Diễn giải trừu tượng có ngữ cảnh lời gọi & 9.2 \\\addlinespace[3.5pt]
+\ma{js/} & JavaScript, TypeScript (Node.js) & Diễn giải trừu tượng theo closure, đối tượng và mô đun & 9.2 \\\addlinespace[3.5pt]
+\ma{capture/} & pcap, pcapng, TLS key log & Ghép luồng, giải mã, nhận giao thức theo nội dung & 9.3 \\\addlinespace[3.5pt]
+\ma{rng/}, \ma{telemetry.\allowbreak{}py} & Sự kiện khóa và nonce (JSONL) & Luật theo trạng thái & 9.4 \\\addlinespace[3.5pt]
+\ma{deps/} & SBOM, lockfile & So phiên bản với dải ảnh hưởng & 9.6 \\\addlinespace[3.5pt]
+\ma{hunt/} & Log truy cập khóa & Cửa sổ trượt và baseline & 9.7 \\\addlinespace[3.5pt]
+\ma{config\_\allowbreak{}scan.\allowbreak{}py}, \ma{keylifecycle.\allowbreak{}py} & Cấu hình TLS/SSH, danh mục khóa & Đọc theo cú pháp từng loại, so với chính sách & 9.8 \\\addlinespace[3.5pt]
+\ma{posture/} & Terraform, Kubernetes, Dockerfile, chứng chỉ, khóa công khai & Đọc điều được khai báo; kiểm chuỗi ký và thử phân tích n & 9.8 \\*\addlinespace[3.5pt]
+\ma{misuse.\allowbreak{}py} & Python, Java, JavaScript, Solidity & Một dòng là đủ để thấy lỗi & 9.8 \\
+\end{longtable}
+
+\Needspace*{274pt}
+
+\textbf{Hợp đồng giữa các lớp.} Mọi bộ phân tích trả về cùng một kiểu \ma{Finding}. Nhờ vậy thêm một loại đầu vào không phải sửa phần phân loại, phần lưu hay cổng phát hành. Mỗi lớp chỉ được ghi phần của mình:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4687}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2892}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2421}}@{}}
+\caption{Mỗi trường của một phát hiện do lớp nào ghi}\label{tab:8}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Trường}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Lớp đặt giá trị}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Lớp không được đổi}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Trường}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Lớp đặt giá trị}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Lớp không được đổi}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Luật, CWE, vị trí, mã lý do & Phân tích & Mọi lớp sau \\*\addlinespace[3.5pt]
+Dữ kiện (\ma{evidence}), gồm fingerprint thay cho bí mật & Phân tích & Mọi lớp sau \\*\addlinespace[3.5pt]
+Mức nghiêm trọng, độ tin cậy, trạng thái ban đầu & Danh mục luật & Phân loại, LLM \\*\addlinespace[3.5pt]
+Lớp khai thác được và ba câu ai, được gì, cần gì & Phân loại (mục \muc{9.5}) & LLM \\*\addlinespace[3.5pt]
+Ý kiến duyệt & Người duyệt, ghi thành bản ghi mới & Mọi mô đun tự động \\*\addlinespace[3.5pt]
+Lời giải thích & LLM, nằm ở bảng riêng & Không áp dụng \\
+\end{longtable}
+
+\section{Logic hoạt động từ đầu vào tới đầu ra}\label{sec:6.3}
+
+Toàn bộ công cụ là một hàm từ một bộ tệp sang một kết luận. Cùng bộ tệp thì cùng kết luận, trừ dữ liệu CVE vốn thay đổi theo ngày.
+
+\begin{khoima}
+đánh_giá(gói):
+    tệp   = giải_nén_có_giới_hạn(gói)          # vượt giới hạn: từ chối cả gói
+    loại  = nhận_loại(tệp)                     # theo đuôi tệp và nội dung
+    K     = 32 byte ngẫu nhiên                 # khóa HMAC, chỉ sống trong lần quét
+    F     = []
+    với mỗi loại có bộ phân tích:
+        F += phân_tích(mọi tệp cùng loại, K)   # xét chung, không xét từng tệp
+    với mỗi f trong F:
+        f.lớp = phân_loại(f, ngữ_cảnh(f))      # bốn lớp, mục 9.5
+        ghi_vào_chuỗi(bằng_chứng(f))           # mục 9.10
+    vấn_đề   = hợp_nhất(F)                     # mười hai họ điểm yếu
+    kiểm_tra = chấm 16 mục từ F và phần chưa đọc được
+    trả về cổng(kiểm_tra, mâu_thuẫn, rủi_ro_đã_nhận, chuỗi_còn_nguyên)
+\end{khoima}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2844}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3640}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3516}}@{}}
+\caption{Câu hỏi mà mỗi loại đầu vào trả lời}\label{tab:9}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Câu hỏi công cụ trả lời}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu ra}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Câu hỏi công cụ trả lời}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu ra}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Mã nguồn & Khóa, nonce, salt ở mỗi lời gọi mật mã đến từ đâu? & Dòng mã, nguồn của giá trị, câu cần xác minh \\*\addlinespace[3.5pt]
+PCAP của một lần chạy & Phiên dùng thuật toán gì, có bí mật nào đi dạng rõ? & Số thứ tự gói, luồng, mã lý do \\*\addlinespace[3.5pt]
+PCAP hoặc telemetry của nhiều lần chạy & Có cặp khóa và nonce nào xuất hiện hai lần? & Hai vị trí mang cùng fingerprint \\*\addlinespace[3.5pt]
+Cấu hình, danh mục khóa & Hệ thống cho phép gì, khóa nào quá hạn? & Dòng cấu hình, mã khóa \\*\addlinespace[3.5pt]
+Terraform, Kubernetes, chứng chỉ & Hạ tầng có mở đường tới khóa không, chứng chỉ có hỏng không? & Khối cấu hình, số serial, câu cần xác minh \\*\addlinespace[3.5pt]
+SBOM, lockfile & Đúng phiên bản này có CVE không? & CVE, nguồn, cờ đang bị khai thác \\*\addlinespace[3.5pt]
+Log truy cập khóa & Có ai đọc khóa khác thường? & Giả thuyết kèm kỹ thuật ATT\&CK \\
+\end{longtable}
+
+Ba nguyên tắc áp dụng ở mọi bước. Giá trị không xác định được thì công cụ im lặng và ghi phần chưa đọc vào độ phủ, không đoán. Một tệp hỏng chỉ mất chính nó. Thiếu một loại đầu vào thì kiểm tra tương ứng là ``thiếu đầu vào'', không phải ``đạt''. Ngoại lệ duy nhất là hạ tầng (C16): nhiều bản phát hành không dùng Terraform hay Kubernetes, nên khi vắng tệp, kiểm tra được ghi ``không áp dụng'' kèm lời nhắc nộp nếu có dùng.
+
+\Needspace*{210pt}
+
+\textbf{Cả pipeline trong một bảng.} Mỗi loại tệp đi qua một bộ phân tích, chỉ sinh được một nhóm luật, và nhóm luật đó quyết định một số kiểm tra. Bảng này lấy từ \ma{rules.\allowbreak{}py} và \ma{assessment.\allowbreak{}py}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2883}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3240}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1352}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2524}}@{}}
+\caption{Từ đầu vào tới luật, kiểm tra và yêu cầu bảo mật}\label{tab:10}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Luật có thể báo}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Kiểm tra}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Yêu cầu}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Luật có thể báo}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Kiểm tra}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Yêu cầu}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Mã nguồn & KN001--009, 012--014, 031--036, 040--044, 054 & C01, C05, C07 & SR-01, SR-03, SR-04 \\*\addlinespace[3.5pt]
+PCAP, TLS key log & KN002--004, 006, 008--018, 037--039, 047, 052 & C04, C06, C08 & SR-02, SR-03, SR-04 \\\addlinespace[3.5pt]
+Telemetry khóa, nonce & KN001, 004, 007, 026--030, 055 & C02, C04, C06 & SR-01, SR-02, SR-03 \\\addlinespace[3.5pt]
+Cấu hình TLS, SSH & KN010, 016, 050 & C08 & SR-04 \\\addlinespace[3.5pt]
+Danh mục khóa & KN006 & C03 & SR-02 \\\addlinespace[3.5pt]
+Kết quả test (JUnit XML) & Không có luật; đọc đạt hay không đạt & C09, C10, C11 & SR-03, SR-04 \\\addlinespace[3.5pt]
+SBOM, lockfile & KN019, 020 & C12 & SR-05 \\\addlinespace[3.5pt]
+Log truy cập khóa & KN021--025 & C13 & SR-06 \\\addlinespace[3.5pt]
+Hạ tầng, chứng chỉ & KN045--051, 053 & C16 & SR-04 \\\addlinespace[3.5pt]
+\ma{target.\allowbreak{}yaml} & Không có luật; kiểm người cho phép, hạn, bản build & C14 & SR-07 \\*\addlinespace[3.5pt]
+Lần đánh giá trước, ý kiến duyệt & Không có luật; phát hiện nặng đã xử lý chưa & C15 & SR-08 \\
+\end{longtable}
+
+Bảng cũng cho thấy chỗ hai nguồn soi cùng một yêu cầu. SR-03 được xét từ mã nguồn (C05), dữ liệu chạy thật (C06) và test (C11). Khi ba bên không khớp, công cụ báo mâu thuẫn thay vì chọn bên có lợi (mục \muc{9.9}).
+
+\section{Đường đi của một phát hiện}\label{sec:6.4}
+
+\hinh{finding-path} là một lần chạy thật trên gói mẫu \ma{release-\allowbreak{}1.\allowbreak{}4.\allowbreak{}0.\allowbreak{}zip}. Dịch vụ giữ bộ đếm nonce trong RAM, nên sau khi khởi động lại nó mã hóa lại với nonce 1, 2, 3 dưới cùng một khóa.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{finding-path}
+\caption[{Từ hai tệp PCAP tới kết luận FAIL}]{Từ hai tệp PCAP tới kết luận FAIL. Số thứ tự gói và fingerprint lấy từ kết quả thật.}\label{fig:finding-path}
+\end{figure}
+
+Không tệp nào tự nó cho thấy lỗi: trong mỗi lần chạy, mọi nonce đều khác nhau. Lỗi chỉ hiện ra khi hai tệp được xét chung với cùng một khóa HMAC. Bằng chứng ghi lại có dạng sau (rút gọn):
+
+\begin{khoima}
+rule_id:       KN004
+target_digest: sha256:39acdec9…          (digest của bộ tệp đầu vào)
+reason_codes:  KEY_NONCE_PAIR_REPEATED_ON_WIRE
+algorithm:     AES-256-GCM
+run1/02-encrypt-decrypt.pcapng        gói 10   nonce hmac-sha256:708ddbb6…
+run2/04-after-service-restart.pcapng  gói 10   nonce hmac-sha256:708ddbb6…
+\end{khoima}
+
+Người duyệt mở đúng gói số 10 của hai tệp bằng Wireshark là kiểm lại được, không cần tin công cụ.
+
+\section{Mô hình dữ liệu}\label{sec:6.5}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{data-model}
+\caption[{Các bảng chính trong SQLite}]{Các bảng chính trong SQLite. Bảng bằng chứng chỉ thêm, không sửa.}\label{fig:data-model}
+\end{figure}
+
+Ba điểm trong mô hình này phục vụ trực tiếp cho yêu cầu bảo mật.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Kết luận tách khỏi bằng chứng.} Ý kiến người duyệt là một bản ghi mới trong chuỗi, phát hiện gốc không bị sửa. Cổng đọc ý kiến gần nhất.
+\item
+  \textbf{Lời LLM nằm ở bảng riêng.} Xóa cả bảng \ma{ai\_\allowbreak{}explanations} thì mọi kết luận vẫn như cũ.
+\item
+  \textbf{Phần chưa đọc được cũng được lưu.} \ma{scan\_\allowbreak{}metadata} giữ giao thức chưa phân tích, phiên không giải mã được và phụ thuộc không tra được. Cổng dùng các dữ kiện này để không cho PASS.
+\end{itemize}
+
+\Needspace*{224pt}
+
+Trạng thái của một phát hiện cho biết nó dựa vào đâu:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3297}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5026}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1676}}@{}}
+\caption{Trạng thái của một phát hiện}\label{tab:11}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Trạng thái}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Nghĩa}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Ai đặt}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Trạng thái}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Nghĩa}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Ai đặt}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\ma{static\_\allowbreak{}suspicion} & Thấy trong mã nguồn, cấu hình hoặc danh sách phiên bản & Luật \\*\addlinespace[3.5pt]
+\ma{needs\_\allowbreak{}review} & Có dấu hiệu, thiếu dữ kiện để khẳng định & Luật \\*\addlinespace[3.5pt]
+\ma{dynamic\_\allowbreak{}confirmed} & Thấy chính sự kiện trong PCAP, telemetry hoặc phép thử & Luật \\*\addlinespace[3.5pt]
+\ma{retest\_\allowbreak{}pending}, \ma{fixed}, \ma{not\_\allowbreak{}fixed} & Đang chờ quét lại, hết hoặc vẫn còn & Bước kiểm tra lại \\
+\end{longtable}
+
+\section{Luồng đánh giá một bản phát hành}\label{sec:6.6}
+
+Đầu vào là một gói bằng chứng của một bản build. Đầu ra là kết luận cho từng SR, danh sách vấn đề kèm cách kiểm tra lại, và cổng phát hành cho người duyệt ký.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{steps}
+\caption[{Mười bước của một lần đánh giá}]{Mười bước của một lần đánh giá.}\label{fig:steps}
+\end{figure}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1925}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3932}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4144}}@{}}
+\caption{Đầu vào và đầu ra của mười bước đánh giá}\label{tab:12}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Bước}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu ra}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Bước}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu vào}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Đầu ra}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1. Phạm vi & \ma{target.\allowbreak{}yaml}: bản build, môi trường, người cho phép, hạn & Được chạy, hoặc dừng và ghi nhật ký \\*\addlinespace[3.5pt]
+2. Kiểm kê & Mọi tệp trong gói & Loại tệp, thư viện mật mã mã nguồn dùng \\\addlinespace[3.5pt]
+3. Kế hoạch & SR\mbox{-}01--SR\mbox{-}08, tệp có sẵn & 16 kiểm tra: chạy được hoặc thiếu đầu vào \\\addlinespace[3.5pt]
+4. Tĩnh, cấu hình & Mã nguồn, cấu hình, danh mục khóa, hạ tầng, chứng chỉ & Phát hiện kèm CWE \\\addlinespace[3.5pt]
+5. Lúc chạy & PCAP nhiều lần chạy, telemetry, kết quả test & Phát hiện quan sát trực tiếp \\\addlinespace[3.5pt]
+6. CVE & SBOM & CVE đúng phiên bản, cờ KEV \\\addlinespace[3.5pt]
+7. Săn tìm & Log truy cập, baseline & Giả thuyết kèm ATT\&CK \\\addlinespace[3.5pt]
+8. Hợp nhất & Mọi phát hiện & Vấn đề, mức tin cậy, mâu thuẫn \\\addlinespace[3.5pt]
+9. Kiểm tra lại & Lần đánh giá trước & Đã sửa, còn lại, mới, chưa kiểm tra lại \\*\addlinespace[3.5pt]
+10. Cổng & 16 kiểm tra, mâu thuẫn & PASS, CONDITIONAL, FAIL và chữ ký người duyệt \\
+\end{longtable}
+
+\hinh{sequence} là cùng luồng đó, nhìn theo thời gian và theo thành phần. Có hai điểm cần chú ý. Bộ phân tích ghi thẳng phát hiện vào kho, nên bộ điều phối không giữ bản riêng nào có thể lệch với bằng chứng. Báo cáo luôn được tính từ kho, sau khi kiểm chuỗi băm.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{sequence}
+\caption[{Một lần đánh giá, từ lúc nộp gói tới lúc người duyệt ký}]{Một lần đánh giá, từ lúc nộp gói tới lúc người duyệt ký.}\label{fig:sequence}
+\end{figure}
+
+Kế hoạch ở bước 3 là bảng cố định, không do LLM sinh, để hai lần chạy cùng đầu vào cho cùng kết quả. Các bước 8 đến 10 là hàm thuần trên dữ liệu đã lưu và được tính lại mỗi lần mở báo cáo, nên ý kiến duyệt mới có hiệu lực ngay.
+
+\textbf{Vai trò của agent.} Đề tài yêu cầu một agent có kiểm soát. Ở đây bộ lập kế hoạch chọn kiểm tra theo SR, bộ điều phối gọi các bộ phân tích, bộ kiểm chứng hợp nhất bằng chứng, và người duyệt đứng ở cổng. Mỗi hành động đều được ghi vào nhật ký kèm lý do cho phép hoặc từ chối.
+
+\Needspace*{334pt}
+
+\section{Kiểm soát tại các biên tin cậy}\label{sec:6.7}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1701}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5742}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2557}}@{}}
+\caption{Cơ chế kiểm soát và giới hạn mặc định tại các biên}\label{tab:13}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Biên}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Cơ chế trong mã}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Giới hạn mặc định}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Biên}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Cơ chế trong mã}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Giới hạn mặc định}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+B1. Tệp nén & Đếm byte khi đang giải nén, không tin kích thước ghi ở header; từ chối link, đường dẫn thoát thư mục và không mở tệp nén lồng nhau & 5.000 tệp; tỉ lệ nén 200 \\*\addlinespace[3.5pt]
+B1. Mã nguồn & Chỉ dựng cây cú pháp; đếm số nút & 3 triệu nút \\*\addlinespace[3.5pt]
+B1. PCAP & Giới hạn số gói, số byte mỗi luồng; một gói hỏng chỉ mất chính nó & 256 MiB; 1 triệu gói; 8 MiB mỗi luồng \\*\addlinespace[3.5pt]
+B2. Thăm dò mạng & Mặc định từ chối; phân giải tên một lần rồi nối đúng địa chỉ đó, nên đổi DNS giữa chừng không chuyển hướng được & 64 kết nối; 2 lần mỗi giây; dải mạng tối đa 1.024 địa chỉ \\*\addlinespace[3.5pt]
+B3. LLM & Lọc hai chiều, xem mục \muc{9.11} & Thử lại 1 lần \\*\addlinespace[3.5pt]
+B4. Kho bằng chứng & Chuỗi băm và chữ ký, xem mục \muc{9.10} & Không áp dụng \\*\addlinespace[3.5pt]
+B5. API & Không có token thì chỉ mở được trên \ma{127.\allowbreak{}0.\allowbreak{}0.\allowbreak{}1}; cookie \ma{HttpOnly}, \ma{SameSite=\allowbreak{}Strict} & Token từ 16 ký tự \\
+\end{longtable}
+
+\section{Triển khai và vận hành}\label{sec:6.8}
+
+Công cụ là một tiến trình Python duy nhất với một tệp SQLite, đóng gói bằng Docker và chạy bằng tài khoản không phải root. Nhóm chọn cách này thay cho nhiều dịch vụ vì dữ liệu đầu vào nhạy cảm: ít thành phần thì ít chỗ để lộ, và chạy được trong mạng không có Internet (\ma{KNG\_\allowbreak{}OFFLINE}).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{deployment}
+\caption[{Các thành phần khi triển khai}]{Các thành phần khi triển khai. Đường ra Internet duy nhất trong cấu hình mặc định là OSV và CISA KEV.}\label{fig:deployment}
+\end{figure}
+
+Cùng một lõi có ba cách dùng: giao diện web cho người duyệt, API cho hệ thống khác, và dòng lệnh cho CI. Lệnh \ma{keynonce-\allowbreak{}guard ci} ghi SARIF và trả mã lỗi khi cổng chạm ngưỡng, nên có thể chặn một pipeline mà không cần viết thêm gì.

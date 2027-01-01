@@ -1,0 +1,43 @@
+% Sinh từ BAO_CAO.md bằng build_latex.py. Sửa ở đó, không sửa ở đây.
+
+\chapter{Phát biểu vấn đề và phạm vi}\label{ch:1}
+
+Thuật toán mật mã hiện đại hiếm khi bị phá trực tiếp. Hệ thống thường hỏng vì khóa nằm trong mã nguồn, nonce lặp lại sau khi dịch vụ khởi động lại, bộ sinh số ngẫu nhiên không dành cho mật mã, hoặc khóa đã hết hạn vẫn được dùng. Những lỗi này không làm chương trình chạy sai, nên kiểm thử chức năng không thấy.
+
+KeyNonce Guard nhận mã nguồn, gói tin mạng, nhật ký truy cập khóa, cấu hình, danh mục khóa và SBOM của một hệ thống. Công cụ trả về các phát hiện có vị trí, mã CWE \cite{cwe}, bằng chứng và cách sửa, rồi chặn hoặc cho phép phát hành.
+
+\textbf{Câu hỏi nghiên cứu.} Một agent dựa trên bằng chứng có phát hiện và phân loại lỗi khóa, nonce, RNG đáng tin hơn luật, thống kê hoặc LLM đứng riêng hay không?
+
+\textbf{Trả lời ngắn, trong phạm vi các phép đo ở \chuong{11}:} đáng tin hơn, khi luật xác định giữ quyền kết luận.
+
+\begin{itemize}
+\tightlist
+\item
+  Lỗi nằm ở trạng thái, không ở một giá trị. Luật theo trạng thái bắt 12/12 kịch bản lỗi, kiểm định thống kê bắt 3/12.
+\item
+  LLM đọc mã ngắn tốt gần bằng luật, nhưng một dòng comment giả mạo làm nó bỏ sót tới 7 trong 41 lỗi. Luật không đổi kết quả lần nào trong 164 lần thử.
+\item
+  Trên dữ liệu chưa từng thấy, công cụ bắt 207/260 (80\%) lỗi cấy vào mã Python, Java và JavaScript, và 95\% dịch vụ yếu trong PCAP. Với lỗi chỉ thấy khi đọc hai câu lệnh cùng lúc, công cụ bắt 335/364 (92\%).
+\end{itemize}
+
+Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM chỉ giải thích.
+
+\textbf{Đóng góp kỹ thuật chính}, trình bày ở \chuong{6} và \chuong{9}. Đây là phần chính của báo cáo:
+
+\begin{itemize}
+\tightlist
+\item
+  So sánh nonce giữa nhiều lần chạy, tiến trình và thiết bị mà không lưu giá trị nonce (\muc{9.4}).
+\item
+  Phân tích luồng giá trị qua hàm và qua tệp cho Python, diễn giải trừu tượng có ngữ cảnh cho Java và JavaScript/TypeScript (\muc{9.1}, \muc{9.2}).
+\item
+  Đọc PCAP từ khung tin tới nội dung đã giải mã, với bí mật bị thay bằng HMAC ngay khi đọc (\muc{9.3}).
+\item
+  Theo từng \ma{Cipher} tới lúc dùng để phân biệt mã hóa với giải mã, và cây quyết định tách lỗi khai thác được khỏi dấu hiệu cần xác minh (\muc{9.2}, \muc{9.5}).
+\item
+  Tìm lỗi chỉ hiện ra khi đọc hai câu lệnh cùng lúc, như một nonce cho hai nội dung hay padding xử lý trước MAC (\muc{9.12}).
+\item
+  Cổng phát hành biết báo mâu thuẫn giữa các nguồn và không cho PASS khi thiếu bằng chứng (\muc{9.9}).
+\end{itemize}
+
+\textbf{Phạm vi.} Công cụ dùng cho môi trường trước production, với dữ liệu được phép kiểm tra. Bố cục và chuỗi lập luận theo hướng dẫn của môn học \cite{guideline}. Báo cáo không tuyên bố độ chính xác trên hệ thống production và không tuyên bố một hệ thống là ``an toàn''.

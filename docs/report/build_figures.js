@@ -451,6 +451,7 @@ F["rules-vs-models"] = [1200, 560, (() => {
     }).map((t) => t.textContent), [w, h]);
     if (over.length) { bad = 1; console.error(name, "overflow:", over); }
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    await page.pdf({ path: path.join(OUT, `${name}.pdf`), width: `${w}px`, height: `${h}px`, printBackground: true, pageRanges: "1" });
   }
   await browser.close();
   process.exit(bad);

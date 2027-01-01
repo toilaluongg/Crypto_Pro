@@ -1,0 +1,60 @@
+% Sinh từ BAO_CAO.md bằng build_latex.py. Sửa ở đó, không sửa ở đây.
+
+\chapter{Các vòng đo trước}\label{app:C}
+
+\Needspace*{214pt}
+
+Mọi vòng đo đều được công bố, kể cả vòng kém. Quy trình, đơn vị đếm và từng ca sai nằm ở \ma{docs/\allowbreak{}evidence/\allowbreak{}CHI\_\allowbreak{}TIET\_\allowbreak{}PHEP\_\allowbreak{}DO.\allowbreak{}md} và các tệp JSON cùng thư mục.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2921}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3256}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3822}}@{}}
+\caption{Kết quả của mọi vòng đo, theo thứ tự thời gian}\label{tab:43}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Phần}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Các vòng, theo thứ tự thời gian}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Bài học đã đưa vào thiết kế}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Phần}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Các vòng, theo thứ tự thời gian}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Bài học đã đưa vào thiết kế}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Python, lỗi cấy & Bốn bộ gói lạ: 25\%, 55\%, 59\%, rồi 89\% (57/64) & Theo giá trị qua đối tượng và qua tệp \\*\addlinespace[3.5pt]
+Python, điểm yếu thật & 61/125 (49\%) sau sáu vòng, 18.333 gói & Phát hiện từ mã nguồn không tự thành ``lỗi'' \\\addlinespace[3.5pt]
+PCAP, điểm yếu thật & Vòng 11: 48/83 (58\%), nguồn nhiều máy quét và mã tấn công. Vòng 12: 59/70 (84\%) & Xét máy chủ có chấp nhận hay không \\\addlinespace[3.5pt]
+PCAP, hộp đen qua HTTP & 11 vòng: 1.167/1.230 dịch vụ yếu (95\%) & Một gói hỏng chỉ mất chính nó \\\addlinespace[3.5pt]
+Java, khóa và nonce thành byte 0 & JV-1: 25/54 (46\%). JV-2: 53/67 (79\%). JV-3: 52/76 (68\%) & Theo lambda, đối tượng tạo ở nơi khác \\\addlinespace[3.5pt]
+Java, điểm yếu thật trong phát hiện còn mở & JV-1: 27/149 (18\%). JV-2: 42/127 (33\%). JV-3: 42/110 (38\%) & Phân loại theo hướng dùng và theo giao thức \\\addlinespace[3.5pt]
+JavaScript, khóa và nonce thành byte 0 & JS-1: 94/117 (80\%). JS-2: 73/100 (73\%). JS-3: 98/120 (82\%) & Nhớ giá trị qua tệp, JSON, \ma{Map}. JS-3 nằm ngoài kế hoạch hai vòng \\\addlinespace[3.5pt]
+JavaScript, bộ đếm nonce trong RAM (KN036) & JS-3: 13/58 (22\%), báo nhầm 0/16. JS-4C: 12/24 (50\%), báo nhầm 5/25 & Lần theo khóa qua hàm phụ, tham số, thuộc tính. Bản cũ trên mẫu JS-4C: 10/24 và 3/25 \\\addlinespace[3.5pt]
+JavaScript, điểm yếu thật & JS-1: 21/60 (35\%). JS-2: 16/93 (17\%). JS-3: 18/66 (27\%) & Một lỗi ở nhiều bản dựng chỉ báo một lần \\\addlinespace[3.5pt]
+Hạ tầng, chứng chỉ, Solidity, TLS client: ``Nghi là lỗi'' là lỗi thật & PX-1: 5/28 (18\%). PX-2: 6/12 (50\%) & Operator cần đọc Secret; tệp mẫu cố ý sai của bộ luật; kho chứng chỉ tin cậy \\\addlinespace[3.5pt]
+Như trên, lỗi cấy trên tệp đọc được & PX-1: 51/57. PX-2: 79/79 & Đĩa của máy ảo, DocumentDB; script cấy bỏ qua comment \\*\addlinespace[3.5pt]
+Cặp câu lệnh, Python/Java/JavaScript & LG-1, một vòng: bắt 335/364 (92\%) lỗi cấy; 5/31 (16\%) phát hiện là điểm yếu thật & IV do định dạng của bên khác quy định chỉ được ghi nhận; một hàm hỏng không làm hỏng lần quét \\
+\end{longtable}
+
+Ba điều cần biết khi đọc bảng.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Con số sau không chỉ do sửa mà còn do mẫu.} Với PCAP, bản cũ chạy trên tệp của vòng 12 cũng đạt 83\%, nên 84\% và 58\% phải đọc cùng nhau. Với Java ở vòng JV-2, bản cũ chạy trên cùng mẫu đạt 63\%, nên phần do sửa là từ 63\% lên 79\%. Với JavaScript ở vòng JS-3, bản cũ đạt 92/120 (77\%), nên phần do sửa là từ 77\% lên 82\%.
+\item
+  \textbf{Vòng Java thứ ba nằm ngoài kế hoạch ban đầu.} Nhóm đã đăng ký dừng ở hai vòng, rồi sửa cách phân loại và đo thêm JV-3; việc này được ghi vào bản đăng ký trước khi tải mẫu. Bản của JV-2 chạy trên mẫu JV-3 cũng chỉ bắt 52/76, nên phần giảm so với JV-2 là do mẫu khó hơn.
+\item
+  \textbf{Người chấm là nhóm làm công cụ.} Chưa có người chấm độc lập ở bất kỳ vòng nào.
+\end{itemize}

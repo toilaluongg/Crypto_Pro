@@ -221,3 +221,47 @@ def test_short_documents_quote_the_stored_numbers(name: str) -> None:
     # The deck says the total in words, in the notes of the results slide.
     assert f"{caught}/{planted}" in text or f"{caught} trên {planted}" in text
     assert numbers["PCAP"][0] in text
+
+
+LATEX = ROOT / "docs/report/latex"
+
+
+def test_report_tables_are_numbered_and_have_captions() -> None:
+    lines = re.sub(r"```.*?```", "", REPORT, flags=re.DOTALL).split("\n")
+    starts = [i for i, line in enumerate(lines)
+              if line.startswith("|") and not lines[i - 1].startswith("|")]
+    for number, i in enumerate(starts, 1):
+        assert re.match(rf"\*\*Bảng {number}\.\*\* .+\.$", lines[i - 2]), lines[i]
+
+
+def test_latex_report_says_what_the_markdown_says() -> None:
+    """latex/chuong is generated; this fails when BAO_CAO.md was edited and not rebuilt."""
+    index = (LATEX / "chuong/noi-dung.tex").read_text(encoding="utf-8")
+    files = re.findall(r"\\input\{(chuong/[\w-]+)\}", index)
+    tex = "".join((LATEX / f"{name}.tex").read_text(encoding="utf-8") for name in files)
+    tex = tex.replace(r"\allowbreak{}", "")
+    body = REPORT.split("# Tài liệu tham khảo")[0].split("---\n", 2)[2]
+    assert tex.count(r"\begin{longtable}") == body.count("\n**Bảng ")
+    assert tex.count(r"\begin{figure}") == body.count("![Hình ")
+    body = re.sub(r"(?m)^#+ [\d.]+ |(Hình|Bảng|[Mm]ục) \d+(\.\d+)?|\[\d+\]|!\[.*|width=\S+", "", body)
+    numbers = set(re.findall(r"(?<![\d.^(])\d+(?:[.,/]\d+)+", body))
+    assert len(numbers) > 100
+    assert not {n for n in numbers if n not in tex}
+
+
+def test_bibliography_has_the_same_sources_as_the_report() -> None:
+    listed = re.findall(r"(?m)^(\d+)\. (.*)", REPORT.split("# Tài liệu tham khảo")[1])
+    entries = re.split(r"(?m)^@", (LATEX / "refs.bib").read_text(encoding="utf-8"))[1:]
+    assert len(listed) == len(entries)
+    for (number, source), entry in zip(listed, entries, strict=True):
+        for place in re.findall(r"10\.\d{4}/\S+[^.\s]|github\.com/[\w/-]+|arXiv:([\d.]+)", source):
+            assert place in entry, number
+        for year in re.findall(r"(?<![\d.-])20[012]\d(?![\d.-])", source):
+            assert year in entry, number
+
+
+def test_cover_keeps_personal_details_out_of_the_repository() -> None:
+    cover = (LATEX / "thongtin.tex").read_text(encoding="utf-8")
+    for field in ("hocvien", "mahocvien", "lop", "giangvien"):
+        assert re.search(rf"\\renewcommand\{{\\{field}\}}\{{\[.*\]\}}", cover), field
+    assert "thongtin-rieng.tex" in (ROOT / ".gitignore").read_text(encoding="utf-8")

@@ -1,6 +1,6 @@
-"""Build the report, the study guide and the one-page summary: python docs/report/build_docx.py
+"""Build the study guide and the one-page summary: python docs/report/build_docx.py
 
-BAO_CAO.md, ON_BAO_VE.md and TOM_TAT.md each become a .docx and a .pdf. The talk in ON_BAO_VE.md is
+ON_BAO_VE.md and TOM_TAT.md each become a .docx and a .pdf; build_latex.py makes the report. The talk in ON_BAO_VE.md is
 copied from the speaker notes of BAO_VE.pptx, so build the slides first.
 
 Needs pandoc, python-docx, python-pptx, LibreOffice (soffice) and pdftotext.
@@ -156,12 +156,11 @@ def copy_talk() -> None:
 
 def main() -> None:
     copy_talk()
-    for name in ("BAO_CAO", "ON_BAO_VE"):
-        build(name, {})
-        pages = render(name)
-        assert all(pages.values()), pages
-        build(name, pages)
-        assert render(name) == pages
+    build("ON_BAO_VE", {})
+    pages = render("ON_BAO_VE")
+    assert all(pages.values()), pages
+    build("ON_BAO_VE", pages)
+    assert render("ON_BAO_VE") == pages
     build("TOM_TAT", None)
     render("TOM_TAT")
 

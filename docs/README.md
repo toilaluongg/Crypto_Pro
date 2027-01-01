@@ -13,7 +13,7 @@
 
 | Tài liệu | Tệp |
 |---|---|
-| Báo cáo | [PDF](report/BAO_CAO.pdf) · [Word](report/BAO_CAO.docx) · [Markdown](report/BAO_CAO.md) |
+| Báo cáo | [PDF](report/BAO_CAO.pdf) · [LaTeX](report/latex/main.tex) · [Markdown](report/BAO_CAO.md), nơi sửa chữ. Dựng lại bằng `docs/report/build_latex.py` |
 | Slide bảo vệ | [PDF](report/BAO_VE.pdf) · [PowerPoint](report/BAO_VE.pptx); 14 trang chính, từ trang 15 là dự phòng |
 | Tóm tắt một trang | [PDF](report/TOM_TAT.pdf) · [Word](report/TOM_TAT.docx) · [Markdown](report/TOM_TAT.md) |
 | Tài liệu ôn bảo vệ | [PDF](report/ON_BAO_VE.pdf) · [Word](report/ON_BAO_VE.docx) · [Markdown](report/ON_BAO_VE.md) |

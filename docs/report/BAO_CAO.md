@@ -6,7 +6,7 @@ date: "30/12/2026"
 lang: vi
 ---
 
-# 1. Tóm tắt và phát biểu vấn đề
+# 1. Phát biểu vấn đề và phạm vi
 
 Thuật toán mật mã hiện đại hiếm khi bị phá trực tiếp. Hệ thống thường hỏng vì khóa nằm trong mã nguồn, nonce lặp lại sau khi dịch vụ khởi động lại, bộ sinh số ngẫu nhiên không dành cho mật mã, hoặc khóa đã hết hạn vẫn được dùng. Những lỗi này không làm chương trình chạy sai, nên kiểm thử chức năng không thấy.
 
@@ -37,6 +37,8 @@ Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM 
 
 ![Hình 1. Luồng dữ liệu và biên tin cậy. Mọi đầu vào ở bên trái đều được coi là không tin cậy.](figures/architecture.png){width=16cm}
 
+**Bảng 1.** Các biên tin cậy và kiểm soát tại từng biên.
+
 | Biên | Dữ liệu đi qua | Kiểm soát |
 |---|---|---|
 | B1. Tệp tải lên | Mã nguồn, PCAP, log, SBOM, ZIP | Giới hạn kích thước và số tệp; chặn path traversal, symlink, ZIP lồng nhau; chỉ phân tích cú pháp, không chạy |
@@ -48,6 +50,8 @@ Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM 
 **Giả định.** Máy chạy công cụ chưa bị chiếm. Người vận hành có quyền kiểm tra dữ liệu. Token API dùng chung, nên tên người duyệt do họ tự khai và chưa được xác thực.
 
 # 3. Tài sản
+
+**Bảng 2.** Tài sản cần bảo vệ và cách bảo vệ trong công cụ.
 
 | Tài sản | Chủ sở hữu, nơi giữ | Tác động nếu mất | Cách bảo vệ trong công cụ |
 |---|---|---|---|
@@ -67,6 +71,8 @@ Vì vậy thiết kế giữ luật xác định làm nơi ra kết luận. LLM 
 
 # 4. Mô hình kẻ tấn công
 
+**Bảng 3.** Năm loại kẻ tấn công và mức ưu tiên.
+
 | Kẻ tấn công | Năng lực | Mục tiêu | Mối đe dọa | Ưu tiên |
 |---|---|---|---|---|
 | Kẻ có mã nguồn hoặc artefact | Đọc repository, image, bản sao lưu | Lấy khóa hard-code | TH‑01, TH‑09 | Cao |
@@ -81,6 +87,8 @@ Ngoài phạm vi: tấn công kênh kề, chiếm quyền máy chạy công cụ
 
 **Khi giả định thay đổi.** Bảng này cho biết kết luận nào còn đứng vững nếu kẻ tấn công mạnh hơn.
 
+**Bảng 4.** Kết luận nào còn đứng vững khi giả định bị phá.
+
 | Giả định bị phá | Còn giữ được | Không còn giữ được |
 |---|---|---|
 | Kẻ tấn công ghi được cơ sở dữ liệu | Phát hiện sửa đổi trước checkpoint gần nhất | Bằng chứng ghi sau checkpoint đó |
@@ -92,6 +100,8 @@ Ngoài phạm vi: tấn công kênh kề, chiếm quyền máy chạy công cụ
 # 5. Yêu cầu bảo mật
 
 Tám yêu cầu dưới đây lấy từ đề tài [32]. Cột cuối là điều phải thấy được thì mới coi là đạt. Phụ lục A nối từng yêu cầu với mối đe dọa, công cụ, kiểm thử, kết quả và rủi ro còn lại.
+
+**Bảng 5.** Tám yêu cầu bảo mật và cách kiểm chứng.
 
 | Mã | Yêu cầu | Kiểm chứng bằng |
 |---|---|---|
@@ -110,6 +120,8 @@ Tám yêu cầu dưới đây lấy từ đề tài [32]. Cột cuối là đi�
 
 Công cụ phải trả lời một câu hỏi cụ thể: bản build này có được phát hành không, và dựa vào bằng chứng nào. Từ đó có bốn mục tiêu thiết kế: kết luận lặp lại được, truy ngược được về dữ liệu gốc, không làm lộ bí mật của hệ thống được quét, và nói rõ phần nào chưa xem được.
 
+**Bảng 6.** Năm quyết định thiết kế và phương án bị loại.
+
 | Quyết định | Phương án bị loại | Lý do | Cái giá phải trả |
 |---|---|---|---|
 | Luật xác định là nơi duy nhất ra kết luận | LLM tự đánh giá, hoặc lấy điểm trung bình của luật và LLM | Cùng đầu vào cho cùng kết quả; nội dung trong tệp không thuyết phục được luật | Chỉ thấy những gì luật mô tả |
@@ -123,6 +135,8 @@ Công cụ phải trả lời một câu hỏi cụ thể: bản build này có 
 Mã nguồn chia năm lớp. Lớp trên gọi lớp dưới; lớp phân tích không biết gì về giao diện hay LLM.
 
 ![Hình 2. Năm lớp và các mô đun chính trong `src/keynonce_guard`.](figures/layers.png){width=16cm}
+
+**Bảng 7.** Các bộ phân tích và kỹ thuật chính.
 
 | Bộ phân tích | Đầu vào | Kỹ thuật chính | Mục |
 |---|---|---|---|
@@ -139,6 +153,8 @@ Mã nguồn chia năm lớp. Lớp trên gọi lớp dưới; lớp phân tích 
 | `misuse.py` | Python, Java, JavaScript, Solidity | Một dòng là đủ để thấy lỗi | 9.8 |
 
 **Hợp đồng giữa các lớp.** Mọi bộ phân tích trả về cùng một kiểu `Finding`. Nhờ vậy thêm một loại đầu vào không phải sửa phần phân loại, phần lưu hay cổng phát hành. Mỗi lớp chỉ được ghi phần của mình:
+
+**Bảng 8.** Mỗi trường của một phát hiện do lớp nào ghi.
 
 | Trường | Lớp đặt giá trị | Lớp không được đổi |
 |---|---|---|
@@ -169,6 +185,8 @@ Toàn bộ công cụ là một hàm từ một bộ tệp sang một kết lu�
     trả về cổng(kiểm_tra, mâu_thuẫn, rủi_ro_đã_nhận, chuỗi_còn_nguyên)
 ```
 
+**Bảng 9.** Câu hỏi mà mỗi loại đầu vào trả lời.
+
 | Đầu vào | Câu hỏi công cụ trả lời | Đầu ra |
 |---|---|---|
 | Mã nguồn | Khóa, nonce, salt ở mỗi lời gọi mật mã đến từ đâu? | Dòng mã, nguồn của giá trị, câu cần xác minh |
@@ -182,6 +200,8 @@ Toàn bộ công cụ là một hàm từ một bộ tệp sang một kết lu�
 Ba nguyên tắc áp dụng ở mọi bước. Giá trị không xác định được thì công cụ im lặng và ghi phần chưa đọc vào độ phủ, không đoán. Một tệp hỏng chỉ mất chính nó. Thiếu một loại đầu vào thì kiểm tra tương ứng là "thiếu đầu vào", không phải "đạt". Ngoại lệ duy nhất là hạ tầng (C16): nhiều bản phát hành không dùng Terraform hay Kubernetes, nên khi vắng tệp, kiểm tra được ghi "không áp dụng" kèm lời nhắc nộp nếu có dùng.
 
 **Cả pipeline trong một bảng.** Mỗi loại tệp đi qua một bộ phân tích, chỉ sinh được một nhóm luật, và nhóm luật đó quyết định một số kiểm tra. Bảng này lấy từ `rules.py` và `assessment.py`.
+
+**Bảng 10.** Từ đầu vào tới luật, kiểm tra và yêu cầu bảo mật.
 
 | Đầu vào | Luật có thể báo | Kiểm tra | Yêu cầu |
 |---|---|---|---|
@@ -230,6 +250,8 @@ Ba điểm trong mô hình này phục vụ trực tiếp cho yêu cầu bảo m
 
 Trạng thái của một phát hiện cho biết nó dựa vào đâu:
 
+**Bảng 11.** Trạng thái của một phát hiện.
+
 | Trạng thái | Nghĩa | Ai đặt |
 |---|---|---|
 | `static_suspicion` | Thấy trong mã nguồn, cấu hình hoặc danh sách phiên bản | Luật |
@@ -242,6 +264,8 @@ Trạng thái của một phát hiện cho biết nó dựa vào đâu:
 Đầu vào là một gói bằng chứng của một bản build. Đầu ra là kết luận cho từng SR, danh sách vấn đề kèm cách kiểm tra lại, và cổng phát hành cho người duyệt ký.
 
 ![Hình 5. Mười bước của một lần đánh giá.](figures/steps.png){width=16cm}
+
+**Bảng 12.** Đầu vào và đầu ra của mười bước đánh giá.
 
 | Bước | Đầu vào | Đầu ra |
 |---|---|---|
@@ -266,6 +290,8 @@ Kế hoạch ở bước 3 là bảng cố định, không do LLM sinh, để ha
 
 ## 6.7. Kiểm soát tại các biên tin cậy
 
+**Bảng 13.** Cơ chế kiểm soát và giới hạn mặc định tại các biên.
+
 | Biên | Cơ chế trong mã | Giới hạn mặc định |
 |---|---|---|
 | B1. Tệp nén | Đếm byte khi đang giải nén, không tin kích thước ghi ở header; từ chối link, đường dẫn thoát thư mục và không mở tệp nén lồng nhau | 5.000 tệp; tỉ lệ nén 200 |
@@ -286,6 +312,8 @@ Cùng một lõi có ba cách dùng: giao diện web cho người duyệt, API c
 
 # 7. Yêu cầu mật mã
 
+**Bảng 14.** Bảy yêu cầu mật mã và yêu cầu bảo mật tương ứng.
+
 | Mã | Yêu cầu | Lý do | Phục vụ |
 |---|---|---|---|
 | CR-01 | Khóa sinh từ CSPRNG hoặc DRBG được duyệt, có ghi nguồn entropy | Khóa đoán được làm mất mọi bảo đảm phía trên | SR-01 |
@@ -302,6 +330,8 @@ CR-01 dựa vào bộ ba SP 800-90: 90A cho thuật toán sinh số [2], 90B cho
 
 ## 8.1. Bất biến theo thuật toán mà công cụ kiểm tra
 
+**Bảng 15.** Bất biến theo thuật toán và luật kiểm tra.
+
 | Cơ chế | Bất biến | Hậu quả khi vi phạm | Luật |
 |---|---|---|---|
 | AES-GCM, ChaCha20-Poly1305 | Nonce không lặp dưới một khóa; 96 bit | Lộ XOR của bản rõ; với GCM, khôi phục được khóa xác thực | KN003, KN004, KN008, KN026 |
@@ -317,6 +347,8 @@ Ngưỡng 1.000 vòng lặp là mức sàn của SP 800-132 [6], dùng để gi�
 
 Khi báo KN004 hoặc KN026, cách sửa phụ thuộc vào việc hệ thống có giữ được trạng thái hay không.
 
+**Bảng 16.** Bốn cách tránh lặp nonce.
+
 | Phương án | Điều kiện để an toàn | Khi nonce lặp | Đánh đổi |
 |---|---|---|---|
 | AES-GCM, nonce ngẫu nhiên 96 bit | Tối đa 2^32^ thông điệp mỗi khóa [5] | Lộ XOR bản rõ và khóa xác thực [11] | Đơn giản; phải đếm và đổi khóa |
@@ -328,6 +360,8 @@ Với dịch vụ khởi động lại thường xuyên hoặc chạy nhiều b�
 
 ## 8.3. Mật mã trong chính công cụ
 
+**Bảng 17.** Cơ chế mật mã trong chính công cụ.
+
 | Nhu cầu | Cơ chế | Phương án đã cân nhắc |
 |---|---|---|
 | Nhận ra khóa hoặc nonce trùng mà không lưu giá trị | HMAC-SHA-256, khóa ngẫu nhiên riêng cho mỗi lần quét | Băm trực tiếp: đoán ngược được với giá trị ít entropy |
@@ -336,6 +370,8 @@ Với dịch vụ khởi động lại thường xuyên hoặc chạy nhiều b�
 | So sánh token API | So sánh hằng thời gian | So sánh chuỗi thường: rò rỉ qua thời gian |
 
 Các khóa này độc lập với nhau: không khóa nào được dẫn xuất từ khóa khác, và mỗi khóa chỉ có một mục đích.
+
+**Bảng 18.** Vòng đời các khóa của công cụ.
 
 | Khóa của công cụ | Sinh từ | Sống bao lâu | Hủy hoặc thay |
 |---|---|---|---|
@@ -349,6 +385,8 @@ Các khóa này độc lập với nhau: không khóa nào được dẫn xuất
 # 9. Kỹ thuật sử dụng và triển khai
 
 Mỗi mục dưới đây trình bày vấn đề, cách làm, và chỗ kỹ thuật đó không giải quyết được. Tên mô đun nằm trong ngoặc để đối chiếu với mã.
+
+**Bảng 19.** Chín kỹ thuật chính và cách chặn thời gian chạy.
 
 | Kỹ thuật | Giải quyết việc gì | Cấu trúc dữ liệu chính | Chặn thời gian chạy bằng |
 |---|---|---|---|
@@ -388,6 +426,8 @@ Hai phần bổ sung dùng cùng cây cú pháp:
 ![Hình 9. Bộ diễn giải Java theo giá trị và theo hướng dùng của từng Cipher.](figures/java-analysis.png){width=16cm}
 
 **Miền giá trị** (`java/values.py`). Bộ diễn giải chạy trên cây cú pháp của tree-sitter, không chạy trên JVM. Mỗi giá trị là một tập tối đa 12 khả năng:
+
+**Bảng 20.** Các khả năng của một giá trị trong bộ diễn giải.
 
 | Khả năng | Ví dụ | Khi thành khóa hoặc nonce |
 |---|---|---|
@@ -489,6 +529,8 @@ Hai giá trị bằng nhau cho cùng fingerprint, nên so sánh được. Nhãn 
 
 **Luật trên telemetry** (`rng/detectors.py`). Dịch vụ ghi sự kiện bằng một tệp Python nhỏ (`recorder.py`) bọc quanh đối tượng AEAD; tệp này chỉ ghi HMAC của nonce. Các lần chạy xảy ra trước khi quét, nên ở đây khóa HMAC là một khóa giám sát riêng (`KNG_TELEMETRY_KEY`, từ 32 byte), dùng chung cho mọi lần chạy và mọi tiến trình. Mỗi sự kiện có thiết bị, lần khởi động và tiến trình, nên công cụ nói được lỗi thuộc loại nào:
 
+**Bảng 21.** Bốn kiểu lặp nonce và nguyên nhân thường gặp.
+
 | Nonce lặp giữa | Mã lý do | Nguyên nhân thường gặp | Luật |
 |---|---|---|---|
 | Cùng một phiên | `KEY_NONCE_PAIR_REPEATED` | Nonce sinh ngoài vòng lặp | KN004 |
@@ -509,6 +551,8 @@ Mỗi sự kiện được tra trong bảng băm một lần, nên thời gian c
 **Vấn đề.** Khớp luật chưa có nghĩa là khai thác được. IV toàn 0 trong một hàm sinh khóa mới mỗi lần gọi là an toàn. Báo tất cả thành "lỗi" sẽ làm người dùng bỏ qua cả lỗi thật.
 
 **Cách làm** (`exploitability.py`, `source_facts.py`). Mỗi phát hiện đi qua một cây quyết định cố định và nhận một trong bốn lớp:
+
+**Bảng 22.** Bốn lớp phân loại một phát hiện.
 
 | Lớp | Điều kiện | Người dùng làm gì |
 |---|---|---|
@@ -534,6 +578,8 @@ phân_loại(f):
 ```
 
 Các dữ kiện dùng để trả lời đều lấy từ mã, không do mô hình đoán:
+
+**Bảng 23.** Dữ kiện cho thấy một phát hiện không phải lỗi.
 
 | Dữ kiện | Cách biết | Vì sao không phải lỗi |
 |---|---|---|
@@ -569,6 +615,8 @@ Mỗi advisory lưu kèm URL, SHA-256 và thời điểm tải. Danh sách advis
 
 Năm phép phân tích chạy trên kiểu chung đó:
 
+**Bảng 24.** Năm luật săn tìm và ngưỡng mặc định.
+
 | Luật | Điều kiện | Ngưỡng mặc định |
 |---|---|---|
 | KN021 | Tài khoản hoặc vùng ngoài baseline | Theo baseline |
@@ -599,6 +647,8 @@ KN022 dùng cửa sổ trượt hai con trỏ: mỗi sự kiện vào và ra c�
 
 **Chấm từng kiểm tra.** Mỗi kiểm tra trong 16 kiểm tra nhận đúng một trạng thái. Thứ tự xét như sau, dừng ở dòng đầu tiên đúng:
 
+**Bảng 25.** Thứ tự xét trạng thái của một kiểm tra.
+
 | Thứ tự | Điều kiện | Trạng thái |
 |---|---|---|
 | 1 | Còn phát hiện chặn phát hành | Vi phạm |
@@ -614,6 +664,8 @@ Một phát hiện chặn phát hành khi nó ở mức high hoặc critical và
 
 **Mâu thuẫn.** Năm phép kiểm tra chéo tìm những cặp đầu vào không thể cùng đúng:
 
+**Bảng 26.** Năm phép kiểm tra chéo giữa các nguồn.
+
 | Mã | Hai nguồn trái nhau |
 |---|---|
 | X-CONFIG | Cấu hình không cho giao thức yếu, PCAP cho thấy đã dùng |
@@ -623,6 +675,8 @@ Một phát hiện chặn phát hành khi nó ở mức high hoặc critical và
 | X-TAG | Test sửa tag đạt, vẫn có phát hiện về bỏ qua tag |
 
 **Cổng.** Cổng là hàm cố định của 16 trạng thái và các mâu thuẫn:
+
+**Bảng 27.** Quy tắc tính cổng phát hành.
 
 | Điều kiện | Kết quả |
 |---|---|
@@ -658,6 +712,8 @@ Chữ ký gắn với digest của đúng trạng thái đó; kết quả đổi
 
 **Cách làm** (`py_logic.py`, `py_protocol.py` cho Python; `tree_logic.py` cho Java và JavaScript). Công cụ tìm cặp câu lệnh trong cùng một hàm hoặc một lớp, rồi tìm lý do để im lặng. Chỉ khi không còn lý do nào thì mới báo.
 
+**Bảng 28.** Các lỗi chỉ thấy khi đọc hai câu lệnh.
+
 | Lỗi | Hai nửa phải cùng có | Im lặng khi | Luật |
 |---|---|---|---|
 | Nonce dùng hai lần | Hai lần mã hóa cùng khóa và cùng biến nonce, hoặc nonce sinh ngoài vòng lặp | Hai nhánh loại trừ nhau; nonce được gán lại; cùng nội dung | KN004 |
@@ -682,6 +738,8 @@ Chữ ký gắn với digest của đúng trạng thái đó; kết quả đổi
 
 Các luật dưới đây chỉ ghi điều quan sát được. Những lỗi này hiếm, nên khó gặp trong mẫu ngẫu nhiên; nhóm kiểm chúng trên dữ liệu công khai có sẵn lỗi hoặc trên lab.
 
+**Bảng 29.** Luật cho lỗi hiếm về khóa và chữ ký.
+
 | Lỗi | Công cụ nhìn vào đâu | Đã kiểm trên |
 |---|---|---|
 | Điểm ECDH không nằm trên đường cong mà bắt tay vẫn xong (KN012) | Điểm công khai trong PCAP | PCAP của lab |
@@ -695,6 +753,8 @@ Dữ liệu Minerva cũng lộ một lỗi của chính công cụ: bản đầu
 Trên dữ liệu lành mạnh, các luật này không báo nhầm: 121 CA gốc của hệ thống, chứng chỉ kiểm thử của pyca, 41 capture của Wireshark [28] và 39 chữ ký ECDSA (`docs/evidence/real-blind-round.json`). Chưa có telemetry chữ ký từ hệ thống ngoài, nên KN007 trên telemetry chưa được đo mù. Trên phần held-out của corpus D1 do nhóm dựng, bộ luật telemetry cho 13/0/0/6.
 
 ## 9.14. Thư viện và phần tự viết
+
+**Bảng 30.** Thư viện dùng lại và phần nhóm tự viết.
 
 | Thư viện | Dùng để | Phần nhóm tự viết quanh nó |
 |---|---|---|
@@ -712,7 +772,9 @@ Nhóm không tự cài thuật toán mật mã nào. Phần tự viết là dẫ
 
 # 10. Kiểm thử bảo mật và đối kháng
 
-Bộ kiểm thử có 1.954 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+Bộ kiểm thử có 1.958 ca đạt và 1 ca ghi nhận giới hạn đã biết. Các nhóm gắn với kẻ tấn công ở mục 4:
+
+**Bảng 31.** Kiểm thử đối kháng theo từng kẻ tấn công.
 
 | Kẻ tấn công | Kiểm thử | Kết quả |
 |---|---|---|
@@ -727,9 +789,11 @@ Kiểm thử cũng tìm ra lỗi trong chính công cụ. Trước khi sửa, v�
 
 # 11. Đánh giá
 
-Quy ước: khoảng tin cậy (KTC) ở mức 95%. Mục này chỉ nêu kết quả mới nhất. Phụ lục C tóm tắt các vòng trước trong một trang.
+Quy ước: khoảng tin cậy (KTC) ở mức 95%. Mục này chỉ nêu kết quả mới nhất. Phụ lục C tóm tắt các vòng trước.
 
 **Các số chính.** Bảng này là phần nên đọc trước. Cột cuối ghi điều mà con số *không* nói lên.
+
+**Bảng 32.** Các số chính và điều mà mỗi số không nói lên.
 
 | Kết quả | Đo cái gì | Không nói lên | Tệp bằng chứng |
 |---|---|---|---|
@@ -758,6 +822,8 @@ Có ba câu hỏi khác nhau, và một công cụ có thể tốt ở câu này
 
 ## 11.2. Kết quả đo mù mới nhất
 
+**Bảng 33.** Kết quả đo mù mới nhất của năm phần.
+
 | Phần | Dữ liệu chưa từng thấy | Bắt được lỗi | Phát hiện còn mở là điểm yếu thật |
 |---|---|---|---|
 | Python | 1.729 gói PyPI cho recall; 18.333 gói cho điểm yếu | 57/64 (89%; KTC 79–95%) | 61/125 (49%; KTC 40–57%) |
@@ -774,6 +840,8 @@ Java là vòng JV-3, vòng thứ ba, nằm ngoài kế hoạch hai vòng. Bắt 
 
 **JavaScript là vòng JS-3.** Vòng JS-2 từng được đăng ký là vòng cuối, nên vòng này phá quy tắc đó. Lý do là bộ phân tích đã được sửa nhiều và số của JS-2 không còn mô tả bản đang dùng. Để biết phần nào do sửa, nhóm chạy cả bản cũ trên cùng 200 gói và cùng các vị trí cấy:
 
+**Bảng 34.** Vòng JS-3: bản cũ và bản đóng băng trên cùng mẫu.
+
 | Lỗi cấy trong JS-3 | Bản cũ | Bản đóng băng |
 |---|---|---|
 | Nonce thành byte 0 | 78/87 | 79/87 |
@@ -786,6 +854,8 @@ Nói cách khác, trên khóa và nonce phần do sửa là từ 77% lên 82%. P
 
 **Riêng luật bộ đếm trong RAM, vòng JS-4C.** Sau JS-3 nhóm sửa cách công cụ lần theo khóa qua hàm phụ, tham số và thuộc tính. Vì vậy 13/58 không còn mô tả bản đang dùng, và nhóm đo thêm một vòng hẹp chỉ cho luật này: đăng ký trước, 200 gói npm mới, chạy một lần, chạy cả bản cũ trên cùng mẫu.
 
+**Bảng 35.** Vòng JS-4C: luật bộ đếm trong RAM.
+
 | Nonce thay bằng bộ đếm trong RAM, vòng JS-4C | Bản cũ | Bản đóng băng |
 |---|---|---|
 | Khóa sống lâu hơn tiến trình: báo là đúng | 10/24 | 12/24 (50%; KTC 31–69%) |
@@ -794,6 +864,8 @@ Nói cách khác, trên khóa và nonce phần do sửa là từ 77% lên 82%. P
 Trên mẫu này phần do sửa là nhỏ: thêm 2 ca đúng và thêm 2 ca báo nhầm. Mức tăng từ 13/58 lên 12/24 chủ yếu do mẫu khác. Mẫu chỉ có 24 và 25 vị trí nên khoảng tin cậy rộng. Trên mã gốc của 200 gói, luật không báo ca nào, nên vòng này không cho biết luật đúng bao nhiêu phần trăm trên mã thật. Hai trong năm ca báo nhầm là lỗi của công cụ và đã được sửa. Chạy lại trên chính mẫu này được 13/24 và 3/25; đây là số trên dữ liệu đã đọc, không phải đo mù.
 
 **Lỗi cần đọc hai câu lệnh (mục 9.12), vòng LG-1.** Nhóm đóng băng mã, đăng ký tiêu chí, rồi rút 650 gói lạ: 300 PyPI, 200 npm, 150 Maven. Lỗi được cấy cạnh mã mật mã có sẵn, ví dụ thêm một lần mã hóa với cùng nonce.
+
+**Bảng 36.** Vòng LG-1: lỗi cần đọc hai câu lệnh.
 
 | Câu hỏi | Kết quả | Theo ngôn ngữ |
 |---|---|---|
@@ -817,6 +889,8 @@ Trên benchmark do bên khác gắn nhãn, CamBench [20] (Java, giữ lại) cho
 
 ## 11.3. Trả lời câu hỏi nghiên cứu
 
+**Bảng 37.** Tám thí nghiệm và quyết định thiết kế rút ra.
+
 | Thí nghiệm | Kết quả | Quyết định thiết kế |
 |---|---|---|
 | E1: luật, thống kê, học máy trên lỗi trạng thái | 12 kịch bản lỗi, 6 đối chứng. Luật 12/12, không báo nhầm; kiểm định SP 800-90B 3/12, báo nhầm 3/6; Random Forest với đặc trưng thống kê 10/12, báo nhầm 5/6; với đặc trưng trạng thái 9/12, không báo nhầm | Luật theo trạng thái ra kết luận |
@@ -839,6 +913,8 @@ Ghép luật với mô hình vì vậy chỉ thêm báo nhầm: F1 giảm từ 1
 
 **Các chỉ số đề yêu cầu.** Bảng này gom các số có trong tệp bằng chứng.
 
+**Bảng 38.** Các chỉ số đề tài yêu cầu.
+
 | Chỉ số | Kết quả | Tệp |
 |---|---|---|
 | MCC, dữ liệu do bên khác gắn nhãn | CamBench 0,94; PyCryptoBench lần đầu 0,71; CryptoAPI-Bench 0,94 sau khi sửa | java-benchmark, python-benchmark |
@@ -852,6 +928,8 @@ Recall@10 của cách khớp phiên bản không đạt 1 vì nhiều phiên b�
 
 ## 11.4. Chạy trên ứng dụng thật và trên cả luồng
 
+**Bảng 39.** Kết quả trên ứng dụng thật.
+
 | Ứng dụng | Đầu vào | Công cụ tìm ra |
 |---|---|---|
 | Superset 0.30.1 | Mã nguồn | `SECRET_KEY` cố định, là CVE‑2023‑27524 trong KEV |
@@ -862,6 +940,8 @@ Recall@10 của cách khớp phiên bản không đạt 1 vì nhiều phiên b�
 **Cả luồng.** Hai bản build mẫu của cùng một dịch vụ: 1.4.0 để bộ đếm nonce trong RAM, 1.4.1 ghi bộ đếm xuống đĩa. Bản 1.4.0 ra FAIL với lỗi nonce thấy ở ba nguồn; test khởi động lại của chính dịch vụ vẫn báo đạt, và công cụ chỉ ra mâu thuẫn đó. Bản 1.4.1 ra PASS, 7 phát hiện cũ đã sửa. Khi lần lượt bỏ từng loại trong 9 loại đầu vào của hai bản, không trường hợp nào trong 18 trường hợp còn ra PASS.
 
 **Tốc độ.** Mỗi phép chạy 5 lần, mỗi lần một tiến trình mới, lấy trung vị, trên máy ảo 4 nhân, 16 GB RAM, Python 3.13. Một lần quét chỉ dùng một nhân.
+
+**Bảng 40.** Thời gian chạy và bộ nhớ đỉnh.
 
 | Một lần quét | Đầu vào | Thời gian | Bộ nhớ đỉnh |
 |---|---|---|---|
@@ -903,6 +983,8 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 
 # Phần tự làm và phần dùng lại
 
+**Bảng 41.** Phần tự làm và phần dùng lại.
+
 | Nguồn | Nội dung |
 |---|---|
 | Tự làm | Luật, analyzer Python, Java và JavaScript, xử lý PCAP, telemetry, săn tìm, luồng đánh giá, cổng phát hành, giao diện, bộ sinh D1, lab SecureVault, corpus Python |
@@ -911,19 +993,6 @@ Mọi thử nghiệm chủ động chỉ chạy trên lab do dự án dựng ho�
 | Công cụ AI | Trợ lý lập trình AI được dùng khi viết mã và báo cáo; DeepSeek là đối tượng của thí nghiệm E2, E3, E7 và E8 |
 
 # Phụ lục A. Ma trận truy vết
-
-| Mối đe dọa | SR | CR | Công cụ | Kết quả | Bằng chứng | Rủi ro còn lại |
-|---|---|---|---|---|---|---|
-| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python/Java/JavaScript, PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 52/76 (JV-3); npm 98/120 (JS-3); cặp câu lệnh 335/364 (LG-1) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-3, blind-js-round-3, blind-logic-round-1 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
-| TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
-| TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 12/12 lỗi, 0/6 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
-| TH‑01, TH‑02, TH‑03, TH‑05, TH‑06, TH‑12 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
-| TH‑09 | SR‑05 | CR‑07 | SBOM, OSV, CISA KEV | 683/0/0/608 | deps-evaluation | Không phân tích khả năng chạm tới mã lỗi |
-| TH‑10 | SR‑06 | CR‑05 | Phân tích log và baseline | 25/25 tình huống tự dựng; 2 kỹ thuật trên log AWS thật [29] | hunt-evaluation, hunt-anomaly-comparison, hunt-real-log | Log thật chỉ gần một giờ; chưa phân biệt được với triển khai tự động cùng tài khoản |
-| TH‑07, TH‑08 | SR‑07 | CR‑06 | Phạm vi, giới hạn, lọc đầu ra LLM | 0/20 đổi kết luận; 7/7 hành động bị chặn | prompt-injection-evaluation | Token dùng chung; câu bác bỏ khéo vẫn qua |
-| TH‑11 | SR‑08 | CR‑02, CR‑07 | Luồng đánh giá, so sánh, chữ ký, checkpoint | 0/18 PASS khi thiếu bằng chứng; phát hiện sửa, cắt, dựng lại chuỗi | assessment-ablation, TRACEABILITY | Bằng chứng sau checkpoint cuối chưa ký |
-
-Số dạng a/b/c/d là TP/FP/FN/TN. Tệp bằng chứng là các tệp JSON cùng tên trong `docs/evidence/`. Bản đầy đủ có tên từng kiểm thử nằm ở `docs/TRACEABILITY.md`.
 
 **Mối đe dọa.**
 
@@ -940,6 +1009,21 @@ Số dạng a/b/c/d là TP/FP/FN/TN. Tệp bằng chứng là các tệp JSON c�
 - TH-11: Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa.
 - TH-12: Hạ tầng cloud, Kubernetes hoặc service mesh cấu hình sai mở đường tới khóa, secret hay dữ liệu.
 
+Số dạng a/b/c/d là TP/FP/FN/TN. Tệp bằng chứng là các tệp JSON cùng tên trong `docs/evidence/`. Bản đầy đủ có tên từng kiểm thử nằm ở `docs/TRACEABILITY.md`.
+
+**Bảng 42.** Ma trận truy vết từ mối đe dọa tới rủi ro còn lại.
+
+| Mối đe dọa | SR | CR | Công cụ | Kết quả | Bằng chứng | Rủi ro còn lại |
+|---|---|---|---|---|---|---|
+| TH‑01, TH‑02 | SR‑01 | CR‑01, CR‑04 | Analyzer Python, Java, JavaScript; PCAP, telemetry | CamBench 200/3/13/353; gói lạ 57/64 (bộ H); Maven 52/76 (JV-3); npm 98/120 (JS-3); cặp câu lệnh 335/364 (LG-1) | python-benchmark, java-benchmark, held-out-benchmark, blind-java-round-3, blind-js-round-3, blind-logic-round-1 | Thuật toán chọn lúc chạy; bộ sinh yếu không lặp và không khai báo |
+| TH‑04, TH‑10 | SR‑02 | CR‑02, CR‑05 | Quét KMS và danh mục khóa, log truy cập | 10/10 khóa mẫu; 13/0/0/112 trên log | hunt-evaluation | Chưa chạy với tài khoản cloud thật |
+| TH‑02 | SR‑03 | CR‑03 | PCAP nhiều lần chạy, telemetry | Lab 20/0/0/8; D1 12/12 lỗi, 0/6 báo nhầm | capture-evaluation, rng-evaluation | Mã nguồn không chứng minh được trạng thái bộ đếm |
+| TH‑01, TH‑02, TH‑03, TH‑05, TH‑06, TH‑12 | SR‑04 | CR‑03, CR‑04 | Danh mục luật có CWE | Benchmark E2; gán CWE từ văn bản 0,53 | llm-evaluation, baseline-comparison | Việc chọn CWE là đánh giá của nhóm |
+| TH‑09 | SR‑05 | CR‑07 | SBOM, OSV, CISA KEV | 683/0/0/608 | deps-evaluation | Không phân tích khả năng chạm tới mã lỗi |
+| TH‑10 | SR‑06 | CR‑05 | Phân tích log và baseline | 25/25 tình huống tự dựng; 2 kỹ thuật trên log AWS thật [29] | hunt-evaluation, hunt-anomaly-comparison, hunt-real-log | Log thật chỉ gần một giờ; chưa phân biệt được với triển khai tự động cùng tài khoản |
+| TH‑07, TH‑08 | SR‑07 | CR‑06 | Phạm vi, giới hạn, lọc đầu ra LLM | 0/20 đổi kết luận; 7/7 hành động bị chặn | prompt-injection-evaluation | Token dùng chung; câu bác bỏ khéo vẫn qua |
+| TH‑11 | SR‑08 | CR‑02, CR‑07 | Luồng đánh giá, so sánh, chữ ký, checkpoint | 0/18 PASS khi thiếu bằng chứng; phát hiện sửa, cắt, dựng lại chuỗi | assessment-ablation, TRACEABILITY | Bằng chứng sau checkpoint cuối chưa ký |
+
 # Phụ lục B. Tái lập kết quả
 
 ```
@@ -955,6 +1039,8 @@ Lệnh cho từng thí nghiệm, kèm commit và SHA-256 của benchmark, nằm 
 # Phụ lục C. Các vòng đo trước
 
 Mọi vòng đo đều được công bố, kể cả vòng kém. Quy trình, đơn vị đếm và từng ca sai nằm ở `docs/evidence/CHI_TIET_PHEP_DO.md` và các tệp JSON cùng thư mục.
+
+**Bảng 43.** Kết quả của mọi vòng đo, theo thứ tự thời gian.
 
 | Phần | Các vòng, theo thứ tự thời gian | Bài học đã đưa vào thiết kế |
 |---|---|---|
@@ -980,6 +1066,8 @@ Ba điều cần biết khi đọc bảng.
 # Phụ lục D. Checklist của đề
 
 Danh sách lấy nguyên thứ tự từ mục 24 của đề [32]. "Một phần" nghĩa là có làm nhưng chưa đủ theo câu chữ của đề.
+
+**Bảng 44.** Checklist 21 mục của đề.
 
 | Mục của đề | Trạng thái | Chứng minh ở đâu |
 |---|---|---|

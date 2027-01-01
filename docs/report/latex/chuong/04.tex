@@ -1,0 +1,89 @@
+% Sinh từ BAO_CAO.md bằng build_latex.py. Sửa ở đó, không sửa ở đây.
+
+\chapter{Mô hình kẻ tấn công}\label{ch:4}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2055}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2442}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2053}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2322}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1128}}@{}}
+\caption{Năm loại kẻ tấn công và mức ưu tiên}\label{tab:3}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Kẻ tấn công}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Năng lực}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Mục tiêu}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Mối đe dọa}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Ưu tiên}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Kẻ tấn công}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Năng lực}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Mục tiêu}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Mối đe dọa}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Ưu tiên}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Kẻ có mã nguồn hoặc artefact & Đọc repository, image, bản sao lưu & Lấy khóa hard-code & TH\mbox{-}01, TH\mbox{-}09 & Cao \\*\addlinespace[3.5pt]
+Kẻ nghe và sửa mạng & Bắt, sửa, phát lại gói tin & Khai thác nonce lặp, hạ cấp TLS, lấy mật khẩu dạng rõ & TH\mbox{-}02, TH\mbox{-}03, TH\mbox{-}05, TH\mbox{-}06 & Cao \\*\addlinespace[3.5pt]
+Người trong nội bộ có quyền KMS & Đọc hoặc xuất khóa hàng loạt & Lấy khóa mà không bị chú ý & TH\mbox{-}04, TH\mbox{-}10, TH\mbox{-}12 & Cao \\*\addlinespace[3.5pt]
+Người nộp tệp độc hại & Kiểm soát nội dung tệp được quét & Làm treo công cụ, chạy mã, hoặc lừa công cụ bỏ qua lỗi & TH\mbox{-}07, TH\mbox{-}08 & Trung bình \\*\addlinespace[3.5pt]
+Kẻ sửa bằng chứng & Ghi được vào cơ sở dữ liệu & Xóa phát hiện trước khi phát hành & TH\mbox{-}11 & Trung bình \\
+\end{longtable}
+
+Mã TH được giải thích ở \phuluc{A}. Mức ưu tiên là đánh giá của nhóm theo hai câu hỏi: kẻ tấn công có lấy được khóa hoặc dữ liệu của hệ thống thật không, và cần quyền gì để làm. Ba dòng đầu đụng thẳng tới hệ thống thật. Hai dòng sau cần chạm được vào công cụ trước, và chỉ làm sai kết luận.
+
+Ngoài phạm vi: tấn công kênh kề, chiếm quyền máy chạy công cụ và lỗi trong bản thân thư viện mật mã chưa được công bố. Kẻ tấn công có máy tính lượng tử được xét ở hai chỗ: checkpoint dùng ML-DSA-87, và công cụ kiểm kê thuật toán trao đổi khóa trong bản bắt gói.
+
+\Needspace*{270pt}
+
+\textbf{Khi giả định thay đổi.} Bảng này cho biết kết luận nào còn đứng vững nếu kẻ tấn công mạnh hơn.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3191}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3340}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3469}}@{}}
+\caption{Kết luận nào còn đứng vững khi giả định bị phá}\label{tab:4}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Giả định bị phá}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Còn giữ được}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Không còn giữ được}
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Giả định bị phá}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Còn giữ được}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+\textbf{Không còn giữ được}
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Kẻ tấn công ghi được cơ sở dữ liệu & Phát hiện sửa đổi trước checkpoint gần nhất & Bằng chứng ghi sau checkpoint đó \\*\addlinespace[3.5pt]
+Kẻ tấn công chiếm máy chạy công cụ & Checkpoint đã sao chép ra ngoài & Kết quả của các lần quét sau đó \\*\addlinespace[3.5pt]
+Hệ thống được quét khai báo sai trong telemetry & Phát hiện dựa trên giá trị lặp & Phát hiện dựa trên tên bộ sinh hoặc hạn khóa \\*\addlinespace[3.5pt]
+LLM bị chiếm quyền & Kết luận, mức độ và cổng phát hành & Chất lượng của lời giải thích \\*\addlinespace[3.5pt]
+Kẻ tấn công có máy tính lượng tử & Chữ ký checkpoint, HMAC, chuỗi băm & Bí mật của phiên TLS dùng ECDHE đã bị ghi lại \\
+\end{longtable}
