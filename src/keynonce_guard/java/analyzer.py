@@ -14,7 +14,7 @@ from .interpreter import Frame, Interpreter
 from .jca import call
 from .program import SINK_TYPES, Program
 
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 TOOL_ID = "java-jca-analyzer"
 _SINKS = re.compile(rf"\b(?:{'|'.join(sorted(SINK_TYPES))})\b")
 _ALGORITHM = re.compile(r"[A-Za-z0-9/_.+-]{1,48}")

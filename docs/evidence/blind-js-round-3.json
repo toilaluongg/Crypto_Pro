@@ -1,0 +1,905 @@
+{
+ "title": "Kết quả đo mù JavaScript/TypeScript, vòng JS-3",
+ "protocol": "docs/evidence/blind-js-protocol-3.json",
+ "status": "Đã chạy một lần; số của lần chạy đầu",
+ "frozen_commit": "64b0df9",
+ "sites": 355,
+ "labels": {
+  "key": 33,
+  "nonce": 87,
+  "key_out": 29,
+  "salt": 52,
+  "token": 49,
+  "other": 105
+ },
+ "labels_sha256": "74be9233318ef9c3bf0e46035560a1ba2c6ebd53a8085ac3d260bb1ded319e19",
+ "counter_labels": {
+  "given": 50,
+  "fresh": 16,
+  "stored": 8,
+  "unclear": 3
+ },
+ "counter_labels_sha256": "a9e4f5534aa6d32bf37f3e3b2b2a70cc47f284734aeaba0585765ebf8f2f1156",
+ "run_on": "2026-12-28",
+ "found_by_search": 24418,
+ "eligible": 22189,
+ "looked_at": 720,
+ "packages": [
+  "pw-punch@1.1.3 b4b5d69c1da473be",
+  "@plinthjs/oauth-server@0.1.19 12e5c6767877c3a0",
+  "chaingate@1.3.1 196cd362a57450df",
+  "gridplus-sdk@4.0.0 51410ea4a2d7221e",
+  "upipay@1.3.0 a67a54d350adb040",
+  "@sanity/sdk@3.22.0 758b236b5cb9f03d",
+  "typeorm-encrypted@0.8.0 d72eef8a31daf015",
+  "@tsctupper/otpkit@1.1.3 21b9aced4353846c",
+  "env-encryptor@1.0.11 3316ebab722d4075",
+  "local-kms-mcp-server@1.1.1 3b49d9248fe1afbb",
+  "@caravan/bip32@1.0.4 87b0da4f9843fd83",
+  "@vollcrypt/files-wasm@1.0.1 3f3551ad2a4f7154",
+  "better-ts-stack@2.7.0 9a6a68b2b3c49eb4",
+  "kaalka@5.0.0 04223b1af73d64e2",
+  "libcurl.js@0.7.5 6c3b43241ef36571",
+  "402mob-agent-wallet@0.1.5 966732b5bffb2f4b",
+  "@sea-auth/two-factor@0.1.0 c3fe2da70bc70868",
+  "depops@0.5.17 58fed1b2b99867b4",
+  "create-dotfiles@3.2.7 a00746fcf4082b51",
+  "she-wasm@2.1.0 e800d88c8d2248e5",
+  "@tylix/auth@3.3.2 4ed5a6b703b70e33",
+  "@sovereignfs/cli@0.33.0 01850655c2654361",
+  "crabpool@1.3.4 9c4350c521dc1d04",
+  "@vektormemory/vex@0.8.10 731d6980cbb18310",
+  "rasensio-encrypt@1.0.0 84fc55e217d9dc58",
+  "@elytro/keyvault@1.0.1 5456567f59dcc45f",
+  "@aws-cdk-blocks/bb-auth@1.0.0 2e4833857b6a9556",
+  "fernet-web@1.0.1 2d2436d1d80e4c8c",
+  "@dynamic-labs/embedded-wallet@5.28.0 3dd7a8b6053920c2",
+  "@yunlefun/auth@0.7.1 cda43c4632a9d88d",
+  "sec-obfuscate@2.0.2 087c9585f100ab65",
+  "express-e2e@1.2.15 429c1622af967ef5",
+  "spindb@0.84.7 1f7d75037d0e59c2",
+  "beignet@0.47.11 e02bdcf0f24f907f",
+  "@acid-cat/core-effect@0.59.0 808706db876622b5",
+  "@opengeni/vaults-bitwarden@6.48.0 dc8d081403e4af69",
+  "@kliques/web@0.0.2 22d997e83f877ea7",
+  "@dash-ota/cli@0.6.1 9f59d5012e49e323",
+  "tosijs-encrypt@2.1.0 4c3da242a09b7a5d",
+  "@sila-chain/bls-keygen@0.4.0 94f3a5e1460742b1",
+  "@clef-sh/core@0.3.0 a6732e84d9c9bb60",
+  "agent-crypto-wallet@1.0.0 34e6ff58033789a2",
+  "@gleanwork/api-client@0.22.2 727f475bc2d67942",
+  "@lazyapps/encryption@0.0.0-init.0 1d9b4587fa611a21",
+  "@xlclaw/xl-remote@2026.3.31-beta2 82e3ef104562ca97",
+  "cipher-veil@1.0.1 ebeeb51f79eea676",
+  "@cortexkit/opencode-anthropic-auth@2.32.0 eff68b727c89e640",
+  "@linked.cm/matrix@3.7.0 4af6adde2b3f9eef",
+  "grunt-cipher@0.2.2 976cf22c082a57b0",
+  "wse-client@3.2.0 fc83d0b47fd91a92",
+  "@stormcloud266/wallet-keystore@1.1.5 e3ff88cfcf4cc7a9",
+  "nodejs-insta-private-api@5.61.12 1f9fdf028635e0bc",
+  "jt-staging-urbit-keygen@2.3.3 e38c597e993d5c5a",
+  "@pointsbot/tweetnacl@1.0.5 64e552dcb8ea2f2a",
+  "@justablob/libsodium@0.7.8 06cc3ef36d68343d",
+  "litle-indexeddb@1.0.1 350cbf2caced7286",
+  "@svenanders/security@1.1.0 ef31acea431bbf2e",
+  "@quantgebra/barnowl-auth@0.1.0-dev.9.gb339fea 4d4d4cf85017cfc7",
+  "@agentshouse/envelope@0.1.0-alpha.1 002ee8bcbcade2ec",
+  "@simsys/tokens@0.2.0 ffd3efaa34734558",
+  "@fairmint/canton-protocol@0.8.2 e95e1f16e7fea4af",
+  "straumur-web-component@2.0.2 f4de071459ae5bfb",
+  "session-keys@2.0.4 dd65813617a162e4",
+  "@mdip/cipher@2.2.0 60aad3803880362f",
+  "encrypt-folder@1.0.1 5281a7a6295f6f7f",
+  "@chainmcp/config@0.13.0 171d3ff37045b9bc",
+  "@manya-hael/forge@1.0.0 de2524baeca4efbc",
+  "tecto@1.1.0 bd1889b6d09ea3ab",
+  "nostr-double-ratchet@0.0.192 c3a1b7d8003f8567",
+  "halite@2.1.2 dd49cf11c51afe3a",
+  "@neoskop/ethereal-secrets-client@5.0.2 df214bfe77c8efd9",
+  "web-push-neo@0.1.2 b366ca70e41b8fc1",
+  "@knpkv/browser-pairing@0.8.0 c86b7e77704e6a03",
+  "ahs-cti@1.0.0 dd9420bb42637711",
+  "@barusu/tool-cipher@0.0.23 8b9ce255191f5643",
+  "openai-tokenusagechecker@1.0.22 1dfe01145eeea52b",
+  "@workflow/core@5.13.2 a9d693b780958cf9",
+  "manage-storage@0.0.184 8153c05ea680740b",
+  "speakeasy-latest@2.0.0 0a5131484d5450c6",
+  "nano64@1.4.0 95f6fb4699cbc49d",
+  "@bayes-health/vault@0.4.0 31b960e3f57eff15",
+  "toon-formatter@2.3.1 0cc2dc4b3e2f5c92",
+  "sphincs@3.0.4 413f3f487ec14242",
+  "crypto-auth-data@0.0.8 56c2566f8e6d42a5",
+  "@launchdarkly/react-sdk@4.2.11 7820ada97b8bcced",
+  "libeaes@1.3.0 a19ba621d839e805",
+  "@okxconnect/universal-provider@1.9.1 13e989047bc0980f",
+  "@pdfsmaller/pdf-encrypt-lite@1.2.0 979a276963e79aeb",
+  "@magpie-community/opencode-trae-auth@0.2.102 367347c9c0e05647",
+  "ftched@1.0.2 504fe14a39d22323",
+  "@socialblobs/nanashii@0.2.1 5d2171dc0e11e57f",
+  "@olane/o-tools-common@0.9.0 4c0f09a6295f7f2e",
+  "cryptocurrency-address-validator@0.1.3 5593aab16cb4148c",
+  "@gjsify/webcrypto@0.66.4 6bef361bb0e0ee4e",
+  "rn-otp@1.0.1 377b36a10c29a1e5",
+  "@phnx-labs/secrets-cli@0.6.0 7838eb2913404c7a",
+  "stellar-hd-wallet@2.0.2 4bf103677b12f9d0",
+  "normativepdf@0.16.0 2dde79097152fa61",
+  "passcend-styleguide@0.1.0 3ddedfcdd77aef36",
+  "@growth-labs/analytics@0.23.5 cbb820f69337c1aa",
+  "galette@0.1.14 7baa7130e249a469",
+  "secretbox-encoding@1.0.0 d3a53da5ecff14c1",
+  "@aria-framework/backup@0.35.0 3562d74383e3808c",
+  "crypto-toolkit-ts@1.1.0 d9524280a310ffd4",
+  "najm-auth@6.15.0 f56b8e4f5fb493ab",
+  "@daintreehq/decisions-crypto@0.9.0 6e1383891ef8f5b4",
+  "@esite/encrypt@0.9.2 0d2c398cf7c66452",
+  "envlockup@0.2.2 9fa4d754fd18c7d7",
+  "@markmnl/fmsg-mcp@1.7.0 8e16468f17f8da75",
+  "@juanelas/aes-gcm@1.1.0 62f65ed5f6e15379",
+  "@kontourai/telltale@0.1.4 6d0def25c32f6f01",
+  "@sindhujaks/totp@1.0.0 36fee4a14f5c3f32",
+  "@clov-std/totp@2.0.7 4fa97adba4bab504",
+  "@webzaytsev/yookassa-ts-sdk@3.5.5 ca78fba1b4f432b8",
+  "@figedi/sops@1.5.0 836e53e8c41fd45c",
+  "@sagemindai/threadline-core@0.1.3 65967549edd298a2",
+  "@vocdoni/api-voting@1.3.9 364cd6fd532af6e4",
+  "falcon-crypto@1.0.6 59852da843326d4a",
+  "communication-server-mcp@3.4.0 d7719d222f76bc9c",
+  "keyblind@0.9.5 d47634071ebefeca",
+  "@better-iam/auth@0.3.1 b1446f7f49cf161f",
+  "@provablehq/aleo-wallet-adapter-shield@1.6.0 8771cbf9dac06245",
+  "wspr@2.2.0 0d2bb3f5e8213e5b",
+  "@aetherwealth/mcp@0.2.17 08a7e22b63b5feb1",
+  "@decoys/crypto@0.1.0-dev.1 84873699d0a57537",
+  "@lindorm/aes@0.9.0 e51fb7a7a1283ca6",
+  "convex-secret-store@0.3.0 3e0de15badf85ca4",
+  "@kwameeh_1/payment-sdk@1.2.3 a51539e261cd5bf3",
+  "@andreasonny83/nconf@1.0.2 608f1ee93b802786",
+  "@chrischall/mcp-utils@3.17.1 fa059d074c39c444",
+  "encrypt-file-buffer@1.0.0 f0ef93e462009a54",
+  "@unityaisolutions/crypt@1.1.2 f08a395062294cf8",
+  "bndx-toolkit@2.0.0 5d0ddb99b98b6e08",
+  "@lethevimlet/secret-manager@0.0.1 b106c7a5c7d6e41f",
+  "amiller68-keystore-idb@0.15.5 0973661b7a1bfa89",
+  "secure-capsule@1.5.0 60ab978460e8542a",
+  "@gravity-rail/cli@21.0.0 297c879fe780c651",
+  "@bsv/wallet-toolbox-mobile@2.19.1 f813af591d663519",
+  "paseo-attach-secrets@0.1.2 f129ea28dd57c9cf",
+  "@indigo-stacks/better-auth-workers-hash@0.2.0 b104f6b78d6831ae",
+  "taskify-nostr@0.8.0 255ff2a6a895a573",
+  "hd-wallet-ui@2.1.1 bc7e2ebec0c25df0",
+  "mlkem-wasm@0.0.7 e5bfd35b389534ac",
+  "promptfoo@0.128.0 ea000ccdb429a93f",
+  "dsh-lan-peers@0.15.0 89e70fd87ee168b4",
+  "oidc-caep-client@0.2.12 4dbf7e3ab343c1ae",
+  "@tachybase/plugin-field-encryption@1.6.70 c1cd0f1234e1cd23",
+  "jasypt-js@1.1.0 2f528d7b56ec8ba2",
+  "zk-symmetric-crypto-test@1.4.12 d48176b582f30d70",
+  "@istackweb/kyc-liveness-server@1.1.0 b84936159e9fa477",
+  "@nsec/crypto@0.4.0 8e740e9f310112a5",
+  "node-edge-tts@1.2.12 20f602cb164f768e",
+  "@safeki/nuxt@0.1.18 248411488a6e9239",
+  "@syncfusion/ej2-pdf@36.1.30 ffd75d055ad88df4",
+  "@moonpay/platform-sdk-react-native@1.43.0 5362f48a675bc10e",
+  "endec-js@1.0.2 25096696fdd10912",
+  "@ensc/sdk@0.5.0 746b4144e7f14ab8",
+  "keyflip@1.7.3 096425fe1fb31f3f",
+  "vantage-mcp-server@2.34.0 209f69bcf3336d6f",
+  "@authward/expo@1.0.1 5b399a37673dcc20",
+  "@ui-sdk/core@0.1.0-beta.26 0ef20e2a8924a8a5",
+  "hpke@1.1.10 d784af686c1680b0",
+  "@holt-chat/sdk@0.1.2 644274ff496825e1",
+  "zipherly@1.0.1 3844df4243f0851f",
+  "@kyrvex/kyrvex-sdk-test@1.0.0 8f14ac119212ce0c",
+  "@a16n/pact-client@2.6.0 c941c70de66c24b5",
+  "cryptly@6.2.0 4cd2331f1fd20e2f",
+  "jwk-encrypt@0.1.5 f8f722565e68a881",
+  "@devoxa/aes-encryption@2.0.0 9e5aca5eff3cbed6",
+  "keystore-kit@0.2.1 d99c71a171c4aa78",
+  "js-utils-func@1.1.5 e181af702975ed60",
+  "grant@5.4.24 475840df2d9b1c3f",
+  "@ldgr/protocol@0.5.5 9af230f7da170a32",
+  "clawon@0.1.19 c86f4b953d528e40",
+  "react-crypt-gsm@1.0.4 f803710deab2b9e5",
+  "pipedrive@43.0.2 635177495241bb86",
+  "deno@2.9.10 94d00f856506cf87",
+  "@omnituum/pqc-shared@0.7.2 ca3ad87a175b597e",
+  "@parcha/agentrun@0.4.1446 4f90d4392e8931a7",
+  "@moq-web/secure-objects@0.1.0 6d988649d0a4afa3",
+  "cli-encrypt@1.1.0 48a3297c4028caf3",
+  "mongoose-encrypt-plugin@1.1.11 225367209cdddf5d",
+  "@ronak.iihglobal/stringcrypto@1.0.19 3ba6402e510323e3",
+  "@nxgt/backup@0.6.4 d52401140cb85e24",
+  "@particle/device-control-crypto@1.1.5 90a0d44e317454d9",
+  "@decentralized-identity/ion-tools@1.1.4 4b2253d565959daf",
+  "zigbee-on-host@0.3.4 755fc59b30e16f19",
+  "senv@1.0.2 6c55903b69f4daef",
+  "@odatano/contract-kit@0.4.0 dbbd924820450a66",
+  "envx-cli@1.8.0 5dc402ea870d5049",
+  "@starasia/storage@1.0.3 92402dd195eb00ad",
+  "@mafzaldev/kairos@1.3.0 ad16bc874ef17c9b",
+  "eslint-plugin-node-security@6.6.1 cb4f762fdacae515",
+  "@valaxyblack/vault@0.3.7 87aaf6b0913a2522",
+  "crypt-wrapper@1.0.12 b22b4d666b2379c2",
+  "dsh-backup-all@1.4.0 d871c246e89c1520",
+  "hazo_secure@1.11.0 ebf13bc52e88d442",
+  "@mupt-ai/dari-gateway@1.0.476 5d4f5c634aaa6bfc",
+  "@clerk/mcp-tools@1.2.1 a41d1b0b84263f17",
+  "@granular-software/sdk@0.4.108 99bea64e44998de6"
+ ],
+ "packages_with_in_scope_sites": 86,
+ "results": {
+  "commit": "64b0df9",
+  "source_sha256": "221fc2fcb1abb5ba46aa25ff3c29927b0bf7d86bcfb15c55b5c0e57404c1af93",
+  "scan": {
+   "packages": 200,
+   "files": 22484,
+   "crashes": 0,
+   "incomplete_packages": 36,
+   "findings": 171,
+   "by_code": {
+    "product": 112,
+    "test": 59
+   },
+   "product_by_class": {
+    "likely": 11,
+    "informational": 46,
+    "unproven": 55
+   },
+   "product_by_rule": {
+    "KN032": 39,
+    "KN033": 18,
+    "KN001": 15,
+    "KN003": 10,
+    "KN002": 8,
+    "KN006": 8,
+    "KN013": 7,
+    "KN005": 5,
+    "KN031": 2
+   },
+   "seconds": 441.7,
+   "slowest_seconds": [
+    107.08,
+    34.77,
+    25.16
+   ]
+  },
+  "recall_planted": {
+   "zeros_nonce+key": {
+    "hit": 98,
+    "of": 120,
+    "share": 0.817,
+    "wilson95": [
+     0.738,
+     0.876
+    ],
+    "bootstrap95_by_package": [
+     0.741,
+     0.884
+    ],
+    "packages": 86
+   },
+   "zeros_nonce": {
+    "hit": 79,
+    "of": 87,
+    "share": 0.908,
+    "wilson95": [
+     0.829,
+     0.953
+    ],
+    "bootstrap95_by_package": [
+     0.841,
+     0.966
+    ],
+    "packages": 69
+   },
+   "zeros_key": {
+    "hit": 19,
+    "of": 33,
+    "share": 0.576,
+    "wilson95": [
+     0.408,
+     0.728
+    ],
+    "bootstrap95_by_package": [
+     0.394,
+     0.743
+    ],
+    "packages": 31
+   },
+   "zeros_key_out": {
+    "hit": 15,
+    "of": 29,
+    "share": 0.517,
+    "wilson95": [
+     0.344,
+     0.686
+    ],
+    "bootstrap95_by_package": [
+     0.321,
+     0.731
+    ],
+    "packages": 25
+   },
+   "zeros_salt": {
+    "hit": 30,
+    "of": 52,
+    "share": 0.577,
+    "wilson95": [
+     0.442,
+     0.701
+    ],
+    "bootstrap95_by_package": [
+     0.421,
+     0.744
+    ],
+    "packages": 36
+   },
+   "zeros_token": {
+    "hit": 2,
+    "of": 49,
+    "share": 0.041,
+    "wilson95": [
+     0.011,
+     0.137
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.13
+    ],
+    "packages": 31
+   },
+   "zeros_other": {
+    "hit": 4,
+    "of": 105,
+    "share": 0.038,
+    "wilson95": [
+     0.015,
+     0.094
+    ],
+    "bootstrap95_by_package": [
+     0.009,
+     0.08
+    ],
+    "packages": 59
+   },
+   "math_random_nonce+key": {
+    "hit": 106,
+    "of": 120,
+    "share": 0.883,
+    "wilson95": [
+     0.814,
+     0.929
+    ],
+    "bootstrap95_by_package": [
+     0.822,
+     0.937
+    ],
+    "packages": 86
+   },
+   "math_random_nonce": {
+    "hit": 80,
+    "of": 87,
+    "share": 0.92,
+    "wilson95": [
+     0.843,
+     0.96
+    ],
+    "bootstrap95_by_package": [
+     0.855,
+     0.976
+    ],
+    "packages": 69
+   },
+   "math_random_key": {
+    "hit": 26,
+    "of": 33,
+    "share": 0.788,
+    "wilson95": [
+     0.622,
+     0.893
+    ],
+    "bootstrap95_by_package": [
+     0.636,
+     0.912
+    ],
+    "packages": 31
+   },
+   "math_random_key_out": {
+    "hit": 19,
+    "of": 29,
+    "share": 0.655,
+    "wilson95": [
+     0.473,
+     0.801
+    ],
+    "bootstrap95_by_package": [
+     0.448,
+     0.852
+    ],
+    "packages": 25
+   },
+   "math_random_salt": {
+    "hit": 40,
+    "of": 52,
+    "share": 0.769,
+    "wilson95": [
+     0.639,
+     0.863
+    ],
+    "bootstrap95_by_package": [
+     0.618,
+     0.907
+    ],
+    "packages": 36
+   },
+   "math_random_token": {
+    "hit": 24,
+    "of": 49,
+    "share": 0.49,
+    "wilson95": [
+     0.356,
+     0.625
+    ],
+    "bootstrap95_by_package": [
+     0.308,
+     0.674
+    ],
+    "packages": 31
+   },
+   "math_random_other": {
+    "hit": 11,
+    "of": 105,
+    "share": 0.105,
+    "wilson95": [
+     0.06,
+     0.178
+    ],
+    "bootstrap95_by_package": [
+     0.047,
+     0.173
+    ],
+    "packages": 59
+   }
+  },
+  "counter": {
+   "stored": {
+    "hit": 0,
+    "of": 8,
+    "share": 0.0,
+    "wilson95": [
+     0.0,
+     0.324
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.0
+    ],
+    "packages": 7
+   },
+   "given": {
+    "hit": 13,
+    "of": 50,
+    "share": 0.26,
+    "wilson95": [
+     0.159,
+     0.396
+    ],
+    "bootstrap95_by_package": [
+     0.125,
+     0.408
+    ],
+    "packages": 39
+   },
+   "fresh": {
+    "hit": 0,
+    "of": 16,
+    "share": 0.0,
+    "wilson95": [
+     0.0,
+     0.194
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.0
+    ],
+    "packages": 16
+   },
+   "unclear": {
+    "hit": 0,
+    "of": 3,
+    "share": 0.0,
+    "wilson95": [
+     0.0,
+     0.562
+    ],
+    "bootstrap95_by_package": [
+     0.0,
+     0.0
+    ],
+    "packages": 3
+   }
+  },
+  "counter_reading": "stored và given: báo là đúng. fresh: báo là sai. unclear: không tính",
+  "precision": {
+   "judged": 112,
+   "described_correctly_all": {
+    "hit": 101,
+    "of": 112,
+    "share": 0.902,
+    "wilson95": [
+     0.833,
+     0.944
+    ],
+    "bootstrap95_by_package": [
+     0.804,
+     0.969
+    ],
+    "packages": 44
+   },
+   "described_correctly_open": {
+    "hit": 57,
+    "of": 66,
+    "share": 0.864,
+    "wilson95": [
+     0.761,
+     0.927
+    ],
+    "bootstrap95_by_package": [
+     0.746,
+     0.955
+    ],
+    "packages": 34
+   },
+   "real_weakness_open": {
+    "hit": 18,
+    "of": 66,
+    "share": 0.273,
+    "wilson95": [
+     0.18,
+     0.39
+    ],
+    "bootstrap95_by_package": [
+     0.143,
+     0.423
+    ],
+    "packages": 34
+   },
+   "described_likely": {
+    "hit": 10,
+    "of": 11,
+    "share": 0.909,
+    "wilson95": [
+     0.623,
+     0.984
+    ],
+    "bootstrap95_by_package": [
+     0.7,
+     1.0
+    ],
+    "packages": 9
+   },
+   "real_likely": {
+    "hit": 5,
+    "of": 11,
+    "share": 0.455,
+    "wilson95": [
+     0.213,
+     0.72
+    ],
+    "bootstrap95_by_package": [
+     0.1,
+     0.8
+    ],
+    "packages": 9
+   },
+   "described_unproven": {
+    "hit": 47,
+    "of": 55,
+    "share": 0.855,
+    "wilson95": [
+     0.738,
+     0.924
+    ],
+    "bootstrap95_by_package": [
+     0.717,
+     0.957
+    ],
+    "packages": 26
+   },
+   "real_unproven": {
+    "hit": 13,
+    "of": 55,
+    "share": 0.236,
+    "wilson95": [
+     0.144,
+     0.363
+    ],
+    "bootstrap95_by_package": [
+     0.103,
+     0.388
+    ],
+    "packages": 26
+   }
+  },
+  "wrong_descriptions": {
+   "tên của ô lưu trữ bị đọc thành khóa": 1,
+   "bọc khóa bằng GCM, không phải ECB": 1,
+   "tham số argon2 đặt trong object": 4,
+   "mã số của khóa, không phải khóa": 1,
+   "dấu vân tay của máy, không phải hằng số": 2,
+   "giá trị giữ chỗ, không phải bí mật": 1,
+   "GCM, không phải ECB": 1
+  },
+  "same_sample_old_build": {
+   "commit": "3fde047",
+   "scan": {
+    "packages": 200,
+    "files": 22484,
+    "crashes": 0,
+    "incomplete_packages": 37,
+    "findings": 186,
+    "by_code": {
+     "product": 125,
+     "test": 61
+    },
+    "product_by_class": {
+     "likely": 12,
+     "informational": 46,
+     "unproven": 67
+    },
+    "product_by_rule": {
+     "KN032": 39,
+     "KN033": 19,
+     "KN001": 16,
+     "KN006": 14,
+     "KN003": 14,
+     "KN002": 8,
+     "KN013": 7,
+     "KN005": 6,
+     "KN031": 2
+    },
+    "seconds": 407.2,
+    "slowest_seconds": [
+     103.38,
+     34.43,
+     23.93
+    ]
+   },
+   "recall_planted": {
+    "zeros_nonce+key": {
+     "hit": 92,
+     "of": 120,
+     "share": 0.767,
+     "wilson95": [
+      0.683,
+      0.833
+     ],
+     "bootstrap95_by_package": [
+      0.683,
+      0.845
+     ],
+     "packages": 86
+    },
+    "zeros_nonce": {
+     "hit": 78,
+     "of": 87,
+     "share": 0.897,
+     "wilson95": [
+      0.815,
+      0.945
+     ],
+     "bootstrap95_by_package": [
+      0.825,
+      0.956
+     ],
+     "packages": 69
+    },
+    "zeros_key": {
+     "hit": 14,
+     "of": 33,
+     "share": 0.424,
+     "wilson95": [
+      0.272,
+      0.592
+     ],
+     "bootstrap95_by_package": [
+      0.257,
+      0.606
+     ],
+     "packages": 31
+    },
+    "zeros_key_out": {
+     "hit": 1,
+     "of": 29,
+     "share": 0.034,
+     "wilson95": [
+      0.006,
+      0.172
+     ],
+     "bootstrap95_by_package": [
+      0.0,
+      0.111
+     ],
+     "packages": 25
+    },
+    "zeros_salt": {
+     "hit": 30,
+     "of": 52,
+     "share": 0.577,
+     "wilson95": [
+      0.442,
+      0.701
+     ],
+     "bootstrap95_by_package": [
+      0.423,
+      0.745
+     ],
+     "packages": 36
+    },
+    "zeros_token": {
+     "hit": 0,
+     "of": 49,
+     "share": 0.0,
+     "wilson95": [
+      0.0,
+      0.073
+     ],
+     "bootstrap95_by_package": [
+      0.0,
+      0.0
+     ],
+     "packages": 31
+    },
+    "zeros_other": {
+     "hit": 1,
+     "of": 105,
+     "share": 0.01,
+     "wilson95": [
+      0.002,
+      0.052
+     ],
+     "bootstrap95_by_package": [
+      0.0,
+      0.031
+     ],
+     "packages": 59
+    },
+    "math_random_nonce+key": {
+     "hit": 104,
+     "of": 120,
+     "share": 0.867,
+     "wilson95": [
+      0.794,
+      0.916
+     ],
+     "bootstrap95_by_package": [
+      0.798,
+      0.927
+     ],
+     "packages": 86
+    },
+    "math_random_nonce": {
+     "hit": 80,
+     "of": 87,
+     "share": 0.92,
+     "wilson95": [
+      0.843,
+      0.96
+     ],
+     "bootstrap95_by_package": [
+      0.854,
+      0.976
+     ],
+     "packages": 69
+    },
+    "math_random_key": {
+     "hit": 24,
+     "of": 33,
+     "share": 0.727,
+     "wilson95": [
+      0.558,
+      0.849
+     ],
+     "bootstrap95_by_package": [
+      0.559,
+      0.879
+     ],
+     "packages": 31
+    },
+    "math_random_key_out": {
+     "hit": 15,
+     "of": 29,
+     "share": 0.517,
+     "wilson95": [
+      0.344,
+      0.686
+     ],
+     "bootstrap95_by_package": [
+      0.321,
+      0.72
+     ],
+     "packages": 25
+    },
+    "math_random_salt": {
+     "hit": 39,
+     "of": 52,
+     "share": 0.75,
+     "wilson95": [
+      0.618,
+      0.848
+     ],
+     "bootstrap95_by_package": [
+      0.582,
+      0.904
+     ],
+     "packages": 36
+    },
+    "math_random_token": {
+     "hit": 23,
+     "of": 49,
+     "share": 0.469,
+     "wilson95": [
+      0.337,
+      0.606
+     ],
+     "bootstrap95_by_package": [
+      0.294,
+      0.653
+     ],
+     "packages": 31
+    },
+    "math_random_other": {
+     "hit": 9,
+     "of": 105,
+     "share": 0.086,
+     "wilson95": [
+      0.046,
+      0.155
+     ],
+     "bootstrap95_by_package": [
+      0.038,
+      0.144
+     ],
+     "packages": 59
+    }
+   },
+   "pairs_nonce_key": {
+    "zeros": {
+     "only_new": 6,
+     "only_old": 0
+    },
+    "math_random": {
+     "only_new": 2,
+     "only_old": 0
+    }
+   }
+  },
+  "judged_by": "Trợ lý AI đã viết các sửa đổi; không phải người chấm độc lập",
+  "withheld": "Không nêu gói nào có điểm yếu nào, vì chưa báo cho tác giả",
+  "sha256": {
+   "r3_scan.json": "b473551d8e59ea4d0a0ed3bde494b04639ce792e90de7f1c1b4c095cf33952ea",
+   "r3_mut.jsonl": "278376fc0b14d0ddab858f2b05eafbd5737284451e8303a4b134cc17df081c92",
+   "r3_cnt.jsonl": "16a1b750f264f231492a9a648b72ce3eb610c9e0b0001574e1b700d694175062",
+   "r3_judged.json": "b250635ca04eb57a52e8646a47a8eaecc5d67f5dff67455bf8ebed8fa6852524",
+   "old_scan.json": "1bf46cf24f6b29c9602c57c1e1ff97c0db90dedfb2edc9bc56c214740fa6b5df",
+   "old_mut.jsonl": "8031f8f3b61bf61f0f53578aa5ab291864e53b7aff218cdc8615cb5efdbfd33a"
+  },
+  "after_this_round": {
+   "note": "Bộ JS-3 nay là bộ phát triển. Các số sau không phải số đo mù.",
+   "wrong_descriptions_removed": "11/11",
+   "real_weaknesses_lost": 0,
+   "new_product_findings": 0,
+   "planted": {
+    "zeros_nonce+key": "99/120",
+    "math_random_nonce+key": "106/120",
+    "zeros_key_out": "15/29",
+    "math_random_key_out": "19/29"
+   },
+   "counter": {
+    "stored": "2/8",
+    "given": "14/50",
+    "fresh": "0/16"
+   }
+  }
+ }
+}

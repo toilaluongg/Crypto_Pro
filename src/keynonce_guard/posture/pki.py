@@ -33,6 +33,8 @@ MAX_KEYS = 20_000
 SMALL_EXPONENT = 257
 MAX_OBJECTS = 2000
 LONG_LEAF = timedelta(days=825)
+# the file name says which side presents the certificate: `server.crt`, `client-cert.pem`
+ROLE_NAME = re.compile(r"(?i)(?:^|[._-])(server|client)(?:[._-]|$)")
 
 
 @dataclass(frozen=True)
@@ -124,6 +126,38 @@ def _leaf(item: _Item) -> list[tuple[str, str]]:
     return out
 
 
+def _wrong_side(item: _Item) -> tuple[str, str] | None:
+    """A server file whose certificate is for clients only, or the reverse (OpenSSL error 26)."""
+    usage = _extension(item.cert, x509.ExtendedKeyUsage)
+    sides = {m.lower() for m in ROLE_NAME.findall(item.path.replace("\\", "/").rsplit("/", 1)[-1])}
+    if usage is None or len(sides) != 1 or Eku.ANY_EXTENDED_KEY_USAGE in usage:
+        return None
+    server, client = Eku.SERVER_AUTH in usage, Eku.CLIENT_AUTH in usage
+    if sides == {"server"} and client and not server:
+        return "CERT_PURPOSE_DOES_NOT_MATCH_USE", "tệp của server, EKU chỉ có clientAuth"
+    if sides == {"client"} and server and not client:
+        return "CERT_PURPOSE_DOES_NOT_MATCH_USE", "tệp của client, EKU chỉ có serverAuth"
+    return None
+
+
+def _path_too_long(cert: x509.Certificate, by_subject: dict[bytes, list[_Item]]) -> str | None:
+    """The CA above whose pathLenConstraint leaves no room for this CA to issue anything (RFC 5280
+    §4.2.1.9). Only issuers whose signature verifies count, and self-issued ones take no room."""
+    seen, level, depth = {cert}, [cert], 0
+    while level and depth < 8:
+        depth += any(c.issuer != c.subject for c in level)
+        above = [i.cert for c in level if c.issuer != c.subject
+                 for i in by_subject.get(c.issuer.public_bytes(), []) if _signed_by(c, i.cert)]
+        above = [c for c in dict.fromkeys(above) if c not in seen]
+        limits = [getattr(_extension(c, x509.BasicConstraints), "path_length", None) for c in above]
+        # every way up must be closed: a cross-signed CA may have another issuer without the limit
+        if above and all(n is not None and n < depth for n in limits):
+            return f"{_name(above[0])}: pathlen {limits[0]}, chứng chỉ này là CA thứ {depth} bên dưới"
+        seen.update(above)
+        level = above
+    return None
+
+
 def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
     certs, requests, lists, keys, publics = read(files)
     found: list[Risk] = []
@@ -175,9 +209,17 @@ def audit(files: list[tuple[str, bytes]], now: datetime) -> list[Risk]:
             add(item, "CERT_ISSUED_BY_NON_CA", _name(signers[0].cert))
         elif issuers and not signers and all(_signed_by(cert, i.cert) is False for i in issuers):
             add(item, "CERT_SIGNATURE_DOES_NOT_MATCH_ISSUER", _name(issuers[0].cert))
+        if _is_ca(cert) and not self_issued and (limit := _path_too_long(cert, by_subject)):
+            add(item, "CERT_PATH_LENGTH_EXCEEDED", limit)
         if not _is_ca(cert):
             for reason, detail in _leaf(item):
                 add(item, reason, detail)
+            if wrong := _wrong_side(item):
+                add(item, *wrong)
+            if not self_issued and not issuers and any(
+                    i is not item and _is_ca(i.cert) and i.path not in stores for i in certs):
+                # CA certificates were handed in, but not the one that signed this leaf
+                add(item, "CERT_ISSUER_MISSING", cert.issuer.rfc4514_string()[:120])
         for _, _, crl in lists:
             if crl.issuer == cert.issuer and crl.get_revoked_certificate_by_serial_number(
                     cert.serial_number) and any(
@@ -309,6 +351,9 @@ def rsa_weaknesses(keys: list[tuple[str, int, str, rsa.RSAPublicKey]]) -> list[R
     numbers = [k.public_numbers() for *_, k in keys]
     distinct = sorted({x.n for x in numbers})
     shared = _shared(distinct)
+    exponents: dict[int, set[int]] = {}
+    for x in numbers:
+        exponents.setdefault(x.n, set()).add(x.e)
     for (path, line, subject, _), nums in zip(keys, numbers, strict=True):
         n, e = nums.n, nums.e
         factor, how = None, ""
@@ -330,6 +375,12 @@ def rsa_weaknesses(keys: list[tuple[str, int, str, rsa.RSAPublicKey]]) -> list[R
         if factor and n % factor == 0:
             found.append(Risk("RSA_MODULUS_FACTORED", path, line, subject,
                               f"{n.bit_length()} bit: {how}; đã kiểm tra p·q = n"))
+        if len(exponents[n]) > 1:
+            # two key pairs over one n: gcd(e1, e2) = 1 opens a message sent to both, and whoever
+            # holds one private key factors n and has the other
+            found.append(Risk("RSA_MODULUS_SHARED", path, line, subject,
+                              f"{n.bit_length()} bit: cùng n với khóa khác, e = "
+                              + ", ".join(map(str, sorted(exponents[n])[:4]))))
         if e == 1 or e % 2 == 0:
             found.append(Risk("RSA_EXPONENT_INVALID", path, line, subject, f"e = {e}"))
         elif e <= SMALL_EXPONENT:  # Håstad and Coppersmith need a small e such as 3, 5 or 17

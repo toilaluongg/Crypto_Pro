@@ -130,6 +130,8 @@ def origins(value: Value, state: State, depth: int = 0) -> frozenset[Atom]:
             if obj is None or obj.cls not in ("Buf", "[]"):
                 out.add(("u",))
                 continue
+            if obj.fields.get("length") == const(0):
+                continue
             parts = [origins(v, state, depth + 1) for k, v in obj.fields.items() if k not in NOTES]
             out |= combine([p for p in parts if p])
         else:

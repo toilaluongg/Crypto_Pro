@@ -85,7 +85,7 @@ CONTROLS: tuple[Control, ...] = (
        "PCAP kèm TLS key log của ít nhất hai lần chạy (run1/, run2/), hoặc telemetry có hai boot_id",
        ("capture", "telemetry")),
     _c("C07", "SR-04", "Mã nguồn không dùng sai thuật toán, tham số hoặc bước xác thực",
-       ("source",), {"KN005", "KN006", "KN013", "KN014", "KN031", "KN032", "KN034", "KN035",
+       ("source",), {"KN005", "KN006", "KN012", "KN013", "KN014", "KN031", "KN032", "KN034", "KN035",
                      "KN040", "KN041", "KN042", "KN043", "KN044", "KN054"},
        "Thư mục mã nguồn .py, .java, .js, .ts của bản build"),
     _c("C08", "SR-04", "Kênh truyền và cấu hình thực tế đủ mạnh", ("capture", "config"),

@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from . import tree_logic
 from .ingest import JS_SUFFIXES
 
 MAX_TEXT = 2 * 1024 * 1024
@@ -27,6 +28,12 @@ class Misuse:
     line: int
     snippet: str
     guarded: str = ""  # the condition the line runs under, when it has one
+
+
+# read from the names of two statements: a person decides
+TO_REVIEW = {"NONCE_REUSED_IN_FUNCTION", "NONCE_FIXED_PER_PROCESS", "NONCE_FIXED_PER_OBJECT",
+             "IV_TAKEN_FROM_KEY", "TOKEN_ALGORITHM_FROM_TOKEN", "UNVERIFIED_DATA_RETURNED",
+             "SHARED_SECRET_USED_AS_KEY"}
 
 
 def language(path: str) -> str:
@@ -54,6 +61,9 @@ def _blank(text: str, language: str) -> str:
 
 
 P = re.compile
+# names of a secret that authenticates; a bare `key` is as often the key of a cache entry
+MAC_SECRET = (r"(?i:\w*secret\w*|\w*(?:mac|auth|shared|sign\w*|private|api|session|master)_?key|"
+              r"key_?bytes|secret_?key)")
 # (rule, reason, pattern); a pattern must match the unsafe literal itself
 PATTERNS: dict[str, list[tuple[str, str, re.Pattern[str]]]] = {
     "python": [
@@ -105,6 +115,9 @@ PATTERNS: dict[str, list[tuple[str, str, re.Pattern[str]]]] = {
          P(r"\bArrays\.equals\s*\([^;\n]*(?:doFinal|mac|hmac|tag|signature)\w*", re.IGNORECASE)),
         ("KN043", "REPEATING_KEY_XOR",
          P(r"\^\s*\w*key\w*\s*\[\s*\w+\s*%\s*\w*key\w*\.length\s*\]", re.IGNORECASE)),
+        ("KN003", "IV_TAKEN_FROM_KEY",
+         P(r"\bnew\s+SecretKeySpec\s*\(\s*(\w+)\s*,[^;{}]*[;,)](?:(?!\b\1\s*=)[^{}]){0,400}?"
+           r"\bnew\s+IvParameterSpec\s*\(\s*(?:Arrays\.copyOf(?:Range)?\s*\(\s*)?\1\s*[,)]")),
         ("KN043", "CRC_AS_INTEGRITY_CHECK", P(r"\bnew\s+CRC32\s*\(\s*\)(?=[\s\S]{0,400}getValue\s*\(\s*\)\s*(?:==|!=))")),
     ],
     "js": [
@@ -130,6 +143,12 @@ PATTERNS: dict[str, list[tuple[str, str, re.Pattern[str]]]] = {
         ("KN043", "HASH_OF_SECRET_AND_MESSAGE",
          P(r"\bcreateHash\s*\(\s*['\"](?:md5|sha1|sha256|sha512)['\"]\s*\)\s*\.update\s*\(\s*"
            r"(?:\w+\.)*\w*(?:secret|key)\w*\s*\+", re.IGNORECASE)),
+        ("KN043", "HASH_OF_SECRET_AND_MESSAGE",
+         P(r"\bcreateHash\s*\(\s*['\"](?:md5|sha1|sha256|sha512)['\"]\s*\)\s*\.update\s*\(\s*"
+           rf"(?:\w+\.)*(?:{MAC_SECRET})\s*(?:,\s*['\"]\w+['\"]\s*)?\)\s*\.update\s*\(\s*[^'\"\s)]"
+           rf"(?!(?:[^;]*\.update\s*\(\s*(?:\w+\.)*(?:{MAC_SECRET})\s*\)))")),
+        ("KN035", "TOKEN_ALGORITHM_FROM_TOKEN",
+         P(r"\bverify\s*\([^;]*\balgorithms\s*:\s*\[\s*(?:\w+(?:\.|\?\.))*header(?:\.|\?\.)alg\b")),
         ("KN043", "REPEATING_KEY_XOR",
          P(r"\^\s*\w*key\w*\s*(?:\.charCodeAt\s*\(|\[)\s*\w+\s*%\s*\w*key\w*\.length\s*[\])]",
            re.IGNORECASE)),
@@ -197,12 +216,13 @@ SOL_MERKLE_LEAF = P(r"\bkeccak256\s*\(\s*abi\.encode\s*\(([^()]*)\)\s*\)")
 
 # encryption whose result is never authenticated in the same file
 UNAUTHENTICATED = {
-    "python": (P(r"\bmodes\.(?:CBC|CTR)\s*\(|\bAES\.MODE_(?:CBC|CTR)\b"),
+    "python": (P(r"\bmodes\.(?:CBC|CTR|CFB8?|OFB)\s*\(|\bAES\.MODE_(?:CBC|CTR|CFB|OFB)\b|"
+                 r"\balgorithms\.ChaCha20\s*\(|\b(?:ChaCha20|Salsa20)\.new\s*\("),
                P(r"\bhmac\b|\bHMAC\b|Poly1305|\bGCM\b|\bmodes\.GCM|ChaCha20Poly1305|AESGCM|\bCMAC\b"
                  r"|\.sign\s*\(|\bFernet\b|\bsecretbox\b|\bverify\s*\(")),
-    "java": (P(r"\"AES/(?:CBC|CTR)/"),
+    "java": (P(r"\"AES/(?:CBC|CTR|CFB8?|OFB)/|\bgetInstance\s*\(\s*\"ChaCha20\""),
              P(r"\bMac\.getInstance\b|\bHmac|GCM|Poly1305|\bSignature\.getInstance\b")),
-    "js": (P(r"\bcreateCipheriv\s*\(\s*['\"]aes-(?:128|192|256)-(?:cbc|ctr)['\"]|\bAES-(?:CBC|CTR)\b"),
+    "js": (P(r"\bcreateCipheriv\s*\(\s*['\"](?:aes-(?:128|192|256)-(?:cbc|ctr|cfb8?|ofb)|chacha20)['\"]|\bAES-(?:CBC|CTR)\b"),
            P(r"\bcreateHmac\b|\bHMAC\b|-gcm|GCM|poly1305|\.sign\s*\(|\bsubtle\.verify\b")),
 }
 
@@ -216,6 +236,62 @@ MAC_VALUE = {
 COMPARE = {"python": r"\b{0}\s*(?:==|!=)(?!=)|(?<![=!<>])(?:==|!=)\s*{0}\b",
            "js": r"\b{0}\s*(?:===?|!==?)|(?:===?|!==?)\s*{0}\b",
            "java": r"\bArrays\.equals\s*\(\s*{0}\s*,|\bArrays\.equals\s*\([^,;]+,\s*{0}\s*\)"}
+
+
+# a digest object that takes the secret first and the message after it: H(k || m) in two calls
+DIGEST = {
+    "python": P(r"\b(\w+)\s*=\s*hashlib\.(?:md5|sha1|sha256|sha512)\s*\(([^()\n]*)\)"),
+    "java": P(r"\b(\w+)\s*=\s*MessageDigest\s*\.\s*getInstance\s*\(\s*\"(?:MD5|SHA-?1|SHA-?256|SHA-?512)\"()"
+              r"[^;]*;", re.IGNORECASE),
+    "js": P(r"\b(\w+)\s*=\s*(?:crypto\.)?createHash\s*\(\s*['\"](?:md5|sha1|sha256|sha512)['\"]\s*\)()\s*(?:;|\n)"),
+}
+NEXT_FUNCTION = {
+    "python": P(r"(?m)^\s*(?:async\s+)?def\s|^\s*class\s"),
+    "java": P(r"(?m)^\s*(?:(?:public|private|protected|static|final|synchronized)\s+)+[\w<>\[\],\s.]+\("),
+    "js": P(r"\bfunction\b|=>\s*\{"),
+}
+SECRET_ARGUMENT = P(rf"^(?:\w+\.)*(?:{MAC_SECRET})(?:\.(?:encode|getBytes)\s*\(.*)?$", re.DOTALL)
+# `self._encryption_key = sha256(master_key + name)`: a key nobody else sees, not a MAC
+KEY_FROM_HASH = P(r"(?i)^\s*(?:const\s+|let\s+|var\s+)?(?:\w+\.)*\w*key\s*=(?!=)")
+# deriving a key, or a digest that names a protocol: the output is not a MAC that others check
+NOT_A_MAC = P(r"(?i)hkdf|kdf|derive|expand|fingerprint|cache|websocket")
+
+
+def _absorbed(clean: str, at: int, end: int, name: str) -> list[tuple[int, str]]:
+    """(position, argument) of each `name.update(x)`, and of a closing `name.digest(x)`."""
+    out = []
+    for call in re.finditer(rf"\b{re.escape(name)}\s*\.\s*(update|digest)\s*\(", clean[at:end]):
+        depth, i = 1, at + call.end()
+        while i < end and depth:
+            depth += {"(": 1, ")": -1}.get(clean[i], 0)
+            i += 1
+        argument = clean[at + call.end():i - 1].strip()
+        if argument and not (call[1] == "digest" and argument[:1] in "'\""):
+            out.append((at + call.start(), argument))
+        if call[1] == "digest":
+            break
+    return out
+
+
+def _secret_first(clean: str, lang: str) -> list[int]:
+    out = []
+    for made in DIGEST[lang].finditer(clean):
+        stop = NEXT_FUNCTION[lang].search(clean, made.end())
+        again = re.compile(rf"\b{re.escape(made[1])}\s*=(?!=)").search(clean, made.end())
+        end = min(len(clean), made.end() + 3000, *(m.start() for m in (stop, again) if m))
+        parts = _absorbed(clean, made.end(), end, made[1])
+        if made[2].strip():
+            parts.insert(0, (made.start(), made[2].strip()))
+        secret = [bool(SECRET_ARGUMENT.match(text)) for _, text in parts]
+        # secret first, then data; a secret again at the end stops the extension
+        if len(parts) >= 2 and secret[0] and not secret[-1] and not all(
+                text[:1] in "'\"" or text[:2] in ("b'", 'b"') for _, text in parts[1:]):
+            # the function's own name and lines, not the imports above it
+            starts = [m.start() for m in NEXT_FUNCTION[lang].finditer(clean, 0, made.start())]
+            before = clean[starts[-1] if starts else 0:made.start()].splitlines()[-6:]
+            if not NOT_A_MAC.search("\n".join(before)):
+                out.append(parts[0][0])
+    return out
 
 
 HEADER = {"python": P(r"^\s*(?:if|elif|else|case)\b"),
@@ -263,6 +339,7 @@ def _guard(lines: list[str], line: int, lang: str) -> str:
 CHECKS_BY_HAND = {"js": P(r"\.authorized\b|\bauthorizationError\b|\bcheckServerIdentity\s*\(|"
                           r"getPeerCertificate\s*\(")}
 # Sec-WebSocket-Accept: SHA-1 of the client's key and a fixed GUID, a handshake, not a MAC
+CIPHER_WAY = P(r"\b(ENCRYPT|DECRYPT)_MODE\b")
 WEBSOCKET_ACCEPT = P(r"258EAFA5-E914-47DA-95CA-C5AB0DC85B11|\bGUID\b|websocket", re.IGNORECASE)
 
 
@@ -293,9 +370,14 @@ def scan(path: str, text: str) -> list[Misuse]:
     for rule_id, reason, pattern in PATTERNS[lang]:
         for match in pattern.finditer(clean):
             line = _line(clean, _start(clean, match))
-            if reason == "HASH_OF_SECRET_AND_MESSAGE" and WEBSOCKET_ACCEPT.search(
-                    "\n".join(lines[max(0, line - 2):line + 1])):
+            if reason == "HASH_OF_SECRET_AND_MESSAGE" and (
+                    WEBSOCKET_ACCEPT.search("\n".join(lines[max(0, line - 10):line + 1]))
+                    or KEY_FROM_HASH.search(blank_lines[line - 1])):
                 continue
+            if reason == "IV_TAKEN_FROM_KEY" and lang == "java" and (
+                    way := CIPHER_WAY.search(clean, match.end(), match.end() + 400)) \
+                    and way[1] == "DECRYPT":
+                continue  # the side that encrypts chose the IV
             guard = _guard(blank_lines, line, lang) if line <= len(blank_lines) else ""
             if rule_id == "KN040" and by_hand and not guard:
                 guard = "tệp tự kiểm chứng chỉ sau bắt tay (authorized/checkServerIdentity)"
@@ -309,6 +391,13 @@ def scan(path: str, text: str) -> list[Misuse]:
             out.setdefault(("KN042", "MAC_COMPARED_WITH_EQUALS", line), Misuse(
                 "KN042", "MAC_COMPARED_WITH_EQUALS", path, line, lines[line - 1].strip()[:160]))
             break
+    for at in _secret_first(clean, lang) if lang in DIGEST else ():
+        line = _line(clean, at)
+        out.setdefault(("KN043", "HASH_OF_SECRET_AND_MESSAGE", line), Misuse(
+            "KN043", "HASH_OF_SECRET_AND_MESSAGE", path, line, lines[line - 1].strip()[:160]))
+    for rule_id, reason, line in tree_logic.scan(path, clean, lang):
+        out.setdefault((rule_id, reason, line), Misuse(
+            rule_id, reason, path, line, lines[line - 1].strip()[:160]))
     if lang == "solidity":
         for item in _solidity(clean, lines, path):
             out.setdefault((item.rule_id, item.reason, item.line), item)

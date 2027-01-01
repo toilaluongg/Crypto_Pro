@@ -2,7 +2,8 @@
 
   scan DIR OUT      findings of every package folder in DIR, with the decision for each
   sites DIR OUT     places where the code takes secure random bytes, to label before any result
-  mutants DIR OUT   recall: replaces each site, one at a time, by zeros and by Math.random, scans
+  mutants DIR OUT   recall: replaces each site, one at a time, by zeros, by Math.random or by a
+                    counter in memory (--how), scans
                     the package again and records whether a new key/nonce/token finding appears
 
 The packages are parsed only; nothing in them is installed, imported or run.
@@ -24,8 +25,17 @@ from keynonce_guard.js.analyzer import JsAnalyzer
 from keynonce_guard.js.facts import code_role
 from keynonce_guard.js.program import Program, text, walk
 
-RULES = {"KN001", "KN002", "KN003", "KN006", "KN008", "KN033"}
+RULES = {"KN001", "KN002", "KN003", "KN006", "KN008", "KN033", "KN036"}
 MAX_NODES = 6_000_000
+# a nonce that counts from zero in memory; how long the key lives is a label, not part of the edit
+COUNTER = """
+let kngSent = 0;
+function kngCount(b) {
+  kngSent += 1;
+  new DataView(b.buffer, b.byteOffset).setUint32(b.length - 4, kngSent);
+  return b;
+}
+"""
 ZERO_HEX = '"' + "00" * 16 + '"'
 
 
@@ -74,8 +84,12 @@ def changed(source: str, site: dict, how: str) -> str:
     else:
         new = f"({size})" if how == "zeros" else \
             f"({size}).map(() => Math.floor(Math.random() * 256))"
+    helper = ""
+    if how == "counter":
+        buffer = f"Buffer.alloc({size})" if kind == "randomBytes" else size
+        new, helper = f"kngCount({buffer})", COUNTER
     raw = source.encode()
-    return (raw[:site["start"]] + new.encode() + raw[site["end"]:]).decode("utf-8", "replace")
+    return (raw[:site["start"]] + new.encode() + raw[site["end"]:]).decode("utf-8", "replace") + helper
 
 
 def scan(files: dict[str, str]):
@@ -97,7 +111,7 @@ def run_mutant(job: tuple[str, dict, str]) -> dict:
     folder, site, how = job
     files, before = baseline(folder)
     after = scan({**files, site["path"]: changed(files[site["path"]], site, how)})
-    new = keys(after) - before
+    new = {k for k in keys(after) - before if how != "counter" or k[0] == "KN036"}
     return {"package": Path(folder).name, "path": site["path"], "line": site["line"], "how": how,
             "detected": bool(new), "new": sorted(f"{r} {w} {p}:{n}" for r, p, n, w in new),
             "incomplete": len(after.incomplete)}
@@ -151,6 +165,8 @@ def main() -> None:
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--per-package", type=int, default=0, help="sites drawn from a package")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--how", nargs="+", choices=("zeros", "math_random", "counter"),
+                        default=["zeros", "math_random"])
     parser.add_argument("--labels", type=Path,
                         help='mutants: {"package:path:start": "key|nonce|token|salt|other"}')
     args = parser.parse_args()
@@ -166,14 +182,15 @@ def main() -> None:
             jobs = [(f, s, how) for f in folders
                     for s in drawn(f, load(Path(f)), args.per_package, args.seed)
                     if not labels or f"{Path(f).name}:{s['path']}:{s['start']}" in labels
-                    for how in ("zeros", "math_random")]
+                    for how in args.how
+                    if how != "counter" or s["kind"] != "random"]
             rows = list(pool.map(run_mutant, jobs, chunksize=2))
             for row, (f, s, _) in zip(rows, jobs, strict=True):
                 row["label"] = labels.get(f"{Path(f).name}:{s['path']}:{s['start']}")
     args.out.write_text(json.dumps(rows, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(len(rows), "rows;", len(folders), "packages")
     if args.mode == "mutants":
-        for how in ("zeros", "math_random"):
+        for how in args.how:
             part = [r for r in rows if r["how"] == how]
             print(how, sum(r["detected"] for r in part), "/", len(part))
 

@@ -8,12 +8,27 @@ library's own documentation. A call that is not listed returns an unknown value 
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import ClassVar
 
 from tree_sitter import Node
 
-from ..naming import meaning, secret_name, words
-from .program import text
+from ..naming import key_name, meaning, secret_name, words
+from .interpreter import Frame, Interpreter
+from .memory import FILE_READERS, FILE_WRITERS
+from .program import (
+    FUNCTIONS,
+    Module,
+    callee_of,
+    function_name,
+    is_await,
+    last_name,
+    parameters,
+    pattern_names,
+    text,
+    walk,
+)
 from .values import (
     DATA,
     NOTES,
@@ -34,9 +49,6 @@ from .values import (
     join,
     origins,
 )
-
-if TYPE_CHECKING:
-    from .interpreter import Frame, Interpreter
 
 MIN_ITERATIONS = 1000
 PACKAGES = {
@@ -79,6 +91,8 @@ ONE_BLOCK = re.compile(r"cmac|subkey|(?:crypt|aes|cipher|ecb)\w*block|block\w*cr
 LABEL = re.compile(r"\bseed\b|^Noise_|(?:^|[/:._ -])v\d+$|/v\d+/", re.IGNORECASE)
 PLACEHOLDER = re.compile(r"^\s*(?:\{\{.*\}\}|\$?\{\w+\}|<[\w -]+>|%%\w+%%|__\w+__|<%.*%>)\s*$")
 ENCRYPTING = {"encrypt", "wrapKey"}
+NOT_REAL = {"dev", "test", "example", "demo", "mock", "sample", "dummy", "empty", "placeholder",
+            "cache"}
 LOGIN = re.compile(r"oauth|authorize|redirect_?uri|openid", re.IGNORECASE)  # `state` is a secret there
 CONFIG_LAST = {("jwt", "secret"), ("session", "secret"), ("token", "secret"), ("cookie", "secret"),
                ("secret", "key"), ("encryption", "key"), ("private", "key"), ("signing", "key"),
@@ -104,6 +118,20 @@ _TIME_CALLS = {"Date.now", "performance.now", "process.hrtime", "process.hrtime.
 
 
 # the name or the arithmetic of a size: `ivLength`, `opts.keySize`, `bits / 8`
+# HKDF without a salt, and two values that are compared through their MACs
+ZERO_IS_FINE = re.compile(r"hkdf|\bprk\b|extract|expand|salt|drbg|\bkdf|ratchet|equal|compare|"
+                          r"\bseed", re.IGNORECASE)
+# K = HMAC(K, V || 0 || seed): SP 800-90A starts its generator with a key of zeros
+DRBG = re.compile(r"((?:this\.)?#?_?[kK](?:ey)?)\s*=\s*(?!function)[^;]*hmac\w*\([^;]*\1\b", re.IGNORECASE)
+ONE_KEY = re.compile(r"key|hash|sha\d|bytes|buffer|derive|decode|encode|parse|update", re.IGNORECASE)
+STRETCHES = re.compile(r"pbkdf2|scrypt|argon2|hkdf|^derive(?:Key|Bits)$", re.IGNORECASE)
+RANDOM = re.compile(r"random|generate|ephemeral|encaps", re.IGNORECASE)
+READ_BACK = FILE_READERS | {"getItem", "getPassword"}  # a file, localStorage, the system keychain
+TRACKING = re.compile(r"telemetry|analytics|metrics|logg(?:er|ing)|tracking|tracer", re.IGNORECASE)
+PER_SESSION = re.compile(r"session|handshake|ephemeral|shared|traffic|channel", re.IGNORECASE)
+CLOCK = re.compile(r"Date\.now|new Date|hrtime|performance\.now")
+DATED = re.compile(r"\w+: (?:Date\.now\(\)|new Date\(\)[\w.()]*)(?=\s*[,}])")  # a field, no nonce
+FILES = re.compile(r"#other\.(?:fs|fs/promises|fs-extra|graceful-fs)(?:\.promises)?\.\w+$")
 SIZE = re.compile(r"(?:[lL]en(?:gth)?|LEN(?:GTH)?|[sS]ize|SIZE|[bB]its|BITS|[cC]ount|_BYTES|\bn)\)*$"
                   r"|^[^\[{'\"]*(?:[/*]|>>)\s*\d+\)*$")
 
@@ -127,6 +155,458 @@ def in_test_data(node: Node | None) -> bool:
     return False
 
 
+class Untraced(Exception):
+    """A step on the way to the key that the code does not show, or that makes a new key."""
+
+
+@dataclass(frozen=True)
+class Place:
+    """A function on the way from the cipher back to where the key comes from."""
+    frame: Frame
+    arguments: tuple[Node, ...] | None = None  # None: called from outside of the project
+    caller: Place | None = None
+    known: bool = True  # False: the arguments are not those of the call that is shown
+    calls: tuple[tuple[tuple[Node, ...], Place], ...] = ()  # when several calls may have run it
+
+
+class KeyRoute:
+    """Follows the text of a key back through helpers, fields and options.
+
+    A key that ends at a parameter of a function called from outside is `given`, one read from a
+    file, the environment or a keychain is `stored`. Every branch has to end there. A new key, a
+    key of one session, a key derived with a new salt and a call that is not known raise `Untraced`,
+    since a nonce may then start from zero again."""
+
+    KEY_AT: ClassVar = {"crypto.createCipheriv": 1, "crypto.subtle.encrypt": 1, "nacl.secretbox": 2,
+                        "nacl.box.after": 2}
+
+    def __init__(self, it: Interpreter, state: State) -> None:
+        self.it, self.state, self.left = it, state, 300
+        self.open: set[tuple] = set()
+        self.places: list[Place] = []
+        for frame in it.frames:
+            shown = frame.site.child_by_field_name("arguments") if frame.site is not None else None
+            callee = frame.site.child_by_field_name("function") if frame.site is not None else None
+            self.places.append(Place(
+                frame, None if frame.site is None else self._listed(shown),
+                self.places[-1] if self.places else None,
+                not frame.inline and last_name(callee) not in ("call", "apply")))
+
+    @staticmethod
+    def _listed(arguments: Node | None) -> tuple[Node, ...]:
+        return tuple(a for a in arguments.named_children if a.type != "comment") \
+            if arguments is not None else ()
+
+    def ends(self, api: str, node: Node) -> set[str]:
+        """Of {"given", "stored", "fixed"}; empty when some part of the way is not known"""
+        at, here = self.KEY_AT.get(api), self.places[-1]
+        try:
+            if api.startswith("noble."):  # gcm(key, nonce).encrypt(data)
+                made = node.child_by_field_name("function").child_by_field_name("object")
+                if made is not None and made.type == "identifier":
+                    made = next((v for d in walk(here.frame.node) if d.type == "variable_declarator"
+                                 and text(d.child_by_field_name("name")) == text(made)
+                                 and (v := d.child_by_field_name("value")) is not None), None)
+                if made is not None and made.type == "call_expression":
+                    node, at = made, 0
+            arguments = self._listed(node.child_by_field_name("arguments"))
+            if at is None or at >= len(arguments):
+                return set()
+            return self.follow(arguments[at], here, ())
+        except Untraced:
+            return set()
+
+    def all(self, nodes: Iterable[Node], place: Place, path: tuple[str, ...]) -> set[str]:
+        """Every one of them has to end; `null` and "" say that there is no key yet."""
+        return set().union(*[self.follow(n, place, path) for n in nodes
+                             if text(n) not in ("null", "undefined", '""', "''", "false")])
+
+    def follow(self, node: Node | None, place: Place, path: tuple[str, ...]) -> set[str]:
+        """`path`: the fields that are still to be taken from the value, `options.key` -> ("key",)"""
+        self.left -= 1
+        if node is None or self.left < 0:
+            raise Untraced
+        kind = node.type
+        if kind in ("parenthesized_expression", "as_expression", "satisfies_expression",
+                    "non_null_expression", "await_expression"):
+            return self.follow(node.named_children[0], place, path)
+        if kind in ("string", "number"):
+            return {"fixed"}
+        if kind == "template_string":
+            return self.all([c.named_children[0] for c in node.named_children
+                             if c.type == "template_substitution"], place, ()) | {"fixed"}
+        if kind == "ternary_expression":
+            return self.all([node.child_by_field_name("consequence"),
+                             node.child_by_field_name("alternative")], place, path)
+        if kind == "binary_expression" and text(node.child_by_field_name("operator")) in ("||", "??"):
+            return self.all([node.child_by_field_name("left"), node.child_by_field_name("right")],
+                            place, path)
+        if kind in ("assignment_expression", "augmented_assignment_expression"):
+            return self.follow(node.child_by_field_name("right"), place, path)
+        if kind == "object" and path:
+            return self._entry(node, place, path)
+        if kind == "member_expression":
+            return self._member(node, place, path)
+        if kind == "subscript_expression":  # keys[0]
+            return self.follow(node.child_by_field_name("object"), place, path)
+        if kind == "identifier":
+            return self._name(node, place, path)
+        if kind == "call_expression":
+            return self._call(node, place, path)
+        if kind == "new_expression":
+            made = self._listed(node.child_by_field_name("arguments"))
+            if text(node.child_by_field_name("constructor")) in ("Uint8Array", "Buffer", "Map") and made:
+                return self.follow(made[0], place, path)
+        raise Untraced
+
+    def _entry(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        for entry in reversed(node.named_children):
+            if entry.type == "spread_element":
+                return self.follow(entry.named_children[0], place, path)
+            name = entry.child_by_field_name("key") or entry
+            if text(name).strip("'\"") == path[0]:
+                if entry.type == "shorthand_property_identifier":
+                    return self._named(text(entry), place, path[1:])
+                return self.follow(entry.child_by_field_name("value"), place, path[1:])
+        raise Untraced
+
+    def _member(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        owner, name = node.child_by_field_name("object"), text(node.child_by_field_name("property"))
+        if text(owner) in ("process.env", "import.meta.env"):
+            return {"stored"}
+        if PER_SESSION.search(name):
+            raise Untraced
+        if owner.type == "this":
+            return self._field(name, place, path)
+        return self.follow(owner, place, (name, *path))
+
+    def _call(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        callee, given = callee_of(node), self._listed(node.child_by_field_name("arguments"))
+        if is_await(node):
+            return self.follow(given[-1], place, path)
+        name = last_name(callee)
+        owner = callee.child_by_field_name("object") if callee.type == "member_expression" else None
+        if name in READ_BACK and not PER_SESSION.search(text(callee)):
+            return {"stored"}
+        followed = self._followed(callee, owner, name, place)
+        if followed:
+            try:
+                return set().union(*[self._returned(c, given, place, path) for c in followed])
+            except Untraced:
+                if any(RANDOM.search(text(c.node)) for c in followed):
+                    raise
+        elif STRETCHES.search(name):
+            return self._stretched(name, given, place)
+        if name == "update" and owner is not None and given:  # createHmac("sha256", key).update(use)
+            return self.all([owner, given[0]], place, ())
+        if name in ("createHash", "createHmac", "createSecretKey", "from", "String") and given:
+            return self.follow(given[1 if name == "createHmac" and len(given) > 1 else 0], place, path)
+        if name == "get" and owner is not None:
+            return self._ring(owner, place, path)
+        if owner is not None and name in _KEEPS | {"digest", "map", "filter", "find", "padEnd",
+                                                   "padStart"} - {"pop", "shift", "at", "split"}:
+            return self.follow(owner, place, path)
+        if name == "importKey" and len(given) > 1:
+            return self.follow(given[1], place, path)
+        named = [a for a in given if a.type not in ("string", "number", "array")]
+        if len(named) <= 1 and given and ONE_KEY.search(name) and not RANDOM.search(name):
+            return self.follow((named or given)[0], place, path)
+        raise Untraced
+
+    def _ring(self, table: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        """`keys.get(id)`: what `keys.set(id, key)` put there, or the table that was handed over"""
+        name, puts = text(table), []
+        for node in walk(self._root(place.frame.node)):
+            if node.type == "call_expression" and text(callee_of(node)) == f"{name}.set":
+                given = self._listed(node.child_by_field_name("arguments"))
+                puts.append((given[-1], self._function_of(node)))
+        if len(puts) > 2:
+            raise Untraced
+        if puts:
+            return set().union(*[self.follow(v, self._writer(f, place), path) for v, f in puts])
+        return self.follow(table, place, path)
+
+    def _stretched(self, name: str, given: tuple[Node, ...], place: Place) -> set[str]:
+        """A password gives the same key again when its salt is the same. A salt that the caller
+        gives may be new for every message."""
+        if name in ("deriveKey", "deriveBits") and len(given) > 1 and given[0].type == "object":
+            if re.search(r"DH|X25519|X448", text(given[0])):
+                raise Untraced
+            salt, secret = self._entry(given[0], place, ("salt",)), given[1]
+        else:
+            first = 1 if re.search("hkdf", name, re.IGNORECASE) else 0
+            if len(given) < first + 2:
+                raise Untraced
+            secret, salt = given[first], self.follow(given[first + 1], place, ())
+        if "given" in salt:
+            raise Untraced
+        return salt | self.follow(secret, place, ())
+
+    def _followed(self, callee: Node, owner: Node | None, name: str, place: Place) -> list:
+        """The functions of the project that a call can reach."""
+        it, frame = self.it, place.frame
+        if frame.scope is None:
+            return []
+        if owner is None:
+            found = it.lookup(name, self.state, frame) if callee.type == "identifier" else None
+        elif owner.type == "this":
+            cid = frame.owner or self._class_of(frame)
+            while cid is not None and name not in it.classes[cid].methods:
+                cid = next((a[1] for a in it.classes[cid].parent if a[0] == "k"), None)
+            if cid is None:
+                return []
+            info = it.classes[cid]
+            return [Frame(info.module, info.methods[name], info.scope, frame.this, cid)]
+        elif owner.type == "identifier":
+            held_by = it.lookup(text(owner), self.state, frame)
+            if not held_by or any(a[0] != "o" for a in held_by):
+                return []
+            found = it.get(held_by, name, self.state.copy())
+        else:
+            return []
+        if not found or any(a[0] != "f" for a in found):
+            return []
+        made = [it.closures[a[1]] for a in found]
+        return [Frame(c.module, c.node, c.scope, c.this, c.owner) for c in made]
+
+    def _class_of(self, frame: Frame) -> int | None:
+        """The class around an arrow function in one of its methods"""
+        node = frame.node
+        while node is not None and node.type != "class_body":
+            node = node.parent
+        return next((i for i, c in self.it.classes.items() if node is not None
+                     and c.node.id == node.parent.id), None)
+
+    def _returned(self, frame: Frame, given: tuple[Node, ...], place: Place,
+                  path: tuple[str, ...]) -> set[str]:
+        body = frame.node.child_by_field_name("body")
+        if body is None:
+            raise Untraced
+        shown = [body] if body.type != "statement_block" else [
+            r.named_children[0] for r in walk(body, into=False)
+            if r.type == "return_statement" and r.named_children]
+        if (frame.node.id, path) in self.open:
+            return set()
+        self.open.add((frame.node.id, path))
+        try:
+            ends = self.all(shown, Place(frame, given, place), path)
+        finally:
+            self.open.discard((frame.node.id, path))
+        if not ends:
+            raise Untraced
+        return ends
+
+    def _name(self, node: Node, place: Place, path: tuple[str, ...]) -> set[str]:
+        return self._named(text(node), place, path)
+
+    def _named(self, name: str, place: Place, path: tuple[str, ...]) -> set[str]:
+        if PER_SESSION.search(name):
+            raise Untraced
+        around = place.frame.node
+        while around is not None:
+            if around.type in FUNCTIONS or around.parent is None:
+                key = (around.id, name, path)
+                if key in self.open:  # key = Buffer.from(key)
+                    return set()
+                self.open.add(key)
+                try:
+                    ends = self._bound(name, around, place, path)
+                finally:
+                    self.open.discard(key)
+                if ends is not None:
+                    return ends
+            around = around.parent
+        raise Untraced
+
+    def _bound(self, name: str, around: Node, place: Place, path: tuple[str, ...]) -> set[str] | None:
+        """What the function `around`, or the module, gives to a name; None when it has no such name."""
+        module = around.parent is None
+        found, values = False, []
+        for node in walk(around, into=module):
+            if node.type == "variable_declarator" and (
+                    not module or self._function_of(node) is None):
+                taken = self._taken(node.child_by_field_name("name"), name)
+                if taken is not None:
+                    found = True
+                    value = node.child_by_field_name("value")
+                    if value is not None:
+                        values.append((value, (*taken, *path), place))
+        at = None
+        if not module:
+            for index, parameter in enumerate(parameters(around)):
+                taken = self._taken(parameter, name)
+                if taken is not None:
+                    at, found = (index, parameter, taken), True
+        if not found:
+            return None
+        written = {}
+        for node in walk(around):
+            if node.type in ("assignment_expression", "augmented_assignment_expression") \
+                    and text(node.child_by_field_name("left")) == name:
+                right = node.child_by_field_name("right")
+                if text(right) not in ("null", "undefined"):
+                    written[text(right)] = (right, self._function_of(node))
+        ends: set[str] = set()
+        if module and len(written) + len(values) > 1 and not all(
+                text(v) in ("null", "undefined") for v, *_ in values):
+            raise Untraced
+        for value, rest, where in values:
+            ends |= self.all([value], where, rest)
+        for right, function in written.values():
+            where = place
+            if module or function is not None and function.id != place.frame.node.id:
+                where = self._writer(function, place)
+            ends |= self.all([right], where, path)
+        if at is not None:
+            ends |= self._parameter(*at, around, place, path)
+        if not ends:
+            raise Untraced
+        return ends
+
+    @staticmethod
+    def _function_of(node: Node) -> Node | None:
+        node = node.parent
+        while node is not None and node.type not in FUNCTIONS:
+            node = node.parent
+        return node
+
+    def _writer(self, function: Node | None, place: Place) -> Place:
+        """The function that sets a variable or a field that others read, with the calls of it."""
+        frame = place.frame
+        if function is None:
+            return Place(Frame(frame.module, self._root(frame.node), frame.scope, frame.this,
+                               frame.owner), known=False)
+        name, made = function_name(function), "call_expression"
+        if name == "constructor":
+            around = function.parent.parent
+            name, made = text(around.child_by_field_name("name")), "new_expression"
+        inner = Frame(frame.module, function, frame.scope, frame.this, frame.owner)
+        if not name:
+            return Place(inner, known=False)
+        calls = []
+        for path, module in self.it.program.modules.items():
+            if self.it.is_test(path) or not re.search(rf"(?<![\w$]){re.escape(name)}\s*\(", module.text):
+                continue
+            for node in walk(module.root):
+                if node.type == made and last_name(node.child_by_field_name(
+                        "constructor") if made == "new_expression" else callee_of(node)) == name:
+                    calls.append((self._listed(node.child_by_field_name("arguments")),
+                                  self._around(node, module, frame)))
+        if len(calls) > 4:
+            return Place(inner, known=False)
+        return Place(inner, calls=tuple(calls))
+
+    def _around(self, node: Node, module: Module, frame: Frame) -> Place:
+        """The place of a call that no run went through: its function is taken to be called from
+        outside, unless the project calls it as well."""
+        function = self._function_of(node) or module.root
+        scope = next((c.scope for c in self.it.closures.values() if c.module is module),
+                     frame.scope if module is frame.module else None)
+        name = function_name(function) if function.type in FUNCTIONS else ""
+        called = name and re.search(rf"(?<!function )(?<![\w$]){re.escape(name)}\s*\("
+                                    r"(?![^()]*\)[^;(){}]*\{)", module.text)
+        return Place(Frame(module, function, scope, UNKNOWN), known=not called)
+
+    @staticmethod
+    def _root(node: Node) -> Node:
+        while node.parent is not None:
+            node = node.parent
+        return node
+
+    def _taken(self, pattern: Node | None, name: str) -> tuple[str, ...] | None:
+        """Where a pattern takes a name from: `{ a: { key } }` -> ("a", "key")"""
+        if pattern is None:
+            return None
+        if pattern.type in ("identifier", "shorthand_property_identifier_pattern"):
+            if text(pattern) != name:
+                return None
+            return () if pattern.type == "identifier" else (name,)
+        if pattern.type in ("required_parameter", "optional_parameter"):
+            return self._taken(pattern.child_by_field_name("pattern"), name)
+        if pattern.type in ("assignment_pattern", "object_assignment_pattern"):
+            return self._taken(pattern.child_by_field_name("left"), name)
+        if pattern.type == "object_pattern":
+            for child in pattern.named_children:
+                inner = child.child_by_field_name("value") if child.type == "pair_pattern" else child
+                taken = self._taken(inner, name)
+                if taken is not None:
+                    return (text(child.child_by_field_name("key")), *taken) \
+                        if child.type == "pair_pattern" else taken
+        elif name in pattern_names(pattern):
+            raise Untraced  # an element of a list
+        return None
+
+    def _parameter(self, index: int, parameter: Node, taken: tuple[str, ...], around: Node,
+                   place: Place, path: tuple[str, ...]) -> set[str]:
+        if around.id != place.frame.node.id:  # of a function around this one
+            place = next((p for p in reversed(self.places) if p.frame.node.id == around.id), None)
+            if place is None:  # it made this function for a caller
+                return self._from_outside(around)
+        if not place.known:
+            raise Untraced
+        if place.calls:
+            return set().union(*[self._parameter(index, parameter, taken, around, Place(
+                place.frame, given, caller), path) for given, caller in place.calls])
+        if place.arguments is None:
+            return self._from_outside(around)
+        if index < len(place.arguments):
+            if any(a.type == "spread_element" for a in place.arguments[:index + 1]):
+                raise Untraced
+            return self.all([place.arguments[index]], place.caller, (*taken, *path))
+        default = parameter.child_by_field_name("right") or parameter.child_by_field_name("value")
+        return self.follow(default, place, (*taken, *path))
+
+    @staticmethod
+    def _from_outside(function: Node) -> set[str]:
+        """`(function (key) { ... })(await newKey())` is called where it stands, and by nobody else."""
+        node, called = function, function.parent
+        while called is not None and called.type in ("parenthesized_expression", "member_expression"):
+            node, called = called, called.parent
+        if called is not None and called.type == "call_expression" \
+                and called.child_by_field_name("function").id == node.id:
+            raise Untraced
+        return {"given"}
+
+    def _field(self, name: str, place: Place, path: tuple[str, ...]) -> set[str]:
+        """`this.key`, set at one place of the class"""
+        body = place.frame.node
+        while body is not None and body.type != "class_body":
+            body = body.parent
+        label = text(body.parent.child_by_field_name("name")) if body is not None else ""
+        if body is None or PER_SESSION.search(f"{label} {name}"):
+            raise Untraced
+        key = (body.id, "this." + name, path)
+        if key in self.open:
+            return set()
+        written: dict[str, tuple[Node, Node | None]] = {}
+        for node in walk(body):
+            left = value = None
+            if node.type in ("assignment_expression", "augmented_assignment_expression"):
+                left, value = node.child_by_field_name("left"), node.child_by_field_name("right")
+                left = left if text(left) == f"this.{name}" else None
+            elif node.type in ("field_definition", "public_field_definition") and node.parent.id == body.id:
+                left = node.child_by_field_name("property") or node.child_by_field_name("name")
+                left, value = left if text(left) == name else None, node.child_by_field_name("value")
+            if left is not None and value is not None and text(value) not in ("null", "undefined"):
+                written[text(value)] = (value, self._function_of(node))
+        if len(written) > 1:
+            raise Untraced
+        for value, function in written.values():
+            self.open.add(key)
+            try:
+                return self.follow(value, self._writer(function, place), path)
+            finally:
+                self.open.discard(key)
+        made = next((n for n in body.named_children if n.type == "method_definition"
+                     and text(n.child_by_field_name("name")) == "constructor"), None)
+        for index, parameter in enumerate(parameters(made) if made is not None else ()):
+            # constructor(private readonly key: Buffer)
+            if re.match(r"(?:private|protected|public|readonly)\b", text(parameter)) \
+                    and name in pattern_names(parameter):
+                return self._parameter(index, parameter, (), made, self._writer(made, place), path)
+        raise Untraced
+
+
 class Library:
     def __init__(self, report: object) -> None:
         self.report = report
@@ -135,6 +615,7 @@ class Library:
         self.decodes: list[tuple] = []
         self.key_values: set[object] = set()  # fixed strings that reached a sink
         self.settings: list[tuple] = []
+        self.leaving: list[tuple] = []  # keys that are returned, stored or written to a file
 
     # ------------------------------------------------------------------ names of libraries
     def package(self, name: str) -> Value:
@@ -215,7 +696,7 @@ class Library:
         return args[index] if len(args) > index else NULL
 
     def kinds(self, value: Value, state: State) -> set[str]:
-        """data, prng, time, strong, once (made once per process), env, held, unknown"""
+        """data, prng, time, strong, once (made once per process), env, file, held, unknown"""
         names = {"d": "data", "s": "strong", "u": "unknown"}
         out = set()
         for atom in origins(value, state):
@@ -223,7 +704,7 @@ class Library:
                 out.add(atom[1])
             elif atom[0] == "e":
                 kind = atom[1].split(":")[0]
-                out.add(kind if kind in ("env", "once") else "held")
+                out.add(kind if kind in ("env", "once", "file") else "held")
             else:
                 out.add(names[atom[0]])
         return out
@@ -236,7 +717,7 @@ class Library:
             return "fixed"
         if kinds == {"strong"}:
             return "fresh"
-        return "held" if kinds & {"env", "once", "held", "data"} else "given"
+        return "held" if kinds & {"env", "once", "held", "data", "file"} else "given"
 
     @staticmethod
     def filled(value: Value, state: State) -> Value:
@@ -266,6 +747,8 @@ class Library:
         if does == "encrypt" and "data" not in kinds:
             self.from_password(it, value, api, node, state, frame)
         if does == "sign" and "hmac" in api.lower():
+            if DRBG.search(text(frame.node)):
+                return None
             named = texts + [t for o in it.objects(value, state)
                              for t in self.strings(o.fields.get("text"))]
             if any(LABEL.search(t) for t in named) \
@@ -312,12 +795,43 @@ class Library:
                                 partial=True)
         elif facts["key"] != "fresh" and self._from_key(value, key, node, frame):
             found = self.report(it, "KN003", f"{what}_DERIVED_FROM_KEY", api, node, frame, facts)
+        elif "held" in kinds <= {"held", "unknown"} and mode not in ("CBC", "ECB"):
+            self._counted(it, value, key, facts, api, node, state, frame)
         for source in ("prng", "time"):
             if source in kinds:
                 self.report(it, "KN002", f"{what}_FROM_{source.upper()}", api, node, frame,
                             {"does": ["encrypt"], "name": what.lower()},
                             partial=bool(kinds - {source}))
         return found
+
+    def _counted(self, it: Interpreter, value: Value, key: Value, facts: dict, api: str, node: Node,
+                 state: State, frame: Frame) -> None:
+        """KN036: the nonce is a number that starts over with the process, the key does not.
+
+        TLS, SSH and Noise count from zero too, correctly: their key is new in each session. So the
+        key must come from a file or the environment, or, when the counter belongs to the module,
+        from outside of it."""
+        names = {a[1] for a in origins(value, state) if a[0] == "e"}  # the rest may come from the caller
+        makers = [frame.node, *[w.function for n in names
+                                for w in it.memory.writes.get(n.split(":")[1], ()) if w.function]]
+        if not names or not all(it.is_counter(n) for n in names) \
+                or any(CLOCK.search(DATED.sub("", text(f))) for f in makers):
+            return
+        origin = self.kinds(key, state)
+        stored = origin & {"env", "file"}  # a mix of parts would not be: `combine` keeps the best
+        shared = all(n.startswith("var:") for n in names)
+        ends = {"stored"} if stored else set()
+        if not ends and origin and (origin <= {"unknown", "held"} or origin == {"data"}):
+            ends = KeyRoute(it, state).ends(api, node)
+            if origin == {"data"}:  # a password in the code with a new salt has no end
+                shown = api in KeyRoute.KEY_AT or api.startswith("noble.")
+                ends = {"stored"} if ends or not shown else set()
+        if "stored" in ends or shared and "given" in ends:
+            self.report(it, "KN036", "NONCE_COUNTER_NOT_PERSISTED", api, node, frame, facts,
+                        partial="unknown" in self.kinds(value, state),
+                        counter=", ".join(sorted(n.split(":")[1] for n in names)),
+                        counter_scope="process" if shared else "object",
+                        key_origin="given" if "given" in ends else "stored")
 
     def _from_key(self, value: Value, key: Value, node: Node, frame: Frame) -> bool:
         """`createCipheriv(alg, key, key.slice(0, 16))`: the same IV for as long as the key lives."""
@@ -387,7 +901,8 @@ class Library:
         salt = self.filled(salt, state)
         kinds = self.kinds(salt, state) if salt else set()
         self.from_password(it, salt, api, node, state, frame)
-        if "data" in kinds:
+        if "data" in kinds and not (  # BIP-39 sets both the salt and the count
+                self.numbers(rounds) == [2048] and "mnemonic" in text(frame.node).lower()):
             self.report(it, "KN033", "SALT_CONSTANT", api, node, frame, {"does": ["derive"]},
                         partial=bool(kinds - {"data"}))
         counts = self.numbers(rounds)
@@ -483,6 +998,11 @@ class Library:
             return
         parts = meaning(name)
         kind = secret_name(name)
+        first = next((c for c in node.named_children if c.type != "comment"), None)
+        names_it = returned and first is not None and words(text(first))[-1:] in (("id",), ("ids",))
+        if (returned or node.type == "pair") and not names_it \
+                and self.handed_out(it, name, value, node, frame):
+            kind = kind or "key"
         if not kind and parts[-1:] == ("state",) and node.type != "pair" \
                 and LOGIN.search(frame.module.text):
             kind = "state"
@@ -492,7 +1012,8 @@ class Library:
             kind = "key"  # 32 bytes of Math.random(); a list key is a string
         if not kind and tuple(parts[-2:]) not in CONFIG_LAST:
             return
-        source = next((c for c in node.named_children if c.type != "comment"), None) \
+        source = node if returned and node.type != "return_statement" else \
+            next((c for c in node.named_children if c.type != "comment"), None) \
             if returned else node.child_by_field_name("value") or node.child_by_field_name("right")
         if kind:
             kinds = self.kinds(value, state)
@@ -511,7 +1032,8 @@ class Library:
                     self.named_in.add(key)
                     self.report(it, "KN002", f"SECURITY_VALUE_FROM_{weak.upper()}",
                                 "Math.random" if weak == "prng" else "Date.now", node, frame,
-                                {"name": name}, partial=len(kinds) > 1)
+                                {"name": name, **({"used": "telemetry"} if self._tracks(
+                                    parts, frame) else {})}, partial=len(kinds) > 1)
         if tuple(parts[-2:]) in CONFIG_LAST or parts[-1:] == ("secret",):
             texts = self.strings(value)
             kinds = self.kinds(value, state)
@@ -522,8 +1044,11 @@ class Library:
                 and not (known and set(parts[-2:]) <= set(words(t)))
                 and (known or len(t) >= 12 and re.search(r"\d", t)) for t in texts)
             if any(PUBLIC.search(t) for t in texts) or not any(texts) \
-                    or {"dev", "test", "example", "demo", "mock", "sample", "dummy"} & set(parts):
+                    or NOT_REAL & set(parts):
                 return
+            if node.type == "variable_declarator" and re.search(
+                    rf"\.(?:get|set|has|delete)(?:Item)?\(\s*{re.escape(name)}\b", frame.module.text):
+                return  # the name of the entry that holds the secret
             if in_test_data(node):
                 return
             started = [p for p, _ in it.sites] + [it.frames[0].module.path]
@@ -532,12 +1057,23 @@ class Library:
 
     def flush(self) -> None:
         """Reports made once the whole project was read."""
-        for it, frame, node, name, texts, fallback in self.settings:
-            if not self.key_values & set(texts):
-                self.report(it, "KN006", "SECRET_KEY", name, node, frame, {
-                    "value": "environment_default" if fallback else "template" if all(
-                        PLACEHOLDER.match(t) for t in texts) else "literal",
-                    "name": name, "used": "settings" if fallback else ""})
+        said: dict[tuple, dict] = {}
+        # the line that spells the secret first, then the places it is passed on to
+        for it, frame, node, name, texts, fallback in sorted(self.settings, key=lambda s: (
+                s[0].is_test(s[1].module.path), not any(t in text(s[2]) for t in s[4]), not s[5],
+                s[1].module.path, s[2].start_byte)):
+            if self.key_values & set(texts):
+                continue
+            place = f"{frame.module.path}:{node.start_point[0] + 1}"
+            if texts in said:
+                own, facts = said[texts]
+                if place != own and place not in (others := facts.setdefault("passed_to", [])):
+                    others.append(place)
+                continue
+            said[texts] = place, self.report(it, "KN006", "SECRET_KEY", name, node, frame, {
+                "value": "environment_default" if fallback else "template" if all(
+                    PLACEHOLDER.match(t) for t in texts) else "literal",
+                "name": name, "used": "settings" if fallback else ""})
         if not self.verifies:
             for it, frame, node, api in self.decodes:
                 self.report(it, "KN035", "TOKEN_SIGNATURE_NOT_VERIFIED", api, node, frame,
@@ -549,8 +1085,35 @@ class Library:
             if obj.cls == "Decipher":
                 obj.fields["escaped"] = const(True)
 
+    @staticmethod
+    def _tracks(parts: tuple[str, ...], frame: Frame) -> bool:
+        """`sessionId` in client-logger.js groups log lines; nobody logs in with it."""
+        return parts[-1:] == ("id",) and TRACKING.search(
+            f"{frame.module.path.rsplit('/', 1)[-1]} {frame.name}") is not None
+
+    def handed_out(self, it: Interpreter, name: str, value: Value, node: Node, frame: Frame) -> bool:
+        if not key_name(name, frame.module.text) or it.is_test(it.frames[0].module.path):
+            return False
+        self.leaving.append((frame, node, name, value))
+        return True
+
+    def _left(self, it: Interpreter, state: State) -> None:
+        """A key that nobody uses here, but that is the same every time it is handed out."""
+        for frame, node, name, value in self.leaving:
+            kept = self.filled(value, state)
+            kinds = self.kinds(kept, state) if kept else set()
+            texts = [a for a in kept if a[0] == "c"]  # bytes or text made of them, not a flag
+            if kinds == {"data"} and len(texts) < len(kept) and all(
+                    isinstance(a[1], str) for a in texts):
+                self.report(it, "KN001", "KEY_CONSTANT", name, node, frame, {"does": ["leaves"]})
+            elif kinds == {"prng"} and name == "file":
+                self.report(it, "KN002", "SECURITY_VALUE_FROM_PRNG", "Math.random", node, frame,
+                            {"name": "key"})
+        self.leaving = []
+
     def settle(self, it: Interpreter, state: State) -> None:
         """At the end of a run: authenticated decryption that was never finished."""
+        self._left(it, state)
         waiting = [(k, o) for k, o in state.heap.items() if isinstance(o, Obj)
                    and o.cls == "Decipher" and "updated" in o.fields
                    and not {"final", "escaped"} & o.fields.keys()]
@@ -595,8 +1158,19 @@ class Library:
             return UNKNOWN
         elif root == "#insecure":
             return PRNG
-        elif path in ("Symbol", "JSON.parse", "JSON.stringify"):
+        elif path == "JSON.stringify":
+            shown = self.arg(args, 0)
+            return it.new("Json", state, {"value": shown}) if it.objects(shown, state) else UNKNOWN
+        elif path == "JSON.parse":
+            texts = it.objects(self.arg(args, 0), state)
+            if texts and all(o.cls in ("Json", "{}") for o in texts):  # "{}": read from a file
+                return join(*[o.fields["value"] if o.cls == "Json" else self.arg(args, 0)
+                              for o in texts])
             return UNKNOWN
+        elif path == "Symbol":
+            return UNKNOWN
+        elif FILES.match(path) and name in FILE_WRITERS | FILE_READERS:
+            return self._file(it, name, args, node, state, frame)
         elif name in ("setTimeout", "setImmediate", "queueMicrotask", "nextTick", "setInterval"):
             it.callback(self.arg(args, 0), [], state, node)
             return UNKNOWN
@@ -606,6 +1180,8 @@ class Library:
 
     def construct(self, it: Interpreter, path: str, args: list[Value], node: Node, state: State,
                   frame: Frame) -> Value:
+        if path in ("Map", "WeakMap") and self.arg(args, 0) == NULL:
+            return it.hold(it.new("Map", state), node, table=True)
         if path == "Date":
             return TIME if not args else derive(args[:1], state)
         if re.fullmatch(r"(?:Uint8|Uint16|Uint32|Uint8Clamped|Int8|Int32)?Array(?:Buffer)?", path) \
@@ -974,6 +1550,8 @@ class Library:
         if name in ("createCipheriv", "createDecipheriv"):
             does = "encrypt" if name == "createCipheriv" else "decrypt"
             names = self.strings(a[0])
+            if self.filled(a[2], state) and len(names) > 1:  # with an IV it is one of the others
+                names = [n for n in names if not re.search(r"-ecb$", n, re.IGNORECASE)] or names
             mode = self.algorithm(it, names, api, node, frame, does)
             if not names:  # `aes-${bits}-ecb`
                 seen = re.search(r"-(ecb|cbc|ctr|gcm|cfb|ofb|ccm|wrap)\b", self._shown(node, 0))
@@ -1003,7 +1581,9 @@ class Library:
             facts = self.secret(it, a[1], "PASSWORD", api, node, state, frame, does)
             return it.new("Cipher", state, {"facts": [facts] if facts else []})
         if name == "createHmac":
-            facts = None if self.blank(a[1], state) else self.secret(
+            derives = self.blank(a[1], state) and any(
+                ZERO_IS_FINE.search(text(f.node)) for f in it.frames[-2:])
+            facts = None if derives else self.secret(
                 it, a[1], "KEY", api, node, state, frame, "sign")
             return it.new("Mac", state, {"facts": [facts] if facts else []})
         if name in ("createHash", "hash"):
@@ -1014,12 +1594,18 @@ class Library:
             return it.new("Hash", state, {"names": names, "parts": []})
         if name in ("pbkdf2", "pbkdf2Sync"):
             self.salt(it, a[1], a[2], api, node, state, frame)
-            return self._derived(it, a[0], a[3], "PASSWORD", api, node, state, frame, args)
-        if name in ("scrypt", "scryptSync", "argon2", "argon2Sync"):
+            return self._derived(it, a[0], a[3], "PASSWORD", api, node, state, frame, args, a[1])
+        if name in ("argon2", "argon2Sync"):  # (algorithm, { message, nonce, tagLength }, done)
+            secret, salt, size = (self.option(it, a[1], k, state) or UNKNOWN
+                                  for k in ("message", "nonce", "tagLength"))
+            self.salt(it, salt, None, api, node, state, frame)
+            return self._derived(it, secret, size, "PASSWORD", api, node, state, frame, args, salt)
+        if name in ("scrypt", "scryptSync"):
             self.salt(it, a[1], None, api, node, state, frame)
-            return self._derived(it, a[0], a[2], "PASSWORD", api, node, state, frame, args)
+            return self._derived(it, a[0], a[2], "PASSWORD", api, node, state, frame, args, a[1])
         if name in ("hkdf", "hkdfSync"):
-            return self._derived(it, a[1], a[4], "KEY_MATERIAL", api, node, state, frame, args)
+            return self._derived(it, a[1], a[4], "KEY_MATERIAL", api, node, state, frame, args,
+                                 a[2])
         if name in ("generateKeyPair", "generateKeyPairSync"):
             self._pair(it, self.strings(a[0]), self.option(it, a[1], "modulusLength", state),
                        self.option(it, a[1], "namedCurve", state), api, node, frame)
@@ -1072,14 +1658,21 @@ class Library:
                             observed_length=size[0], required_length=12)
 
     def _derived(self, it: Interpreter, secret: Value, size: Value, reason: str, api: str,
-                 node: Node, state: State, frame: Frame, args: list[Value]) -> Value:
+                 node: Node, state: State, frame: Frame, args: list[Value],
+                 salt: Value = UNKNOWN) -> Value:
         """A derived key is as hard to know as what it was made from; the salt is no secret."""
         self.secret(it, secret, reason, api, node, state, frame, "derive")
         value = self.filled(secret, state)
-        content = derive([value], state) if value else UNKNOWN
+        content = self._fresh(derive([value], state) if value else UNKNOWN, salt, state)
         length = self.numbers(size)
         return self.finish(it, args, self.buffer(
             it, state, content, int(length[0]) if len(length) == 1 else None), state, node)
+
+    def _fresh(self, content: Value, salt: Value, state: State) -> Value:
+        """A new salt makes a new key each time, whatever the password is."""
+        new = self.kinds(salt, state) == {"strong"} and self.kinds(content, state) <= {
+            "unknown", "held", "env", "file"}
+        return STRONG if new else content
 
     def _private(self, it: Interpreter, value: Value, api: str, node: Node, state: State,
                  frame: Frame) -> None:
@@ -1146,6 +1739,8 @@ class Library:
                           self.option(it, a[0], "iterations", state), api, node, state, frame)
             content = join(*[o.fields.get("content", UNKNOWN) for o in it.objects(a[1], state)
                              if o.cls == "CryptoKey"] or [UNKNOWN])
+            content = self._fresh(derive([content], state),
+                                  self.option(it, a[0], "salt", state) or NULL, state)
             if name == "deriveBits":
                 return self.buffer(it, state, derive([content], state))
             return it.new("CryptoKey", state, {"content": derive([content], state)})
@@ -1425,6 +2020,40 @@ class Library:
                                state, frame)
         return None
 
+    # ------------------------------------------------------------------ files and tables
+    def _file(self, it: Interpreter, name: str, args: list[Value], node: Node, state: State,
+              frame: Frame) -> Value:
+        """What is written to a path is what a later read of the same path gives."""
+        shown = it.memory.path_text(it.memory.first(node), frame.node if it.in_function else None) \
+            if args else ""
+        place = ("file", frame.module.path, shown)
+        done = next((a for a in reversed(args) if any(x[0] == "f" for x in a)), None)
+        if name in FILE_WRITERS:
+            it.memory.write(node, [place], self.arg(args, 1))
+            if key_name(shown):
+                self.leaving.append((frame, node, "file", self.arg(args, 1)))
+            if done is not None:
+                it.callback(done, [NULL], state, node)
+            return NULL
+        known = it.recall(place, None, state)
+        found = known if known is not None else held(f"file:{shown[:40]}")
+        if done is not None:
+            it.callback(done, [NULL, found], state, node)
+        return found
+
+    def _on_map(self, it: Interpreter, atom: Atom, obj: Obj, name: str, args: list[Value],
+                node: Node, state: State, frame: Frame) -> Value | None:
+        if name == "set":
+            it.memory.write(node, [it.tables.get(atom[1])], self.arg(args, 1))
+            box, value = state.writable(atom[1]), self.arg(args, 1)
+            box.fields[REST] = join(box.fields[REST], value) if REST in box.fields else value
+            return frozenset({atom})
+        return it.item(frozenset({atom}), None, state) if name == "get" else UNKNOWN
+
+    def _on_json(self, it: Interpreter, atom: Atom, obj: Obj, name: str, args: list[Value],
+                 node: Node, state: State, frame: Frame) -> Value | None:
+        return frozenset({atom}) if name in ("toString", "trim") else UNKNOWN
+
     def handed(self, it: Interpreter, args: list[Value], state: State, node: Node) -> None:
         """`app.register(fastifyJwt, { secret })`"""
         if any(a == ("m", "#fastify") for a in self.arg(args, 0)):
@@ -1552,6 +2181,8 @@ class Library:
         if name in ("hmac", "hkdf"):
             if name == "hmac":
                 self.secret(it, self.arg(args, 1), "KEY", api, node, state, frame, "sign")
+            else:
+                self.secret(it, self.arg(args, 1), "KEY_MATERIAL", api, node, state, frame, "derive")
             parts = [self.arg(args, 1)] + ([self.arg(args, 2)] if name == "hmac" else [])
             return self.buffer(it, state, derive(parts, state))
         if re.fullmatch(r"sha\w+|blake\w+|keccak\w+|ripemd160|md5", name):

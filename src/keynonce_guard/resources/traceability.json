@@ -32,6 +32,8 @@
         "tests/test_analyzer.py::test_hardcoded_key_is_detected",
         "tests/test_js.py::test_misuse_is_reported",
         "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_js_memory.py::test_a_stored_key_is_followed_to_the_cipher",
+        "tests/test_js_memory.py::test_no_finding_when_the_value_may_be_another",
         "tests/test_java.py::test_padding_loop_keeps_the_copied_key"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
@@ -54,7 +56,8 @@
         "tests/test_analyzer.py::test_loop_invariant_nonce_is_detected",
         "tests/test_capture.py::test_camel_case_field_names_are_normalized",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -65,7 +68,8 @@
         "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed",
         "tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly",
         "tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files",
-        "tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog"
+        "tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -77,7 +81,8 @@
         "tests/test_harness.py::test_tampered_tag_is_rejected",
         "tests/test_java.py::test_short_gcm_tag",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
     },
@@ -111,7 +116,8 @@
         "tests/test_rng.py::test_hnp_does_not_invent_a_key_from_unbiased_nonces",
         "tests/test_rng.py::test_hnp_lattice_recovers_the_key_from_biased_ecdsa_nonces",
         "tests/test_rng.py::test_real_ecdsa_signatures_flow_from_telemetry_detection_to_key_recovery",
-        "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key"
+        "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/corpus-evaluation.json"
     },
@@ -122,7 +128,8 @@
         "tests/test_analyzer.py::test_short_nonce_policy",
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -147,7 +154,8 @@
         "tests/test_probe.py::test_config_scan_weak_vs_hardened",
         "tests/test_foreign_captures.py::test_tls_after_an_upgrade_is_read",
         "tests/test_foreign_captures.py::test_sslv2_format_hello",
-        "tests/test_foreign_captures.py::test_tls_inside_openvpn"
+        "tests/test_foreign_captures.py::test_tls_inside_openvpn",
+        "tests/test_capture.py::test_post_quantum_certificate_over_a_classical_key_exchange"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -165,7 +173,8 @@
       "tests": [
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]",
         "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]",
-        "tests/test_capture.py::test_point_not_on_its_named_curve"
+        "tests/test_capture.py::test_point_not_on_its_named_curve",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -185,7 +194,8 @@
       "threat": "TH-03",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]"
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/capture-evaluation.json"
     },
@@ -262,7 +272,7 @@
       "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
         "tests/test_vault_barbican.py::test_administrator_reading_every_secret_stands_out"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
@@ -274,7 +284,7 @@
         "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
         "tests/test_hunt_burst_context.py::test_a_thief_who_claims_to_be_terraform_is_still_reported",
         "tests/test_hunt_burst_context.py::test_a_larger_burst_does_not_hide_a_later_one",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
         "tests/test_blind_round_10.py::test_one_call_can_read_many_parameters"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
@@ -284,7 +294,7 @@
       "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_denied_then_success_requires_threshold",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
     },
@@ -293,7 +303,7 @@
       "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_key_destruction_by_non_automation",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
     },
@@ -302,7 +312,7 @@
       "requirement": "SR-06",
       "tests": [
         "tests/test_hunt.py::test_auditd_and_sysmon_private_key_access",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance"
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance"
       ],
       "evidence": "docs/evidence/hunt-evaluation.json"
     },
@@ -384,7 +394,8 @@
         "tests/test_py_policy.py::test_misuse_is_found",
         "tests/test_py_policy.py::test_safe_variant_is_silent",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/java-benchmark.json"
     },
@@ -408,7 +419,8 @@
         "tests/test_py_policy.py::test_misuse_is_found",
         "tests/test_py_policy.py::test_safe_variant_is_silent",
         "tests/test_js.py::test_misuse_is_reported",
-        "tests/test_js.py::test_safe_code_is_quiet"
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "docs/evidence/python-benchmark.json"
     },
@@ -417,7 +429,9 @@
       "requirement": "SR-03",
       "tests": [
         "tests/test_py_counter.py::test_counter_that_a_restart_resets",
-        "tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent"
+        "tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent",
+        "tests/test_js_memory.py::test_a_counter_in_memory_with_a_key_that_outlives_it",
+        "tests/test_js_memory.py::test_a_counter_that_starts_over_with_its_key"
       ],
       "evidence": "docs/evidence/unseen-packages.json"
     },
@@ -484,7 +498,8 @@
       "threat": "TH-03",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal"
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -492,7 +507,9 @@
       "threat": "TH-03",
       "requirement": "SR-04",
       "tests": [
-        "tests/test_misuse_posture.py::test_unauthenticated_mode_only_when_the_file_has_no_mac"
+        "tests/test_misuse_posture.py::test_unauthenticated_mode_only_when_the_file_has_no_mac",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent",
+        "tests/test_logic_checks.py::test_a_stream_cipher_without_its_tag"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -550,7 +567,8 @@
         "tests/test_misuse_posture.py::test_certificate_chain_checks",
         "tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension",
         "tests/test_misuse_posture.py::test_self_signed_rsa_fault_is_reported_as_factored",
-        "tests/test_misuse_posture.py::test_self_signed_rsa_with_a_broken_signature"
+        "tests/test_misuse_posture.py::test_self_signed_rsa_with_a_broken_signature",
+        "tests/test_logic_checks.py::test_chain_length_missing_issuer_and_purpose"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -561,7 +579,8 @@
         "tests/test_misuse_posture.py::test_crt_fault_factor_recovers_a_prime",
         "tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe",
         "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent",
-        "tests/test_misuse_posture.py::test_trust_store_and_partly_known_moduli"
+        "tests/test_misuse_posture.py::test_trust_store_and_partly_known_moduli",
+        "tests/test_logic_checks.py::test_two_exponents_over_one_modulus"
       ],
       "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
     },
@@ -734,7 +753,7 @@
         "docs/evidence/python-benchmark.json",
         "docs/evidence/llm-evaluation.json"
       ],
-      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 11/15 on the nine development libraries; held-out PyPI sets, first run: 16/63, 17/31, 19/32; random PyPI sample after the fixes (803 packages): 12 false of 137 findings, previous 15 of 126; Java/JCA: CamBench_Cap (unread, labels by its authors) TP200/FP3/FN13/TN353, CryptoAPI-Bench first run on held-out groups TP85/FP10/FN19/TN11, after fixes 122/0/3/32 over all groups; Python benchmarks labelled by others, first run: CryptoBench TP29/FP0/FN3/TN16, PyCryptoBench TP59/FP0/FN49/TN600 (now 81/0/27/600)",
+      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 11/15 on the nine development libraries; held-out PyPI sets, first run: 16/63, 17/31, 19/32; random PyPI sample after the fixes (803 packages): 12 false of 137 findings, previous 15 of 126; Java/JCA: CamBench_Cap (unread, labels by its authors) TP200/FP3/FN13/TN353, CryptoAPI-Bench first run on held-out groups TP85/FP10/FN19/TN11, after fixes 122/0/3/32 over all groups; Python benchmarks labelled by others, first run: CryptoBench TP29/FP0/FN3/TN16, PyCryptoBench TP59/FP0/FN49/TN600 (now 82/0/26/600)",
       "residual": "Corpus is controlled; runtime-selected algorithm suites, high-level SDK sinks are missed (strict xfail / mutation misses); scope labels of the mutation run are not blind; AI never generates keys (it only explains). A weak generator that produces no repeats and is not declared is not detected; passing health tests is not evidence of unpredictability. The Java benchmarks are synthetic; five real projects were scanned without labels."
     },
     {
@@ -752,7 +771,7 @@
       "tests": [
         "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons",
         "tests/test_hunt.py::test_key_destruction_by_non_automation",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
         "tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use"
       ],
       "evidence": [
@@ -787,7 +806,7 @@
         "docs/evidence/capture-evaluation.json",
         "docs/evidence/rng-evaluation.json"
       ],
-      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 9/0/0/13, public-unseen 19/0/0/9; 220 Hypothesis cases pass, mutation caught; D1 lab: rules find 9/9 held-out failure scenarios with 0/4 false alarms, SP 800-90B health tests 1/9 with 2/4 false alarms",
+      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 9/0/0/13, public-unseen 19/0/0/9; 220 Hypothesis cases pass, mutation caught; D1 lab: rules find 12/12 held-out failure scenarios with 0/6 false alarms, SP 800-90B health tests 3/12 with 3/6 false alarms",
       "residual": "Reuse is proven only on supplied captures/telemetry; source analysis cannot prove counter state; held-out labels lack blind review. D1 generator and detectors come from the same project."
     },
     {
@@ -802,7 +821,8 @@
         "TH-02",
         "TH-03",
         "TH-05",
-        "TH-06"
+        "TH-06",
+        "TH-12"
       ],
       "tool": "Rule catalogue (docs/RULES.md); every finding carries rule ID, location, evidence ID and CWE",
       "tests": [
@@ -866,14 +886,15 @@
       "tests": [
         "tests/test_hunt.py::test_hunt_findings_are_hypotheses_and_report_is_conditional",
         "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
-        "tests/test_hunt.py::test_hunt_corpus_meets_e5_acceptance",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
         "tests/test_blind_round_10.py::test_one_call_can_read_many_parameters"
       ],
       "evidence": [
         "docs/evidence/hunt-evaluation.json",
+        "docs/evidence/hunt-anomaly-comparison.json",
         "docs/evidence/hunt-real-log.json"
       ],
-      "result": "TP13/FP0/FN0/TN112 with benign controls; every hunting finding is needs_review with raw event IDs; on one real CloudTrail log with simulated attacks both in-scope techniques were inside KN022, 1 false alarm in 2,900 events",
+      "result": "TP13/FP0/FN0/TN112 with benign controls; every hunting finding is needs_review with raw event IDs; on one real CloudTrail log with simulated attacks both in-scope techniques were inside KN022, 1 false alarm in 2,900 events; E6 on the 25 cases: rules 13/13 with 0/12 false alarms, Isolation Forest 4/13 with 4/12, nearest neighbour 0/13 with 1/12; the models are not used in the product",
       "residual": "One real log of under an hour; KN022 cannot decide between a mass read and deployment automation that uses the same account; it lists the calling tools and how many secrets that account had just created, for an investigator to decide."
     },
     {
@@ -916,7 +937,7 @@
       "threat": [
         "TH-11"
       ],
-      "tool": "assess (15 checks, contradictions, sign-off); review (append-only), compare (fixed/new/persisting/not_rechecked), release gate, ci exit codes, ML-DSA-87 evidence checkpoint",
+      "tool": "assess (16 checks, contradictions, sign-off); review (append-only), compare (fixed/new/persisting/not_rechecked), release gate, ci exit codes, ML-DSA-87 evidence checkpoint",
       "tests": [
         "tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again",
         "tests/test_review.py::test_compare_vulnerable_to_hardened",

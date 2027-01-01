@@ -352,13 +352,13 @@ RULES: dict[str, RuleDefinition] = {
     "KN033": RuleDefinition(
         "KN033",
         "weak_key_derivation",
-        "Dẫn xuất khóa từ mật khẩu với salt cố định hoặc số vòng lặp quá thấp",
+        "Dẫn xuất khóa yếu: salt cố định, ít vòng lặp, hoặc dùng thẳng bí mật ECDH làm khóa",
         "CWE-916",
         Severity.HIGH,
         Confidence.HIGH,
         FindingStatus.STATIC_SUSPICION,
         "Dùng salt ngẫu nhiên tối thiểu 128 bit cho từng mật khẩu và tăng số vòng lặp theo khuyến nghị hiện hành "
-        "(OWASP: từ 600.000 với PBKDF2-HMAC-SHA256).",
+        "(OWASP: từ 600.000 với PBKDF2-HMAC-SHA256). Với bí mật ECDH, đưa qua HKDF kèm hai khóa công khai.",
     ),
     "KN034": RuleDefinition(
         "KN034",
@@ -472,7 +472,7 @@ RULES: dict[str, RuleDefinition] = {
     "KN044": RuleDefinition(
         "KN044",
         "unauthenticated_encryption",
-        "Mã hóa CBC/CTR không có bước xác thực bản mã",
+        "Mã hóa không có bước xác thực bản mã, hoặc xác thực sau khi đã giải mã",
         "CWE-353",
         Severity.MEDIUM,
         Confidence.MEDIUM,

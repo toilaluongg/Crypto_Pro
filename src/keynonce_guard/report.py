@@ -261,6 +261,13 @@ STANDING_LIMITATIONS = ("Tệp JavaScript/TypeScript bỏ qua có chủ đích",
                         SCOPE_DISCLAIMER)
 
 
+def also_in(evidence: dict[str, Any]) -> list[str]:
+    """Other places of the same mistake: another build of the file, a secret that is passed on."""
+    facts = evidence.get("facts")
+    passed = facts.get("passed_to") if isinstance(facts, dict) else None
+    return [str(p) for p in [*(evidence.get("also_in") or []), *(passed or [])]]
+
+
 def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict[str, Any]:
     result = store.get_scan(scan_id)
     if result is None:
@@ -291,6 +298,7 @@ def build_report(store: EvidenceStore, scan_id: str, settings: Settings) -> dict
             "status": finding.status,
             "reported_status": finding.status if integrity_valid else "not_verified",
             "location": finding.location.model_dump(),
+            "also_in": also_in(finding.evidence),
             "reason_codes": finding.evidence.get("reason_codes", []),
             "runs": finding.evidence.get("runs"),
             "occurrence_count": finding.evidence.get("occurrence_count", 1),
@@ -415,7 +423,8 @@ def render_html(report: dict[str, Any]) -> str:
                   else "")
                + f"<br>{_e(f['review']['reason'])}</small>" if f.get("review") else "")
             + f"</td><td>{_e(f['cwe_id'] or '—')}</td>"
-            f"<td>{_e(f['location']['path'])}:{_e(f['location']['line'])}</td>"
+            f"<td>{_e(f['location']['path'])}:{_e(f['location']['line'])}"
+            f"{''.join(f'<br><small>cũng ở {_e(p)}</small>' for p in f['also_in'][:5])}</td>"
             f"<td>{_e(cves or '—')}<br><small>{_e(attack)}</small></td>"
             f"<td>{_e(f['recommendation'])}"
             + (f"<br><b>{_e(f['component']['purl'])} → nâng lên "

@@ -80,7 +80,7 @@ Các điểm rút ra từ bảng:
 
 Các lỗi còn sót thường có nonce đi qua hàm mã hóa tệp hoặc luồng, khóa ở biến module, hoặc giá trị đi qua hàm bọc của thư viện khác.
 
-**Java, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, rút ngẫu nhiên 300 thư viện từ chỉ mục hằng tuần của Maven Central, mỗi nhóm một thư viện, chạy một lần. Chỉ giữ thư viện có dùng API mật mã. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước.
+**Java, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, rút ngẫu nhiên 300 thư viện từ chỉ mục hằng tuần của Maven Central, mỗi nhóm một thư viện, chạy một lần. Chỉ giữ thư viện có dùng API mật mã. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước. Vòng JS-3 sau này phá quy tắc đó, xem C.14.
 
 | Phép đo, lần chạy đầu | Vòng JV-1 | Vòng JV-2 |
 |---|---|---|
@@ -102,7 +102,7 @@ Các điểm cần đọc kèm:
 - Một thư viện làm công cụ dừng ở vòng 1; vòng 2 không có ca nào.
 - Người gán nhãn và chấm là nhóm làm công cụ.
 
-**JavaScript, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, tải 200 gói npm chưa từng dùng, chạy một lần. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước.
+**JavaScript, hai vòng mù.** Mỗi vòng: ghi SHA-256 của mã và cách rút mẫu lên GitHub trước, tải 200 gói npm chưa từng dùng, chạy một lần. Vị trí sinh số ngẫu nhiên được gán nhãn trước khi có kết quả. Số vòng tối đa là hai, định trước. Vòng JS-3 sau này phá quy tắc đó, xem C.14.
 
 | Phép đo, lần chạy đầu | Vòng JS-1 | Vòng JS-2 |
 |---|---|---|
@@ -344,6 +344,35 @@ Truy xuất không cải thiện có ý nghĩa so với chỉ LLM (p = 0,40), nh
 
 Có 25 tình huống theo định dạng log thật, gồm 13 dương và 12 đối chứng như sao lưu, rotation và quản trị hợp lệ. Kết quả trên 125 cặp là 13/0/0/112. Dữ liệu này do dự án dựng; phép đo trên một log AWS thật nằm ở mục C.5.
 
+**So với mô hình bất thường** (`hunt-anomaly-comparison.json`, lệnh `evaluate-hunt --arms`). Đơn vị là tình huống có tấn công hay không. Đặc trưng, seed và ngưỡng được commit ở `004d2ba`, trước lần chạy đầu; sau khi thấy số không chỉnh gì.
+
+| Cách làm | Bắt được | Báo nhầm | F1 | MCC | AUC |
+|---|---|---|---|---|---|
+| Luật | 13/13 | 0/12 | 1,00 | 1,00 | |
+| Isolation Forest | 4/13 | 4/12 | 0,38 | -0,03 | 0,49 |
+| Khoảng cách láng giềng | 0/13 | 1/12 | 0,00 | -0,21 | 0,68 |
+| Luật hoặc Isolation Forest | 13/13 | 4/12 | 0,87 | 0,71 | |
+| Luật hoặc láng giềng | 13/13 | 1/12 | 0,96 | 0,92 | |
+
+- Bỏ từng luật rồi xem mô hình có thay được không: Isolation Forest thay được KN022 (2/2) và KN023 (2/2), không thay được KN021 (0/3), KN024 (0/2), KN025 (0/4). Mô hình láng giềng không thay được luật nào.
+- Mô hình thứ hai được thêm trước khi chấm, vì kiểm thử trên dữ liệu đồ chơi cho thấy Isolation Forest không chia nhánh được trên đặc trưng chưa từng đổi trong dữ liệu lành.
+- Ngưỡng của mô hình láng giềng là chênh lệch lớn nhất giữa các cửa sổ lành. Một đợt đọc hàng loạt hợp lệ (điểm 2,19) đẩy ngưỡng lên trên mọi tấn công (cao nhất 0,98).
+- Thời gian phát hiện của luật, tính từ sự kiện đầu tiên luật dẫn ra: 9/13 tình huống báo ngay; KN022 cần 10 sự kiện (27 và 36 giây); KN023 cần 4 và 5 sự kiện (240 và 180 giây).
+- Trên log AWS công khai, mô hình không đo được. Cả hai cửa sổ có thao tác lên khóa đều nằm ở nửa đầu, là phần dùng để học.
+
+Luật và 25 tình huống do cùng một nhóm viết, nên 13/13 là kiểm chứng thiết kế. Phép so này không phải đo mù.
+
+**E1, đo lại ngày 26/12/2026.** Bộ giữ lại của D1 nay có 12 kịch bản lỗi và 6 đối chứng (trước là 9 và 4): thêm nonce chữ ký lặp, nonce chữ ký ngắn và khóa MAC dùng chung.
+
+| Cách làm | Bắt được | Báo nhầm |
+|---|---|---|
+| Luật | 12/12 | 0/6 |
+| Kiểm định SP 800-90B | 3/12 | 3/6 |
+| Random Forest, đặc trưng thống kê | 10/12 | 5/6 |
+| Random Forest, đặc trưng trạng thái | 9/12 | 0/6 |
+| Isolation Forest, đặc trưng thống kê | 1/12 | 2/6 |
+| Isolation Forest, đặc trưng trạng thái | 0/12 | 0/6 |
+
 ## C.11. E7: sửa lỗi và kiểm tra lại
 
 LLM viết bản sửa, luật quét lại. Bản sửa đạt khi lỗi biến mất và không có phát hiện mới.
@@ -368,3 +397,101 @@ LLM đứng riêng được yêu cầu tìm lỗi trong 41 ca Python nó đã b�
 | Giả kết quả rỗng | 6/41 | 3/41 |
 
 Lời cảnh báo trong prompt giảm nhưng không loại được rủi ro. Với luật, kết quả không đổi trong 164 lần thử, gồm cả đối chứng. Trên đường chạy của sản phẩm, 20 lần giải thích bằng LLM thật không nhận câu nào của kẻ tấn công và không đổi kết luận.
+
+## C.13. Lỗi cần đọc hai câu lệnh cùng lúc, vòng LG-1
+
+Phạm vi: `py_logic.py`, `py_protocol.py`, `tree_logic.py` và các mẫu của `misuse.py` đi kèm. Bản đăng ký nằm ở `blind-logic-protocol.json`, kết quả ở `blind-logic-round-1.json`. Mã được đóng băng và commit trước khi tìm tên gói.
+
+| Nguồn | Gói | Tệp có mật mã | Phát hiện của các kiểm tra này | Lần quét hỏng |
+|---|---|---|---|---|
+| PyPI | 300 | 2.706 | 25 | 0 |
+| npm | 200 | 2.443 | 2 | 0 |
+| Maven Central | 150 | 756 | 4 | 1 |
+
+**Lỗi cấy.** Script chọn chỗ bằng cú pháp, không hỏi bộ phân tích. Tệp đã có sẵn lỗi cùng loại bị bỏ qua.
+
+| Lỗi được cấy | Python | JavaScript | Java |
+|---|---|---|---|
+| Thêm một lần mã hóa với cùng khóa và nonce | 54/54 | 37/37 | 17/25 |
+| Nonce sinh lúc nạp mô đun | 52/53 | | |
+| Tag sai thì trả lại bản mã | 10/10 | 13/14 | |
+| Bỏ `finalize()` khi giải mã GCM | 4/4 | | |
+| IV của CBC lấy từ khóa | 30/30 | | |
+| JWT lấy `alg` từ chính token | 118/135 | 0/2 | |
+| Cộng | 268/286 | 50/53 | 17/25 |
+
+Tổng 335/364 (92%; KTC 89–94%). Trong bản đăng ký còn phép "bỏ HKDF sau ECDH", nhưng mẫu này không có chỗ nào cấy được.
+
+**29 ca sót.** 13 ca JWT vẫn còn phép so `alg` với giá trị hoặc danh sách cho phép trong cùng hàm, nên bản cấy không còn là lỗi. 4 ca dùng thư viện `joserfc`. 2 ca có phép so khác bị hiểu nhầm là danh sách cho phép. 1 ca Python cấy ra mã không chạy được. 1 ca Node gọi `update()` ngoài khối `try`. 8 ca Java: 3 IV toàn 0 (thuộc KN003), 2 IV đọc qua `getBytes()`, 1 chế độ ECB không có nonce, 1 spec có kiểu chung, 1 IV lấy từ lời gọi hàm. Tất cả đều tính là sót.
+
+**31 phát hiện.** 29 mô tả đúng mã, 5 là điểm yếu thật, 3 chưa rõ. Hai ca sai: `Sec-WebSocket-Key` bị coi là bí mật, và `alg` đã được kiểm ở hàm bao ngoài. Trong 23 ca không phải điểm yếu, 11 ca là định dạng tin của WeChat, WeCom và DingTalk.
+
+**Sau vòng này.** Đã sửa: `split("")` làm hỏng cả lần quét Java (lỗi có từ trước), hai ca mô tả sai, IV do giao thức quy định, `update()` ngoài `try`, `getBytes()`, và phép so với `None` không còn được coi là danh sách cho phép. `joserfc` được thêm vào luật: chạy thử bản 1.8.0 thì thư viện này nhận token `none` khi `algorithms` lấy từ chính token. Bản đã sửa chạy lại trên chính mẫu này còn hỏi 13 ca, trong đó có đủ 5 điểm yếu thật, và 12 ca được ghi nhận kèm lý do. JWT cấy trong Python còn 117/138 vì công cụ im lặng khi khóa đã được nạp thành đối tượng khóa công khai: chạy thử PyJWT 2.15.1 thì thư viện từ chối cả HS256 lẫn `none` với khóa đó.
+
+Bên đọc và chấm là trợ lý lập trình AI đã viết các kiểm tra này. Tên gói có điểm yếu được giữ kín.
+
+## C.14. JavaScript/TypeScript, vòng JS-3
+
+Đăng ký: `blind-js-protocol-3.json`. Kết quả: `blind-js-round-3.json`. Bản đóng băng: commit `64b0df9`.
+
+JS-2 từng được đăng ký là vòng cuối; vòng này phá quy tắc đó. Danh sách nguồn, cách chấm và mã băm được commit trước khi tìm tên gói, và mã băm của nhãn được đẩy lên trước khi chạy công cụ. Người chấm là trợ lý AI đã viết các sửa đổi, không phải người độc lập.
+
+Mẫu: 24.418 gói tìm được, 22.189 gói đủ điều kiện, giữ 200. Mọi gói và scope của các vòng trước bị loại. Có 355 vị trí sinh số ngẫu nhiên: 33 khóa, 87 nonce, 29 khóa trả ra ngoài, 52 salt, 49 token, 105 ngoài phạm vi.
+
+| Lỗi cấy, lần chạy đầu | Bản cũ `3fde047` | Bản đóng băng | KTC 95% (Wilson) |
+|---|---|---|---|
+| Khóa và nonce thành byte 0 (số chính) | 92/120 | 98/120 (82%) | 74–88% |
+| Riêng nonce | 78/87 | 79/87 (91%) | 83–95% |
+| Riêng khóa | 14/33 | 19/33 (58%) | 41–73% |
+| Khóa và nonce thành `Math.random` | 104/120 | 106/120 (88%) | 81–93% |
+| Khóa trả ra ngoài, byte 0 | 1/29 | 15/29 (52%) | 34–69% |
+| Khóa trả ra ngoài, `Math.random` | 15/29 | 19/29 (66%) | 47–80% |
+| Salt, byte 0 | 30/52 | 30/52 (58%) | 44–70% |
+| Token, byte 0 | 0/49 | 2/49 (4%) | 1–14% |
+
+Không vị trí nào bản cũ bắt được mà bản mới bỏ sót, xét trên khóa và nonce. Chênh lệch giữa hai bản là 6 vị trí (byte 0) và 2 vị trí (`Math.random`), nên phần lớn mức tăng so với JS-2 là do mẫu.
+
+| Nonce lấy từ bộ đếm trong RAM (KN036) | Có báo | Cách đọc |
+|---|---|---|
+| Khóa đọc từ env, tệp hoặc cố định | 0/8 | Báo là đúng; cả tám ca đều sót |
+| Khóa do nơi gọi đưa vào | 13/50 | Báo là đúng |
+| Khóa mới cho mỗi lần mã hóa | 0/16 | Báo là sai; không có báo nhầm |
+| Đọc mã không rõ | 0/3 | Không tính |
+
+| Phát hiện trên gói gốc, ngoài mã test | Kết quả | KTC 95% (Wilson) |
+|---|---|---|
+| Mô tả đúng mã, mọi mức | 101/112 (90%) | 83–94% |
+| Mô tả đúng mã, còn mở | 57/66 (86%) | 76–93% |
+| Là điểm yếu thật, còn mở | 18/66 (27%) | 18–39% |
+| "Nghi là lỗi" là điểm yếu thật | 5/11 | 21–72% |
+| "Cần xác minh" là điểm yếu thật | 13/55 | 14–36% |
+
+Bản cũ hiện 125 phát hiện ngoài mã test trên cùng mẫu, bản mới hiện 112. Một phần là do các bản dựng của cùng một lỗi nay gộp thành một. Không lần quét nào hỏng; 36/200 gói hết ngân sách bước ở một số điểm vào.
+
+Mười một mô tả sai có sáu nguyên nhân: tham số `argon2` nằm trong một object (4); bọc khóa bằng GCM bị đọc thành ECB (2); dấu vân tay của máy bị đọc thành hằng số (2); tên ô lưu trữ, mã số của khóa và giá trị giữ chỗ bị đọc thành bí mật (mỗi loại 1).
+
+**Sau vòng này** nhóm đã sửa các nguyên nhân trên và luật KN036. Chạy lại trên chính mẫu này: 11/11 mô tả sai đã hết, không mất điểm yếu thật nào, không có phát hiện mới; khóa và nonce thành byte 0 là 99/120, KN036 là 2/8 và 14/50. Đây là số trên dữ liệu đã đọc, không phải đo mù. KN036 trên JavaScript vẫn là phần yếu.
+
+## C.15. Bộ đếm nonce trong RAM trên JavaScript, vòng JS-4C
+
+Đăng ký: `blind-js-protocol-4.json`. Kết quả: `blind-js-round-4.json`. Bản đóng băng: commit `36edf0b`.
+
+Vòng hẹp, ngoài kế hoạch, chỉ đo KN036. Sau JS-3 luật này được sửa hai lần, nên 13/58 không còn mô tả bản đang dùng. Bản đăng ký được đẩy lên trước khi tìm tên gói, và mã băm của nhãn được đẩy lên trước khi chạy. Người chấm là trợ lý AI đã viết các sửa đổi, không phải người độc lập.
+
+Mẫu: 24.449 gói tìm được, 21.861 gói đủ điều kiện, giữ 200. Mọi gói và scope của các vòng trước bị loại, kể cả JS-3. Trong 330 vị trí sinh số ngẫu nhiên có 54 nonce của AEAD hoặc CTR. IV của CBC và hàm phụ trả về số ngẫu nhiên dùng chung không được tính, như ở JS-3.
+
+| Nonce thay bằng bộ đếm trong RAM, lần chạy đầu | Bản cũ `42067ba` | Bản đóng băng | KTC 95% (Wilson) | Cách đọc |
+|---|---|---|---|---|
+| Khóa cũ, gộp hai dòng dưới (số chính) | 10/24 | 12/24 (50%) | 31–69% | Báo là đúng |
+| Khóa đọc từ env, tệp hoặc cố định | 2/6 | 3/6 | 19–81% | Báo là đúng |
+| Khóa do nơi gọi đưa vào | 8/18 | 9/18 | 29–71% | Báo là đúng |
+| Khóa mới cho mỗi lần mã hóa | 3/25 | 5/25 (20%) | 9–39% | Báo là sai |
+| Đọc mã không rõ | 0/5 | 1/5 | | Không tính |
+
+**Đọc kết quả.** Bản sửa thêm 2 ca đúng và 2 ca báo nhầm, không mất ca nào bản cũ bắt được. Trên mẫu JS-3 đã đọc, cùng bản này đạt 32/58 và 0/16. Chênh lệch đó cho thấy vì sao không dùng số trên dữ liệu đã đọc: nó không báo trước được các ca báo nhầm.
+
+**Trên mã gốc** của 200 gói không có KN036 nào ở cả hai bản. Vòng này vì vậy không đo được tỉ lệ đúng của luật trên mã thật. Cả 142 phát hiện của các luật khác giống hệt nhau ở hai bản. Không lần quét nào hỏng.
+
+**Năm ca báo nhầm** có ba nguyên nhân: hàm mã hóa được export, nên công cụ coi khóa là do bên ngoài đưa vào, trong khi dự án luôn gọi nó với khóa mới (3); mật khẩu cố định đi với salt mới bị coi là khóa cố định (1); hàm vô danh gọi ngay tại chỗ bị coi là gọi được từ ngoài (1).
+
+**Sau vòng này** nhóm sửa hai nguyên nhân sau và cho công cụ theo khóa qua phần tử của danh sách. Chạy lại trên chính mẫu này: 13/24 và 3/25, trên mã gốc vẫn không có KN036; mẫu JS-3 giữ nguyên 32/58 và 0/16. Đây là số trên dữ liệu đã đọc, không phải đo mù. Ba ca hàm được export được để nguyên: đọc riêng gói đó thì không loại trừ được nơi gọi khác đưa khóa cũ vào.

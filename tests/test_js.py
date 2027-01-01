@@ -375,7 +375,7 @@ USE = "export const run = (k, t, s) => seal(k, t, make(s));"
 FILLED = {
     "counter": "function make(n) { const b = new Uint8Array(12);"
                " new DataView(b.buffer).setUint32(8, n); return b; }",
-    "counter_from_zero": "let sent = 0; function make() { const n = sent; sent += 1;"
+    "counter_from_random": "let sent = crypto.randomInt(9); function make() { const n = sent; sent += 1;"
                          " const b = new Uint8Array(12);"
                          " new DataView(b.buffer).setBigUint64(4, BigInt(n)); return b; }",
     "base64": "function make(s) { const t = atob(s); const b = new Uint8Array(t.length);"

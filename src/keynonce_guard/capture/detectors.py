@@ -464,6 +464,9 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
                           session.connection.flow)
 
 
+CLASSICAL_GROUPS = {0x0017: "secp256r1", 0x0018: "secp384r1", 0x0019: "secp521r1", 0x001D: "x25519",
+                    0x001E: "x448", 0x0100: "ffdhe2048", 0x0101: "ffdhe3072", 0x0102: "ffdhe4096"}
+
 # Short Weierstrass curves need the peer to check that a point satisfies the curve equation. A point
 # off the curve lies on another curve whose order can be smooth, which leaks the static private key
 # one small factor at a time (Biehl-Meyer-Mueller). X25519/X448 accept any string by design, and the
@@ -521,6 +524,7 @@ def _certificate_checks(session: TlsSession, server: str, add) -> None:
         return
     try:
         cert = x509.load_der_x509_certificate(session.certificates[0])
+        _quantum_check(cert, session, add)
         public_key = cert.public_key()
         not_before = cert.not_valid_before_utc.timestamp()
         not_after_dt = cert.not_valid_after_utc
@@ -569,6 +573,20 @@ def _certificate_checks(session: TlsSession, server: str, add) -> None:
     if sni and not _is_ip(sni) and not _name_matches(cert, sni):
         add("KN015", f"cert-name:{digest}", "CERT_NAME_DOES_NOT_MATCH_SNI", frame,
             status=FindingStatus.NEEDS_REVIEW, certificate_digest=digest, sni=sni[:100])
+
+
+# ML-DSA and SLH-DSA, pure and pre-hashed (NIST CSOR sigAlgs 17-46)
+_PQ_SIGNATURE = re.compile(r"2\.16\.840\.1\.101\.3\.4\.3\.(?:1[7-9]|[23]\d|4[0-6])$")
+
+
+def _quantum_check(cert: x509.Certificate, session: TlsSession, add) -> None:
+    """A post-quantum certificate stops a future forger; only the key exchange protects what is
+    recorded today. The two are chosen separately, so one does not show the other."""
+    group = session.server_hello.key_share_group if session.server_hello else None
+    if group in CLASSICAL_GROUPS and _PQ_SIGNATURE.match(cert.public_key_algorithm_oid.dotted_string):
+        add("KN010", "quantum", "PQ_CERTIFICATE_WITH_CLASSICAL_KEY_EXCHANGE",
+            session.server_hello_frame, status=FindingStatus.NEEDS_REVIEW,
+            key_exchange_group=CLASSICAL_GROUPS[group])
 
 
 def _is_ip(value: str) -> bool:
