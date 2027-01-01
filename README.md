@@ -99,6 +99,15 @@ Cách đo, khoảng tin cậy và các vòng kém hơn nằm ở [báo cáo, m�
 pytest -q
 ruff check .
 keynonce-guard evaluate --corpus corpus/source
+python scripts/evaluate_hunt_split.py --output hunt-split.json
+python scripts/evaluate_patch_behaviour.py corpus/llm_patches/claude-opus-5-6 --output patches.json
+```
+
+Để có đúng phiên bản thư viện đã dùng khi đo:
+
+```bash
+pip install --require-hashes -r requirements-dev.lock
+pip install --no-deps -e .
 ```
 
 ## Ranh giới an toàn

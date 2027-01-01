@@ -1,6 +1,6 @@
 ---
-title: "KeyNonce Guard: phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên trước khi phát hành"
-subtitle: "Báo cáo cuối kỳ, NT2205, Topic 03, mức cao học"
+title: "Agentic AI for Key/Nonce Security Assurance, Vulnerability Classification & Threat Hunting"
+subtitle: "Công cụ KeyNonce Guard. Báo cáo cuối kỳ, NT2205, Topic 03, mức cao học"
 author: "[Họ tên, mã học viên]"
 date: "30/12/2026"
 lang: vi
@@ -1065,7 +1065,7 @@ Ba điều cần biết khi đọc bảng.
 
 # Phụ lục D. Checklist của đề
 
-Danh sách lấy nguyên thứ tự từ mục 24 của đề [32]. "Một phần" nghĩa là có làm nhưng chưa đủ theo câu chữ của đề.
+Danh sách lấy nguyên thứ tự từ mục 24 của đề [32]. Trạng thái do nhóm tự chấm.
 
 **Bảng 44.** Checklist 21 mục của đề.
 
@@ -1078,20 +1078,35 @@ Danh sách lấy nguyên thứ tự từ mục 24 của đề [32]. "Một phầ
 | 5. SP 800-90A/B/C và SP 800-57 là mốc chính | Đạt | Mục 7, 9.4 |
 | 6. D1 có đối chứng, chia theo kịch bản | Đạt | `corpus/rng/manifest.json`; 17 kịch bản phát triển, 18 giữ lại |
 | 7. Khóa cố định, PRNG yếu, nonce lặp, khóa quá hạn có đáp án | Đạt | `rng-evaluation.json`, `corpus-evaluation.json` |
-| 8. CWE cụ thể, có kiểm tra ghi chú ánh xạ | Một phần | Mỗi luật có một CWE; nhóm chọn tay, chưa đối chiếu tự động với ghi chú ánh xạ của MITRE |
+| 8. CWE cụ thể, có kiểm tra ghi chú ánh xạ | Đạt | `tests/test_cwe_mapping.py` so CWE của mọi luật với ghi chú ánh xạ của MITRE. Lần chạy đầu thấy ba mã bị khuyên không dùng, đã đổi |
 | 9. Không gán CWE-330 máy móc | Đạt | Không luật nào dùng CWE-330 |
 | 10. Chỉ nêu CVE khi khớp phiên bản | Đạt | Mục 9.6; E4 |
-| 11. Ghim và băm bản CVE, NVD, CWE, ATT&CK | Một phần | CVE, NVD, OSV, KEV và ATT&CK 20.1 có ngày và SHA-256; danh mục CWE chưa được ghim |
+| 11. Ghim và băm bản CVE, NVD, CWE, ATT&CK | Đạt | CVE, NVD, OSV, KEV, ATT&CK 20.1 và CWE 5.1 có ngày và SHA-256. Với các mã đang dùng, CWE 5.1 và bản 4.20 mà đề dẫn có ghi chú giống nhau |
 | 12. KEV chỉ để ưu tiên | Đạt | Mục 9.6 |
-| 13. Săn tìm có đối chứng xoay khóa, quản trị | Đạt | `corpus/hunt`: 12 đối chứng. Chưa có ca sao lưu riêng |
+| 13. Săn tìm có đối chứng xoay khóa, quản trị | Đạt | `corpus/hunt`: 12 đối chứng. Ca sao lưu và xử lý sự cố nằm ở `hunt-split.json` |
 | 14. ATT&CK dẫn sự kiện | Đạt | Mục 9.7; mỗi phát hiện có ID sự kiện |
 | 15. Danh sách mục tiêu, danh sách công cụ, mặc định chỉ đọc | Đạt | Mục 6.7, 9.8 |
 | 16. Nội dung lạ là dữ liệu; có thử chèn lệnh | Đạt | E8; `prompt-injection-evaluation.json` |
 | 17. Phát hiện chỉ từ LLM bị coi là không có căn cứ | Đạt | Mục 9.11: LLM không tạo được phát hiện |
-| 18. Bản sửa nào cũng được kiểm tra lại | Một phần | E7 quét lại mọi bản sửa bằng luật; bản sửa của LLM chưa được chạy thử |
+| 18. Bản sửa nào cũng được kiểm tra lại | Đạt | E7 quét lại mọi bản sửa bằng luật. Thêm 17 bản sửa của LLM được chạy thật (`patch-behaviour.json`). Riêng 726 lượt của DeepSeek chỉ được quét lại |
 | 19. Ma trận truy vết | Đạt | Phụ lục A; `docs/TRACEABILITY.md` |
-| 20. Seed, cấu hình, phiên bản môi trường, lệnh tái lập | Một phần | Có seed, manifest, mã băm và lệnh; thư viện Python chỉ giới hạn khoảng phiên bản, chưa khóa đúng bản |
+| 20. Seed, cấu hình, phiên bản môi trường, lệnh tái lập | Đạt | Seed, manifest, mã băm, lệnh và `requirements.lock` khóa đúng phiên bản kèm mã băm. Đã thử trên macOS, Python 3.14; chưa dựng lại Docker |
 | 21. Chỉ dùng dữ liệu công khai hoặc lab được phép | Đạt | Mục "Sử dụng có trách nhiệm" |
+
+**Săn tìm chia theo máy và theo ngày.** Đề khuyến nghị ở mức cao học chia log săn tìm theo máy và theo ngày. Nhóm dựng log CloudTrail cho sáu hệ thống trong mười ngày, 3.269 sự kiện. Năm ngày đầu dùng để học baseline, năm ngày sau để chấm. Hai hệ thống được giữ lại, không góp vào baseline chung. Mỗi ngày của một hệ thống là một quyết định.
+
+**Bảng 45.** Săn tìm trên hệ thống và ngày chưa thấy.
+
+| Nhóm chấm | Bắt được tấn công | Báo nhầm trên ngày lành |
+|---|---|---|
+| Bốn hệ thống đã biết, ngày mới | 6/8 | 3/12 |
+| Hai hệ thống mới, dùng baseline chung | 5/5 | 5/5 |
+| Hai hệ thống mới, tự học năm ngày | 4/5 | 2/5 |
+
+Hệ thống mới mà dùng baseline của nơi khác thì ngày nào cũng báo, nên phải học riêng trước khi săn tìm. Cả ba lần bỏ sót là tài khoản quen đọc 20 secret, mỗi lần cách nhau 15 phút: đọc chậm thì không vượt ngưỡng. Báo nhầm đến từ sao lưu, xử lý sự cố và dịch vụ mới. Log và luật đều do nhóm viết, nên bảng này cho thấy luật hỏng ở đâu, không phải độ chính xác trên hệ thống thật.
+
+**Chạy thử bản sửa.** E7 ban đầu chỉ quét lại bản sửa. Nhóm viết thêm phép thử chạy thật: dữ liệu mã hóa rồi giải được, nonce không lặp, dữ liệu bị sửa phải bị từ chối, thiếu khóa phải báo lỗi. Với 17 chương trình Python có lỗi khác nhau, 17/17 bản sửa do Claude Opus 5.6 viết đạt cả quét lại và chạy thử. Nhóm cũng cố ý viết năm bản sửa sai: quét lại để lọt bốn, chạy thử bắt đủ năm. Vì vậy quét lại bằng luật là chưa đủ. Hạn chế: cùng một phiên trợ lý AI viết phép thử trước rồi viết bản sửa, và các chương trình đều ngắn.
+
 
 # Tài liệu tham khảo
 

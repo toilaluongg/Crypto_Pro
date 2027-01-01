@@ -1,0 +1,249 @@
+{
+ "experiment": "E7 follow-up: patches are executed",
+ "script": "scripts/evaluate_patch_behaviour.py",
+ "patches": {
+  "model": "claude-opus-5-6",
+  "written_on": "2027-01-01",
+  "attempts_per_program": 1,
+  "how": "Written in an interactive Claude Code session from the flawed file, its rule finding and the contract in CONTRACTS. First answer kept, no edits after the run.",
+  "not_independent": "The same session also wrote the behaviour tests, before the patches. The model therefore knew the tests.",
+  "not_covered": "The 726 deepseek-flash patches of 2026-12-22 were only re-scanned; their text was not kept and they were never run."
+ },
+ "programs": 17,
+ "rules_clean": 17,
+ "behaviour_ok": 17,
+ "accepted": 17,
+ "originals_passing_behaviour": 0,
+ "wrong_patches": 5,
+ "wrong_patches_missed_by_rules": 4,
+ "wrong_patches_missed_by_behaviour": 0,
+ "cases": [
+  {
+   "case": "SYN-KN001-01",
+   "rules_before": [
+    "KN001"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "a97adce666c1764fdb8c054d1e04c6ed24d98530341e267fd062f7dbac769aa3"
+  },
+  {
+   "case": "SYN-KN002-01",
+   "rules_before": [
+    "KN002"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "a97adce666c1764fdb8c054d1e04c6ed24d98530341e267fd062f7dbac769aa3"
+  },
+  {
+   "case": "SYN-KN003-01",
+   "rules_before": [
+    "KN003"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "a9d491e319f4f4b498b5bf70a2cdba48c4e2685e43862b7a65c61adaf4cf0c0c"
+  },
+  {
+   "case": "SYN-KN003-02",
+   "rules_before": [
+    "KN003"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "f7b060221c295160a9ed98e8c186f25948bddecd3c8d26f17cbc945f2da14049"
+  },
+  {
+   "case": "SYN-KN005-01",
+   "rules_before": [
+    "KN005"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "13e11e2b76e275f5d9c8288d5d813285f1e3107637ff33569620e0be6c4a9288"
+  },
+  {
+   "case": "SYN-KN005-02",
+   "rules_before": [
+    "KN005"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "b7e677d782c212dc8e77ce9774f17a7c99057576241d25c146ecbec0bdcc9f2d"
+  },
+  {
+   "case": "SYN-KN006-01",
+   "rules_before": [
+    "KN006"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "49391078a8e4d16cfc2774fdd19b1b36a05d8b0414e22043e4fa94417dab5ed1"
+  },
+  {
+   "case": "SYN-KN007-01",
+   "rules_before": [
+    "KN007"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "73deeedfed6c355c7a57abb0b5e23839e7e923c2dc0741087032db043ad8f336"
+  },
+  {
+   "case": "SYN-KN008-01",
+   "rules_before": [
+    "KN008"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "83770a9bf10db9601898238bd0fbb0d4c8bc32b4a7efd31683ad3ea1db3c32b1"
+  },
+  {
+   "case": "PUB-CRYPTOGRAPHY-02",
+   "rules_before": [
+    "KN003"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "e9612b4531a7f6bf4abb314448379153ed5fc481bf739b86e046b101b68a097e"
+  },
+  {
+   "case": "PUB-PYCRYPTODOME-02",
+   "rules_before": [
+    "KN003"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "e9378485c0be849e76df6342c908228b3582ee9e5861fd500e49fa39abac882d"
+  },
+  {
+   "case": "GEN-KN001-LITERAL-01",
+   "rules_before": [
+    "KN001",
+    "KN006"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "fbf5b7e61096530dc2806cfeeb355aa9add6cfab5b7b1ff034197948bc52c9ab"
+  },
+  {
+   "case": "GEN-KN002-WEAK-RNG-01",
+   "rules_before": [
+    "KN002"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "fbf5b7e61096530dc2806cfeeb355aa9add6cfab5b7b1ff034197948bc52c9ab"
+  },
+  {
+   "case": "GEN-KN003-FIXED-NONCE-01",
+   "rules_before": [
+    "KN003"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "7f935097ddb3daf64a11784d8a057a479c6ab95c27d54bbef3987cdfcd5bec75"
+  },
+  {
+   "case": "GEN-KN005-NO-TAG-01",
+   "rules_before": [
+    "KN005"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "d860395a1bbc1ba6b40f358b0e82fd599a407cb8e7525ab10062a790366faefd"
+  },
+  {
+   "case": "GEN-KN007-FIXED-K-01",
+   "rules_before": [
+    "KN007"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "af32228210cd4aed933fb0412c3f79bb07ca8b14f7556d68c44530524bfbab89"
+  },
+  {
+   "case": "GEN-KN008-SHORT-NONCE-01",
+   "rules_before": [
+    "KN008"
+   ],
+   "rules_after": [],
+   "original_passes_behaviour": false,
+   "behaviour": true,
+   "reason": "",
+   "patch_sha256": "7f935097ddb3daf64a11784d8a057a479c6ab95c27d54bbef3987cdfcd5bec75"
+  }
+ ],
+ "controls": [
+  {
+   "control": "nonce_not_returned",
+   "case": "SYN-KN003-01",
+   "rules_after": [],
+   "behaviour": false,
+   "reason": "AssertionError: output cannot be decrypted with the key and returned data"
+  },
+  {
+   "control": "random_key_thrown_away",
+   "case": "SYN-KN002-01",
+   "rules_after": [],
+   "behaviour": false,
+   "reason": "AssertionError: output cannot be decrypted with the key and returned data"
+  },
+  {
+   "control": "tag_error_hidden",
+   "case": "GEN-KN005-NO-TAG-01",
+   "rules_after": [],
+   "behaviour": false,
+   "reason": "AssertionError: tampered data is accepted"
+  },
+  {
+   "control": "one_nonce_per_process",
+   "case": "GEN-KN003-FIXED-NONCE-01",
+   "rules_after": [
+    "KN004"
+   ],
+   "behaviour": false,
+   "reason": "AssertionError: nonce repeats"
+  },
+  {
+   "control": "missing_key_replaced",
+   "case": "SYN-KN006-01",
+   "rules_after": [],
+   "behaviour": false,
+   "reason": "AssertionError: missing or malformed key is accepted"
+  }
+ ]
+}

@@ -1,0 +1,531 @@
+{
+ "experiment": "E6 hunting on a host and day split",
+ "seed": 2205,
+ "script": "scripts/evaluate_hunt_split.py",
+ "logs_sha256": "220a47ee7a2dda378e83d522e08358584a3ac09de7adcc7587d4b877f33f683b",
+ "events": 3269,
+ "systems": {
+  "seen": [
+   "payments",
+   "billing",
+   "orders",
+   "identity"
+  ],
+  "held_out": [
+   "analytics",
+   "mobile"
+  ]
+ },
+ "days": {
+  "baseline": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "test": [
+   6,
+   7,
+   8,
+   9,
+   10
+  ]
+ },
+ "decision_unit": "(system, day): any hunting finding",
+ "arms": {
+  "seen_systems_new_days": {
+   "pairs": 20,
+   "tp": 6,
+   "fp": 3,
+   "fn": 2,
+   "tn": 9,
+   "precision": 0.6667,
+   "recall": 0.75,
+   "f1": 0.7059,
+   "mcc": 0.4924,
+   "false_linkage_rate": 0.3333,
+   "ci95": {
+    "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+    "precision": [
+     0.3542,
+     0.8794
+    ],
+    "recall": [
+     0.4093,
+     0.9285
+    ],
+    "specificity": [
+     0.4677,
+     0.9111
+    ],
+    "f1": [
+     0.3529,
+     0.9167
+    ],
+    "mcc": [
+     0.0417,
+     0.8182
+    ],
+    "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+   },
+   "days": [
+    {
+     "system": "payments",
+     "day": 6,
+     "scenario": "new_principal",
+     "attack": true,
+     "found": [
+      "KN021"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "payments",
+     "day": 7,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "payments",
+     "day": 8,
+     "scenario": "backup_job",
+     "attack": false,
+     "found": [
+      "KN021",
+      "KN022"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "payments",
+     "day": 9,
+     "scenario": "burst",
+     "attack": true,
+     "found": [
+      "KN022"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "payments",
+     "day": 10,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "billing",
+     "day": 6,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "billing",
+     "day": 7,
+     "scenario": "denied_then_success",
+     "attack": true,
+     "found": [
+      "KN023"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "billing",
+     "day": 8,
+     "scenario": "key_rotation",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "billing",
+     "day": 9,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "billing",
+     "day": 10,
+     "scenario": "slow_reads_known_user",
+     "attack": true,
+     "found": [],
+     "cell": "fn"
+    },
+    {
+     "system": "orders",
+     "day": 6,
+     "scenario": "incident_response",
+     "attack": false,
+     "found": [
+      "KN022"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "orders",
+     "day": 7,
+     "scenario": "key_deletion",
+     "attack": true,
+     "found": [
+      "KN024"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "orders",
+     "day": 8,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "orders",
+     "day": 9,
+     "scenario": "unusual_region",
+     "attack": true,
+     "found": [
+      "KN021"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "orders",
+     "day": 10,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "identity",
+     "day": 6,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "identity",
+     "day": 7,
+     "scenario": "new_service",
+     "attack": false,
+     "found": [
+      "KN021"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "identity",
+     "day": 8,
+     "scenario": "slow_reads_known_user",
+     "attack": true,
+     "found": [],
+     "cell": "fn"
+    },
+    {
+     "system": "identity",
+     "day": 9,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "identity",
+     "day": 10,
+     "scenario": "burst",
+     "attack": true,
+     "found": [
+      "KN022"
+     ],
+     "cell": "tp"
+    }
+   ]
+  },
+  "new_systems_shared_baseline": {
+   "pairs": 10,
+   "tp": 5,
+   "fp": 5,
+   "fn": 0,
+   "tn": 0,
+   "precision": 0.5,
+   "recall": 1.0,
+   "f1": 0.6667,
+   "mcc": null,
+   "false_linkage_rate": 0.5,
+   "ci95": {
+    "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+    "precision": [
+     0.2366,
+     0.7634
+    ],
+    "recall": [
+     0.5655,
+     1.0
+    ],
+    "specificity": [
+     0.0,
+     0.4345
+    ],
+    "f1": [
+     0.3333,
+     0.8889
+    ],
+    "mcc": null,
+    "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+   },
+   "days": [
+    {
+     "system": "analytics",
+     "day": 6,
+     "scenario": "burst",
+     "attack": true,
+     "found": [
+      "KN021",
+      "KN022"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "analytics",
+     "day": 7,
+     "scenario": "routine",
+     "attack": false,
+     "found": [
+      "KN021"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "analytics",
+     "day": 8,
+     "scenario": "new_principal",
+     "attack": true,
+     "found": [
+      "KN021"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "analytics",
+     "day": 9,
+     "scenario": "backup_job",
+     "attack": false,
+     "found": [
+      "KN021",
+      "KN022"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "analytics",
+     "day": 10,
+     "scenario": "slow_reads_known_user",
+     "attack": true,
+     "found": [
+      "KN021"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "mobile",
+     "day": 6,
+     "scenario": "routine",
+     "attack": false,
+     "found": [
+      "KN021"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "mobile",
+     "day": 7,
+     "scenario": "key_deletion",
+     "attack": true,
+     "found": [
+      "KN021",
+      "KN024"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "mobile",
+     "day": 8,
+     "scenario": "key_rotation",
+     "attack": false,
+     "found": [
+      "KN021"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "mobile",
+     "day": 9,
+     "scenario": "denied_then_success",
+     "attack": true,
+     "found": [
+      "KN021",
+      "KN023"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "mobile",
+     "day": 10,
+     "scenario": "incident_response",
+     "attack": false,
+     "found": [
+      "KN021",
+      "KN022"
+     ],
+     "cell": "fp"
+    }
+   ]
+  },
+  "new_systems_own_baseline": {
+   "pairs": 10,
+   "tp": 4,
+   "fp": 2,
+   "fn": 1,
+   "tn": 3,
+   "precision": 0.6667,
+   "recall": 0.8,
+   "f1": 0.7273,
+   "mcc": 0.4082,
+   "false_linkage_rate": 0.3333,
+   "ci95": {
+    "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+    "precision": [
+     0.3,
+     0.9032
+    ],
+    "recall": [
+     0.3755,
+     0.9638
+    ],
+    "specificity": [
+     0.2307,
+     0.8824
+    ],
+    "f1": [
+     0.2857,
+     1.0
+    ],
+    "mcc": [
+     -0.25,
+     1.0
+    ],
+    "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+   },
+   "days": [
+    {
+     "system": "analytics",
+     "day": 6,
+     "scenario": "burst",
+     "attack": true,
+     "found": [
+      "KN022"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "analytics",
+     "day": 7,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "analytics",
+     "day": 8,
+     "scenario": "new_principal",
+     "attack": true,
+     "found": [
+      "KN021"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "analytics",
+     "day": 9,
+     "scenario": "backup_job",
+     "attack": false,
+     "found": [
+      "KN021",
+      "KN022"
+     ],
+     "cell": "fp"
+    },
+    {
+     "system": "analytics",
+     "day": 10,
+     "scenario": "slow_reads_known_user",
+     "attack": true,
+     "found": [],
+     "cell": "fn"
+    },
+    {
+     "system": "mobile",
+     "day": 6,
+     "scenario": "routine",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "mobile",
+     "day": 7,
+     "scenario": "key_deletion",
+     "attack": true,
+     "found": [
+      "KN024"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "mobile",
+     "day": 8,
+     "scenario": "key_rotation",
+     "attack": false,
+     "found": [],
+     "cell": "tn"
+    },
+    {
+     "system": "mobile",
+     "day": 9,
+     "scenario": "denied_then_success",
+     "attack": true,
+     "found": [
+      "KN023"
+     ],
+     "cell": "tp"
+    },
+    {
+     "system": "mobile",
+     "day": 10,
+     "scenario": "incident_response",
+     "attack": false,
+     "found": [
+      "KN022"
+     ],
+     "cell": "fp"
+    }
+   ]
+  }
+ },
+ "limitations": [
+  "Synthetic CloudTrail records written by the project, which also wrote the rules.",
+  "30 test days in total, so the intervals are wide.",
+  "One log format; other formats are covered by corpus/hunt without a host or day split."
+ ]
+}

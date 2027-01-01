@@ -3,12 +3,13 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md requirements.lock ./
 COPY src ./src
 COPY corpus ./corpus
 COPY examples/assessment ./examples/assessment
 COPY docs/evidence ./docs/evidence
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir --require-hashes -r requirements.lock \
+    && pip install --no-cache-dir --no-deps .
 
 RUN useradd --create-home --uid 10001 appuser \
     && mkdir -p /app/data \

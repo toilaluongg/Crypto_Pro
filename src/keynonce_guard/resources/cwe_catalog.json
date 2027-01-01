@@ -1,0 +1,199 @@
+{
+ "version": "5.1",
+ "date": "2026-12-16",
+ "file": "cwec_v5.1.xml",
+ "archive_sha256": "e04ddb2205652ad60d85116333e20b88f136229b9207b34b6b43dcff15257a56",
+ "weaknesses": {
+  "CWE-208": {
+   "name": "Observable Timing Discrepancy",
+   "abstraction": "Base",
+   "status": "Incomplete",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-209": {
+   "name": "Generation of Error Message Containing Sensitive Information",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-266": {
+   "name": "Incorrect Privilege Assignment",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-295": {
+   "name": "Improper Certificate Validation",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-312": {
+   "name": "Cleartext Storage of Sensitive Information",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-319": {
+   "name": "Cleartext Transmission of Sensitive Information",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-321": {
+   "name": "Use of Hard-coded Cryptographic Key",
+   "abstraction": "Variant",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-323": {
+   "name": "Reusing a Nonce, Key Pair in Encryption",
+   "abstraction": "Base",
+   "status": "Incomplete",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-324": {
+   "name": "Use of a Key Past its Expiration Date",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-325": {
+   "name": "Missing Cryptographic Step",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-326": {
+   "name": "Inadequate Encryption Strength",
+   "abstraction": "Class",
+   "status": "Draft",
+   "mapping_usage": "Allowed-with-Review",
+   "suggested": []
+  },
+  "CWE-327": {
+   "name": "Use of a Broken or Risky Cryptographic Algorithm",
+   "abstraction": "Class",
+   "status": "Draft",
+   "mapping_usage": "Allowed-with-Review",
+   "suggested": []
+  },
+  "CWE-328": {
+   "name": "Use of Weak Hash",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-331": {
+   "name": "Insufficient Entropy",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-338": {
+   "name": "Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-347": {
+   "name": "Improper Verification of Cryptographic Signature",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-353": {
+   "name": "Missing Support for Integrity Check",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-494": {
+   "name": "Download of Code Without Integrity Check",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-598": {
+   "name": "Use of HTTP Request With Sensitive Query String",
+   "abstraction": "Variant",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-757": {
+   "name": "Selection of Less-Secure Algorithm During Negotiation",
+   "abstraction": "Class",
+   "status": "Incomplete",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-780": {
+   "name": "Use of RSA Algorithm without OAEP",
+   "abstraction": "Variant",
+   "status": "Incomplete",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-798": {
+   "name": "Use of Hard-coded Credentials",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed-with-Review",
+   "suggested": []
+  },
+  "CWE-916": {
+   "name": "Use of Password Hash With Insufficient Computational Effort",
+   "abstraction": "Base",
+   "status": "Incomplete",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-1240": {
+   "name": "Use of a Cryptographic Primitive with a Risky Implementation",
+   "abstraction": "Base",
+   "status": "Draft",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-1327": {
+   "name": "Binding to an Unrestricted IP Address",
+   "abstraction": "Base",
+   "status": "Incomplete",
+   "mapping_usage": "Allowed",
+   "suggested": []
+  },
+  "CWE-1395": {
+   "name": "Dependency on Vulnerable Third-Party Component",
+   "abstraction": "Class",
+   "status": "Incomplete",
+   "mapping_usage": "Allowed-with-Review",
+   "suggested": []
+  }
+ },
+ "source": "https://cwe.mitre.org/data/xml/cwec_v5.1.xml.zip",
+ "compared_with": [
+  {
+   "version": "4.20",
+   "date": "2026-04-30",
+   "archive_sha256": "3976f599e5e5200219a3108bb896d06e2a88fbb293369e1883cb423a5e9d7d50",
+   "usage_differs": []
+  }
+ ]
+}
