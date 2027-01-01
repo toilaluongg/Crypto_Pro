@@ -29,9 +29,3 @@ def test_course_case(case: dict, tmp_path: Path) -> None:
     assert bool(case["wanted"]) != bool(case.get("why_not"))
     if "fixed" in case:
         assert reasons(case["fixed"]) == set()
-
-
-def test_the_report_counts_the_cases() -> None:
-    report = (ROOT / "docs/report/BAO_CAO.md").read_text("utf-8")
-    found, before = sum(bool(c["wanted"]) for c in CASES), sum(c["found_before"] for c in CASES)
-    assert f"{found}/{len(CASES)}" in report and f"{before}/{len(CASES)}" in report

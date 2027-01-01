@@ -2,8 +2,6 @@
 
 Một dịch vụ, hai bản build. Bản 1.4.0 bị chặn, bản 1.4.1 được phát hành. Bản 3 phút dùng trong buổi báo cáo 15 phút. Các phần thêm chỉ làm khi còn giờ hoặc khi hội đồng hỏi.
 
-Câu hỏi thường gặp và cách trả lời nằm ở [Tài liệu ôn bảo vệ](report/ON_BAO_VE.md#câu-hỏi-và-trả-lời).
-
 ## Việc phải làm trước giờ
 
 Trong vòng **24 giờ** trước buổi báo cáo, khi máy đang có mạng:

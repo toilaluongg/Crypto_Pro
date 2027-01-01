@@ -12,6 +12,3 @@ data/tmp/
 .hypothesis/
 .llm-cache/
 
-# Báo cáo LaTeX: tệp dựng ra và thông tin cá nhân trên trang bìa
-docs/report/latex/dung/
-docs/report/latex/thongtin-rieng.tex

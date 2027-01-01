@@ -1,7 +1,7 @@
 # KeyNonce Guard – Công cụ kiểm tra trước phát hành theo Topic 03
 
 > **Kế hoạch cao học · Bản 5 · 19/12/2026**
-> **Trạng thái hiện tại nằm ở [báo cáo](report/BAO_CAO.md) và [chi tiết phép đo](evidence/CHI_TIET_PHEP_DO.md).** Tệp này giữ nguyên kế hoạch ngày 19/12/2026. Số test, tên nhánh và cột "Phần còn lại" là của thời điểm đó.
+> **Trạng thái hiện tại nằm ở [chi tiết phép đo](evidence/CHI_TIET_PHEP_DO.md).** Tệp này giữ nguyên kế hoạch ngày 19/12/2026. Số test, tên nhánh và cột "Phần còn lại" là của thời điểm đó.
 >
 > Các tiêu chí nghiệm thu dưới đây là mục tiêu triển khai. Kết quả thử cục bộ được ghi riêng và chưa chứng minh mức độ sẵn sàng của nhánh `main`.
 

@@ -6,9 +6,6 @@ Kết luận đến từ luật và kiểm thử chạy lại được. AI chỉ
 
 ## Tài liệu
 
-- **Báo cáo:** [PDF](docs/report/BAO_CAO.pdf) · [LaTeX](docs/report/latex/main.tex) · [Markdown](docs/report/BAO_CAO.md)
-- **Tóm tắt một trang:** [PDF](docs/report/TOM_TAT.pdf) · [Word](docs/report/TOM_TAT.docx)
-- **Slide bảo vệ:** [PDF](docs/report/BAO_VE.pdf) · [PowerPoint](docs/report/BAO_VE.pptx) · [Tài liệu ôn bảo vệ](docs/report/ON_BAO_VE.pdf)
 - **Dùng công cụ:** [Hướng dẫn sử dụng](docs/USER_GUIDE.md) · [Kịch bản demo](docs/DEMO_SCRIPT.md) · [REST API](docs/API.md)
 - **Tra cứu:** [Mục lục tài liệu và bằng chứng](docs/README.md) · [Luật](docs/RULES.md) · [Ma trận truy vết](docs/TRACEABILITY.md)
 
@@ -91,7 +88,7 @@ Số dưới đây lấy từ đo mù: khóa mã trước, rồi mới tải d�
 - Nhãn đúng sai do nhóm tự chấm, chưa có người ngoài duyệt.
 - PASS nghĩa là mọi kiểm tra bắt buộc có bằng chứng trên bộ tệp đã nộp, không có nghĩa là hệ thống an toàn.
 
-Cách đo, khoảng tin cậy và các vòng kém hơn nằm ở [báo cáo, mục 11](docs/report/BAO_CAO.md) và [chi tiết từng phép đo](docs/evidence/CHI_TIET_PHEP_DO.md).
+Cách đo, khoảng tin cậy và các vòng kém hơn nằm ở [chi tiết từng phép đo](docs/evidence/CHI_TIET_PHEP_DO.md).
 
 ## Kiểm thử
 

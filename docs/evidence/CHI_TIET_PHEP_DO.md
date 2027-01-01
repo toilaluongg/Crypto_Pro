@@ -1,6 +1,6 @@
 # Chi tiết các phép đo
 
-Tệp này giữ nguyên số liệu của từng vòng, kể cả các lần đo kém. Báo cáo chính (`docs/report/BAO_CAO.md`) chỉ nêu kết quả mới nhất và một trang lịch sử. Vòng Java JV-3 được đo sau khi tệp này được tách ra; số của nó nằm ở `blind-java-round-3.json` và ở cuối mục C.2.
+Tệp này giữ nguyên số liệu của từng vòng, kể cả các lần đo kém. Báo cáo môn học chỉ nêu kết quả mới nhất và một trang lịch sử. Vòng Java JV-3 được đo sau khi tệp này được tách ra; số của nó nằm ở `blind-java-round-3.json` và ở cuối mục C.2.
 
 Phụ lục này giữ nguyên số liệu của từng vòng, kể cả các lần đo kém và mọi thay đổi sau khi đo. "Bản nộp" là bản mã có SHA-256 trong `docs/evidence/blind-round-12-protocol.json`. Phần JavaScript và bản sửa phần Java được thêm sau bản đó. Trên 850 đầu vào cũ, 350 đầu vào Python và PCAP cho phát hiện giống hệt nhau; 25 trong 500 đầu vào Java khác đi vì bản sửa sau vòng JV-1. Kết quả hai benchmark Java không đổi.
 
