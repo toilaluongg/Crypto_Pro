@@ -74,18 +74,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    rows, unreadable = [], []
+    rows = []
     for case_id, split, files, expected, (source, names) in cases():
         conditions = {"all": files}
         if names:
             conditions[f"without_{source}"] = [f for f in files if f[0] not in names]
         for condition, subset in conditions.items():
             with tempfile.TemporaryDirectory() as tmp:
-                try:
-                    said = run(subset, Path(tmp))
-                except Exception as exc:  # a case that cannot be read is listed, not dropped
-                    unreadable.append(f"{case_id}/{condition}: {type(exc).__name__}")
-                    continue
+                said = run(subset, Path(tmp))
             rows.append({"case": case_id, "split": split, "condition": condition,
                          "removable": source if names else None, "expected": sorted(expected),
                          "verdicts": said})
@@ -114,7 +110,7 @@ def main() -> None:
     summary["every_case:all"] = count([r for r in rows if r["condition"] == "all"])
     for split in sorted({r["split"] for r in rows}):
         summary[f"split:{split}:all_conditions"] = count([r for r in rows if r["split"] == split])
-    args.out.write_text(json.dumps({"summary": summary, "unreadable": unreadable, "cases": rows},
+    args.out.write_text(json.dumps({"summary": summary, "cases": rows},
                                    indent=1), encoding="utf-8")
     for name, table in summary.items():
         line = " | ".join(
@@ -122,7 +118,6 @@ def main() -> None:
             f"{t.get('present_blind', 0)}, trấn an sai {t.get('present_not_seen', 0)}"
             for p, t in table.items())
         print(f"{name}\n   {line}")
-    print("không đọc được:", unreadable)
 
 
 if __name__ == "__main__":

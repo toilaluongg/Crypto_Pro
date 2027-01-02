@@ -1,0 +1,26 @@
+{
+ "dataset": {
+  "name": "flaws.cloud CloudTrail",
+  "sha256": "fd5eb775ad9dbef4be655a51d4de6d173e2208157b71b89c6b05f40684ca7f7f",
+  "events": 1939207,
+  "first": "2017-02-12T14:57:06",
+  "last": "2020-10-07T17:03:30"
+ },
+ "method": {
+  "events_a_rule_can_read": 27,
+  "baseline": "learned from the first half of the time span",
+  "judged_from": "2018-12-11T04:00:18+00:00",
+  "events_in_judged_half": 1747639,
+  "operations": {
+   "key.use": 23,
+   "secret.read": 4
+  }
+ },
+ "alerts": {
+  "total": 0,
+  "per_rule": {},
+  "principals_named": 0
+ },
+ "hits": [],
+ "reading": "The count of alerts says little about precision: only the events above could raise one, and the log has no labels."
+}
