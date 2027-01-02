@@ -19,14 +19,12 @@ warnings.filterwarnings("ignore", message="`past_key_values`")
 logging.set_verbosity_error()
 
 
-EMPTY = "(không có dữ liệu)"
-
-
 class Finder:
     def __init__(self, base: str = prompt.BASE_MODEL, adapter: Path | None = None,
-                 system: str = prompt.FIND, shots: str = "", calibrate: bool = False) -> None:
-        """The last three are only for the base model, which needs examples. It then favours the
-        labels of those examples; `calibrate` subtracts what it would say about no data at all."""
+                 system: str = prompt.FIND, shots: str = "",
+                 calibrate_on: list[Table] | None = None) -> None:
+        """The last three are only for the base model, which needs examples. It then favours a few
+        labels whatever the data; the mean score of each label on `calibrate_on` is taken off."""
         which = {"revision": prompt.BASE_REVISION} if base == prompt.BASE_MODEL else {}
         self.tokenizer = AutoTokenizer.from_pretrained(base, **which)
         self.model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.bfloat16, **which)
@@ -39,8 +37,8 @@ class Finder:
         self._shots_read = None  # the same for every case, so it is read only once
         self._label_ids = [self._ids(f) for f in CATALOG] + [self._ids(NONE + prompt.END)]
         self._bias = torch.zeros(len(self._label_ids))
-        if calibrate:
-            self._bias = self._scores(EMPTY)[0]
+        if calibrate_on:
+            self._bias = torch.stack([self._scores(brief(t))[0] for t in calibrate_on]).mean(0)
 
     def _ids(self, text: str) -> list[int]:
         return self.tokenizer(text, add_special_tokens=False).input_ids

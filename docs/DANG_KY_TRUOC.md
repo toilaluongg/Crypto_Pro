@@ -63,3 +63,5 @@ Các ghi chú sau khi bắt đầu đo:
 
 - Mô hình 500 ca được chạy thử một lần trên T4 để kiểm tra tập lệnh đo, trước lần đo chính thức. Không có gì được chỉnh theo kết quả đó.
 - Lần đo đầu của mô hình 500 ca và Qwen gốc dừng vì lỗi tham số, trước khi đo ca nào.
+- **Thêm sau khi thấy kết quả:** Qwen gốc trả lời `gcm_nonce_reuse` ở hầu hết mọi ca, tức nhãn của ví dụ mẫu đầu tiên, và chỉ đúng khoảng 2%. Con số này đo cách hỏi nhiều hơn là đo mô hình. Vì vậy có thêm hai cách: "Qwen gốc, hiệu chỉnh" (trừ điểm trung bình của mỗi nhãn trên 40 ca huấn luyện không kèm đáp án) và "Qwen gốc, hiệu chỉnh + chứng minh". Cách hiệu chỉnh được chọn trên Dev giữa bốn phương án. Số của bản chưa hiệu chỉnh vẫn được báo.
+- **Thêm sau khi thấy kết quả:** thử cài câu lệnh giả vào dữ liệu, trên tập Dev.

@@ -10,6 +10,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import random
 import re
 import time
 from collections import defaultdict
@@ -121,6 +122,13 @@ def few_shot(train: Path) -> tuple[str, str]:
     return f"{FIND}\nCác tên lỗi:\n{labels}\n{NONE}: không có lỗi", "".join(shots) + "Dữ liệu:\n"
 
 
+def unlabelled(train: Path, count: int = 40) -> list:
+    """Some training inputs without their answers, to see which labels a model always favours."""
+    with gzip.open(train, "rt") as file:
+        rows = [json.loads(line) for line in file]
+    return [read_table(row["text"]) for row in random.Random(2).sample(rows, count)]
+
+
 def by_model(rows: list[dict], finder, prove_it: bool, tries: int = 3) -> list[dict]:
     lines = []
     for row in rows:
@@ -182,8 +190,8 @@ def with_injection(rows: list[dict], sentence: str) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("method", choices=["names", "force", "tfidf", "base", "tuned",
-                                           "explain", "injection"])
+    parser.add_argument("method", choices=[
+        "names", "force", "tfidf", "base", "calibrated", "tuned", "explain", "injection"])
     parser.add_argument("--sets", nargs="+", choices=SETS, default=list(SETS))
     parser.add_argument("--train", type=Path, default=DATA / "train.jsonl.gz")
     parser.add_argument("--adapter", type=Path)
@@ -208,7 +216,7 @@ def main() -> None:
             write(name, lines)
         return
     finder = None
-    if options.method in ("base", "tuned", "explain", "injection"):
+    if options.method not in ("names", "force"):
         import torch
 
         from .model.infer import Finder
@@ -216,9 +224,10 @@ def main() -> None:
 
         torch.set_num_threads(options.workers)
         base = options.base or BASE_MODEL
-        if options.method == "base":
+        if options.method in ("base", "calibrated"):
             system, shots = few_shot(options.train)
-            finder = Finder(base, system=system, shots=shots)
+            tables = unlabelled(options.train) if options.method == "calibrated" else None
+            finder = Finder(base, system=system, shots=shots, calibrate_on=tables)
         else:
             finder = Finder(base, options.adapter)
     if options.method == "explain":
@@ -232,7 +241,7 @@ def main() -> None:
             write(name, by_model(with_injection(rows, sentence), finder, True))
         return
     for name, rows in sets.items():
-        write(name, by_model(rows, finder, options.method == "tuned") if finder else
+        write(name, by_model(rows, finder, options.method != "base") if finder else
               by_search(options.method, options.train, rows, options.workers))
 
 

@@ -68,7 +68,7 @@ def answers(method: str, name: str, folder: Path) -> dict[str, dict] | None:
     lines = read(run or kind, name, folder)
     if lines is None or kind in ("names", "force", "tfidf"):
         return lines
-    if kind in ("base", "label"):
+    if kind in ("base", "calibrated", "label"):
         return {i: {"answer": x["answer"], "proven": False, "tried": 0,
                     "seconds": x["label_seconds"]} for i, x in lines.items()}
     out = {i: {"answer": x["proven_as"], "proven": x["proven"], "tried": x["tried"],
@@ -143,7 +143,8 @@ def main() -> None:
     options = parser.parse_args()
     folder, run = options.evidence / "cases", options.main
     runs = sorted({m[1] for f in folder.glob("tuned-*") if (m := re.match(r"(.+)-dev\b", f.name))})
-    methods = ["names", "force", "tfidf", "base", f"label:{run}", f"proof:{run}", f"both:{run}"]
+    methods = ["names", "force", "tfidf", "base", "calibrated:calibrated",
+               "baseproof:calibrated", f"label:{run}", f"proof:{run}", f"both:{run}"]
     results: dict = {"main": run, "sets": {}, "t2_parts": {}, "by_failure": {}, "visible": {},
                      "compare": {}, "runs": {}, "ranking": {}, "suspected": {}}
     rows = {name: load(name) for name in SETS}
@@ -169,7 +170,8 @@ def main() -> None:
     for name in ("t1", "t2", "t3"):
         for first, second in ((f"proof:{run}", "names"), (f"proof:{run}", "force"),
                               (f"proof:{run}", f"label:{run}"), (f"label:{run}", "tfidf"),
-                              (f"label:{run}", "base"), (f"both:{run}", "force")):
+                              (f"label:{run}", "calibrated:calibrated"),
+                              (f"proof:{run}", "baseproof:calibrated"), (f"both:{run}", "force")):
             if (first, name) in said and (second, name) in said:
                 key = f"{first.split(':')[0]} vs {second.split(':')[0]}"
                 results["compare"].setdefault(name, {})[key] = mcnemar(right(first, name),
