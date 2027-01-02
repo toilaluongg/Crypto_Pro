@@ -68,8 +68,11 @@ Chi tiết: [RULES.md](docs/RULES.md). Truy vết: [TRACEABILITY.md](docs/TRACEA
 python scripts/run_evaluations.py                 # các phép đo chỉ cần kho này
 pip install -e ".[ml]"                            # mô hình phân loại CWE
 python ml/train_cwe.py CVE_CWE_2025.csv --out docs/evidence/cwe --models majority keywords tfidf
-python ml/train_cwe.py CVE_CWE_2025.csv --out docs/evidence/cwe --models distilbert --seed 1
+python ml/train_cwe.py CVE_CWE_2025.csv --out docs/evidence/cwe --models distilbert --seed 1 --save models/seed1
+python ml/ensemble.py CVE_CWE_2025.csv docs/evidence/cwe models/seed1 models/seed2 models/seed3
 python ml/evaluate_cwe.py docs/evidence/cwe
+python ml/near_duplicates.py CVE_CWE_2025.csv docs/evidence/cwe
+python scripts/evaluate_injection.py --out docs/evidence/injection.json   # E8
 ```
 
 Đường tải và mã băm của `CVE_CWE_2025.csv` nằm ở đầu `ml/data.py`.

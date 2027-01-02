@@ -19,6 +19,11 @@ import numpy as np
 
 TARGET = 0.80  # accuracy wanted from the answers a model does give
 REFERENCE = "tfidf"
+# CWE entries that describe neighbouring things. This grouping was added after the confusions were
+# seen, so the family score explains the errors; it is not a second result to claim.
+FAMILIES = [("CWE-259", "CWE-321", "CWE-798"), ("CWE-330", "CWE-331", "CWE-338"),
+            ("CWE-326", "CWE-327", "CWE-916"), ("CWE-311", "CWE-312", "CWE-319"),
+            ("CWE-345", "CWE-347", "CWE-354"), ("CWE-295",), ("CWE-208",)]
 
 
 def macro_f1(gold: np.ndarray, guess: np.ndarray, classes: int) -> float:
@@ -66,6 +71,7 @@ def main() -> None:
     index = {c: i for i, c in enumerate(classes)}
     records = [cve for cve, *_ in first["test"]]
     gold = np.array([index[g] for _, g, _, _ in first["test"]])
+    family = np.array([next(n for n, f in enumerate(FAMILIES) if c in f) for c in classes])
     right, out = {}, {}
     for name, run in runs.items():
         assert [row[0] for row in run["test"]] == records, f"{name}: another test set"
@@ -74,6 +80,7 @@ def main() -> None:
         out[name] = {"accuracy": float(right[name].mean()),
                      "macro_f1": macro_f1(gold, guess, len(classes)),
                      "ci95": interval(gold, guess, len(classes)),
+                     "family_accuracy": float((family[guess] == family[gold]).mean()),
                      "seconds": run["seconds"]}
         if "validation" in run:
             held = np.array([v[1] for v in run["validation"]])

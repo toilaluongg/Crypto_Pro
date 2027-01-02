@@ -107,7 +107,36 @@ Dữ liệu: bản ghi NVD thật ([stasvinokur/cve-and-cwe-dataset-1999-2025](h
 CC0), 17 lớp CWE mật mã, nhãn giữ nguyên của NVD. Chia theo thời gian: huấn luyện đến 2022
 (4.480 bản ghi), chọn tham số trên 2023 (830), chấm 2024–2025 (1.057).
 
-<!-- CWE_RESULTS -->
+| Mô hình | Accuracy | Macro-F1 (KTC 95%) | Đúng họ CWE | Được phép từ chối: trả lời / đúng |
+|---|---|---|---|---|
+| Luôn đoán lớp đông nhất | 0,17 | 0,02 | 0,27 | |
+| Luật từ khóa | 0,49 | 0,44 (0,40–0,48) | 0,72 | |
+| TF-IDF + hồi quy logistic | 0,60 | 0,48 (0,43–0,51) | 0,81 | 57% / 0,77 |
+| DistilBERT tinh chỉnh, 3 seed | 0,61 ± 0,01 | 0,50 ± 0,02 | 0,82–0,83 | 51–56% / 0,79 |
+| Trung bình 3 seed DistilBERT | 0,62 | 0,52 (0,48–0,56) | 0,83 | 53% / 0,80 |
+
+Số liệu và dự đoán từng bản ghi: [docs/evidence/cwe](evidence/cwe/summary.json).
+
+Đọc số này thế nào:
+
+- **Mô hình học được hơn luật rõ ràng** (McNemar, p < 10⁻¹⁰).
+- **DistilBERT không hơn TF-IDF một cách có ý nghĩa.** Từng seed p = 0,23–0,81; trung bình 3 seed
+  p = 0,09. Trung bình cao hơn 2 điểm accuracy và 5 điểm macro-F1, nhưng 1.057 bản ghi chưa đủ để
+  khẳng định. Mô hình tuyến tính huấn luyện trong 3 phút, mỗi seed DistilBERT mất khoảng nửa giờ
+  trên CPU.
+- Thử trộn DistilBERT với TF-IDF: trọng số chọn trên 2023 dồn hết cho DistilBERT, nên phần trộn
+  không thêm gì. Phép trung bình seed được nghĩ ra sau khi đã thấy điểm của TF-IDF và các seed đơn.
+- **Biết từ chối.** Ngưỡng tin cậy chọn trên 2023 để đạt 80% đúng, đem sang 2024–2025 đạt 0,77–0,80:
+  mô hình trả lời khoảng một nửa số CVE, phần còn lại chuyển cho người. Đây là cùng nguyên tắc với
+  RQ1.
+- **Lỗi nằm ở đâu.** Nhầm nhiều nhất là CWE-259 → 798 (45 bản ghi) và 321 → 798 (31): ba mã đều là
+  “bí mật viết cứng” và NVD gán không nhất quán. Ở hai lớp này luật từ khóa hơn hẳn mô hình (recall
+  0,51 và 0,64 so với 0,09 và 0,23). Chấm theo họ CWE thì đúng 0,83; cách gom họ được đặt ra sau khi
+  xem ma trận nhầm, nên chỉ dùng để giải thích lỗi.
+- **Mô tả viết theo khuôn.** 11% bản ghi tập chấm có bản ghi huấn luyện khá giống (cosine TF-IDF
+  ≥ 0,5); trên đó accuracy 0,75–0,79, trên phần còn lại 0,58–0,60
+  ([near_duplicates](evidence/cwe/near_duplicates.json)). Con số trên mô tả kiểu mới mới là con số nên
+  kỳ vọng.
 
 ### 3.3 RQ3: săn tìm truy cập khóa
 
@@ -175,7 +204,7 @@ không. Tên thư viện được giữ vì chỉ tên có trong cơ sở dữ l
 |---|---|
 | E1 luật / thống kê / học máy | Đã đo |
 | E2 công cụ tĩnh / LLM / lai trên mã nguồn | **Không còn trong phiên bản này**: đầu vào không còn mã nguồn. Cần giảng viên đồng ý |
-| E3 phân loại CWE | Đã đo, bằng mô hình tự huấn luyện thay cho LLM |
+| E3 phân loại CWE | Đã đo, bằng mô hình tự huấn luyện thay cho LLM; có chia theo thời gian, khoảng tin cậy, kiểm định cặp, nhiều seed |
 | E4, E5 khớp CVE, theo thời gian | Đã đo |
 | E6 săn tìm | Đã đo, với giới hạn ở 3.3 |
 | E7 sửa rồi quét lại | Đo trên một hệ mẫu |
@@ -186,6 +215,7 @@ không. Tên thư viện được giữ vì chỉ tên có trong cơ sở dữ l
 - Phần lớn ca có nhãn do nhóm dựng; chưa có người ngoài duyệt nhãn.
 - Không có log sản xuất có nhãn, nên độ chính xác của săn tìm ngoài thực tế chưa biết.
 - Nhãn CWE của NVD có nhiễu (một lỗi có thể hợp nhiều CWE).
+- Mô hình phân loại CWE là một thí nghiệm riêng; công cụ không dùng nó, CWE của phát hiện đến từ luật.
 - “Không thấy” chỉ có nghĩa trong phạm vi dữ liệu đã nộp: dịch vụ không được gọi lúc bắt gói thì
   không xuất hiện.
 - Mã đọc mật khẩu dạng rõ trong bộ đọc PCAP còn lại từ bản cũ; nó không còn tạo phát hiện.

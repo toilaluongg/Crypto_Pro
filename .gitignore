@@ -12,3 +12,4 @@ data/tmp/
 .hypothesis/
 .llm-cache/
 
+models/
