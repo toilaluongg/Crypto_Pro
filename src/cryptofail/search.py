@@ -12,7 +12,6 @@ from .attacks import ATTACKS, SCHEMES, Attack, Proof, prove
 from .attacks.common import decode
 from .reading import Table
 
-
 # A repeated GCM nonce also repeats the keystream, so the general failure is tried last.
 ORDER = sorted(ATTACKS, key=lambda id: id == "keystream_reuse")
 

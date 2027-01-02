@@ -68,13 +68,15 @@ def vigenere(text: str) -> Proof | None:
 
 def _check_xor(proof: Proof, ct: bytes) -> bool:
     key = proof.secret["key"]
-    return len(key) * 4 <= len(ct) and readable(
+    return len(key) * 4 <= len(ct) and not readable(ct) and readable(
         bytes(c ^ key[i % len(key)] for i, c in enumerate(ct))
     )
 
 
 @attack("repeating_xor", _check_xor, ct="bytes")
 def repeating_xor(ct: bytes) -> Proof | None:
+    if readable(ct):
+        return None  # plain text already; a "key" of 0x20 would only change the case
     for size in range(1, min(40, len(ct) // 8) + 1):
         columns = [ct[i::size] for i in range(size)]
         same = sum(sum(n * (n - 1) for n in Counter(c).values()) for c in columns)
@@ -85,8 +87,6 @@ def repeating_xor(ct: bytes) -> Proof | None:
         )
         plain = bytes(c ^ key[i % size] for i, c in enumerate(ct))
         if readable(plain):
-            if not any(key):
-                return None
             return Proof(
                 f"XOR với một khóa lặp dài {size} byte cho ra văn bản đọc được",
                 {"độ dài khóa": f"{size} byte"},
@@ -113,8 +113,8 @@ def keystream_reuse(nonce: list[bytes], ct: list[bytes], pt: list[bytes]) -> Pro
                 other = bytes(a ^ b for a, b in zip(stream, second, strict=False))
                 if i != j and first != second and readable(other):
                     return Proof(
-                        f"với P₁ đã cho, Z = P₁ ⊕ C₁ mở được {len(other)} byte của bản mã thứ {j + 1}, "
-                        "không cần khóa",
+                        f"với P₁ đã cho, Z = P₁ ⊕ C₁ mở được {len(other)} byte "
+                        f"của bản mã thứ {j + 1}, không cần khóa",
                         {"số byte đọc được": str(len(other))},
                         {"i": i, "j": j, "known": known},
                     )
