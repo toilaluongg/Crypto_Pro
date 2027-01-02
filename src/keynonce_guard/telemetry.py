@@ -99,7 +99,7 @@ class TelemetryScanService:
                 seen[pair] = (event, path, line_number)
                 continue
             prior_event, prior_path, prior_line = previous
-            rule = RULES["KN004"]
+            rule = RULES["K01.2"]
             findings.append(
                 Finding(
                     scan_id=scan_id,
@@ -172,7 +172,7 @@ class TelemetryScanService:
             findings.append(Finding(
                 scan_id=scan_id, rule_id=rule.rule_id, category=rule.category,
                 cwe_id=rule.cwe_id, severity=rule.severity, confidence=rule.confidence,
-                status=(FindingStatus.DYNAMIC_CONFIRMED if hit.rule_id == "KN001"
+                status=(FindingStatus.DYNAMIC_CONFIRMED if hit.rule_id == "K05.1"
                         else rule.default_status),
                 location=Location(path=paths[-1], line=lines[-1], column=0),
                 evidence={"reason_codes": [hit.reason], "event_ids": hit.event_ids,

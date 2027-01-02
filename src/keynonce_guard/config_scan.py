@@ -136,30 +136,30 @@ def scan_text(path: str, text: str) -> tuple[list[_Hit], list[str]]:
             for token in value.split():
                 code = LEGACY_PROTOCOLS.get(token.lower())
                 if code:
-                    hit("KN010", f"CONFIG_ALLOWS_{code}")
+                    hit("K07.1", f"CONFIG_ALLOWS_{code}")
         elif key == "sslprotocol":
             kinds.add("apache")
             for token in sorted(_apache_protocols(value.split())):
                 code = LEGACY_PROTOCOLS.get(token)
                 if code:
-                    hit("KN010", f"CONFIG_ALLOWS_{code}")
+                    hit("K07.1", f"CONFIG_ALLOWS_{code}")
         elif key in ("ssl_ciphers", "sslciphersuite"):
             kinds.add("nginx" if key == "ssl_ciphers" else "apache")
             for reason in _weak_cipher_string(value):
-                hit("KN010", reason)
+                hit("K07.1", reason)
         elif key == "minprotocol":
             kinds.add("openssl")
             code = LEGACY_PROTOCOLS.get(value.lower())
             if code:
-                hit("KN010", f"CONFIG_ALLOWS_{code}")
+                hit("K07.1", f"CONFIG_ALLOWS_{code}")
         elif key == "copy_extensions":
             kinds.add("openssl")
             if value.lower() == "copyall":
-                hit("KN050", "CA_COPIES_ALL_CSR_EXTENSIONS")
+                hit("K09.2", "CA_COPIES_ALL_CSR_EXTENSIONS")
         elif key == "cipherstring":
             kinds.add("openssl")
             for reason in _weak_cipher_string(value):
-                hit("KN010", reason)
+                hit("K07.1", reason)
         elif is_ssh and key in SSH_KIND:
             kinds.add("openssh")
             kind = SSH_KIND[key]
@@ -169,11 +169,11 @@ def scan_text(path: str, text: str) -> tuple[list[_Hit], list[str]]:
                     continue
                 reason = weak_reasons(name, kind)
                 if reason:
-                    hit("KN016", f"CONFIG_ALLOWS_{reason}")
+                    hit("K07.2", f"CONFIG_ALLOWS_{reason}")
         elif is_ssh and key == "protocol":
             kinds.add("openssh")
             if "1" in value.replace(" ", "").split(","):
-                hit("KN016", "CONFIG_ALLOWS_SSH_PROTOCOL_1")
+                hit("K07.2", "CONFIG_ALLOWS_SSH_PROTOCOL_1")
     return hits, sorted(kinds)
 
 

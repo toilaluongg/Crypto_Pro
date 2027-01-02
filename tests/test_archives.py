@@ -16,8 +16,6 @@ from keynonce_guard.archives import UploadRejected, decompress, expand
 from keynonce_guard.bundle import BundleService
 from keynonce_guard.capture.ingest import CaptureRejected, load_capture_uploads
 from keynonce_guard.config import Settings
-from keynonce_guard.ingest import load_upload
-from keynonce_guard.service import ScanService
 from keynonce_guard.storage import EvidenceStore
 
 LAB = Path(__file__).parents[1] / "corpus" / "pcap" / "lab" / "development" / "tls12-static-rsa"
@@ -110,33 +108,13 @@ def test_compressed_bytes_never_raise_anything_else() -> None:
                 pass
 
 
-@pytest.mark.parametrize(("name", "pack"), [
-    ("p-1.0.tar.gz", lambda e: gzip.compress(tar(e))), ("p-1.0-py3-none-any.whl", zipped),
-    ("p.zip", zipped)])
-def test_source_packages(tmp_path, name, pack) -> None:
-    data = pack({"p/a.py": SOURCE, "p/data/b.zip": b"PK", "p/old.py": b"x = '\xe9'\n",
-                 "p/l1.py": b"# -*- coding: latin-1 -*-\nx = '\xe9'\n", "p/README": b"\0"})
-    notes: list[tuple[str, str]] = []
-    files = load_upload(name, data, settings(tmp_path), notes)
-    assert [f.path for f in files] == ["p/a.py", "p/l1.py"]
-    assert {n[0] for n in notes} == {"p/old.py", "p/data/b.zip"}
-    config = settings(tmp_path)
-    result = ScanService(config, EvidenceStore(config.db_path)).scan_upload(name, data)
-    assert "KN001" in {f.rule_id for f in result.findings}
-    assert {e["path"] for e in result.parse_errors} == {"p/old.py", "p/data/b.zip"}
 
 
-def test_a_large_repository_gives_a_partial_answer(tmp_path) -> None:
-    config = settings(tmp_path, max_ast_nodes=60)
-    data = zipped({"p/tests/test_a.py": b"x = 1\n" * 30, "p/app.py": SOURCE})
-    result = ScanService(config, EvidenceStore(config.db_path)).scan_upload("p.zip", data)
-    assert "KN001" in {f.rule_id for f in result.findings}
-    assert [e["path"] for e in result.parse_errors] == ["p/tests/test_a.py"]
 
 
 def test_mixed_bundle_routes_by_content(tmp_path) -> None:
     config = settings(tmp_path)
     result = BundleService(config, EvidenceStore(config.db_path)).scan_uploads(
         [("evidence.tar.gz", gzip.compress(tar({"net/dump": CAPTURE, "src/a.py": SOURCE})))])
-    assert result.routing == {"net/dump": "capture", "src/a.py": "source"}
+    assert result.routing == {"net/dump": "capture", "src/a.py": "ignored"}
     assert all("error" not in part for part in result.parts.values())

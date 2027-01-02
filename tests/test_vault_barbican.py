@@ -73,7 +73,7 @@ def test_administrator_reading_every_secret_stands_out() -> None:
     scan = HuntScanService(None).scan_uploads
     assert scan([("vault-audit.log", log(*normal))], BASELINE).findings == []
     found = scan([("vault-audit.log", log(*normal, *admin))], BASELINE).findings
-    assert [f.rule_id for f in found] == ["KN021", "KN022"]
+    assert [f.rule_id for f in found] == ["K12.1", "K12.2"]
 
 
 def test_barbican_key_list() -> None:

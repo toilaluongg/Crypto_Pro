@@ -170,8 +170,8 @@ class LegacyProtocols:
             if clear not in seen:
                 seen.add(clear)
                 if clear:
-                    password(at, "tacacs", "TACACS_UNENCRYPTED_FLAG_CLEARTEXT",
-                             client[at + 12 : at + 12 + min(size, 256)])
+                    # encryption switched off: the whole session, login included, is readable
+                    weak(at, "tacacs", "TACACS_UNENCRYPTED_FLAG_CLEARTEXT", False)
                 else:
                     weak(at, "tacacs", "TACACS_MD5_OBFUSCATION_RFC8907", False)
             at += 12 + size

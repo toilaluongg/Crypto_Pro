@@ -92,7 +92,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN030"
+        "K03.4"
       ],
       "events": 1800,
       "sha256": "3bb6b368d66b9ab328e66c3d7a497be2d0272213dd7e9f449fefbbeac23b35ef"
@@ -104,7 +104,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN030"
+        "K03.4"
       ],
       "events": 1800,
       "sha256": "146f6c4de189ae1a20dc9e90c75f432d05c7316708bf099e8a6fc7c93fa8c683"
@@ -116,8 +116,8 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN027",
-        "KN030"
+        "K03.2",
+        "K03.4"
       ],
       "events": 1600,
       "sha256": "bb448c36be9abc0577e84562b81912a036e6e6d3688c492a3dbb665dd2a2ebef"
@@ -129,8 +129,8 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN027",
-        "KN030"
+        "K03.2",
+        "K03.4"
       ],
       "events": 1600,
       "sha256": "ac5de3af8fe06e637588371d965c9859b58119efd339c51eb11b2f1de500eeaa"
@@ -142,7 +142,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN027"
+        "K03.2"
       ],
       "events": 1010,
       "sha256": "73932854875b55b9e488b9e9d35b5ba6fccdc10d30a58e01dda0118baa2c6850"
@@ -154,7 +154,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN027"
+        "K03.2"
       ],
       "events": 1010,
       "sha256": "01e15c924ba9e43a588dc0c820bd980fc32cb9972e983921f0fbc027606bbf2f"
@@ -166,7 +166,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN004"
+        "K01.2"
       ],
       "events": 1600,
       "sha256": "7ff6efd4c3aa24281cf1a948164b949582fe514aa706663729d7baa0b8fb62a0"
@@ -178,7 +178,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN004"
+        "K01.2"
       ],
       "events": 1600,
       "sha256": "47034c26678f53210d87f637e9e60360de6c56fca708673a3a57ee251e14e335"
@@ -190,7 +190,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN026"
+        "K01.4"
       ],
       "events": 3200,
       "sha256": "78eacb12bfef2b2b64935ca0bc2ff685da586cc6318b908eb1362783ff5f96bb"
@@ -202,7 +202,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN026"
+        "K01.4"
       ],
       "events": 3200,
       "sha256": "fb2b81ff88de7517f9e67eec06bbf2c9a973a981fb08a0b742583c4ef009df24"
@@ -214,7 +214,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN026"
+        "K01.4"
       ],
       "events": 800,
       "sha256": "ad8571a544cd3a4c488fcad6016042fa9b810fba7bf35b3f5c4a6ec890d65743"
@@ -226,7 +226,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN026"
+        "K01.4"
       ],
       "events": 2400,
       "sha256": "70bf22a6bca3e1772c1713686083ac1dda148f35d79f9dfe7d0fee386af8722b"
@@ -238,7 +238,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN028"
+        "K03.3"
       ],
       "events": 1800,
       "sha256": "29fd67a97ce023b51a931020269af275fa916eef0e15cd8b4e16813aeb913726"
@@ -250,7 +250,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN028"
+        "K03.3"
       ],
       "events": 1800,
       "sha256": "e6b49a7029453a54559f862bc1c6daa7245091c910b6ec98446b8e9c33ecd0dc"
@@ -262,7 +262,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN001"
+        "K05.1"
       ],
       "events": 804,
       "sha256": "1f72b75d82af024ca7a707a3348904760bc37385484a2f4f709479c12ffde269"
@@ -274,7 +274,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN001"
+        "K05.1"
       ],
       "events": 1206,
       "sha256": "cbcc1e9de16d880e569e9222d6a8c0627b1e1acbbc8ae7bfaf3681b25319e726"
@@ -286,7 +286,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN029"
+        "K06.2"
       ],
       "events": 800,
       "sha256": "c346be8d2a1bf311b5928cedc8d53cfd701b2017bf05edb2cc3cabd6a784167c"
@@ -298,7 +298,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN029"
+        "K06.2"
       ],
       "events": 800,
       "sha256": "bbcdeea7acd46f77fa916143735a8b419e1ab0e1df2f716012c1e2cad386ce0b"
@@ -340,7 +340,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN007"
+        "K02.1"
       ],
       "events": 800,
       "sha256": "e3436b50dea89beba8cfc47e0e425a26eb74949fab93a48471b3b49e5de543bf"
@@ -352,7 +352,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN007"
+        "K02.1"
       ],
       "events": 800,
       "sha256": "6db4411811c04354e7c9cc4ed82ade37b3afee552375e0092bc40905ea3c480a"
@@ -364,7 +364,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN007"
+        "K02.1"
       ],
       "events": 800,
       "sha256": "eeb02f427adc7da6ef40ed1f76bf29e9a05b3591a005cd1f6d1d75e9374e9017"
@@ -376,7 +376,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN007"
+        "K02.1"
       ],
       "events": 800,
       "sha256": "254e0cc4d5bc5d4659ab4c320d7e002981647aeea4b669992a46ba367d3a4fb8"
@@ -388,7 +388,7 @@
       "split": "development",
       "control": false,
       "expected_rules": [
-        "KN055"
+        "K06.3"
       ],
       "events": 3,
       "sha256": "91978dbcc21659ee63e1ad16209507569966730501e2a7411d43ca8c07cfff51"
@@ -400,7 +400,7 @@
       "split": "heldout",
       "control": false,
       "expected_rules": [
-        "KN055"
+        "K06.3"
       ],
       "events": 5,
       "sha256": "e1d51bca4749c9ab2e9afadb35463c17287c17e748865b7e83efb154c40b7490"

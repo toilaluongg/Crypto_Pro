@@ -57,7 +57,7 @@ def _capture_reuse(messages: list[tuple]) -> tuple[set[int], dict[int, set[str]]
     flagged: set[int] = set()
     files: dict[int, set[str]] = {}
     for finding in builder.findings("CS-prop"):
-        if finding.rule_id in {"KN003", "KN004"}:
+        if finding.rule_id in {"K01.1", "K01.2"}:
             key = int(finding.evidence["key_ref"].split("-")[1])
             flagged.add(key)
             files.setdefault(key, set()).update(finding.evidence.get("files", []))
@@ -96,7 +96,7 @@ def test_reuse_after_restart_reports_every_run_involved(key, nonce, later_runs) 
     assert files[key] == {f"run{r}/app.pcapng" for r in [0, *later_runs]}
 
 
-# ------------------------------------------------------------------ telemetry (KN004)
+# ------------------------------------------------------------------ telemetry (K01.2)
 event = st.tuples(st.integers(0, 2), st.integers(0, 6), st.integers(0, 3))  # key, nonce, source
 
 

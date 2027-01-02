@@ -22,7 +22,7 @@ from xml.etree import ElementTree as ET  # DOCTYPE/ENTITY rejected before parsin
 
 # canonical operations
 SECRET_READ = "secret.read"
-SECRET_CREATE = "secret.create"  # context for KN022, raises nothing by itself
+SECRET_CREATE = "secret.create"  # context for K12.2, raises nothing by itself
 KEY_USE = "key.use"
 KEY_DESTROY = "key.destroy"
 KEYFILE_READ = "keyfile.read"

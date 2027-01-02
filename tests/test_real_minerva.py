@@ -1,4 +1,4 @@
-"""Blind real-data check for the KN007 nonce-bias rule, on the Minerva timing datasets (real ECDSA
+"""Blind real-data check for the K02.1 nonce-bias rule, on the Minerva timing datasets (real ECDSA
 signatures from a smartcard and from libgcrypt; corpus/real-blind/minerva, MIT, see ATTRIBUTION.md).
 
 The Minerva leak is a timing side-channel: the nonce VALUES are uniform (mean leading-zero bits ~1.0).

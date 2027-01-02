@@ -209,20 +209,20 @@ class DependencyScanService:
     def _findings(cls, scan_id: str, assessments: list[Assessment]) -> list[Finding]:
         grouped: dict[tuple[str, str, str | None], list[Assessment]] = {}
         for item in assessments:
-            if item.match == "applicable":
+            # only cryptography: an advisory for another component is listed in the assessments
+            # but is not a finding of this tool
+            if item.match == "applicable" and item.crypto_relevant:
                 grouped.setdefault((*item.component.key(), item.component.version), []).append(item)
         findings: list[Finding] = []
         for _, all_items in sorted(grouped.items()):
             items = cls._dedupe(all_items)
             component = items[0].component
-            crypto = any(i.crypto_relevant for i in items)
-            rule = RULES["KN019" if crypto else "KN020"]
+            rule = RULES["K13.1"]
             kev_hits = [i.kev for i in items if i.kev]
             reasons = {"VERSION_IN_ADVISORY_AFFECTED_RANGE"}
             if kev_hits:
                 reasons.add("CISA_KEV_KNOWN_EXPLOITED")
-            if crypto:
-                reasons.add("CRYPTO_RELEVANT_COMPONENT")
+            reasons.add("CRYPTO_RELEVANT_COMPONENT")
             findings.append(Finding(
                 scan_id=scan_id,
                 rule_id=rule.rule_id,

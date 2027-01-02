@@ -148,7 +148,7 @@ def _judged(events: list[AuditEvent], baseline: Baseline) -> list[AuditEvent]:
 
 
 def outside_baseline(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
-    """KN021: secret/key use by a principal or from a region absent from the baseline."""
+    """K12.1: secret/key use by a principal or from a region absent from the baseline."""
     grouped: dict[str, Hit] = {}
     for event in _judged(events, baseline):
         if event.operation not in ACCESS or event.result != SUCCESS or \
@@ -161,7 +161,7 @@ def outside_baseline(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
             reasons.add("REGION_NOT_IN_BASELINE")
         if not reasons:
             continue
-        hit = grouped.setdefault(event.principal, Hit("KN021", set(), [], event.principal))
+        hit = grouped.setdefault(event.principal, Hit("K12.1", set(), [], event.principal))
         hit.reasons |= reasons
         hit.events.append(event)
     return list(grouped.values())
@@ -206,7 +206,7 @@ def _burst_context(events: list[AuditEvent], burst: list[AuditEvent]) -> dict[st
 
 
 def retrieval_burst(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
-    """KN022: one principal touches many distinct secrets/keys within a short window."""
+    """K12.2: one principal touches many distinct secrets/keys within a short window."""
     window = timedelta(seconds=baseline.burst_window_seconds)
     by_principal: dict[str, list[AuditEvent]] = defaultdict(list)
     for event in events:
@@ -237,7 +237,7 @@ def retrieval_burst(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
         if spans:
             stretches = [items[a:b + 1] for a, b in spans]
             hit_events = [e for stretch in stretches for e in stretch]
-            hits.append(Hit("KN022", {"DISTINCT_SECRETS_IN_WINDOW_ABOVE_THRESHOLD"}, hit_events,
+            hits.append(Hit("K12.2", {"DISTINCT_SECRETS_IN_WINDOW_ABOVE_THRESHOLD"}, hit_events,
                             principal, {"distinct_resources": peak,
                                         "window_seconds": baseline.burst_window_seconds,
                                         "threshold": baseline.burst_threshold,
@@ -253,7 +253,7 @@ def retrieval_burst(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
 
 
 def denied_then_success(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
-    """KN023: repeated access-denied on secrets/keys followed by a success."""
+    """K12.3: repeated access-denied on secrets/keys followed by a success."""
     window = timedelta(seconds=baseline.denied_window_seconds)
     by_principal: dict[str, list[AuditEvent]] = defaultdict(list)
     for event in events:
@@ -268,7 +268,7 @@ def denied_then_success(events: list[AuditEvent], baseline: Baseline) -> list[Hi
             if event.result == DENIED:
                 denied.append(event)
             elif event.result == SUCCESS and len(denied) >= baseline.denied_threshold:
-                hits.append(Hit("KN023", {"ACCESS_DENIED_THEN_SUCCEEDED"}, [*denied, event],
+                hits.append(Hit("K12.3", {"ACCESS_DENIED_THEN_SUCCEEDED"}, [*denied, event],
                                 principal, {"denied_count": len(denied),
                                             "window_seconds": baseline.denied_window_seconds}))
                 break
@@ -276,21 +276,21 @@ def denied_then_success(events: list[AuditEvent], baseline: Baseline) -> list[Hi
 
 
 def key_destruction(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
-    """KN024: disable/schedule-delete/purge of keys or secrets by a non-automation principal."""
+    """K12.4: disable/schedule-delete/purge of keys or secrets by a non-automation principal."""
     grouped: dict[str, Hit] = {}
     for event in events:
         if event.operation != KEY_DESTROY or baseline.is_automation(event):
             continue
         reason = ("KEY_OR_SECRET_DESTRUCTION_BY_NON_AUTOMATION" if event.result == SUCCESS
                   else "KEY_OR_SECRET_DESTRUCTION_ATTEMPT_DENIED")
-        hit = grouped.setdefault(event.principal, Hit("KN024", set(), [], event.principal))
+        hit = grouped.setdefault(event.principal, Hit("K12.4", set(), [], event.principal))
         hit.reasons.add(reason)
         hit.events.append(event)
     return list(grouped.values())
 
 
 def unexpected_key_file_access(events: list[AuditEvent], baseline: Baseline) -> list[Hit]:
-    """KN025: a private-key file read/written by a process outside the expected set."""
+    """K12.5: a private-key file read/written by a process outside the expected set."""
     grouped: dict[str, Hit] = {}
     for event in _judged(events, baseline):
         if event.operation not in (KEYFILE_READ, KEYFILE_WRITE):
@@ -298,7 +298,7 @@ def unexpected_key_file_access(events: list[AuditEvent], baseline: Baseline) -> 
         if event.process and event.process in baseline.key_file_processes:
             continue
         key = f"{event.process or 'unknown'}@{event.extra.get('host') or event.source}"
-        hit = grouped.setdefault(key, Hit("KN025", set(), [], key))
+        hit = grouped.setdefault(key, Hit("K12.5", set(), [], key))
         hit.reasons.add("PRIVATE_KEY_FILE_WRITTEN_BY_UNEXPECTED_PROCESS"
                         if event.operation == KEYFILE_WRITE
                         else "PRIVATE_KEY_FILE_READ_BY_UNEXPECTED_PROCESS")

@@ -27,11 +27,11 @@ EPOCH = datetime(2026, 9, 1, tzinfo=UTC)
 FAMILIES = ("good", "weak_prng", "timestamp_seed", "low_entropy_boot", "nonce_reuse",
             "counter_reset", "fork_clone", "truncated_output", "hardcoded_key", "expired_key_use")
 EXPECTED = {
-    "good": [], "weak_prng": ["KN030"], "timestamp_seed": ["KN027", "KN030"],
-    "low_entropy_boot": ["KN027"], "nonce_reuse": ["KN004"], "counter_reset": ["KN026"],
-    "fork_clone": ["KN026"], "truncated_output": ["KN028"], "hardcoded_key": ["KN001"],
-    "expired_key_use": ["KN029"],
-    "sig_nonce_reuse": ["KN007"], "sig_nonce_biased": ["KN007"], "shared_mac": ["KN055"],
+    "good": [], "weak_prng": ["K03.4"], "timestamp_seed": ["K03.2", "K03.4"],
+    "low_entropy_boot": ["K03.2"], "nonce_reuse": ["K01.2"], "counter_reset": ["K01.4"],
+    "fork_clone": ["K01.4"], "truncated_output": ["K03.3"], "hardcoded_key": ["K05.1"],
+    "expired_key_use": ["K06.2"],
+    "sig_nonce_reuse": ["K02.1"], "sig_nonce_biased": ["K02.1"], "shared_mac": ["K06.3"],
 }
 
 

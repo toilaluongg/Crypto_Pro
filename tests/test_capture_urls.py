@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 import base64
-import json
 from datetime import UTC, datetime
-from urllib.parse import quote
 
 import pytest
-from cryptography.fernet import Fernet
 from test_capture import settings
 
 from keynonce_guard.capture.service import CaptureScanService
-from keynonce_guard.storage import EvidenceStore
 from lab.securevault.net import Capture, TcpConnection
 
 
@@ -35,40 +31,10 @@ def scan(tmp_path, *flows, store=None):
     return result.findings
 
 
-def test_key_in_the_url_is_proven_with_the_captured_token(tmp_path) -> None:
-    key = Fernet.generate_key()
-    token = Fernet(key).encrypt(b"lab password")
-    redis = b"*3\r\n$3\r\nSET\r\n$1\r\na\r\n$%d\r\n%s\r\n" % (len(token), token)
-    store = EvidenceStore(tmp_path / "db.sqlite")
-    link = "/note" + "0f" * 16 + "~" + quote(key.decode())
-    form = (f"POST {link} HTTP/1.1\r\nHost: x\r\nContent-Type: application/x-www-form-urlencoded"
-            "\r\nContent-Length: 17\r\n\r\npassword=hunter22").encode()
-    found = scan(tmp_path, (8000, get(link)), (8000, form), (6379, redis), store=store)
-    finding = next(f for f in found if f.rule_id == "KN037")
-    assert finding.status == "dynamic_confirmed"
-    assert finding.evidence["reason_codes"] == ["KEY_IN_URL_OPENS_CAPTURED_DATA"]
-    assert finding.evidence["occurrence_count"] == 2
-    # other findings on the same URL must not carry the key either
-    assert {f.rule_id for f in found} == {"KN018", "KN037"}
-    text = json.dumps([f.model_dump(mode="json") for f in found]).encode()
-    for blob in (text, (tmp_path / "db.sqlite").read_bytes()):
-        assert key.rstrip(b"=") not in blob and b"hunter22" not in blob
-    assert b"{secret}" in text
 
 
-def test_key_shaped_value_without_proof_needs_review(tmp_path) -> None:
-    link = "/share/" + Fernet.generate_key().decode()
-    other = Fernet(Fernet.generate_key()).encrypt(b"x")
-    found = scan(tmp_path, (8000, get(link)), (6379, other))
-    assert [(f.rule_id, f.status) for f in found] == [("KN037", "needs_review")]
 
 
-@pytest.mark.parametrize(("target", "expected"), [
-    ("/login?user=a&password=hunter22", "SECRET_FIELD_IN_URL_QUERY"),
-    ("/v1/items?api_key=CanaryApiKey1234", "API_KEY_IN_URL_QUERY")])
-def test_secret_field_in_the_query(tmp_path, target: str, expected: str) -> None:
-    finding = next(f for f in scan(tmp_path, (8000, get(target))) if f.rule_id == "KN037")
-    assert finding.evidence["reason_codes"] == [expected]
 
 
 @pytest.mark.parametrize("target", [
@@ -89,19 +55,6 @@ def request(header: str = "", body: str = "") -> bytes:
     return f"POST /v1/x HTTP/1.1\r\nHost: x\r\n{header}{kind}\r\n{body}".encode()
 
 
-@pytest.mark.parametrize(("data", "field"), [
-    (request("X-Vault-Token: hvs.CanaryCanaryCanary\r\n"), "xvaulttoken"),
-    (request("X-Auth-Token: gAAAAACanaryCanary\r\n"), "xauthtoken"),
-    (request("PRIVATE-TOKEN: glpat-CanaryCanary\r\n"), "privatetoken"),
-    (request("Api-Key: CanaryCanary\r\n"), "apikey"),
-    (request(body='{"role_id": "5e1b7c", "secret_id": "CanaryCanary"}'), "secretid"),
-    (request(body='{"payload": "Canary", "payload_content_type": "text/plain"}'), "payload"),
-])
-def test_credentials_outside_the_authorization_header(tmp_path, data, field) -> None:
-    findings = scan(tmp_path, (8200, data))
-    assert [f.rule_id for f in findings] == ["KN018"]
-    assert [o["field"] for o in findings[0].evidence["occurrences"]] == [field]
-    assert "Canary" not in json.dumps(findings[0].model_dump(mode="json"))
 
 
 @pytest.mark.parametrize("data", [
@@ -116,11 +69,3 @@ def test_harmless_tokens_and_names_are_silent(tmp_path, data) -> None:
     assert scan(tmp_path, (8200, data)) == []
 
 
-def test_key_handed_to_a_key_manager_in_cleartext(tmp_path) -> None:
-    key = base64.b64encode(bytes(range(32))).decode()
-    body = {"payload": key, "payload_content_type": "application/octet-stream",
-            "payload_content_encoding": "base64", "bit_length": 256}
-    found = scan(tmp_path, (9311, request(body=json.dumps(body))))
-    assert {f.rule_id for f in found} == {"KN009", "KN018"}
-    body["bit_length"] = 128  # not the length of this value
-    assert {f.rule_id for f in scan(tmp_path, (9311, request(body=json.dumps(body))))} == {"KN018"}

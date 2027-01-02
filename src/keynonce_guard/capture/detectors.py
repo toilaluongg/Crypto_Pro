@@ -125,79 +125,26 @@ def detect_application(obs: ObservationSet, builder: FindingBuilder) -> None:
         elif item.ctx.transport == "cleartext":
             reason += "_CLEARTEXT"
         builder.add_ctx(
-            "KN009", f"{item.ctx.server}:{item.kind}:{item.ctx.transport}",
+            "K05.2", f"{item.ctx.server}:{item.kind}:{item.ctx.transport}",
             item.ctx, reason, status, field=item.field_name, key_length=item.length,
             key_fingerprint=item.value_fp,
         )
     _key_exchange(obs, builder)
     _decrypt_oracle(obs, builder)
     _expired_keys(obs, builder)
-    _credentials(obs, builder)
-    _urls(obs, builder)
+    _keys_in_urls(obs, builder)
     _tokens(obs, builder)
 
 
-FIELD_DOUBTS = {"attack": "ATTACK_STRING_SENT_AS_LOGIN", "back": "LOGIN_SENT_BACK_BY_SERVER",
-                "refused": "PASSWORD_REFUSED_BY_SERVER", "form": "PASSWORD_FORM_SHOWN_AGAIN",
-                "error": "LOGIN_ANSWERED_WITH_AN_ERROR",
-                "signed": "TOKEN_OF_A_SIGNED_REQUEST", "page": "TOKEN_BESIDE_A_COOKIE"}
-
-
-def _credentials(obs: ObservationSet, builder: FindingBuilder) -> None:
-    for cred in obs.credentials:
-        # Digest shows a hash, not the password: it can be guessed offline (RFC 7616, 5.12).
-        digest = cred.kind == "HTTP_DIGEST_AUTH_CLEARTEXT"
-        kind = ("HTTP_DIGEST_HASH_OPEN_TO_GUESSING" if digest else
-                "ATTACK_STRING_SENT_AS_LOGIN" if cred.attack else
-                "PASSWORD_REFUSED_BY_SERVER" if cred.refused else
-                "PASSWORD_WITHOUT_ITS_ACCOUNT" if cred.nameless else cred.kind)
-        doubted = cred.attack or cred.refused or cred.nameless
-        open_question = digest or doubted or kind.endswith("_WITHOUT_ANSWER")
-        part = (":digest" if digest else ":attack" if cred.attack else
-                ":refused" if cred.refused else ":nameless" if cred.nameless else
-                ":prompt" if open_question else "")
-        builder.add_ctx("KN018", f"{cred.ctx.server}:{cred.protocol}{part}", cred.ctx, kind,
-                        FindingStatus.NEEDS_REVIEW if open_question else None,
-                        protocol=cred.protocol, credential_fingerprint=cred.value_fp,
-                        **({} if cred.answered else {"login_answer": "none"}))
-    for item in obs.field_credentials:
-        # web pages carry the API keys of maps, weather and social widgets for all to read
-        api_key = item.field_name == "apikey"
-        part, kind = (("api-key", "API_KEY_FIELD_IN_CLEARTEXT_MESSAGE") if api_key else
-                      (item.doubt, FIELD_DOUBTS[item.doubt]) if item.doubt else
-                      ("", "CREDENTIAL_FIELD_IN_CLEARTEXT_MESSAGE"))
-        builder.add_ctx("KN018", f"{item.ctx.server}:field{part and ':' + part}", item.ctx, kind,
-                        FindingStatus.NEEDS_REVIEW if part else None, field=item.field_name,
-                        credential_fingerprint=item.value_fp,
-                        **({} if item.answered else {"login_answer": "none"}))
-    for item in obs.session_cookies:
-        part, kind = (("login", "LOGIN_COOKIE_IN_CLEARTEXT") if item.logged_in else
-                      ("session", "SESSION_COOKIE_IN_CLEARTEXT"))
-        builder.add_ctx("KN018", f"{item.ctx.server}:cookie:{part}", item.ctx, kind,
-                        None if item.logged_in else FindingStatus.NEEDS_REVIEW, field=item.name,
-                        credential_fingerprint=item.value_fp)
-    for item in obs.stored_secrets:
-        builder.add_ctx("KN018", f"{item.ctx.server}:stored:{item.store}", item.ctx,
-                        "STORED_SECRET_SENT_IN_CLEARTEXT" if item.side == "request"
-                        else "STORED_SECRET_RETURNED_IN_CLEARTEXT", store=item.store,
-                        field=item.name, value_fingerprint=item.value_fp)
-
-
-URL_REASONS = {
-    "key_proven": ("KEY_IN_URL_OPENS_CAPTURED_DATA", FindingStatus.DYNAMIC_CONFIRMED),
-    "named_field": ("SECRET_FIELD_IN_URL_QUERY", FindingStatus.DYNAMIC_CONFIRMED),
-    "api_key": ("API_KEY_IN_URL_QUERY", FindingStatus.NEEDS_REVIEW),
-    "key_shaped": ("KEY_SIZED_VALUE_IN_URL", FindingStatus.NEEDS_REVIEW),
-}
-
-
-def _urls(obs: ObservationSet, builder: FindingBuilder) -> None:
+def _keys_in_urls(obs: ObservationSet, builder: FindingBuilder) -> None:
+    """Only a key that opens data of the same capture: a value that merely looks like one is not
+    evidence of a cryptographic weakness."""
     for item in obs.url_secrets:
-        reason, status = URL_REASONS["api_key" if item.kind == "named_field"
-                                     and item.field_name == "apikey" else item.kind]
-        builder.add_ctx("KN037", f"{item.ctx.server}:{item.kind}", item.ctx, reason, status,
-                        field=item.field_name, value_fingerprint=item.value_fp,
-                        transport=item.ctx.transport)
+        if item.kind == "key_proven":
+            builder.add_ctx("K05.2", f"{item.ctx.server}:url", item.ctx,
+                            "KEY_IN_URL_OPENS_CAPTURED_DATA", FindingStatus.DYNAMIC_CONFIRMED,
+                            field=item.field_name, value_fingerprint=item.value_fp,
+                            transport=item.ctx.transport)
 
 
 WEAK_JWT_ALGS = {"none": "JWT_ALG_NONE_UNSIGNED"}
@@ -207,16 +154,8 @@ def _tokens(obs: ObservationSet, builder: FindingBuilder) -> None:
     for token in obs.tokens:
         reason = WEAK_JWT_ALGS.get(token.algorithm.lower())
         if reason:
-            builder.add_ctx("KN017", f"{token.ctx.server}:{token.algorithm.lower()}", token.ctx,
+            builder.add_ctx("K11.1", f"{token.ctx.server}:{token.algorithm.lower()}", token.ctx,
                             reason, algorithm=token.algorithm, token_fingerprint=token.value_fp)
-        if token.ctx.transport == "cleartext":
-            builder.add_ctx("KN018", f"{token.ctx.server}:bearer-token{':refused' * token.refused}",
-                            token.ctx, "TOKEN_REFUSED_BY_SERVER" if token.refused
-                            else "JWT_BEARER_TOKEN_IN_CLEARTEXT" if token.names_somebody
-                            else "JWT_WITHOUT_IDENTITY_IN_CLEARTEXT",
-                            FindingStatus.NEEDS_REVIEW if token.refused else None,
-                            algorithm=token.algorithm, token_fingerprint=token.value_fp,
-                            **({} if token.answered else {"login_answer": "none"}))
 
 
 def _nonce_rules(obs: ObservationSet, builder: FindingBuilder) -> None:
@@ -235,27 +174,27 @@ def _nonce_rules(obs: ObservationSet, builder: FindingBuilder) -> None:
         if len(distinct) >= 2 and len(nonces) == 1:
             for message in distinct:
                 builder.add_ctx(
-                    "KN003", key_ref, message.ctx, "SINGLE_NONCE_FOR_ALL_MESSAGES",
+                    "K01.1", key_ref, message.ctx, "SINGLE_NONCE_FOR_ALL_MESSAGES",
                     FindingStatus.DYNAMIC_CONFIRMED, algorithm=message.algorithm,
                     nonce_fingerprint=message.nonce_fp,
                 )
-            builder.group("KN003", key_ref).details["key_ref"] = key_ref
+            builder.group("K01.1", key_ref).details["key_ref"] = key_ref
         else:
             for nonce_fp, group in nonces.items():
                 if len(group) < 2:
                     continue
                 for message in group:
                     builder.add_ctx(
-                        "KN004", key_ref, message.ctx, "KEY_NONCE_PAIR_REPEATED_ON_WIRE",
+                        "K01.2", key_ref, message.ctx, "KEY_NONCE_PAIR_REPEATED_ON_WIRE",
                         FindingStatus.DYNAMIC_CONFIRMED, algorithm=message.algorithm,
                         nonce_fingerprint=nonce_fp,
                     )
-                builder.group("KN004", key_ref).details["key_ref"] = key_ref
+                builder.group("K01.2", key_ref).details["key_ref"] = key_ref
         hinted = [m for m in distinct if m.time_hint]
         if len(hinted) >= 2:
             for message in hinted:
                 builder.add_ctx(
-                    "KN002", key_ref, message.ctx, f"NONCE_PREFIX_MATCHES_CAPTURE_TIME_"
+                    "K03.1", key_ref, message.ctx, f"NONCE_PREFIX_MATCHES_CAPTURE_TIME_"
                     f"{message.time_hint.upper()}", FindingStatus.STATIC_SUSPICION,
                 )
         for message in distinct:
@@ -267,7 +206,7 @@ def _nonce_rules(obs: ObservationSet, builder: FindingBuilder) -> None:
                 expected = 24
             if expected and message.nonce_len != expected:
                 builder.add_ctx(
-                    "KN008", f"{key_ref}:{alg}", message.ctx, "NONCE_LENGTH_PROFILE_MISMATCH",
+                    "K01.3", f"{key_ref}:{alg}", message.ctx, "NONCE_LENGTH_PROFILE_MISMATCH",
                     FindingStatus.DYNAMIC_CONFIRMED, algorithm=message.algorithm,
                     nonce_length=message.nonce_len, expected_length=expected,
                 )
@@ -278,7 +217,7 @@ def _deterministic(obs: ObservationSet, builder: FindingBuilder) -> None:
     for blob in obs.ciphertexts:
         if blob.repeated_blocks > 0:
             builder.add_ctx(
-                "KN013", blob.key_ref, blob.ctx, "REPEATED_CIPHERTEXT_BLOCKS",
+                "K10.1", blob.key_ref, blob.ctx, "REPEATED_CIPHERTEXT_BLOCKS",
                 algorithm=blob.algorithm, repeated_blocks=blob.repeated_blocks,
                 ciphertext_length=blob.length,
             )
@@ -291,7 +230,7 @@ def _deterministic(obs: ObservationSet, builder: FindingBuilder) -> None:
         if len(messages) >= 2 and len({b.ctx.path for b in senders}) == 1:
             for blob in senders:
                 builder.add_ctx(
-                    "KN013", key_ref, blob.ctx, "IDENTICAL_CIPHERTEXT_ACROSS_MESSAGES",
+                    "K10.1", key_ref, blob.ctx, "IDENTICAL_CIPHERTEXT_ACROSS_MESSAGES",
                     algorithm=blob.algorithm,
                 )
 
@@ -301,7 +240,7 @@ def _key_exchange(obs: ObservationSet, builder: FindingBuilder) -> None:
     for item in obs.key_exchange:
         if item.prime_bits is not None and item.prime_bits < 2048:
             builder.add_ctx(
-                "KN012", f"dh-params:{item.ctx.server}", item.ctx, "DH_PRIME_BELOW_2048",
+                "K08.1", f"dh-params:{item.ctx.server}", item.ctx, "DH_PRIME_BELOW_2048",
                 prime_bits=item.prime_bits, group=item.group,
             )
         if item.public_fp:
@@ -311,7 +250,7 @@ def _key_exchange(obs: ObservationSet, builder: FindingBuilder) -> None:
         if len(sessions) >= 2:
             for item in items:
                 builder.add_ctx(
-                    "KN012", f"reuse:{key}", item.ctx, "EPHEMERAL_PUBLIC_KEY_REUSED",
+                    "K08.1", f"reuse:{key}", item.ctx, "EPHEMERAL_PUBLIC_KEY_REUSED",
                     role=item.role, group=item.group, public_key_fingerprint=item.public_fp,
                 )
 
@@ -327,10 +266,10 @@ def _decrypt_oracle(obs: ObservationSet, builder: FindingBuilder) -> None:
         if (padding and len(labels) >= 2) or len(statuses) >= 2:
             for failure in failures:
                 builder.add_ctx(
-                    "KN014", endpoint, failure.ctx, "DISTINGUISHABLE_DECRYPTION_ERRORS",
+                    "K10.2", endpoint, failure.ctx, "DISTINGUISHABLE_DECRYPTION_ERRORS",
                     http_status=failure.status, error_label=failure.label,
                 )
-            group = builder.group("KN014", endpoint)
+            group = builder.group("K10.2", endpoint)
             group.details["distinct_error_labels"] = sorted(labels)
             group.details["distinct_status_codes"] = sorted(statuses)
 
@@ -343,7 +282,7 @@ def _expired_keys(obs: ObservationSet, builder: FindingBuilder) -> None:
         limit = expiry.get(message.key_ref)
         if limit is not None and message.ctx.ts > limit:
             builder.add_ctx(
-                "KN006", message.key_ref, message.ctx, "KEY_USED_AFTER_DECLARED_EXPIRY",
+                "K06.1", message.key_ref, message.ctx, "KEY_USED_AFTER_DECLARED_EXPIRY",
                 expired_at=datetime.fromtimestamp(limit, UTC).isoformat(),
             )
 
@@ -356,7 +295,7 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
         conn = session.connection
         hello_c, hello_s = session.client_hello, session.server_hello
         if session.sslv2_server:
-            group = builder.group("KN010", f"{conn.server[0]}:{conn.server[1]}:version")
+            group = builder.group("K07.1", f"{conn.server[0]}:{conn.server[1]}:version")
             group.reason_codes.add("SSLV2_VERSION_BELOW_1_2")
             group.details.setdefault("server", f"{conn.server[0]}:{conn.server[1]}")
             group.add(conn.file, session.server_hello_frame, conn.flow, protocol="SSLv2")
@@ -365,7 +304,7 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
             # No answer in the capture, but the client itself says that it cannot do better.
             if judge_clients and hello_c is not None and hello_c.max_version < 0x0303:
                 name = VERSION_NAMES.get(hello_c.max_version, "unknown")
-                group = builder.group("KN010", f"{conn.client[0]}:client-version",
+                group = builder.group("K07.1", f"{conn.client[0]}:client-version",
                                       FindingStatus.NEEDS_REVIEW)
                 group.reason_codes.add("CLIENT_SUPPORTS_ONLY_VERSIONS_BELOW_1_2")
                 group.details.setdefault("endpoints", set()).add(
@@ -411,20 +350,20 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
             group.add(_conn.file, frame_no, _conn.flow, **_details, **extra)
 
         if version < 0x0303:
-            add("KN010", "version", f"{session.protocol}_VERSION_BELOW_1_2")
+            add("K07.1", "version", f"{session.protocol}_VERSION_BELOW_1_2")
         if agreed and suite.kx == "ANON":
-            add("KN010", "anon", "ANONYMOUS_KEY_EXCHANGE_NO_SERVER_AUTHENTICATION")
+            add("K07.1", "anon", "ANONYMOUS_KEY_EXCHANGE_NO_SERVER_AUTHENTICATION")
         if agreed and suite.export:
-            add("KN010", "export", "EXPORT_GRADE_CIPHER_SUITE")
+            add("K07.1", "export", "EXPORT_GRADE_CIPHER_SUITE")
         if agreed and suite.cipher in ("NULL", "RC4", "RC2", "3DES", "DES", "IDEA"):
-            add("KN010", "cipher", f"WEAK_CIPHER_{suite.cipher.replace('-', '_')}")
+            add("K07.1", "cipher", f"WEAK_CIPHER_{suite.cipher.replace('-', '_')}")
         if agreed and suite.kx == "RSA":
-            add("KN010", "pfs", "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT")
+            add("K07.1", "pfs", "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT")
         if agreed and suite.kx in ("DH", "ECDH"):  # RFC 9325 4.1: the key of the certificate, every time
-            add("KN010", "pfs", "NO_FORWARD_SECRECY_STATIC_DH")
+            add("K07.1", "pfs", "NO_FORWARD_SECRECY_STATIC_DH")
         if hello_c is not None and hello_c.max_version >= 0x0303 and version < 0x0303:
             add(
-                "KN011", "downgrade", "SERVER_SELECTED_LOWER_VERSION",
+                "K07.5", "downgrade", "SERVER_SELECTED_LOWER_VERSION",
                 client_max_version=VERSION_NAMES.get(hello_c.max_version, "unknown"),
             )
         if (
@@ -432,13 +371,13 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
             and hello_c.offers_secure_renegotiation
             and EXT_RENEGOTIATION_INFO not in hello_s.extensions
         ):
-            add("KN010", "renegotiation", "SERVER_LACKS_SECURE_RENEGOTIATION_RFC5746")
+            add("K07.1", "renegotiation", "SERVER_LACKS_SECURE_RENEGOTIATION_RFC5746")
         for direction, nonce_frame in session.explicit_nonce_repeats:
-            add("KN004", "tls-gcm-explicit-nonce", "TLS_GCM_EXPLICIT_NONCE_REPEATED",
+            add("K01.2", "tls-gcm-explicit-nonce", "TLS_GCM_EXPLICIT_NONCE_REPEATED",
                 nonce_frame, direction=direction)
         ske = session.server_key_exchange
         if ske and ske.prime_bits is not None and ske.prime_bits < 2048:
-            add("KN012", "dh", "TLS_DHE_PRIME_BELOW_2048", session.ske_frame or frame,
+            add("K08.1", "dh", "TLS_DHE_PRIME_BELOW_2048", session.ske_frame or frame,
                 prime_bits=ske.prime_bits)
         public = hello_s.key_share_public or (ske.public if ske else None)
         if public:
@@ -450,7 +389,7 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
     for key, items in server_keys.items():
         if len(items) >= 2:
             for session in items:
-                group = builder.group("KN012", f"tls-reuse:{key}")
+                group = builder.group("K08.1", f"tls-reuse:{key}")
                 group.reason_codes.add("TLS_SERVER_EPHEMERAL_KEY_REUSED")
                 group.details["public_key_fingerprint"] = key.rsplit(":", 1)[-1]
                 group.add(session.connection.file, session.server_hello_frame,
@@ -458,7 +397,7 @@ def detect_tls(sessions: list[TlsSession], fp: Fingerprinter, builder: FindingBu
     for key, items in randoms.items():
         if len(items) >= 2:
             for session in items:
-                group = builder.group("KN012", f"random:{key}")
+                group = builder.group("K08.1", f"random:{key}")
                 group.reason_codes.add("TLS_SERVER_RANDOM_REPEATED")
                 group.add(session.connection.file, session.server_hello_frame,
                           session.connection.flow)
@@ -514,7 +453,7 @@ def _point_checks(session: TlsSession, add) -> None:
         # The handshake finishing means the peer derived a shared secret from the bad point.
         reason = "EC_POINT_NOT_ON_CURVE_ACCEPTED" if not session.unfinished \
             else "EC_POINT_NOT_ON_CURVE_REJECTED"
-        add("KN012", f"point:{who}:{group:04x}", reason, frame_no or 0,
+        add("K08.1", f"point:{who}:{group:04x}", reason, frame_no or 0,
             status=FindingStatus.NEEDS_REVIEW, sent_by=who, checked_by=peer,
             group=f"0x{group:04X}")
 
@@ -541,21 +480,21 @@ def _certificate_checks(session: TlsSession, server: str, add) -> None:
     if isinstance(public_key, (rsa.RSAPublicKey, dsa.DSAPublicKey)):
         bits = public_key.key_size
         if bits < 2048:
-            add("KN015", f"cert:{digest}", "CERT_RSA_KEY_BELOW_2048", frame, key_bits=bits,
+            add("K09.1", f"cert:{digest}", "CERT_RSA_KEY_BELOW_2048", frame, key_bits=bits,
                 certificate_digest=digest)
     elif isinstance(public_key, ec.EllipticCurvePublicKey) and public_key.key_size < 224:
-        add("KN015", f"cert:{digest}", "CERT_EC_KEY_TOO_SMALL", frame,
+        add("K09.1", f"cert:{digest}", "CERT_EC_KEY_TOO_SMALL", frame,
             key_bits=public_key.key_size, certificate_digest=digest)
     if hash_alg is not None and hash_alg.name in ("sha1", "md5"):
-        add("KN015", f"cert:{digest}", f"CERT_SIGNED_WITH_{hash_alg.name.upper()}", frame,
+        add("K09.1", f"cert:{digest}", f"CERT_SIGNED_WITH_{hash_alg.name.upper()}", frame,
             certificate_digest=digest)
     if observed_at < EARLIEST_CLOCK:
         pass  # the capture has no real clock (anonymised or a device without time)
     elif not_after_dt.timestamp() < observed_at:
-        add("KN015", f"cert:{digest}", "CERT_EXPIRED_AT_CAPTURE_TIME", frame,
+        add("K09.1", f"cert:{digest}", "CERT_EXPIRED_AT_CAPTURE_TIME", frame,
             not_after=not_after_dt.isoformat(), certificate_digest=digest)
     if EARLIEST_CLOCK < observed_at < not_before:
-        add("KN015", f"cert:{digest}", "CERT_NOT_YET_VALID_AT_CAPTURE_TIME", frame,
+        add("K09.1", f"cert:{digest}", "CERT_NOT_YET_VALID_AT_CAPTURE_TIME", frame,
             certificate_digest=digest)
     # OpenSSL error 26: a certificate whose EKU leaves out serverAuth (a client certificate) must not
     # end a server's chain. A finished handshake with it shows the client does not check purpose.
@@ -565,13 +504,13 @@ def _certificate_checks(session: TlsSession, server: str, add) -> None:
         usage = None
     if usage is not None and x509.oid.ExtendedKeyUsageOID.SERVER_AUTH not in usage \
             and x509.oid.ExtendedKeyUsageOID.ANY_EXTENDED_KEY_USAGE not in usage:
-        add("KN015", f"cert-purpose:{digest}", "SERVER_CERT_WITHOUT_SERVER_AUTH", frame,
+        add("K09.1", f"cert-purpose:{digest}", "SERVER_CERT_WITHOUT_SERVER_AUTH", frame,
             status=FindingStatus.NEEDS_REVIEW, certificate_digest=digest,
             handshake="finished" if not session.unfinished else "not_finished")
     sni = session.client_hello.sni if session.client_hello else None
     # An IP literal in SNI is invalid (RFC 6066) and tells us nothing about the intended name.
     if sni and not _is_ip(sni) and not _name_matches(cert, sni):
-        add("KN015", f"cert-name:{digest}", "CERT_NAME_DOES_NOT_MATCH_SNI", frame,
+        add("K09.1", f"cert-name:{digest}", "CERT_NAME_DOES_NOT_MATCH_SNI", frame,
             status=FindingStatus.NEEDS_REVIEW, certificate_digest=digest, sni=sni[:100])
 
 
@@ -584,7 +523,7 @@ def _quantum_check(cert: x509.Certificate, session: TlsSession, add) -> None:
     recorded today. The two are chosen separately, so one does not show the other."""
     group = session.server_hello.key_share_group if session.server_hello else None
     if group in CLASSICAL_GROUPS and _PQ_SIGNATURE.match(cert.public_key_algorithm_oid.dotted_string):
-        add("KN010", "quantum", "PQ_CERTIFICATE_WITH_CLASSICAL_KEY_EXCHANGE",
+        add("K07.1", "quantum", "PQ_CERTIFICATE_WITH_CLASSICAL_KEY_EXCHANGE",
             session.server_hello_frame, status=FindingStatus.NEEDS_REVIEW,
             key_exchange_group=CLASSICAL_GROUPS[group])
 
@@ -623,7 +562,7 @@ def _name_matches(cert: x509.Certificate, host: str) -> bool:
 
 
 def detect_exchanges(found: list[WeakExchange], builder: FindingBuilder,
-                     rule_id: str = "KN038") -> None:
+                     rule_id: str = "K07.3") -> None:
     for item in found:
         group = builder.group(rule_id, f"{item.server}:{item.reason}",
                               None if item.confirmed else FindingStatus.NEEDS_REVIEW)
@@ -642,7 +581,7 @@ def detect_ssh(sessions: list[SshSession], builder: FindingBuilder) -> None:
         def add(key: str, reason: str, frame: int, status: FindingStatus | None = None,
                 *, _server: str = server, _conn: Any = conn, _banner: str = banner,
                 **extra: Any) -> None:
-            group = builder.group("KN016", f"{_server}:{key}", status)
+            group = builder.group("K07.2", f"{_server}:{key}", status)
             group.reason_codes.add(reason)
             group.details.setdefault("server", _server)
             group.details.setdefault("protocol", "SSH")

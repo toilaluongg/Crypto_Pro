@@ -41,7 +41,7 @@ def evaluate_hunt(corpus: Path) -> dict[str, Any]:
     return {
         "experiment": manifest["experiment"],
         "note": manifest["note"],
-        "decision_unit": "(case, rule) pairs over KN021-KN025",
+        "decision_unit": "(case, rule) pairs over K12.1-K12.5",
         "case_count": len(cases),
         "cases_passed": sum(c["passed"] for c in cases),
         "overall": {**_metrics(**counts), "ci95": confusion_ci(**counts)},

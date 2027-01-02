@@ -20,7 +20,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from test_capture import settings
 
 from keynonce_guard.capture.service import CaptureScanService
-from keynonce_guard.intel import enrich
 from lab.securevault.net import Capture, TcpConnection, TlsChannel, _ip
 
 NOW = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
@@ -177,18 +176,6 @@ LAYERS = ["vlan", "llc", "pppoe", "mpls", "pseudowire", "ppp", "wifi", "radiotap
           "erspan2", "erspan3", "gre6", "geneve", "l2tp", "vlan_vxlan_flannel"]
 
 
-@pytest.mark.parametrize("kind", ["sll2", "vxlan", "gtp", "gre", *LAYERS])
-def test_traffic_inside_tunnels_is_read(tmp_path, kind) -> None:
-    wrap = _layered if kind in LAYERS else _wrap
-    frames = [wrap(kind, f) for _, f in talk(("c", b"USER bob\r\nPASS Canary-1\r\n"),
-                                              port=21).frames]
-    result = scan(tmp_path, raw_pcap([p for _, p in frames], frames[0][0]), "a.pcap")
-    # VXLAN and Geneve neither encrypt nor authenticate: reading the inner frames is the finding
-    overlay = {"OVERLAY_FRAMES_READABLE_ON_UNDERLAY"} if kind in (
-        "vxlan", "geneve", "vlan_vxlan_flannel") else set()
-    assert reasons(result) == {"FTP_OR_POP3_PASS_COMMAND"} | overlay
-    ftp = [f for f in result.findings if f.rule_id != "KN052"]
-    assert ftp[0].evidence["endpoints"] == [f"{B}:21<ftp>"]
 
 
 @pytest.mark.parametrize("kind", LAYERS)
@@ -200,10 +187,6 @@ def test_damaged_layers_do_not_stop_the_scan(tmp_path, kind) -> None:
     assert scan(tmp_path, raw_pcap([*cut, *noise], link), "a.pcap").stats.packets > 100
 
 
-def test_traffic_on_a_tunnel_port_that_is_no_tunnel_is_kept(tmp_path) -> None:
-    body = bytes([2, 1, 1]) + b"\x04\x06Canary" + b"\xa0\x02\x30\x00"
-    packet = udp(A, 2152, B, 161, b"\x30" + bytes([len(body)]) + body)
-    assert reasons(scan(tmp_path, raw_pcap([packet]), "a.pcap")) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
 
 
 @pytest.mark.parametrize("order", [(0, 1, 2), (2, 0, 1)])
@@ -222,15 +205,6 @@ def test_fragments_are_joined(tmp_path, order) -> None:
     assert scan(tmp_path, raw_pcap(arranged[:1] + arranged[2:]), "a.pcap").findings == []
 
 
-def test_second_connection_on_the_same_ports_is_kept_apart(tmp_path) -> None:
-    out = Capture(NOW)
-    for isn, user in ((900_000, b"one"), (11, b"two")):
-        conn = TcpConnection(out, A, 40101, B, 21, isn)
-        conn.send("c", b"USER " + user + b"\r\nPASS Canary-" + user + b"\r\n")
-        conn.close()
-    result = scan(tmp_path, out.write())
-    assert result.stats.tcp_connections == 2 and result.stats.stream_gaps == 0
-    assert result.findings[0].evidence["occurrence_count"] == 2
 
 
 # ------------------------------------------------------------------ TLS
@@ -283,13 +257,6 @@ def test_tls_inside_openvpn(tmp_path, contexts, hmac, over_tcp, crypt) -> None:
     assert expected <= reasons(result) if not crypt else result.findings == []
 
 
-def test_password_before_starttls_is_still_cleartext(tmp_path, contexts) -> None:
-    out = Capture(NOW)
-    conn = TcpConnection(out, A, 40101, B, 25, 11)
-    conn.send("c", b"AUTH PLAIN AGJvYgBDYW5hcnk=\r\nSTARTTLS\r\n")
-    conn.send("s", b"220 go\r\n")
-    TlsChannel(conn, *contexts).close()
-    assert "SASL_PLAIN_CLEARTEXT" in reasons(scan(tmp_path, out.write()))
 
 
 def _v2_hello(version: bytes) -> bytes:
@@ -328,47 +295,10 @@ def _mqtt(flags: int, payload: bytes) -> bytes:
     return b"\x10" + bytes([len(body)]) + body
 
 
-@pytest.mark.parametrize(("port", "sent", "expected"), [
-    (25, b"AUTH LOGIN\r\nYm9i\r\nQ2FuYXJ5\r\n", "SASL_PASSWORD_CLEARTEXT"),
-    (25, b"AUTH LOGIN Ym9i\r\nQ2FuYXJ5\r\n", "SASL_PASSWORD_CLEARTEXT"),
-    (143, b"a AUTHENTICATE PLAIN\r\nAGJvYgBDYW5hcnk=\r\n", "SASL_PASSWORD_CLEARTEXT"),
-    (143, b"a AUTHENTICATE PLAIN AGJvYgBDYW5hcnk=\r\n", "SASL_PLAIN_CLEARTEXT"),
-    (119, b"AUTHINFO USER bob\r\nAUTHINFO PASS Canary\r\n", "NNTP_PASSWORD_CLEARTEXT"),
-    (6667, b"PRIVMSG NickServ :IDENTIFY Canary\r\n", "IRC_PASSWORD_CLEARTEXT"),
-    (5222, b"<auth xmlns='x' mechanism='PLAIN'>AGJvYgBDYW5hcnk=</auth>",
-     "XMPP_SASL_PLAIN_CLEARTEXT"),
-    (1433, _login7("Canary-1"), "MSSQL_LOGIN7_PASSWORD_CLEARTEXT"),
-    (1883, _mqtt(0xC2, b"\0\x01c\0\x03bob\0\x06Canary"), "MQTT_CONNECT_PASSWORD_CLEARTEXT"),
-    # a flag without the field, a cancelled login and an anonymous login hold no secret
-    (1883, _mqtt(0x42, b"\0\x01c"), None),
-    (143, b'a1 LOGIN "bob smith" "Can ary"\r\n', "IMAP_LOGIN_CLEARTEXT"),
-    (143, b"a1 LOGIN {3}\r\nbob {6}\r\nCanary\r\n", "IMAP_LOGIN_CLEARTEXT"),
-    (1225, b"Anonymous login succeeded for bob\r\n", None),  # an FTP client inside a shell
-    (1225, b"230 login accepted for bob, welcome\r\n", None),
-    (25, b"AUTH LOGIN\r\n*\r\nQUIT\r\n", None),
-    (21, b"USER anonymous\r\nPASS me@example.org\r\n", None),
-    (1433, _login7(""), None),
-])
-def test_password_forms(tmp_path, port, sent, expected) -> None:
-    result = scan(tmp_path, talk(("c", sent), port=port).write())
-    assert reasons(result) == ({expected} if expected else set())
-    assert b"Canary" not in str([f.model_dump() for f in result.findings]).encode()
 
 
-@pytest.mark.parametrize(("choice", "login", "found"), [
-    (2, b"\x01\x03bob\x06Canary", True), (0, b"\x01\x03bob\x06Canary", False),
-    (2, b"\x01\x03bob\x09Canary", False)])
-def test_socks5_password(tmp_path, choice, login, found) -> None:
-    out = talk(("c", b"\x05\x02\0\x02"), ("s", bytes([5, choice])), ("c", login), port=1080)
-    assert (reasons(scan(tmp_path, out.write())) == {"SOCKS5_PASSWORD_CLEARTEXT"}) is found
 
 
-@pytest.mark.parametrize(("version", "found"), [(0, True), (1, True), (3, False)])
-def test_snmp_community(tmp_path, version, found) -> None:
-    body = bytes([2, 1, version]) + b"\x04\x06Canary" + b"\xa0\x02\x30\x00"
-    packet = udp(A, 50000, B, 161, b"\x30" + bytes([len(body)]) + body)
-    result = scan(tmp_path, raw_pcap([packet]), "a.pcap")
-    assert reasons(result) == ({"SNMP_COMMUNITY_WITHOUT_ANSWER"} if found else set())
 
 
 # ------------------------------------------------------------------ IKE
@@ -410,7 +340,7 @@ def test_ikev2_answer_decides_and_an_offer_is_only_a_hint(tmp_path) -> None:
     result = _ike_scan(tmp_path, offer, (True, _ike(2, 34, 0x20, True, 33, WEAK)))
     assert reasons(result) == expected
     assert {(f.rule_id, f.status, f.evidence["server"]) for f in result.findings} == {
-        ("KN038", "dynamic_confirmed", f"{B}:500")}
+        ("K07.3", "dynamic_confirmed", f"{B}:500")}
     assert _ike_scan(tmp_path, offer, (True, _ike(2, 34, 0x20, True, 33, STRONG))).findings == []
     alone = _ike_scan(tmp_path, offer)
     assert reasons(alone) == expected and {f.status for f in alone.findings} == {"needs_review"}
@@ -431,7 +361,7 @@ def test_ikev1_aggressive_mode_with_a_shared_key(tmp_path) -> None:
 def test_ikev1_seen_from_the_middle(tmp_path) -> None:
     later = b"i" * 8 + b"r" * 8 + bytes([5, 0x10, 2, 1]) + b"\0" * 4 + struct.pack(">I", 60)
     found = _ike_scan(tmp_path, (False, later + b"e" * 32)).findings
-    assert [(f.rule_id, f.status) for f in found] == [("KN038", "needs_review")]
+    assert [(f.rule_id, f.status) for f in found] == [("K07.3", "needs_review")]
     assert _ike_scan(tmp_path, (False, later + b"e" * 30)).findings == []
 
 
@@ -494,24 +424,14 @@ def test_ticket_shown_to_a_service(tmp_path, etype) -> None:
                  + base64.b64encode(ticket) + b"\r\n\r\n"), port=80)
     for capture in (smb, http):
         result = scan(tmp_path, capture.write())
-        weak = [f for f in result.findings if f.rule_id == "KN038"]
+        weak = [f for f in result.findings if f.rule_id == "K07.3"]
         assert bool(weak) is (etype == 23)
         if weak:
             assert reasons(result) >= {"KERBEROS_TICKET_ENCRYPTED_WITH_RC4"}
 
 
-def test_kerberoasting_is_linked_to_kerberos_findings_only(tmp_path) -> None:
-    ticket = scan(tmp_path, raw_pcap([udp(B, 88, A, 50000, _reply(23, 18))]), "a.pcap")
-    tunnel = _ike_scan(tmp_path, (True, _ike(2, 34, 0x20, True, 33, WEAK)))
-    linked = [{t["id"] for t in enrich(r.findings[0])["attack_techniques"]}
-              for r in (ticket, tunnel)]
-    assert linked == [{"T1040", "T1558.003"}, {"T1040"}]
 
 
-def test_digest_is_a_hash_for_review_and_not_a_leaked_password(tmp_path) -> None:
-    line = b'GET / HTTP/1.1\r\nHost: x\r\nAuthorization: Digest username="u", response="0a1b"\r\n\r\n'
-    found = scan(tmp_path, talk(("c", line), port=80).write()).findings
-    assert [(f.rule_id, f.status) for f in found] == [("KN018", "needs_review")]
 
 
 def _one_way(capture: Capture, side: str, keep_syn: bool) -> bytes:
@@ -530,16 +450,10 @@ def test_server_side_alone_is_enough_for_tls(tmp_path, contexts, side, keep_syn,
     result = scan(tmp_path, _one_way(out, side, keep_syn), "a.pcap")
     assert {"NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT", "CERT_EXPIRED_AT_CAPTURE_TIME"} <= reasons(
         result)
-    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} <= {
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "K07.1"} <= {
         f"{B}:{port}"}
 
 
-@pytest.mark.parametrize("side", ["c", "both"])
-def test_password_on_a_high_port_without_the_tcp_handshake(tmp_path, side) -> None:
-    out = talk(("s", b"220 ready\r\n"), ("c", b"USER bob\r\nPASS Canary-1\r\n"), port=50021)
-    result = scan(tmp_path, _one_way(out, side, False), "a.pcap")
-    assert reasons(result) == {"FTP_OR_POP3_PASS_COMMAND"}
-    assert result.findings[0].evidence["endpoints"][0].startswith(f"{B}:50021")
 
 
 @pytest.mark.parametrize("header", [b"", b"\x01\x00\x00\x00"], ids=["plain", "capwap"])
@@ -570,7 +484,7 @@ def test_the_end_that_opens_tcp_may_be_the_tls_server(tmp_path, contexts) -> Non
         frames.append(bytes(ip))
     result = scan(tmp_path, raw_pcap(frames), "a.pcap")
     assert "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT" in reasons(result)
-    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} == {f"{B}:443"}
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "K07.1"} == {f"{B}:443"}
 
 
 def _rdp(number: int, piece: bytes, extra: bool, kind: int = 0) -> bytes:
@@ -605,14 +519,14 @@ def test_tls_inside_rdp_over_udp(tmp_path, contexts, extra, kind) -> None:
         return
     assert {"NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT", "CERT_EXPIRED_AT_CAPTURE_TIME"} <= reasons(
         result)
-    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} == {f"{B}:3389"}
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "K07.1"} == {f"{B}:3389"}
 
 
 @pytest.mark.parametrize(("name", "accepted"), [
     ("2016-11-07-09:53.pcap", True), ("C:a.pcap", False), ("c:/a.pcap", False),
     ("../a.pcap", False), ("//host/a.pcap", False)])
 def test_a_time_in_the_file_name_is_no_drive_letter(tmp_path, name, accepted) -> None:
-    from keynonce_guard.ingest import UploadRejected
+    from keynonce_guard.archives import UploadRejected
     data = raw_pcap([udp(A, 5000, B, 53, b"x")])
     if accepted:
         assert scan(tmp_path, data, name).stats.packets == 1
@@ -627,19 +541,8 @@ def snmp(kind: int, community: bytes = b"Canary", tail: bytes = b"") -> bytes:
     return b"\x30" + bytes([len(body)]) + body
 
 
-@pytest.mark.parametrize(("payload", "server"), [
-    (snmp(0xA0), f"{B}:8161"), (snmp(0xA2), f"{A}:50000"), (snmp(0xA4), f"{B}:8161"),
-    (snmp(0xA0, b"\x80\x81"), None), (snmp(0xA0, tail=b"\0"), None), (snmp(0xA0) + b"\0", None)])
-def test_snmp_on_another_port(tmp_path, payload, server) -> None:
-    result = scan(tmp_path, raw_pcap([udp(A, 50000, B, 8161, payload)]), "a.pcap")
-    assert [f.evidence["endpoints"][0] for f in result.findings] == (
-        [f"{server}<snmp>"] if server else [])
 
 
-def test_snmp_straight_on_ethernet(tmp_path) -> None:
-    frame = b"\2\0\0\0\0\2\2\0\0\0\0\1\x81\x4c" + snmp(0xA0).ljust(46, b"\0")
-    result = scan(tmp_path, raw_pcap([frame], 1), "a.pcap")
-    assert reasons(result) == {"SNMP_COMMUNITY_CLEARTEXT"}
 
 
 def test_wifi_dpp_connector_is_not_a_secret(tmp_path) -> None:

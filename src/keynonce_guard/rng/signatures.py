@@ -1,4 +1,4 @@
-"""Adapter: scan a set of real ECDSA/DSA signatures for nonce reuse with the existing KN007 detector.
+"""Adapter: scan a set of real ECDSA/DSA signatures for nonce reuse with the existing K02.1 detector.
 
 A signature exposes (z, s, r). The nonce k is secret, but r = (k·G).x is a public, deterministic
 function of k, so two signatures share r exactly when they shared the nonce. Fingerprinting r
@@ -25,7 +25,7 @@ GROUP_BITS = {"secp256k1": 256, "ecdsa-secp256k1": 256, "p256": 256, "ecdsa-p256
 
 def signatures_to_events(rows: Iterable[tuple[int, int, int]], signer: str,
                          profile: str = "ecdsa-secp256k1") -> list[dict]:
-    """Turn (z, s, r) signature tuples from one signer into signing-telemetry events the KN007
+    """Turn (z, s, r) signature tuples from one signer into signing-telemetry events the K02.1
     detector consumes. `signer` is any stable label for the key; it is hashed, not stored raw."""
     kid = key_id(signer)
     width = GROUP_BITS.get(profile.lower(), 256)

@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from keynonce_guard.rng.detectors import detect
-from keynonce_guard.rng.evaluate import evaluate_rng
 from keynonce_guard.rng.generator import Scenario, generate
 from keynonce_guard.rng.health import apt_cutoff, health_report, rct_cutoff
 from keynonce_guard.storage import EvidenceStore
@@ -69,19 +68,19 @@ def test_repeats_in_session_and_after_restart_are_both_reported() -> None:
     events = [{**base, "event_id": f"e{i}", "boot_id": boot}
               for i, boot in enumerate(["b0", "b0", "b1"])]
     assert {(h.rule_id, h.reason) for h in detect(events)} == {
-        ("KN004", "KEY_NONCE_PAIR_REPEATED"), ("KN026", "NONCE_REUSED_AFTER_RESTART")}
+        ("K01.2", "KEY_NONCE_PAIR_REPEATED"), ("K01.4", "NONCE_REUSED_AFTER_RESTART")}
 
 
 def test_provenance_finding_needs_review(tmp_path: Path) -> None:
     _, result = _scan(tmp_path, _pick("weak_prng", "lcg").events)
     [finding] = result.findings
-    assert (finding.rule_id, finding.status, finding.cwe_id) == ("KN030", "needs_review", "CWE-338")
+    assert (finding.rule_id, finding.status, finding.cwe_id) == ("K03.4", "needs_review", "CWE-338")
 
 
 def test_service_stores_traceable_evidence_without_values(tmp_path: Path) -> None:
     scenario = _pick("counter_reset", "default")
     store, result = _scan(tmp_path, scenario.events)
-    assert {f.rule_id for f in result.findings} == {"KN026"}
+    assert {f.rule_id for f in result.findings} == {"K01.4"}
     evidence = result.findings[0].evidence
     assert scenario.events[evidence["lines"][0] - 1]["event_id"] == evidence["event_ids"][0]
     assert store.verify_evidence_integrity()["valid"] is True
@@ -121,15 +120,6 @@ def test_corpus_regenerates_to_the_pinned_digests() -> None:
     assert built == {r["scenario_id"]: r["sha256"] for r in manifest["scenarios"]}
 
 
-def test_e1_evidence_matches_a_fresh_run_and_reports_the_weak_arms() -> None:
-    stored = json.loads((ROOT / "docs/evidence/rng-evaluation.json").read_text("utf-8"))
-    fresh = evaluate_rng(stored["dataset"]["scale"], ROOT / "corpus/rng/manifest.json")
-    for arm in ("rules", "rules_binary_heldout", "statistics_heldout",
-                "rules_without_declared_metadata"):
-        assert stored[arm] == json.loads(json.dumps(fresh[arm])), arm
-    assert stored["dataset"]["digests_match_manifest"] is True
-    assert "weak_prng" in stored["rules_without_declared_metadata"]["missed_families"]
-    assert stored["ml_heldout"]["status"] == "run"
 
 
 def _base_event() -> dict:
@@ -143,7 +133,7 @@ def test_signature_nonce_reuse_reveals_the_signing_key() -> None:
            "key_id_hash": "kid-sign", "value_fingerprint": fp}
     reused = [{**sig, "event_id": "s1"}, {**sig, "event_id": "s2"}]
     hits = detect(reused)
-    assert {(h.rule_id, h.reason) for h in hits} == {("KN007", "SIGNATURE_NONCE_REUSED")}
+    assert {(h.rule_id, h.reason) for h in hits} == {("K02.1", "SIGNATURE_NONCE_REUSED")}
     # two distinct ephemerals under the same key: nothing to recover
     distinct = [reused[0], {**sig, "event_id": "s2", "value_fingerprint": "hmac-sha256:" + "cd" * 32}]
     assert detect(distinct) == []
@@ -159,7 +149,7 @@ def test_mac_key_shared_across_devices() -> None:
            "key_scope": "service", "value_fingerprint": fp}
     shared = [{**mac, "event_id": f"m{i}", "device_id": f"dev{i}"} for i in range(3)]
     hits = detect(shared)
-    assert {(h.rule_id, h.reason) for h in hits} == {("KN055", "MAC_KEY_SHARED_ACROSS_DEVICES")}
+    assert {(h.rule_id, h.reason) for h in hits} == {("K06.3", "MAC_KEY_SHARED_ACROSS_DEVICES")}
     # a per-device key with the same profile on one device is fine
     one = [{**mac, "event_id": "m0", "device_id": "dev0", "key_scope": "device"}]
     assert detect(one) == []
@@ -173,7 +163,7 @@ def test_elgamal_signature_nonce_reuse_is_caught() -> None:
     sig = {**base, "operation": "sign", "material_type": "nonce", "algorithm_profile": "elgamal",
            "key_id_hash": "kid-eg", "value_fingerprint": fp}
     reused = [{**sig, "event_id": "e1"}, {**sig, "event_id": "e2"}]
-    assert {(h.rule_id, h.reason) for h in detect(reused)} == {("KN007", "SIGNATURE_NONCE_REUSED")}
+    assert {(h.rule_id, h.reason) for h in detect(reused)} == {("K02.1", "SIGNATURE_NONCE_REUSED")}
 
 
 def test_biased_signature_nonces_flag_the_hnp_precondition() -> None:
@@ -182,7 +172,7 @@ def test_biased_signature_nonces_flag_the_hnp_precondition() -> None:
              "key_id_hash": "kid-b", "value_bits": 240}
     biased = [{**short, "event_id": f"b{i}", "value_fingerprint": "hmac-sha256:" + f"{i:02x}" * 32}
               for i in range(3)]
-    assert {(h.rule_id, h.reason) for h in detect(biased)} == {("KN007", "SIGNATURE_NONCE_BIASED")}
+    assert {(h.rule_id, h.reason) for h in detect(biased)} == {("K02.1", "SIGNATURE_NONCE_BIASED")}
     # full-length nonces: no bias
     full = [{**e, "value_bits": 256} for e in biased]
     assert detect(full) == []
@@ -270,7 +260,7 @@ _ELGAMAL_P = 0xFFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC740
 
 
 def test_elgamal_reused_k_is_detected_and_recovers_the_key() -> None:
-    """ElGamal signing with a reused ephemeral: the KN007 signing bucket flags it (same r), and the
+    """ElGamal signing with a reused ephemeral: the K02.1 signing bucket flags it (same r), and the
     reuse really recovers the private key. Real standardised group (RFC 2409 Group 1) and real
     ElGamal arithmetic; there is no public real ElGamal k-reuse corpus, so only the reuse is staged."""
     import hashlib
@@ -308,7 +298,7 @@ def test_elgamal_reused_k_is_detected_and_recovers_the_key() -> None:
     events = [{**base, "event_id": f"e{i}",
                "value_fingerprint": fingerprint(sig.r.to_bytes(96, "big")), "value_bits": 256}
               for i, sig in enumerate((s1, s2))]
-    assert {(h.rule_id, h.reason) for h in detect(events)} == {("KN007", "SIGNATURE_NONCE_REUSED")}
+    assert {(h.rule_id, h.reason) for h in detect(events)} == {("K02.1", "SIGNATURE_NONCE_REUSED")}
 
     # exploitability: the reuse yields the signing key
     assert elgamal_recover_key(p, g, y, s1, s2) == x

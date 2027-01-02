@@ -1,4 +1,4 @@
-"""KN022 tells a person what to look at, and stays whatever the caller claims to be."""
+"""K12.2 tells a person what to look at, and stays whatever the caller claims to be."""
 
 import json
 
@@ -36,7 +36,7 @@ def data(records):
 def burst(records):
     events, _ = parse_log("a.json", data(records))
     return next((h for h in run_analytics(events, learn_baseline(events))
-                 if h.rule_id == "KN022"), None)
+                 if h.rule_id == "K12.2"), None)
 
 
 def test_a_thief_who_claims_to_be_terraform_is_still_reported() -> None:
@@ -76,8 +76,8 @@ def test_creating_secrets_alone_raises_nothing() -> None:
 def test_the_report_asks_about_the_tools_and_hides_the_names() -> None:
     finding = next(f for f in HuntScanService(None).scan_uploads([("a.json", data(
         created(12) + read([f"Canary-{n}" for n in range(12)])))]).findings
-        if f.rule_id == "KN022")
-    said = assess("KN022", finding.evidence)
+        if f.rule_id == "K12.2")
+    said = assess("K12.2", finding.evidence)
     assert said["class"] == "unproven" and "terraform đọc 12" in said["question"]
     assert "12 secret đã đọc do chính tài khoản này tạo" in said["question"]
     assert "Canary" not in json.dumps([finding.evidence, said])

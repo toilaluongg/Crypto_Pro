@@ -28,8 +28,8 @@ def test_confusion_ci_and_compute_metrics_expose_ci95() -> None:
     assert ci["precision"][0] < 40 / 45 < ci["precision"][1]
     assert ci["recall"][0] < 0.8 < ci["recall"][1]
     assert ci["mcc"] is not None and ci["mcc"][0] < ci["mcc"][1]
-    rows = ([{"expected": ["KN001"], "observed": ["KN001"]}] * 8
-            + [{"expected": ["KN001"], "observed": []}] * 2
+    rows = ([{"expected": ["K05.1"], "observed": ["K05.1"]}] * 8
+            + [{"expected": ["K05.1"], "observed": []}] * 2
             + [{"expected": [], "observed": []}] * 10)
     metrics = compute_metrics(rows)
     assert metrics["ci95"]["recall"] == wilson_interval(8, 10)

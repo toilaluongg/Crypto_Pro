@@ -1,56 +1,60 @@
-"""Mixed evidence bundle: source, PCAPs, telemetry, audit logs, SBOM, config, keys in one upload.
+"""One scan over whatever could be collected from a running system.
 
-The bundle is only a router plus a join. Each part goes to the analyser that already owns it
-(capture, hunt, dependencies), is stored as its own scan with its own evidence chain and report,
-and the bundle view joins the parts by run id. Nothing here decides a finding: the combined gate
-is the worst gate of the parts, and the SBOM is version context, never counted as a run.
+Nothing is required: a PCAP alone, a log alone or a folder with a mix of both are all valid. Each
+file goes to the analyser that owns its kind, each analyser stores its own findings and evidence
+chain, and the result joins them and says for every rule whether it was found, not seen, or could
+not be checked with these inputs (`coverage.py`).
 """
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from .archives import expand
+from . import coverage
+from .archives import UploadRejected, expand
 from .capture.ingest import classify as classify_capture
 from .capture.ingest import is_capture
 from .capture.runs import RUNS_MANIFEST, RunManifestError, assign_runs, parse_runs_manifest
 from .capture.service import CaptureScanService
+from .certificates.service import CertificateScanService, is_pki
 from .config import Settings
 from .config_scan import ConfigScanService, scan_text
 from .deps.inventory import InventoryError, parse_inventory
 from .deps.service import DependencyScanService
+from .exploitability import ORDER as CLASS_ORDER
+from .exploitability import assess
 from .hunt.service import HuntScanService
-from .ingest import SOURCE_SUFFIXES, SourceFile, UploadRejected, _decode
 from .keylifecycle import KeyInventoryRejected, KeyLifecycleService
 from .keylifecycle import parse_inventory as parse_key_inventory
-from .posture.service import PostureScanService
-from .posture.service import recognizes as posture_files
-from .report import build_report
-from .service import ScanService
+from .review import NON_BLOCKING, effective_review
+from .rules import RULES
 from .storage import EvidenceStore
 from .telemetry import TelemetryRejected, TelemetryScanService
 
 MAX_FILES = 5000
-GATE_ORDER = {"PASS": 0, "CONDITIONAL": 1, "FAIL": 2}
-TIME_TOLERANCE_S = 600  # clocks of the capture host and the log source may drift a little
-PART_LABELS = {"capture": "PCAP", "log": "Log/telemetry", "inventory": "SBOM/lockfile",
-               "config": "Cấu hình", "keys": "Inventory khóa", "source": "Mã nguồn",
-               "telemetry": "Telemetry khóa/nonce", "posture": "Hạ tầng và chứng chỉ"}
-# read by the release assessment, never by an analyser
-ASSESSMENT_FILES = {"target.yaml": "target", "target.yml": "target", "target.json": "target",
-                    "baseline.yaml": "baseline", "baseline.yml": "baseline"}
-IGNORED_SUFFIXES = (".md", ".rst", ".html", ".css", ".png", ".jpg", ".svg", ".sh",
-                    ".ps1", ".toml", ".gitignore", ".pyc", ".class", ".jar")
-# the settings of a Node project: no versions that were installed, no log
-PROJECT_FILES = ("license", "dockerfile", "package.json", "tsconfig.json", "jsconfig.json")
+SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+KINDS = {"capture": "PCAP", "log": "Log truy cập khóa", "telemetry": "Telemetry khóa/nonce",
+         "certificates": "Chứng chỉ và khóa công khai", "keys": "Kho khóa",
+         "config": "Cấu hình TLS/SSH", "inventory": "SBOM/lockfile"}
+BASELINE_NAMES = ("baseline.yaml", "baseline.yml")
 LOCKFILE_NAMES = ("poetry.lock", "pipfile.lock", "package-lock.json", "go.mod", "pom.xml")
+IGNORED_SUFFIXES = (".md", ".rst", ".html", ".css", ".png", ".jpg", ".svg", ".sh", ".ps1", ".toml",
+                    ".gitignore", ".pyc", ".class", ".jar", ".py", ".java", ".js", ".ts", ".sol")
+TRACE_PATH = Path(__file__).resolve().parent / "resources" / "traceability.json"
 
 
 class BundleRejected(UploadRejected):
     pass
+
+
+@lru_cache(maxsize=1)
+def load_traceability() -> dict[str, Any]:
+    return json.loads(TRACE_PATH.read_text(encoding="utf-8"))
 
 
 @dataclass
@@ -58,43 +62,36 @@ class BundleResult:
     bundle_id: str
     parts: dict[str, dict[str, Any]] = field(default_factory=dict)
     routing: dict[str, str] = field(default_factory=dict)
-    runs: dict[str, Any] = field(default_factory=dict)
-    runs_assignment: dict[str, Any] = field(default_factory=dict)
+    observed: list[str] = field(default_factory=list)
+    rules: list[dict[str, Any]] = field(default_factory=list)
+    findings: list[dict[str, Any]] = field(default_factory=list)
+    next_inputs: list[dict[str, Any]] = field(default_factory=list)
+    limitations: list[str] = field(default_factory=list)
+    integrity: dict[str, Any] = field(default_factory=dict)
     gate: dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)
 
 
-def _expand(items: list[tuple[str, bytes]], max_bytes: int) -> list[tuple[str, bytes]]:
-    try:
-        return expand(items, max_bytes=max_bytes, max_files=MAX_FILES)
-    except UploadRejected as exc:
-        raise BundleRejected(str(exc)) from exc
-
-
 def route(path: str, data: bytes) -> str:
-    """Name the analyser for a file (by name, then by content); ``ignored`` has none."""
+    """Name the analyser for a file (by content where possible); ``ignored`` has none."""
     base = path.rsplit("/", 1)[-1].lower()
     if is_capture(data):
         return "capture"
-    if base in ASSESSMENT_FILES:
-        return ASSESSMENT_FILES[base]
-    if base.endswith(SOURCE_SUFFIXES):
-        return "source"
-    if posture_files(path, data):
-        return "posture"  # Terraform, Kubernetes/Istio manifests, certificates, CSR, CRL, keys
-    if base.endswith(IGNORED_SUFFIXES) or base in PROJECT_FILES:
+    if base in BASELINE_NAMES:
+        return "baseline"
+    if is_pki(path, data):
+        return "certificates"
+    if base == RUNS_MANIFEST:
+        return "manifest"
+    if base.endswith(IGNORED_SUFFIXES):
         return "ignored"
-    if base.endswith(".xml") and b"<testsuite" in data[:2000]:
-        return "tests"  # JUnit results of the team's own crypto tests
     if base.endswith(".jsonl") and (b'"value_fingerprint"' in data[:4096]
                                     or b'"nonce_fingerprint"' in data[:4096]):
         return "telemetry"
-    if base == RUNS_MANIFEST:
-        return "manifest"
     if classify_capture(path, data) is not None:
-        return "capture"
+        return "capture"  # TLS key log
     if base in LOCKFILE_NAMES or (base.startswith("requirements") and base.endswith(".txt")):
         return "inventory"
     if base.endswith((".json", ".yaml", ".yml")):
@@ -114,44 +111,6 @@ def route(path: str, data: bytes) -> str:
     return "log"
 
 
-def merge_runs(capture: dict[str, Any] | None, hunt: dict[str, Any] | None) -> dict[str, Any]:
-    """Join the per-part run tables by run id; a run seen by one part only is flagged."""
-    table: dict[str, dict[str, Any]] = {}
-    for label, runs, unit in (("capture", capture, "packets"), ("log", hunt, "events")):
-        for run_id, info in ((runs or {}).get("runs") or {}).items():
-            table.setdefault(run_id, {})[label] = {
-                "files": info.get("files", []), unit: info.get(unit, 0),
-                "finding_ids": info.get("finding_ids", []),
-                "time_range": info.get("time_range")}
-    parts = [p for p in (capture, hunt) if p]
-    unassigned = sorted({f for p in parts for f in p.get("unassigned_files", [])})
-    only_one = sorted(r for r, sides in table.items() if parts and len(sides) < len(parts))
-    mismatched: list[str] = []
-    gaps: dict[str, float] = {}
-    for run_id, sides in sorted(table.items()):
-        cap = (sides.get("capture") or {}).get("time_range")
-        log = (sides.get("log") or {}).get("time_range")
-        if cap and log:
-            gap = max(cap[0] - log[1], log[0] - cap[1], 0.0)
-            gaps[run_id] = round(gap, 1)
-            if gap > TIME_TOLERANCE_S:
-                mismatched.append(run_id)
-    status = ("unknown" if not table else
-              "partial" if unassigned else "identified")
-    return {
-        "run_count": len(table),
-        "run_count_status": status,
-        "runs": dict(sorted(table.items())),
-        "unassigned_files": unassigned,
-        "runs_missing_a_source": only_one if len(parts) > 1 else [],
-        "runs_time_mismatch": mismatched,
-        "time_gap_seconds": gaps,
-        "time_tolerance_seconds": TIME_TOLERANCE_S,
-        "note": ("Hai nguồn được ghép theo mã lần chạy (runs.json, thư mục hoặc tên run-N). Một lần "
-                 "chạy chỉ có PCAP hoặc chỉ có log được đánh dấu, không suy ra nguồn còn thiếu."),
-    }
-
-
 class BundleService:
     def __init__(self, settings: Settings, store: EvidenceStore,
                  captures: CaptureScanService | None = None,
@@ -161,29 +120,21 @@ class BundleService:
         self.captures = captures or CaptureScanService(settings, store)
         self.deps = deps
 
-    def _scan_source(self, group: list[tuple[str, bytes]]):
-        if len(group) > self.settings.max_python_files:
-            raise BundleRejected("Số tệp nguồn vượt giới hạn")
-        if sum(len(data) for _, data in group) > self.settings.max_unpacked_bytes:
-            raise BundleRejected("Dung lượng mã nguồn vượt giới hạn")
-        return ScanService(self.settings, self.store).scan_sources(
-            [SourceFile(path, _decode(data, path)) for path, data in group])
-
     def scan_uploads(self, items: list[tuple[str, bytes]],
                      baseline_data: bytes | None = None) -> BundleResult:
         if not items:
             raise BundleRejected("Cần ít nhất một tệp")
-        return self.scan_files(self.expand(items), baseline_data)
-
-    def expand(self, items: list[tuple[str, bytes]]) -> list[tuple[str, bytes]]:
-        return _expand(items, self.settings.max_capture_bytes + 70 * 1024 * 1024)
+        try:
+            files = expand(items, max_bytes=self.settings.max_capture_bytes + 70 * 1024 * 1024,
+                           max_files=MAX_FILES)
+        except UploadRejected as exc:
+            raise BundleRejected(str(exc)) from exc
+        return self.scan_files(files, baseline_data)
 
     def scan_files(self, files: list[tuple[str, bytes]],
                    baseline_data: bytes | None = None) -> BundleResult:
         result = BundleResult(bundle_id=f"BD-{uuid4().hex[:12]}")
-        groups: dict[str, list[tuple[str, bytes]]] = {"capture": [], "inventory": [], "log": [],
-                                                     "config": [], "keys": [], "source": [],
-                                                     "telemetry": [], "posture": []}
+        groups: dict[str, list[tuple[str, bytes]]] = {kind: [] for kind in KINDS}
         manifest: tuple[str, bytes] | None = None
         for path, data in files:
             kind = route(path, data)
@@ -195,58 +146,77 @@ class BundleService:
             elif kind in groups:
                 groups[kind].append((path, data))
         if not any(groups.values()):
-            raise BundleRejected("Bundle không có mã nguồn, PCAP, telemetry, log, SBOM/lockfile, "
-                                 "cấu hình, hạ tầng, chứng chỉ hay inventory khóa nào")
-        self._shared_runs(result, groups, manifest)
-
+            raise BundleRejected("Không có PCAP, log, telemetry, chứng chỉ, kho khóa, cấu hình hay "
+                                 "SBOM nào để phân tích")
+        self._shared_runs(groups, manifest)
         runners = {
             "capture": lambda g: self.captures.scan_uploads(g),
             "log": lambda g: HuntScanService(self.store).scan_uploads(g, baseline_data),
+            "telemetry": lambda g: TelemetryScanService(self.store).scan_files(g),
+            "certificates": lambda g: CertificateScanService(self.settings,
+                                                             self.store).scan_uploads(g),
+            "keys": lambda g: KeyLifecycleService(self.settings, self.store).scan_uploads(g),
+            "config": lambda g: ConfigScanService(self.settings, self.store).scan_uploads(g),
             "inventory": lambda g: (self.deps or DependencyScanService(
                 self.settings, self.store)).scan_uploads(g),
-            "config": lambda g: ConfigScanService(self.settings, self.store).scan_uploads(g),
-            "source": self._scan_source,
-            "telemetry": lambda g: TelemetryScanService(self.store).scan_files(g),
-            "keys": lambda g: KeyLifecycleService(self.settings, self.store).scan_uploads(g),
-            "posture": lambda g: PostureScanService(self.settings, self.store).scan_uploads(g),
         }
-        run_tables: dict[str, dict[str, Any] | None] = {"capture": None, "log": None}
+        metadata: dict[str, dict[str, Any]] = {}
         for kind, group in groups.items():
             if not group:
                 continue
+            names = [p for p, _ in group if p != RUNS_MANIFEST]
             try:
                 scan = runners[kind](group)
             except (UploadRejected, TelemetryRejected) as exc:
-                result.parts[kind] = {"error": str(exc)[:300],
-                                      "files": [p for p, _ in group if p != RUNS_MANIFEST]}
+                result.parts[kind] = {"error": str(exc)[:300], "files": names}
+                result.limitations.append(f"{KINDS[kind]} không đọc được: {str(exc)[:300]}")
                 continue
-            report = build_report(self.store, scan.summary.scan_id, self.settings)
-            result.parts[kind] = {
-                "scan_id": scan.summary.scan_id,
-                "status": scan.summary.status,
-                "file_count": scan.summary.file_count,
-                "finding_count": scan.summary.finding_count,
-                "gate": report["release_gate"]["decision"],
-                "gate_reasons": report["release_gate"]["reasons"],
-            }
-            if kind == "capture":
-                run_tables["capture"] = scan.stats.runs
-            elif kind == "log":
-                run_tables["log"] = scan.info.get("runs")
-            elif kind == "inventory":
-                result.parts[kind]["coverage"] = scan.info.get("coverage")
-            elif kind == "telemetry":
-                meta = self.store.get_scan_metadata(scan.summary.scan_id)
-                result.parts[kind] |= {k: meta.get(k) for k in (
-                    "nonce_events", "restart_or_worker_seen", "events_without_key_lifetime")}
-        result.runs = merge_runs(run_tables["capture"], run_tables["log"])
-        result.runs["methods"] = result.runs_assignment.get("methods", [])
-        result.gate = self._gate(result)
+            metadata[kind] = self.store.get_scan_metadata(scan.summary.scan_id)
+            result.parts[kind] = {"scan_id": scan.summary.scan_id, "status": scan.summary.status,
+                                  "files": names, "finding_count": scan.summary.finding_count}
+            result.findings += self._findings(kind, scan.summary.scan_id)
+        seen = coverage.observed(metadata)
+        result.observed = sorted(seen)
+        result.findings.sort(key=lambda f: (CLASS_ORDER[f["exploitability"]["class"]],
+                                            SEVERITY_ORDER.get(f["severity"], 9), f["rule_id"],
+                                            f["location"]["path"]))
+        result.rules = coverage.table(seen, result.findings)
+        result.next_inputs = coverage.next_inputs(result.rules)
+        result.limitations += _limitations(metadata)
+        result.integrity = self.store.verify_evidence_integrity()
+        result.gate = gate(result)
         self.store.save_bundle(result.bundle_id, result.as_dict())
         return result
 
+    def _findings(self, kind: str, scan_id: str) -> list[dict[str, Any]]:
+        stored = self.store.get_scan(scan_id)
+        assert stored is not None
+        rows = []
+        for finding in stored[1]:
+            evidence = self.store.evidence_for_finding(finding.finding_id)
+            review = effective_review(evidence)
+            rule = RULES[finding.rule_id]
+            rows.append({
+                "finding_id": finding.finding_id, "rule_id": finding.rule_id, "source": kind,
+                "title": rule.title_vi, "cwe_id": finding.cwe_id,
+                "attack": coverage.ATTACK.get(finding.rule_id),
+                "severity": str(finding.severity), "status": str(finding.status),
+                "location": finding.location.model_dump(),
+                "reason_codes": finding.evidence.get("reason_codes", []),
+                "occurrence_count": finding.evidence.get("occurrence_count", 1),
+                "component": finding.evidence.get("component"),
+                "cves": sorted({c for v in finding.evidence.get("vulnerabilities") or []
+                                for c in v.get("cves") or [v["id"]]}),
+                "evidence_ids": [e.evidence_id for e in evidence],
+                "review": review,
+                "exploitability": assess(finding.rule_id, finding.evidence,
+                                         review=(review or {}).get("decision")),
+                "recommendation": finding.recommendation,
+            })
+        return rows
+
     @staticmethod
-    def _shared_runs(result: BundleResult, groups: dict[str, list[tuple[str, bytes]]],
+    def _shared_runs(groups: dict[str, list[tuple[str, bytes]]],
                      manifest: tuple[str, bytes] | None) -> None:
         """Assign runs once over PCAPs and logs together, then hand each part the same map.
 
@@ -257,56 +227,84 @@ class BundleService:
             user = parse_runs_manifest(manifest[1]) if manifest else None
         except RunManifestError as exc:
             raise BundleRejected(str(exc)) from exc
-        paths = [p for kind in ("capture", "log") for p, _ in groups[kind]]
-        # The shared root comes from every file of the bundle (SBOM/config at the top included), so
-        # a bundle whose PCAPs and logs all sit in run1/ still keeps run1 as the run id.
-        everything = [p for group in groups.values() for p, _ in group]
-        runs, methods = assign_runs(everything, user)
-        runs = {p: runs[p] for p in paths}
-        methods = {p: methods[p] for p in paths}
-        result.runs_assignment = {"methods": sorted({m for m in methods.values()
-                                                     if m != "unassigned"})}
+        # The shared root comes from every file handed in, so that PCAPs and logs that all sit in
+        # run1/ still keep run1 as the run id.
+        runs, _ = assign_runs([p for group in groups.values() for p, _ in group], user)
         by_run: dict[str, list[str]] = {}
-        for path, run in runs.items():
-            if run is not None:
-                by_run.setdefault(run, []).append(path)
-        if not by_run:
-            return
-        shared = (RUNS_MANIFEST, json.dumps({"runs": by_run}).encode())
         for kind in ("capture", "log"):
-            if groups[kind]:
-                groups[kind].append(shared)
-
-    @staticmethod
-    def _gate(result: BundleResult) -> dict[str, Any]:
-        decisions = [p["gate"] for p in result.parts.values() if "gate" in p]
-        reasons = [f"{PART_LABELS[kind]}: {part['gate']}" for kind, part in result.parts.items()
-                   if "gate" in part]
-        failed = [kind for kind, part in result.parts.items() if "error" in part]
-        decision = max(decisions, key=GATE_ORDER.__getitem__) if decisions else "FAIL"
-        if failed:
-            reasons.append("Phần không phân tích được: "
-                           + ", ".join(PART_LABELS[kind] for kind in failed))
-            if decision == "PASS":
-                decision = "CONDITIONAL"
-        if result.runs.get("runs_missing_a_source"):
-            reasons.append("Lần chạy chỉ có một nguồn: "
-                           + ", ".join(result.runs["runs_missing_a_source"][:20]))
-            if decision == "PASS":
-                decision = "CONDITIONAL"
-        if result.runs.get("runs_time_mismatch"):
-            reasons.append("PCAP và log của cùng lần chạy lệch thời gian quá "
-                           f"{TIME_TOLERANCE_S // 60} phút, có thể ghép nhầm nguồn: "
-                           + ", ".join(result.runs["runs_time_mismatch"][:20]))
-            if decision == "PASS":
-                decision = "CONDITIONAL"
-        return {
-            "decision": decision,
-            "reasons": reasons,
-            "requires_human_signoff": True,
-            "note": "Gate gộp là gate xấu nhất của từng phần; mỗi phần có báo cáo và evidence "
-                    "chain riêng. AI không tham gia quyết định.",
-        }
+            for path, _data in groups[kind]:
+                if runs.get(path) is not None:
+                    by_run.setdefault(runs[path], []).append(path)
+        if by_run:
+            shared = (RUNS_MANIFEST, json.dumps({"runs": by_run}).encode())
+            for kind in ("capture", "log"):
+                if groups[kind]:
+                    groups[kind].append(shared)
 
 
-__all__ = ["BundleRejected", "BundleResult", "BundleService", "merge_runs", "route"]
+def _limitations(metadata: dict[str, dict[str, Any]]) -> list[str]:
+    items: list[str] = []
+    capture = (metadata.get("capture") or {}).get("stats") or {}
+    if capture.get("tls_not_decrypted"):
+        items.append(f"{capture['tls_not_decrypted']} phiên TLS không giải mã được (không có key "
+                     "log): không thấy nội dung, và với TLS 1.3 không thấy cả chứng chỉ.")
+    if capture.get("stream_gaps"):
+        items.append(f"PCAP thiếu {capture['stream_gaps']} đoạn dữ liệu TCP: kết quả có thể sót.")
+    items += [f"PCAP: {w}" for w in (capture.get("warnings") or [])[:10]]
+    if "config" in metadata:
+        items.append("Tệp cấu hình chỉ cho biết điều được phép; PCAP mới cho biết phiên thật dùng gì.")
+    if "certificates" in metadata:
+        items.append("Tệp chứng chỉ chưa chứng minh máy chủ đang dùng đúng chứng chỉ đó.")
+    if "keys" in metadata:
+        items.append("Kho khóa là metadata đã xuất; không chứng minh khóa còn được dùng hay đã lộ.")
+    hunt = (metadata.get("log") or {}).get("hunt") or {}
+    if hunt:
+        items.append("Phát hiện từ log là giả thuyết cần người điều tra, không phải bằng chứng xâm "
+                     "nhập.")
+        if (hunt.get("baseline") or {}).get("source") == "learned":
+            items.append("Không có baseline.yaml: hành vi bình thường được học từ nửa đầu của "
+                         "chính log, nên kẻ có mặt từ đầu sẽ được coi là bình thường.")
+        items += [f"Không đọc được: {e}" for e in (hunt.get("parse_errors") or [])[:10]]
+    deps = (metadata.get("inventory") or {}).get("dependencies") or {}
+    if deps:
+        items.append("Chỉ đối chiếu tên và phiên bản thư viện mật mã với advisory; chưa chứng minh "
+                     "hàm bị lỗi được gọi tới.")
+        cov = deps.get("coverage") or {}
+        if cov and cov.get("status") != "complete":
+            items.append(f"Mới tra được {cov.get('checked', 0)}/{cov.get('declared', 0)} thư viện; "
+                         "phần còn lại chưa được xác minh.")
+    return items
+
+
+def gate(result: BundleResult) -> dict[str, Any]:
+    """Advisory only. PASS needs every rule checked and nothing open."""
+    open_items = [f for f in result.findings
+                  if (f["review"] or {}).get("decision") not in NON_BLOCKING]
+    proven = [f for f in open_items if f["severity"] in ("critical", "high")
+              and f["exploitability"]["class"] == "exploitable"
+              and (f["status"] == "dynamic_confirmed"
+                   or (f["review"] or {}).get("decision") == "confirmed")]
+    unchecked = [r["group"] for r in result.rules if r["verdict"] in (coverage.BLIND,
+                                                                      coverage.PARTLY)]
+    reasons = []
+    if not result.integrity.get("valid"):
+        reasons.append("Chuỗi bằng chứng không hợp lệ.")
+    if proven:
+        reasons.append(f"{len(proven)} lỗi high/critical khai thác được, đã thấy lúc chạy hoặc đã "
+                       "được người duyệt xác nhận.")
+    decision = "FAIL" if reasons else "PASS"
+    if open_items and decision == "PASS":
+        decision = "CONDITIONAL"
+        reasons.append(f"{len(open_items)} phát hiện còn mở cần người duyệt.")
+    if unchecked:
+        if decision == "PASS":
+            decision = "CONDITIONAL"
+        reasons.append("Chưa kiểm được hết: " + ", ".join(unchecked) + ".")
+    if "error" in json.dumps([list(p) for p in result.parts.values()]) and decision == "PASS":
+        decision = "CONDITIONAL"
+    return {"decision": decision, "reasons": reasons or ["Mọi luật đã kiểm và không thấy gì."],
+            "requires_human_signoff": True}
+
+
+__all__ = ["KINDS", "BundleRejected", "BundleResult", "BundleService", "gate",
+           "load_traceability", "route"]

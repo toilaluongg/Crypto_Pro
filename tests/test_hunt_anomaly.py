@@ -53,11 +53,11 @@ def test_key_file_windows_are_counted_per_process() -> None:
 
 def test_delay_counts_from_the_first_cited_event() -> None:
     events = [_event(i * 5, f"s{i}") for i in range(12)]
-    assert detection_delay(events, Baseline(principals={"app"}), "KN022") == \
+    assert detection_delay(events, Baseline(principals={"app"}), "K12.2") == \
         {"events_needed": 10, "seconds": 45.0}
     destroy = [_event(0), _event(9, operation=KEY_DESTROY)]
-    assert detection_delay(destroy, Baseline(principals={"app"}), "KN024")["seconds"] == 0.0
-    assert detection_delay([_event(0)], Baseline(principals={"app"}), "KN022") is None
+    assert detection_delay(destroy, Baseline(principals={"app"}), "K12.4")["seconds"] == 0.0
+    assert detection_delay([_event(0)], Baseline(principals={"app"}), "K12.2") is None
 
 
 def test_scores() -> None:

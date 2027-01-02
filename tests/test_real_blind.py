@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from keynonce_guard.certificates.service import CertificateScanService
 from keynonce_guard.config import Settings
-from keynonce_guard.posture.service import PostureScanService
 from keynonce_guard.storage import EvidenceStore
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,7 +20,7 @@ def _scan(tmp_path):
     items = [(p.name, p.read_bytes()) for p in sorted(CERTS.iterdir()) if p.is_file()]
     settings = Settings(tmp_path / "db.sqlite", False, "", "", "", 1)
     store = EvidenceStore(tmp_path / "db.sqlite")
-    return PostureScanService(settings, store).scan_uploads(items)
+    return CertificateScanService(settings, store).scan_uploads(items)
 
 
 def test_real_certificates_flag_only_genuine_weaknesses(tmp_path) -> None:

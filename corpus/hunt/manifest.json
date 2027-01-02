@@ -3,11 +3,11 @@
   "experiment": "E6 hunting analytics",
   "note": "Synthetic records in documented vendor schemas; each positive has a benign control. Labels fixed before running analytics. Controlled corpus only: not evidence of accuracy on production logs.",
   "rules": [
-    "KN021",
-    "KN022",
-    "KN023",
-    "KN024",
-    "KN025"
+    "K12.1",
+    "K12.2",
+    "K12.3",
+    "K12.4",
+    "K12.5"
   ],
   "cases": [
     {
@@ -18,7 +18,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN021"
+        "K12.1"
       ],
       "label": "positive"
     },
@@ -40,7 +40,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN021"
+        "K12.1"
       ],
       "label": "positive"
     },
@@ -52,7 +52,7 @@
       ],
       "baseline": "baseline.yaml",
       "expected_rules": [
-        "KN022"
+        "K12.2"
       ],
       "label": "positive"
     },
@@ -74,7 +74,7 @@
       ],
       "baseline": "baseline.yaml",
       "expected_rules": [
-        "KN023"
+        "K12.3"
       ],
       "label": "positive"
     },
@@ -96,7 +96,7 @@
       ],
       "baseline": "baseline.yaml",
       "expected_rules": [
-        "KN024"
+        "K12.4"
       ],
       "label": "positive"
     },
@@ -118,7 +118,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN021"
+        "K12.1"
       ],
       "label": "positive"
     },
@@ -140,7 +140,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN024"
+        "K12.4"
       ],
       "label": "positive"
     },
@@ -162,7 +162,7 @@
       ],
       "baseline": "baseline.yaml",
       "expected_rules": [
-        "KN022"
+        "K12.2"
       ],
       "label": "positive"
     },
@@ -184,7 +184,7 @@
       ],
       "baseline": "baseline.yaml",
       "expected_rules": [
-        "KN023"
+        "K12.3"
       ],
       "label": "positive"
     },
@@ -206,7 +206,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN025"
+        "K12.5"
       ],
       "label": "positive"
     },
@@ -238,7 +238,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN025"
+        "K12.5"
       ],
       "label": "positive"
     },
@@ -250,7 +250,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN025"
+        "K12.5"
       ],
       "label": "positive"
     },
@@ -272,7 +272,7 @@
       ],
       "baseline": null,
       "expected_rules": [
-        "KN025"
+        "K12.5"
       ],
       "label": "positive"
     },

@@ -30,7 +30,7 @@ def test_duplicate_pair_is_dynamically_confirmed(tmp_path: Path) -> None:
     store = EvidenceStore(tmp_path / "db.sqlite")
     result = TelemetryScanService(store).scan_jsonl(encode(event("e1", "b"), event("e2", "b")))
     assert result.event_count == 2
-    assert result.findings[0].rule_id == "KN004"
+    assert result.findings[0].rule_id == "K01.2"
     assert result.findings[0].status == "dynamic_confirmed"
     assert store.verify_evidence_integrity()["valid"] is True
 

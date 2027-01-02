@@ -38,16 +38,6 @@ def page(body: bytes, status: bytes = b"200 OK", more: bytes = b"") -> bytes:
     return b"HTTP/1.1 %s\r\n%sContent-Length: %d\r\n\r\n%s" % (status, more, len(body), body)
 
 
-@pytest.mark.parametrize(("body", "code"), [
-    (b'{"code":500,"msg":"sai","content":null}', REFUSED), (b'{"code":200,"msg":null}', FIELD),
-    (b'{"code":0,"data":{"id":4004}}', FIELD), (b'{"status":"401"}', REFUSED),
-    (b'{"user":{"logged_in":false}}', REFUSED), (b'{"user":{"logged_in":true}}', FIELD),
-    (b"Unable to connect to database: refused", "LOGIN_ANSWERED_WITH_AN_ERROR"),
-    (b"Unable to connect to: app@localhost. Error:", "LOGIN_ANSWERED_WITH_AN_ERROR"),
-    (b"Welcome, admin", FIELD)])
-def test_the_page_says_whether_the_login_worked(tmp_path, body, code) -> None:
-    found = web(tmp_path, b"POST /login HTTP/1.1", page(body), b"username=a&password=Canary77")
-    assert found == {code: "exploitable" if code == FIELD else "unproven"}
 
 
 def jwt() -> bytes:
@@ -55,31 +45,10 @@ def jwt() -> bytes:
     return part({"alg": "HS256"}) + b"." + part({"sub": "canary"}) + b"." + b"c" * 43
 
 
-@pytest.mark.parametrize(("status", "code"), [
-    (b"200 OK", "JWT_BEARER_TOKEN_IN_CLEARTEXT"), (b"403 Forbidden", "TOKEN_REFUSED_BY_SERVER"),
-    (b"401 Unauthorized", "TOKEN_REFUSED_BY_SERVER")])
-def test_a_refused_token_opens_nothing(tmp_path, status, code) -> None:
-    found = web(tmp_path, b"GET /a HTTP/1.1\r\nX-Data: " + jwt(), page(b"x", status))
-    assert found[code] == ("exploitable" if status[:1] == b"2" else "unproven")
-    assert len({"JWT_BEARER_TOKEN_IN_CLEARTEXT", "TOKEN_REFUSED_BY_SERVER"} & set(found)) == 1
 
 
-@pytest.mark.parametrize(("answer", "code"), [
-    (page(b"inbox"), "LOGIN_COOKIE_IN_CLEARTEXT"),
-    (page(b'<form><input type="password"></form>'), "SESSION_COOKIE_IN_CLEARTEXT"),
-    (page(b"x", more=b"Set-Cookie: rememberMe=deleteMe; Path=/\r\n"), "SESSION_COOKIE_IN_CLEARTEXT"),
-    (page(b"", b"302 Found", b"Location: /account/login?next=/\r\n"), "SESSION_COOKIE_IN_CLEARTEXT"),
-    (page(b"", b"302 Found", b"Location: /home\r\n"), "LOGIN_COOKIE_IN_CLEARTEXT")])
-def test_a_login_cookie_the_server_does_not_know(tmp_path, answer, code) -> None:
-    found = web(tmp_path, b"GET / HTTP/1.1\r\nCookie: remember-me=Canary77Canary77Canary77", answer)
-    assert set(found) == {code}
 
 
-@pytest.mark.parametrize(("value", "found"), [
-    (b"no", False), (b"Ym9i", False), (b"Ym9iOkNhbmFyeQ==", True), (b"Ym9iOkNhbmFyeQ", True)])
-def test_basic_needs_a_user_and_a_password(tmp_path, value, found) -> None:
-    result = web(tmp_path, b"GET / HTTP/1.1\r\nAuthorization: Basic " + value, page(b"x"))
-    assert ("HTTP_BASIC_AUTH_CLEARTEXT" in result) is found
 
 
 def test_a_pem_block_has_to_hold_a_key(tmp_path) -> None:
@@ -117,10 +86,6 @@ def test_a_guest_logon_proves_no_account(tmp_path, answer, why) -> None:
     assert result == ({why: "unproven"} if why else {"NTLMV1_RESPONSE_DES": "exploitable"})
 
 
-def test_telnet_seen_from_the_server_side_only(tmp_path) -> None:
-    found = classes(scan(tmp_path, talk(("s", b"\xff\xfd\x18login: \r\nPassword: "), ("s", b"\r\n$ "),
-                                        port=23).write()))
-    assert found == {"TELNET_PASSWORD_PROMPT_WITHOUT_ANSWER": "unproven"}
 
 
 def call(second: int, name: str, params: dict) -> dict:
@@ -136,7 +101,7 @@ def test_one_call_can_read_many_parameters(per_call, found) -> None:
     records = [call(n, "GetParameters", {"names": [f"/p/{n}-{i}" for i in range(per_call)]})
                for n in range(3)]
     events, _ = parse_log("a.json", json.dumps({"Records": records}).encode())
-    hits = [h for h in run_analytics(events, learn_baseline(events)) if h.rule_id == "KN022"]
+    hits = [h for h in run_analytics(events, learn_baseline(events)) if h.rule_id == "K12.2"]
     assert bool(hits) is found
     if hits:
         assert hits[0].detail["distinct_resources"] == 3 * per_call
@@ -153,27 +118,8 @@ def packed(body: bytes, encoding: bytes, raw: bool = False) -> bytes:
     return page(tool.compress(body) + tool.flush(), more=b"Content-Encoding: " + encoding + b"\r\n")
 
 
-@pytest.mark.parametrize("answer", [
-    packed(REJECT, b"gzip"), packed(REJECT, b"deflate"), packed(REJECT, b"deflate", raw=True),
-    packed(REJECT, b"gzip")[:-9],                                         # the capture lost the end
-    b"HTTP/1.0 200 OK\r\nServer: a\r\n\r\n" + REJECT,                     # ends with the connection
-    b"HTTP/1.1 100 Continue\r\n\r\n" + page(REJECT),
-    b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1a\r\n" + REJECT + b"\r\n0\r\n\r\n"])
-def test_the_answer_is_read_however_it_is_sent(tmp_path, answer) -> None:
-    assert len(REJECT) == 0x1A
-    found = classes(scan(tmp_path, talk(("c", LOGIN), ("s", answer), port=80).write()))
-    assert found == {REFUSED: "unproven"}
 
 
-@pytest.mark.parametrize("first", [
-    (GET, page(b"z" * (3 * 1024 * 1024))),                                # larger than what is kept
-    (GET.replace(b"GET", b"HEAD"), b"HTTP/1.1 200 OK\r\nContent-Length: 5000\r\n\r\n"),
-    (GET, b"HTTP/1.1 304 Not Modified\r\nContent-Length: 5000\r\n\r\n")])
-def test_what_follows_an_unusual_answer_is_still_read(tmp_path, first) -> None:
-    sent = [("s", first[1][i:i + 1400]) for i in range(0, len(first[1]), 1400)]
-    found = classes(scan(tmp_path, talk(("c", first[0]), *sent, ("c", LOGIN), ("s", page(REJECT)),
-                                        port=80).write()))
-    assert found == {REFUSED: "unproven"}
 
 
 def test_a_key_in_a_compressed_answer(tmp_path) -> None:

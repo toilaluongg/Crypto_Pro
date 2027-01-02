@@ -2,16 +2,16 @@
 
 Input is secret-free metadata: HMAC fingerprints, key IDs, device/boot/worker IDs, declared
 provider and lifecycle. Each detector is an invariant from the standards anchors of the topic:
-- nonce/IV unique per key (SP 800-38D §8): KN004 within one session; KN026 across a restart, a
+- nonce/IV unique per key (SP 800-38D §8): K01.2 within one session; K01.4 across a restart, a
   fork/worker or a device (state reset or cloned state);
-- generated material must not repeat across boots or devices (SP 800-90A/C seeding): KN027;
-- output length at least the profile minimum: KN028;
-- originator use only inside the cryptoperiod (SP 800-57 Pt1 §5.3): KN029 (decrypt after expiry is
+- generated material must not repeat across boots or devices (SP 800-90A/C seeding): K03.2;
+- output length at least the profile minimum: K03.3;
+- originator use only inside the cryptoperiod (SP 800-57 Pt1 §5.3): K06.2 (decrypt after expiry is
   recipient use and is allowed);
-- approved RBG provenance (SP 800-90A/C): KN030 for a declared non-cryptographic generator or a
+- approved RBG provenance (SP 800-90A/C): K03.4 for a declared non-cryptographic generator or a
   time seed;
 - a device-scoped key loaded with the same value on several devices is a key built into the image
-  (CWE-321): KN001.
+  (CWE-321): K05.1.
 """
 
 from __future__ import annotations
@@ -81,18 +81,18 @@ def _repeat_reasons(group: list[dict[str, Any]]) -> list[tuple[str, str]]:
     """Every way in which one nonce came back under one key."""
     out = []
     if len({e["device_id"] for e in group}) > 1:
-        out.append(("KN026", "NONCE_REUSED_ACROSS_DEVICES"))
+        out.append(("K01.4", "NONCE_REUSED_ACROSS_DEVICES"))
     if _several_per_device(group, "boot_id"):
-        out.append(("KN026", "NONCE_REUSED_AFTER_RESTART"))
+        out.append(("K01.4", "NONCE_REUSED_AFTER_RESTART"))
     workers: dict[tuple[str, str], set[str]] = defaultdict(set)
     sessions = set()
     for event in group:
         workers[(event["device_id"], event["boot_id"])].add(event["worker_id"])
         sessions.add((event["device_id"], event["boot_id"], event["worker_id"]))
     if any(len(w) > 1 for w in workers.values()):
-        out.append(("KN026", "NONCE_REUSED_ACROSS_WORKERS"))
+        out.append(("K01.4", "NONCE_REUSED_ACROSS_WORKERS"))
     if len(sessions) < len(group):
-        out.append(("KN004", "KEY_NONCE_PAIR_REPEATED"))
+        out.append(("K01.2", "KEY_NONCE_PAIR_REPEATED"))
     return out
 
 
@@ -168,7 +168,7 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
         if _several_per_device(group, "boot_id"):
             material_repeats[(material, "BOOT_SEQUENCE_REPEATED")].append(group)
     for (material, reason), groups in material_repeats.items():
-        found.append(Detection("KN027", reason, _ids(groups), {
+        found.append(Detection("K03.2", reason, _ids(groups), {
             "material_type": material, "repeated_values": len(groups),
             "devices": len({e["device_id"] for g in groups for e in g}),
             "boots": len({e["boot_id"] for g in groups for e in g})}))
@@ -176,13 +176,13 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
     for group in device_keys.values():
         devices = sorted({e["device_id"] for e in group})
         if len(devices) > 1:
-            found.append(Detection("KN001", "KEY_IDENTICAL_ACROSS_DEVICES",
+            found.append(Detection("K05.1", "KEY_IDENTICAL_ACROSS_DEVICES",
                                    [e["event_id"] for e in group[:5]],
                                    {"devices": len(devices), "key_scope": "device"}))
 
     for (key, _fp), group in signing.items():
         if len(group) > 1:  # one ephemeral seen twice under one signing key
-            found.append(Detection("KN007", "SIGNATURE_NONCE_REUSED",
+            found.append(Detection("K02.1", "SIGNATURE_NONCE_REUSED",
                                    [e["event_id"] for e in group[:5]],
                                    {"key_id_hash": key, "signatures": len(group),
                                     "algorithm_profile": group[0].get("algorithm_profile")}))
@@ -195,14 +195,14 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
         z = nonce_bias_zscore([256 - s for s in samples], 256)
         if z is not None and z > 8.0:
             ids = [e["event_id"] for (k, _fp), grp in signing.items() if k == key for e in grp][:5]
-            found.append(Detection("KN007", "SIGNATURE_NONCE_BIASED", ids,
+            found.append(Detection("K02.1", "SIGNATURE_NONCE_BIASED", ids,
                                    {"key_id_hash": key, "bias_zscore": round(z, 1),
                                     "signatures": len(samples)}))
 
     for group in mac_keys.values():
         devices = sorted({e["device_id"] for e in group})
         if len(devices) > 2 and str(group[0].get("key_scope")) != "device":
-            found.append(Detection("KN055", "MAC_KEY_SHARED_ACROSS_DEVICES",
+            found.append(Detection("K06.3", "MAC_KEY_SHARED_ACROSS_DEVICES",
                                    [e["event_id"] for e in group[:5]],
                                    {"devices": len(devices),
                                     "algorithm_profile": group[0].get("algorithm_profile")}))
@@ -212,17 +212,17 @@ def detect(events: list[dict[str, Any]]) -> list[Detection]:
         by_profile[(event.get("material_type", ""), event.get("algorithm_profile", ""))].append(
             event)
     for (material, profile), group in by_profile.items():
-        found.append(Detection("KN028", "OUTPUT_TRUNCATED", [e["event_id"] for e in group[:5]],
+        found.append(Detection("K03.3", "OUTPUT_TRUNCATED", [e["event_id"] for e in group[:5]],
                                {"material_type": material, "algorithm_profile": profile,
                                 "value_bits": min(e["value_bits"] for e in group),
                                 "minimum_bits": _min_bits(group[0]), "events": len(group)}))
 
     for (key, reason), group in expired.items():
-        found.append(Detection("KN029", reason, [e["event_id"] for e in group[:5]],
+        found.append(Detection("K06.2", reason, [e["event_id"] for e in group[:5]],
                                {"key_id_hash": key, "events": len(group)}))
 
     for marker, group in weak.items():
         reason = "TIME_SEEDED_GENERATOR" if marker == "seed:time" else "NON_CSPRNG_PROVIDER"
-        found.append(Detection("KN030", reason, [e["event_id"] for e in group[:5]],
+        found.append(Detection("K03.4", reason, [e["event_id"] for e in group[:5]],
                                {"declared": marker.split(":", 1)[1], "events": len(group)}))
     return found

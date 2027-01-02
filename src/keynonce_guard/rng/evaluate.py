@@ -204,8 +204,8 @@ def evaluate_rng(scale: int = 8, manifest_path: Path | None = None) -> dict[str,
             ("Lab corpus: generator and detectors were written by the same project, so rule "
             "results show the invariants are implemented, not that they generalise to other "
             "systems."),
-            ("KN030 relies on the declared generator_provider/seed_source; a system that does not "
-            "report provenance is only caught when the weakness produces repeats (KN026/KN027)."),
+            ("K03.4 relies on the declared generator_provider/seed_source; a system that does not "
+            "report provenance is only caught when the weakness produces repeats (K01.4/K03.2)."),
             "Health tests run on raw lab output only; production telemetry carries fingerprints.",
             ("Isolation Forest on invariant features trains on good windows where every feature is 0; "
             "it has nothing to split on and cannot alert. This is a limit of that setup."),

@@ -54,7 +54,7 @@ class Window:
 
 
 def windows(events: Iterable[AuditEvent], baseline: Baseline) -> list[Window]:
-    """What each actor did, cut into windows as long as the one KN022 uses."""
+    """What each actor did, cut into windows as long as the one K12.2 uses."""
     length = timedelta(seconds=baseline.burst_window_seconds)
     by_actor: dict[str, list[AuditEvent]] = defaultdict(list)
     for event in sorted(events, key=lambda e: e.timestamp):

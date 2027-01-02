@@ -62,7 +62,7 @@ def test_detector_flags_the_real_reused_nonce() -> None:
     # the two real signatures that reuse r, plus one distinct r that must not be flagged
     events = [ev("s1", _R), ev("s2", _R), ev("s3", _R + 1)]
     flagged = {(h.rule_id, h.reason) for h in detect(events)}
-    assert ("KN007", "SIGNATURE_NONCE_REUSED") in flagged
+    assert ("K02.1", "SIGNATURE_NONCE_REUSED") in flagged
 
 
 def test_reused_nonce_recovers_the_real_private_key() -> None:

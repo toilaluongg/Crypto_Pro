@@ -1,4 +1,4 @@
-"""KN007 reuse detection on real third-party signatures (celic/ecdsa-repeat-nonce, a public demo).
+"""K02.1 reuse detection on real third-party signatures (celic/ecdsa-repeat-nonce, a public demo).
 The two tuples below are the one reused-r pair the full 1000-signature set contains (sig61 and
 sig131 share r); the others are distinct. Detection only — no key recovery. Full-set result and
 source digest are recorded in docs/evidence/real-blind-round.json."""
@@ -33,7 +33,7 @@ def test_reuse_is_found_in_real_signatures() -> None:
     events = signatures_to_events(ROWS, signer="celic-demo-signer")
     hits = detect(events)
     reasons = sorted((h.rule_id, h.reason) for h in hits)
-    assert reasons == [("KN007", "SIGNATURE_NONCE_REUSED")]  # the one reused pair, no bias on (z,s,r)
+    assert reasons == [("K02.1", "SIGNATURE_NONCE_REUSED")]  # the one reused pair, no bias on (z,s,r)
     pair = next(h for h in hits if h.reason == "SIGNATURE_NONCE_REUSED")
     assert set(pair.event_ids) == {"sig0", "sig1"}
 

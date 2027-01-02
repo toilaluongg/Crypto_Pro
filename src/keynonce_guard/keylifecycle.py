@@ -23,9 +23,9 @@ from uuid import uuid4
 
 import yaml
 
+from .archives import UploadRejected
 from .config import Settings
 from .config_scan import _expand
-from .ingest import UploadRejected
 from .models import (
     Confidence,
     EvidenceRecord,
@@ -392,7 +392,7 @@ class KeyLifecycleService:
         findings: list[Finding] = []
         states: dict[str, int] = {}
         reason_counts: dict[str, int] = {}
-        rule = RULES["KN006"]
+        rule = RULES["K06.1"]
         for path, record in records:
             states[record.state] = states.get(record.state, 0) + 1
             reasons = evaluate(record, now, self.policy)
@@ -401,7 +401,7 @@ class KeyLifecycleService:
             if not reasons:
                 continue
             findings.append(Finding(
-                scan_id=scan_id, rule_id="KN006", category=rule.category, cwe_id=rule.cwe_id,
+                scan_id=scan_id, rule_id="K06.1", category=rule.category, cwe_id=rule.cwe_id,
                 severity=Severity.HIGH if HIGH_REASONS & set(reasons) else rule.severity,
                 confidence=Confidence.HIGH, status=FindingStatus.NEEDS_REVIEW,
                 location=Location(path=path, line=record.entry, column=0),
@@ -432,5 +432,5 @@ class KeyLifecycleService:
             for finding in findings:
                 self.store.add_evidence(finding.finding_id, EvidenceRecord(
                     run_id=scan_id, target_digest=bundle, tool_id=TOOL_ID, tool_version=VERSION,
-                    rule_id="KN006", observed=finding.evidence))
+                    rule_id="K06.1", observed=finding.evidence))
         return KeyScanResult(summary, findings, inventory)

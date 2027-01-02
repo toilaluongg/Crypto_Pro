@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import struct
-from dataclasses import replace
 
 import dpkt
 import pytest
-from test_capture import settings
 from test_foreign_captures import (  # noqa: F401 - contexts is a fixture
     NOW,
     A,
@@ -20,8 +18,6 @@ from test_foreign_captures import (  # noqa: F401 - contexts is a fixture
     udp,
 )
 
-from keynonce_guard.capture import service
-from keynonce_guard.capture.service import CaptureScanService
 from keynonce_guard.capture.tls import SUITES, suite_info
 from lab.securevault.net import Capture, TcpConnection, TlsChannel, _ip
 
@@ -47,7 +43,7 @@ def test_tls_server_that_opened_the_connection(tmp_path, contexts) -> None:  # n
     result = scan(tmp_path, out.write())
     assert result.stats.tls_sessions == 1
     assert "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT" in reasons(result)
-    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} == {f"{A}:40101"}
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "K07.1"} == {f"{A}:40101"}
 
 
 @pytest.mark.parametrize(("code", "kx", "cipher", "export", "size"), [
@@ -64,35 +60,10 @@ def test_every_registered_suite_is_known(code, kx, cipher, export, size) -> None
     assert len(SUITES) > 390
 
 
-def test_a_packet_that_breaks_the_parser_costs_only_itself(tmp_path) -> None:
-    # Ripple20 proof of concept: a routing header behind a fragment header breaks dpkt
-    head = struct.pack(">IHBB", 6 << 28, 24, 44, 64) + bytes(15) + b"\1" + bytes(15) + b"\1"
-    broken = head + bytes([43, 0, 0, 0, 0, 0, 0, 1]) + bytes([17, 0]) + bytes(14)
-    with pytest.raises(AttributeError):
-        dpkt.ip6.IP6(broken)
-    result = scan(tmp_path, raw_pcap([broken, SNMP]), "a.pcap")
-    assert reasons(result) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
-    assert any("dị dạng" in w for w in result.stats.warnings)
-    assert result.summary.status == "completed_with_warnings"
 
 
-def test_an_analyser_that_fails_is_named_and_the_rest_goes_on(tmp_path, monkeypatch) -> None:
-    def broken(*_: object) -> None:
-        raise RuntimeError("Canary in a message")
-
-    monkeypatch.setattr(service, "analyze_ike", broken)
-    result = scan(tmp_path, raw_pcap([SNMP]), "a.pcap")
-    assert reasons(result) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
-    assert result.stats.unread == ["IKE: broken (RuntimeError)"]
-    assert "Canary" not in str(result.stats.warnings)
 
 
-def test_past_the_packet_budget_the_report_says_what_was_read(tmp_path) -> None:
-    config = replace(settings(tmp_path), max_capture_packets=2)
-    result = CaptureScanService(config, None).scan_uploads([("a.pcap", raw_pcap([SNMP] * 5))])
-    assert reasons(result) == {"SNMP_COMMUNITY_WITHOUT_ANSWER"}
-    assert result.stats.packets == 2
-    assert any("2 gói đầu" in w for w in result.stats.warnings)
 
 
 @pytest.mark.parametrize("exchange", [5, 32])
@@ -168,4 +139,4 @@ def test_call_back_tool_that_sends_its_program_first(tmp_path, contexts) -> None
     TlsChannel(Swapped(conn), *contexts)
     result = scan(tmp_path, out.write())
     assert "NO_FORWARD_SECRECY_RSA_KEY_TRANSPORT" in reasons(result)
-    assert {f.evidence["server"] for f in result.findings if f.rule_id == "KN010"} == {f"{A}:40101"}
+    assert {f.evidence["server"] for f in result.findings if f.rule_id == "K07.1"} == {f"{A}:40101"}

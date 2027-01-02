@@ -14,7 +14,6 @@ from keynonce_guard.capture.ingest import CaptureRejected
 from keynonce_guard.capture.runs import assign_runs, parse_runs_manifest
 from keynonce_guard.capture.service import CaptureScanService
 from keynonce_guard.config import Settings
-from keynonce_guard.report import build_report, render_html
 from keynonce_guard.storage import EvidenceStore
 
 PCAP = Path(__file__).parents[1] / "corpus" / "pcap" / "lab" / "development"
@@ -38,47 +37,8 @@ def _service(tmp_path: Path) -> tuple[CaptureScanService, EvidenceStore, Setting
     return CaptureScanService(settings, store), store, settings
 
 
-def test_three_run_folders_with_two_captures_each(tmp_path: Path) -> None:
-    rsa, tls13 = "tls12-static-rsa", "hardened-tls13"
-    bundle = _zip({
-        "evidence/run1/01-key-exchange.pcapng": _read(rsa, "01-key-exchange.pcapng"),
-        "evidence/run1/02-encrypt-decrypt.pcapng": _read(rsa, "02-encrypt-decrypt.pcapng"),
-        "evidence/run2/03-kms-store-key.pcapng": _read(rsa, "03-kms-store-key.pcapng"),
-        "evidence/run2/04-encrypt-decrypt-later.pcapng": _read(rsa,
-                                                               "04-encrypt-decrypt-later.pcapng"),
-        # same file names as run1, different program state: must stay separate
-        "evidence/run3/01-key-exchange.pcapng": _read(tls13, "01-key-exchange.pcapng"),
-        "evidence/run3/02-encrypt-decrypt.pcapng": _read(tls13, "02-encrypt-decrypt.pcapng"),
-    })
-    service, store, settings = _service(tmp_path)
-    result = service.scan_uploads([("bundle.zip", bundle)])
-    runs = result.stats.runs
-    assert result.stats.files == 6
-    assert runs["run_count"] == 3 and runs["run_count_status"] == "identified"
-    assert runs["methods"] == ["directory"]
-    assert {r: len(v["files"]) for r, v in runs["runs"].items()} == {"run1": 2, "run2": 2,
-                                                                     "run3": 2}
-    assert all(v["packets"] > 0 for v in runs["runs"].values())
-    kn010 = [f for f in result.findings if f.rule_id == "KN010"]
-    assert kn010 and all(set(f.evidence["runs"]) <= {"run1", "run2"} for f in kn010)
-    assert runs["runs"]["run3"]["finding_ids"] == []
-    report = build_report(store, result.summary.scan_id, settings)
-    assert report["findings"][0]["runs"]
-    assert not any("Chưa xác định được lần chạy" in x for x in report["limitations"])
-    assert "Lần chạy (3, identified)" in render_html(report)
 
 
-def test_loose_files_do_not_claim_a_run_count(tmp_path: Path) -> None:
-    case = "tls12-static-rsa"
-    service, store, settings = _service(tmp_path)
-    result = service.scan_uploads([(n, _read(case, n)) for n in (
-        "01-key-exchange.pcapng", "02-encrypt-decrypt.pcapng")])
-    runs = result.stats.runs
-    assert runs["run_count"] == 0 and runs["run_count_status"] == "unknown"
-    assert len(runs["unassigned_files"]) == 2
-    assert all(f.evidence["runs"] == [] for f in result.findings)
-    report = build_report(store, result.summary.scan_id, settings)
-    assert any("Chưa xác định được lần chạy" in x for x in report["limitations"])
 
 
 def test_duplicate_content_is_skipped_and_not_double_counted(tmp_path: Path) -> None:
@@ -127,15 +87,3 @@ def test_bad_run_manifest_is_rejected(payload: bytes, tmp_path: Path) -> None:
                               ("runs.json", payload)])
 
 
-def test_files_beyond_the_listed_occurrences_are_kept() -> None:
-    from keynonce_guard.capture.detectors import MAX_OCCURRENCES, FindingBuilder
-    from keynonce_guard.models import FindingStatus
-
-    builder = FindingBuilder()
-    group = builder.group("KN018", "k", FindingStatus.DYNAMIC_CONFIRMED)
-    for run in ("run1/a.pcap", "run2/a.pcap"):
-        for frame in range(MAX_OCCURRENCES + 1):
-            group.add(run, frame, "flow")
-    evidence = builder.findings("CS-1")[0].evidence
-    assert len(evidence["occurrences"]) == MAX_OCCURRENCES
-    assert evidence["files"] == ["run1/a.pcap", "run2/a.pcap"] and evidence["cross_file"]

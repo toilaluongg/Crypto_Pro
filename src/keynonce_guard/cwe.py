@@ -12,18 +12,14 @@ CATALOG = Path(__file__).resolve().parent / "resources" / "cwe_catalog.json"
 
 # MITRE marks these CWEs "Allowed-with-Review": usable once a more specific entry is ruled out.
 REVIEWED = {
-    "KN010": "Covers old protocol versions and weak suites together; no single child covers both.",
-    "KN012": "Small DH group or reused ephemeral key: the strength is too low, not the algorithm.",
-    "KN013": "ECB leaks patterns; the list has no narrower entry for a cipher mode.",
-    "KN016": "Covers old SSH versions and weak algorithms together.",
-    "KN019": "The product depends on a vulnerable component; the CVE record carries the root CWE.",
-    "KN020": "Same as KN019 for components outside cryptography.",
-    "KN031": "DES, RC4 and similar ciphers; the narrower children are about hashes and RSA padding.",
-    "KN034": "Key shorter than the minimum; the list has no narrower entry for key length.",
-    "KN038": "Weak algorithms negotiated by IKE or Kerberos.",
-    "KN039": "Obsolete authentication or link protocol as a whole.",
-    "KN048": "Passwords, tokens and keys in infrastructure files; CWE-321 covers only keys.",
-    "KN051": "RSA modulus that can be factored or exponent too small.",
+    "K07.1": "Covers old protocol versions and weak suites together; no single child covers both.",
+    "K08.1": "Small DH group or reused ephemeral key: the strength is too low, not the algorithm.",
+    "K10.1": "ECB leaks patterns; the list has no narrower entry for a cipher mode.",
+    "K07.2": "Covers old SSH versions and weak algorithms together.",
+    "K13.1": "The product depends on a vulnerable component; the CVE record carries the root CWE.",
+    "K07.3": "Weak algorithms negotiated by IKE or Kerberos.",
+    "K07.4": "Obsolete authentication or link protocol as a whole.",
+    "K04.1": "RSA modulus that can be factored or exponent too small.",
 }
 
 

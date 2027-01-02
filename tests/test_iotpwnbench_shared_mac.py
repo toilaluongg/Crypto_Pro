@@ -1,4 +1,4 @@
-"""KN055 (MAC key shared across devices) validated against an independent public benchmark.
+"""K06.3 (MAC key shared across devices) validated against an independent public benchmark.
 
 IoTPwnBench (arXiv:2611.15316, MIT) compiles one hardcoded HMAC-SHA256 key into its weak-cipher
 module, and that module is built unchanged into 11 device images - so every device ships the same
@@ -40,7 +40,7 @@ def test_iotpwnbench_shared_hmac_key_is_flagged_across_devices() -> None:
     fp = fingerprint(key)
     events = [{**_base(dev, f"e{i}"), "value_fingerprint": fp} for i, dev in enumerate(devices)]
     found = {(h.rule_id, h.reason) for h in detect(events)}
-    assert ("KN055", "MAC_KEY_SHARED_ACROSS_DEVICES") in found
+    assert ("K06.3", "MAC_KEY_SHARED_ACROSS_DEVICES") in found
 
 
 def test_the_fixed_twin_with_per_device_keys_is_clean() -> None:
@@ -51,4 +51,4 @@ def test_the_fixed_twin_with_per_device_keys_is_clean() -> None:
                "value_fingerprint": fingerprint(f"per-device-{dev}".encode())}
               for i, dev in enumerate(devices)]
     found = {(h.rule_id, h.reason) for h in detect(events)}
-    assert ("KN055", "MAC_KEY_SHARED_ACROSS_DEVICES") not in found
+    assert ("K06.3", "MAC_KEY_SHARED_ACROSS_DEVICES") not in found

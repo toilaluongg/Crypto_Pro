@@ -22,7 +22,6 @@ from keynonce_guard.capture.ingest import (
     load_capture_uploads,
 )
 from keynonce_guard.config import Settings
-from keynonce_guard.ingest import UploadRejected, load_upload
 from keynonce_guard.models import (
     Confidence,
     EvidenceRecord,
@@ -43,13 +42,13 @@ def _settings(**changes) -> Settings:
 
 
 def _finding() -> tuple[Finding, list[EvidenceRecord]]:
-    finding = Finding(scan_id="S-1", rule_id="KN001", category="nonce", cwe_id="CWE-323",
+    finding = Finding(scan_id="S-1", rule_id="K05.1", category="nonce", cwe_id="CWE-323",
                       severity=Severity.HIGH, confidence=Confidence.HIGH,
                       status=FindingStatus.STATIC_SUSPICION,
                       location=Location(path="app.py", line=3, column=0),
                       evidence={"snippet": SECRET_SOURCE}, recommendation="Dùng nonce ngẫu nhiên.")
     evidence = [EvidenceRecord(run_id="S-1", target_digest="sha256:00", tool_id="static",
-                               tool_version="1", rule_id="KN001",
+                               tool_version="1", rule_id="K05.1",
                                observed={"reason_codes": ["constant_nonce"]})]
     return finding, evidence
 
@@ -155,35 +154,8 @@ def _zip(entries: list[tuple[str, bytes]], symlink: str | None = None,
     return buffer.getvalue()
 
 
-@pytest.mark.parametrize(("name", "content", "message"), [
-    ("a.py", b"x" * (64 * 1024 * 1024 + 1), "64 MB"),
-    ("a.txt", b"x", ".js, .ts hoặc .zip"),
-    ("../a.py", b"x = 1", "không an toàn"),
-    ("/abs/a.py", b"x = 1", "không an toàn"),
-    ("C:/a.py", b"x = 1", "tuyệt đối"),
-    ("a.py", b"x\x00", "NUL"),
-    ("a.py", "x = 'é'".encode("latin-1"), "UTF-8"),
-    ("a.zip", b"not a zip", "ZIP không hợp lệ"),
-    ("a.zip", _zip([("pkg/readme.md", b"#")]), "không chứa tệp .py"),
-    ("a.zip", _zip([("pkg/a.py", b"x=1")], symlink="pkg/link.py"), "symlink"),
-    ("a.zip", _zip([("pkg/inner.zip", b"PK")]), "lồng"),
-    ("a.zip", _zip([("pkg/bomb.py", b"#" * 300_000)]), "nén bất thường"),
-])
-def test_source_upload_rejections(name, content, message) -> None:
-    with pytest.raises(UploadRejected, match=message):
-        load_upload(name, content, _settings())
 
 
-def test_source_zip_limits_on_file_count_and_unpacked_size() -> None:
-    many = _zip([(f"pkg/m{i}.py", b"x = 1\n") for i in range(4)])
-    with pytest.raises(UploadRejected, match="Số tệp nguồn"):
-        load_upload("a.zip", many, _settings(max_python_files=3))
-    big = _zip([("pkg/a.py", b"x = 1\n" * 50), ("pkg/b.py", b"y = 2\n" * 50)], stored=True)
-    with pytest.raises(UploadRejected, match="sau giải nén"):
-        load_upload("a.zip", big, _settings(max_unpacked_bytes=400))
-    files = load_upload("a.zip", _zip([("pkg/ok.py", b"x = 1\n"), ("pkg/n.md", b"#")]),
-                        _settings())
-    assert [f.path for f in files] == ["pkg/ok.py"]
 
 
 # ------------------------------------------------------------------ capture uploads
