@@ -58,3 +58,8 @@ Các thay đổi dưới đây đều có trước khi đo bất kỳ cách nào
 - Hai cách không dùng AI thử "lặp keystream" sau cùng. Lặp nonce GCM cũng làm lặp keystream, nên thử lỗi chung trước sẽ gọi sai tên.
 - Sửa một lỗi thấy trên Dev: văn bản vốn đã đọc được bị coi là "XOR khóa lặp" với khóa chỉ đổi chữ hoa và chữ thường.
 - Mô hình chỉ được chọn cột trong số các cột có thật trong dữ liệu.
+
+Các ghi chú sau khi bắt đầu đo:
+
+- Mô hình 500 ca được chạy thử một lần trên T4 để kiểm tra tập lệnh đo, trước lần đo chính thức. Không có gì được chỉnh theo kết quả đó.
+- Lần đo đầu của mô hình 500 ca và Qwen gốc dừng vì lỗi tham số, trước khi đo ca nào.
