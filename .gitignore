@@ -3,14 +3,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
-.coverage
-htmlcov/
-data/*.db
-data/tmp/
 .env
-
-.hypothesis/
-.llm-cache/
+runs/
+datasets/train.jsonl.gz
 
 # Báo cáo LaTeX: tệp dựng ra và thông tin cá nhân trên trang bìa
 docs/report/latex/dung/

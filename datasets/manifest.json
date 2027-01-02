@@ -1,0 +1,35 @@
+{
+ "dev": {
+  "rows": 216,
+  "sha256": "3d77f6e4c3bc2eb7648a4e2d2a627819f4cce5e392fbc45055aba9c9e8a00db1",
+  "with_failure": 135,
+  "not_provable_with_true_columns": []
+ },
+ "t1": {
+  "rows": 432,
+  "sha256": "ee56889600addc651dd9013fcbd7eec4d7a55df3066ce44989d678b0f85e465e",
+  "with_failure": 270,
+  "not_provable_with_true_columns": []
+ },
+ "t2": {
+  "rows": 432,
+  "sha256": "96926dec43f0d7c9476c9b4988a777c77a1e75c66f1ee0bf846bfe2d83921f07",
+  "with_failure": 270,
+  "not_provable_with_true_columns": []
+ },
+ "t3": {
+  "rows": 432,
+  "sha256": "39245370f39e32383b14984617d08be1fa1b552ff51af6cef47a1e238ea6567f",
+  "with_failure": 270,
+  "not_provable_with_true_columns": []
+ },
+ "train": {
+  "rows": 6000,
+  "sha256": "ba398d257d6d8aa3de993d2e0e84959f035ef7252b3d214ed0917ebdcb29f033",
+  "with_failure": 4002
+ },
+ "public": {
+  "rows": 15,
+  "sha256": "9516cb24a915878af495de76c523ba89fc7a0182c58bbf1e53719c54503e0073"
+ }
+}
