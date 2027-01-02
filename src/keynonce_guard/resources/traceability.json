@@ -25,7 +25,9 @@
    "tests": [
     "tests/test_capture.py",
     "tests/test_rng.py"
-   ]
+   ],
+   "evidence": "capture-evaluation.json, rng-evaluation.json",
+   "residual_risk": "Không giải mã được phiên thì không thấy nonce của dữ liệu ứng dụng."
   },
   "K02": {
    "threat": "TH-02",
@@ -34,7 +36,9 @@
    "basis": "FIPS 186-5",
    "tests": [
     "tests/test_rng.py"
-   ]
+   ],
+   "evidence": "rng-evaluation.json, real-blind-round.json",
+   "residual_risk": "Cần chữ ký và khóa công khai trong telemetry; độ lệch nhỏ của k cần rất nhiều chữ ký."
   },
   "K03": {
    "threat": "TH-02",
@@ -43,7 +47,9 @@
    "basis": "SP 800-90A/C",
    "tests": [
     "tests/test_rng.py"
-   ]
+   ],
+   "evidence": "rng-evaluation.json",
+   "residual_risk": "Bộ sinh yếu mà đầu ra không lặp, không ngắn và không khai nguồn thì không thấy được."
   },
   "K04": {
    "threat": "TH-03",
@@ -52,7 +58,9 @@
    "basis": "SP 800-131A",
    "tests": [
     "tests/test_real_blind.py"
-   ]
+   ],
+   "evidence": "real-blind-round.json",
+   "residual_risk": "Chỉ bắt được điểm yếu số học đã biết (modulus chung, thừa số nhỏ, Fermat, ROCA)."
   },
   "K05": {
    "threat": "TH-01",
@@ -61,7 +69,9 @@
    "basis": "SP 800-57 Pt1",
    "tests": [
     "tests/test_capture.py"
-   ]
+   ],
+   "evidence": "capture-evaluation.json",
+   "residual_risk": "Khóa nằm trong đĩa, bộ nhớ hay mã nguồn không được nộp thì không thấy."
   },
   "K06": {
    "threat": "TH-04",
@@ -70,7 +80,9 @@
    "basis": "SP 800-57 Pt1 §5.3",
    "tests": [
     "tests/test_keylifecycle.py"
-   ]
+   ],
+   "evidence": "kiểm thử đơn vị",
+   "residual_risk": "Phụ thuộc telemetry có thời hạn và chủ thể; chưa đo trên hệ thống thật."
   },
   "K07": {
    "threat": "TH-05",
@@ -79,7 +91,9 @@
    "basis": "RFC 9325, RFC 9142",
    "tests": [
     "tests/test_capture.py"
-   ]
+   ],
+   "evidence": "capture-evaluation.json",
+   "residual_risk": "Chỉ thấy phiên có trong PCAP; dịch vụ không được gọi lúc bắt gói thì không thấy."
   },
   "K08": {
    "threat": "TH-05",
@@ -88,7 +102,9 @@
    "basis": "SP 800-56A",
    "tests": [
     "tests/test_capture.py"
-   ]
+   ],
+   "evidence": "capture-evaluation.json, observability.json",
+   "residual_risk": "Trao đổi khóa trong dữ liệu ứng dụng bị TLS che khi không có key log."
   },
   "K09": {
    "threat": "TH-05",
@@ -97,7 +113,9 @@
    "basis": "RFC 5280",
    "tests": [
     "tests/test_real_blind.py"
-   ]
+   ],
+   "evidence": "capture-evaluation.json, real-blind-round.json",
+   "residual_risk": "Không kiểm thu hồi trực tuyến (OCSP/CRL)."
   },
   "K10": {
    "threat": "TH-03",
@@ -106,7 +124,9 @@
    "basis": "SP 800-38A",
    "tests": [
     "tests/test_capture.py"
-   ]
+   ],
+   "evidence": "capture-evaluation.json",
+   "residual_risk": "Cần đủ bản mã lặp hoặc đủ lần giải mã lỗi trong dữ liệu."
   },
   "K11": {
    "threat": "TH-03",
@@ -115,7 +135,9 @@
    "basis": "RFC 8725",
    "tests": [
     "tests/test_capture.py"
-   ]
+   ],
+   "evidence": "capture-evaluation.json",
+   "residual_risk": "Chỉ thấy token đi trong phiên đọc được."
   },
   "K12": {
    "threat": "TH-06",
@@ -124,7 +146,9 @@
    "basis": "ATT&CK T1552.004, T1555.006",
    "tests": [
     "tests/test_hunt.py"
-   ]
+   ],
+   "evidence": "hunt-evaluation.json, hunt-real-log.json, hunt-split.json, hunt-anomaly-comparison.json, hunt-flaws.json",
+   "residual_risk": "Cảnh báo là giả thuyết; log công khai gần như không có hành vi lấy khóa nên độ chính xác thực tế chưa biết."
   },
   "K13": {
    "threat": "TH-07",
@@ -133,7 +157,9 @@
    "basis": "NVD/OSV",
    "tests": [
     "tests/test_deps.py"
-   ]
+   ],
+   "evidence": "deps-evaluation.json, cve-temporal-evaluation.json",
+   "residual_risk": "Chỉ đúng với thành phần có trong SBOM; dữ liệu CVE cũ dần."
   }
  }
 }

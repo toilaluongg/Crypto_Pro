@@ -1,117 +1,79 @@
 # KeyNonce Guard
 
-Công cụ kiểm tra khóa, nonce/IV, số ngẫu nhiên và kênh mã hóa của một bản phần mềm trước khi phát hành. Đồ án Topic 03, *Agentic AI for Key/Nonce Security Assurance, Vulnerability Classification and Threat Hunting*.
+Kiểm tra việc dùng mật mã của một hệ thống **đang chạy**, từ những gì thu được từ nó: gói tin, log,
+chứng chỉ, cấu hình, danh sách thư viện. Không cần mã nguồn, không cần đủ mọi thứ. Đồ án Topic 03,
+*Agentic AI for Key/Nonce Security Assurance, Vulnerability Classification and Threat Hunting*.
 
-Kết luận đến từ luật và kiểm thử chạy lại được. AI chỉ giải thích bằng chứng đã được làm sạch, mặc định tắt.
+Điểm chính: mỗi luật trả lời một trong các câu
 
-## Tài liệu
+| Trả lời | Nghĩa |
+|---|---|
+| **Phát hiện** | Có bằng chứng trong dữ liệu đã nộp |
+| **Không thấy** | Dữ liệu cần để thấy lỗi đã có, và không thấy lỗi |
+| **Mới kiểm một phần** | Còn chỗ lỗi có thể nằm mà dữ liệu không cho nhìn vào |
+| **Không kiểm được** | Dữ liệu đã nộp không cho biết gì về lỗi này, kèm thứ cần thu thêm |
 
-- **Dùng công cụ:** [Hướng dẫn sử dụng](docs/USER_GUIDE.md) · [Kịch bản demo](docs/DEMO_SCRIPT.md) · [REST API](docs/API.md)
-- **Tra cứu:** [Mục lục tài liệu và bằng chứng](docs/README.md) · [Luật](docs/RULES.md) · [Ma trận truy vết](docs/TRACEABILITY.md)
+Một công cụ chỉ liệt kê phát hiện sẽ để người đọc hiểu mọi thứ còn lại là sạch. Trên các ca có
+nhãn, khi bỏ TLS key log, cách hiểu đó sai với 18/27 điểm yếu
+([số đo](docs/evidence/observability.json)).
 
-## Cài và chạy
+Kết luận đến từ luật chạy lại được. LLM chỉ giải thích bằng chứng đã làm sạch, mặc định tắt.
+
+## Chạy
 
 Cần Python 3.12 trở lên.
 
-Linux, macOS:
-
 ```bash
-./scripts/start.sh
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+keynonce-guard scan corpus/pcap/lab/development/fixed-nonce --html report.html
+keynonce-guard serve        # trang web ở http://127.0.0.1:8000
 ```
 
-Windows (PowerShell):
+Windows: `.\scripts\start.ps1`. Linux, macOS: `./scripts/start.sh`. Docker: đặt `KNG_API_TOKEN`
+(từ 16 ký tự) trong `.env` rồi `docker compose up --build`.
 
-```powershell
-.\scripts\start.ps1
-```
+## Đầu vào
 
-Script tạo `.venv`, cài gói và mở giao diện ở `http://127.0.0.1:8000`. Để dùng dòng lệnh, cài kèm công cụ kiểm thử:
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -e ".[dev]"
-source .venv/bin/activate
-keynonce-guard --help
-```
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -e ".[dev]"
-.\.venv\Scripts\Activate.ps1
-keynonce-guard --help
-```
-
-Chạy bằng Docker: đặt `KNG_API_TOKEN=<chuỗi ngẫu nhiên từ 16 ký tự>` trong tệp `.env` cạnh `compose.yaml`, rồi `docker compose up --build`. Thiếu token thì container dừng ngay ([hướng dẫn, mục 1](docs/USER_GUIDE.md#1-cài-đặt-và-khởi-chạy)).
-
-## Đánh giá một bản phát hành
-
-Đưa vào một gói bằng chứng của bản build. Công cụ chạy mười bước và trả PASS, CONDITIONAL hoặc FAIL theo SR-01 đến SR-08.
-
-```bash
-keynonce-guard assess examples/assessment/release-1.4.0.zip --html report.html
-```
-
-Bản mẫu 1.4.0 có lỗi cố ý nên ra FAIL và mã thoát 1. Các bước và cách đọc kết quả ở [hướng dẫn, mục 2](docs/USER_GUIDE.md#2-đánh-giá-một-bản-phát-hành-luồng-chính).
-
-## Quét từng loại đầu vào
-
-Các lệnh dưới đây chạy được ngay với tệp mẫu trong kho mã.
-
-| Đầu vào | Lệnh | Tìm gì |
+| Nộp gì | Ví dụ trong kho | Kiểm được |
 |---|---|---|
-| Mã Python, Java, JavaScript, TypeScript | `keynonce-guard scan examples/java/PaymentCrypto.java` | Khóa cố định, nonce lặp, số ngẫu nhiên yếu, thuật toán và tham số sai |
-| PCAP, PCAPNG, kèm key log nếu có | `keynonce-guard capture-scan corpus/pcap/demo/vulnerable-system.zip` | Nonce lặp, TLS/SSH/VPN yếu, mật khẩu dạng rõ |
-| Telemetry JSONL, chỉ có fingerprint | `keynonce-guard telemetry-scan corpus/telemetry/synthetic_nonce_reuse.jsonl` | Nonce lặp sau khởi động lại, khóa quá hạn vẫn dùng, khóa dùng chung |
-| Terraform, Kubernetes, Dockerfile, chứng chỉ | `keynonce-guard posture-scan examples/posture/weak/main.tf` | Kho khóa mở, thiếu mã hóa, chứng chỉ yếu |
-| Tệp cấu hình SSH, nginx, OpenSSL | `keynonce-guard config-scan examples/configs/weak/sshd_config` | Giao thức và bộ mã cũ |
-| SBOM, lockfile | `keynonce-guard sbom-scan examples/sbom/vulnerable/requirements.txt` | CVE khớp đúng phiên bản |
-| Danh mục khóa từ KMS | `keynonce-guard key-scan examples/keys/aws-kms.json` | Khóa thiếu chủ, quá hạn, không xoay |
-| Log CloudTrail, Key Vault, GCP, Vault, auditd, Sysmon | `keynonce-guard hunt-scan examples/hunt/cloudtrail-burst.json` | Truy cập khóa bất thường, là giả thuyết để điều tra |
+| PCAP, PCAPNG | `corpus/pcap/` | TLS, SSH, VPN yếu; trao đổi khóa; chứng chỉ (đến TLS 1.2) |
+| Thêm TLS key log | `corpus/pcap/lab/development/fixed-nonce/` | Nonce, bản mã, token, khóa đi trong dữ liệu |
+| Telemetry JSONL (chỉ fingerprint) | `corpus/telemetry/` | Nonce lặp qua khởi động lại, ngẫu nhiên, vòng đời khóa |
+| Log CloudTrail, Key Vault, GCP, Vault, auditd, Sysmon | `examples/hunt/` | Truy cập khóa bất thường |
+| Chứng chỉ, CSR, khóa công khai | `corpus/real-blind/certs/` | Khóa yếu về số học, chứng chỉ sai |
+| Cấu hình SSH, nginx, Apache, OpenSSL | `examples/configs/` | Giao thức và bộ mã còn cho phép |
+| Danh mục khóa từ KMS | `examples/keys/` | Khóa quá hạn, thiếu chủ |
+| SBOM, lockfile | `examples/sbom/` | CVE của thư viện mật mã, đúng phiên bản |
 
-Có nhiều loại cùng lúc thì dùng `keynonce-guard bundle-scan <thư mục>`. Mọi lệnh ở [hướng dẫn, mục 3](docs/USER_GUIDE.md#3-dòng-lệnh-cli).
+Nhiều loại thì nộp cùng một thư mục hoặc một tệp `.zip`. Công cụ đọc nội dung để biết loại tệp,
+không dựa vào tên.
 
-## Kết quả đo
+## 13 luật
 
-Số dưới đây lấy từ đo mù: khóa mã trước, rồi mới tải dữ liệu chưa từng thấy và chạy một lần.
+K01 nonce/IV · K02 nonce chữ ký · K03 ngẫu nhiên · K04 khóa phân tích được · K05 khóa bị lộ ·
+K06 vòng đời khóa · K07 giao thức yếu · K08 trao đổi khóa · K09 chứng chỉ · K10 lộ qua bản mã ·
+K11 token không ký · K12 truy cập khóa bất thường · K13 thư viện mật mã có CVE.
+Chi tiết: [RULES.md](docs/RULES.md). Truy vết: [TRACEABILITY.md](docs/TRACEABILITY.md).
 
-| Phần | Bắt được lỗi | Phát hiện còn mở là điểm yếu thật |
-|---|---|---|
-| PCAP | 1.167/1.230 dịch vụ yếu (95%) | 59/70 (84%) |
-| Hạ tầng, chứng chỉ | 79/85 (93%) | nhóm "Nghi là lỗi": 6/12 (50%) |
-| Python | 57/64 (89%) | 61/125 (49%) |
-| JavaScript | 98/120 (82%) | 18/66 (27%) |
-| Java | 52/76 (68%) | 42/110 (38%) |
+## Tài liệu
 
-Đọc bảng này cùng các giới hạn sau:
+- [Báo cáo: câu hỏi nghiên cứu, cách đo, kết quả, giới hạn](docs/BAO_CAO.md)
+- [Hướng dẫn sử dụng](docs/USER_GUIDE.md) · [REST API](docs/API.md)
+- [Đề tài và hướng dẫn môn học](docs/references/) · [Proposal](docs/proposal/)
 
-- Phát hiện từ mã nguồn thường mô tả đúng mã nhưng chưa chắc là lỗi khai thác được. Công cụ ghi "Cần xác minh" hoặc "Nghi là lỗi", không gọi là lỗi.
-- Nhãn đúng sai do nhóm tự chấm, chưa có người ngoài duyệt.
-- PASS nghĩa là mọi kiểm tra bắt buộc có bằng chứng trên bộ tệp đã nộp, không có nghĩa là hệ thống an toàn.
-
-Cách đo, khoảng tin cậy và các vòng kém hơn nằm ở [chi tiết từng phép đo](docs/evidence/CHI_TIET_PHEP_DO.md).
-
-## Kiểm thử
+## Đo lại
 
 ```bash
-pytest -q
-ruff check .
-keynonce-guard evaluate --corpus corpus/source
-python scripts/evaluate_hunt_split.py --output hunt-split.json
-python scripts/evaluate_patch_behaviour.py corpus/llm_patches/claude-opus-5-6 --output patches.json
+python scripts/run_evaluations.py                 # các phép đo chỉ cần kho này
+pip install -e ".[ml]"                            # mô hình phân loại CWE
+python ml/train_cwe.py CVE_CWE_2025.csv --out docs/evidence/cwe --models majority keywords tfidf
+python ml/train_cwe.py CVE_CWE_2025.csv --out docs/evidence/cwe --models distilbert --seed 1
+python ml/evaluate_cwe.py docs/evidence/cwe
 ```
 
-Để có đúng phiên bản thư viện đã dùng khi đo:
+Đường tải và mã băm của `CVE_CWE_2025.csv` nằm ở đầu `ml/data.py`.
 
-```bash
-pip install --require-hashes -r requirements-dev.lock
-pip install --no-deps -e .
-```
+## Bản đầy đủ trước đây
 
-## Ranh giới an toàn
-
-- Mã tải lên chỉ được phân tích cú pháp, không được import hay chạy.
-- Khóa, nonce, mật khẩu và mã nguồn không được lưu vào cơ sở dữ liệu, không gửi cho AI.
-- AI không có shell, không mở URL hay tệp, và không đổi được trạng thái của phát hiện.
-- Probe chỉ kết nối tới mục tiêu khai trong `scope.yaml`; mặc định từ chối.
-- Một phát hiện chỉ được ghi `fixed` khi quét lại đúng tệp đó và luật không còn báo.
-- CVE chỉ được khẳng định khi phiên bản quan sát được nằm trong dải bị ảnh hưởng.
+Phân tích mã nguồn, hạ tầng (IaC) và 55 luật cũ không còn ở nhánh này; chúng vẫn nằm trên `main`.

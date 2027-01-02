@@ -1,111 +1,128 @@
-# Danh mục rule
+<!-- Sinh bằng scripts/build_docs.py; đừng sửa tay. -->
 
-> Tệp sinh tự động bằng `keynonce-guard docs` từ `rules.py`, `intel_watchlist.json` và snapshot `threat_intel.json`. Không sửa tay.
+# 13 luật mật mã
 
-| Rule | Category | Mô tả | CWE | Severity | Confidence | Status mặc định | Khắc phục |
-|---|---|---|---|---|---|---|---|
-| KN001 | `hardcoded_key` | Khóa mật mã được hard-code | CWE-321 | high | high | static_suspicion | Sinh khóa bằng API mật mã phù hợp hoặc lấy từ secret/KMS có kiểm soát. |
-| KN002 | `weak_rng` | Nguồn ngẫu nhiên không phù hợp | CWE-338 | high | high | static_suspicion | Dùng secrets, os.urandom hoặc API generate_key của thư viện mật mã. |
-| KN003 | `fixed_nonce` | Nonce hoặc IV cố định | CWE-323 | critical | high | static_suspicion | Tạo nonce duy nhất cho mỗi lần mã hóa dưới cùng khóa. |
-| KN004 | `nonce_reuse` | Tái sử dụng cặp key và nonce | CWE-323 | critical | high | dynamic_confirmed | Duy trì trạng thái nonce theo khóa và kiểm tra restart/concurrency. |
-| KN005 | `aead_tag_bypass` | Bỏ qua xác minh AEAD tag | CWE-325 | critical | high | static_suspicion | Dùng decrypt_and_verify hoặc kết thúc xử lý khi InvalidTag/ValueError xảy ra. |
-| KN006 | `unsafe_lifecycle` | Vòng đời hoặc mục đích khóa chưa rõ | CWE-324 | medium | low | needs_review | Khai báo owner, purpose, activation, expiration, rotation và revocation cho khóa. |
-| KN007 | `signature_nonce` | Ephemeral signature nonce không an toàn | CWE-338 | critical | medium | needs_review | Không truyền k cố định hoặc weak randfunc; ưu tiên API chữ ký được thư viện quản lý nonce. |
-| KN008 | `nonce_policy` | Nonce lệch algorithm profile | CWE-323 | medium | medium | static_suspicion | Tuân thủ độ dài và construction nonce của algorithm profile được chọn. |
-| KN009 | `key_material_in_transit` | Khóa mật mã bị truyền/lưu ở dạng rõ trên mạng | CWE-319 | critical | high | dynamic_confirmed | Chỉ truyền khóa đã wrap (KMS envelope/AES-KW) qua kênh TLS xác thực; không trả raw key. |
-| KN010 | `weak_tls_configuration` | Phiên TLS dùng protocol/cipher suite yếu hoặc không có forward secrecy | CWE-327 | high | high | dynamic_confirmed | Chỉ bật TLS 1.2+/1.3 với AEAD và ECDHE; tắt RC4/3DES/NULL/EXPORT và RSA key transport. |
-| KN011 | `protocol_downgrade` | Server chấp nhận hạ cấp phiên bản TLS | CWE-757 | high | high | dynamic_confirmed | Đặt minimum version TLS 1.2 ở server và hỗ trợ TLS_FALLBACK_SCSV/downgrade sentinel. |
-| KN012 | `weak_key_exchange` | Trao đổi khóa yếu: tham số nhỏ hoặc khóa ephemeral bị tái sử dụng | CWE-326 | high | high | dynamic_confirmed | Sinh khóa ephemeral mới cho mỗi phiên; dùng X25519/P-256 hoặc FFDHE >= 2048 bit. |
-| KN013 | `deterministic_encryption` | Ciphertext có mẫu lặp (ECB/mã hóa xác định) | CWE-327 | high | medium | static_suspicion | Dùng AEAD (AES-GCM/ChaCha20-Poly1305) với nonce duy nhất thay cho ECB/mã hóa xác định. |
-| KN014 | `decryption_oracle` | Endpoint giải mã trả lỗi phân biệt được (padding/MAC oracle) | CWE-209 | high | medium | needs_review | Dùng AEAD; trả một lỗi chung, thời gian hằng cho mọi lỗi giải mã. |
-| KN015 | `weak_certificate` | Chứng chỉ server yếu, hết hạn hoặc chữ ký băm yếu | CWE-295 | medium | high | dynamic_confirmed | Dùng RSA >= 2048/ECDSA P-256, chữ ký SHA-256+, theo dõi hạn và rotate chứng chỉ. |
-| KN016 | `weak_ssh_configuration` | SSH thương lượng hoặc cho phép thuật toán yếu / phiên bản cũ | CWE-327 | medium | high | dynamic_confirmed | Chỉ bật curve25519/ECDH, hostkey ed25519/rsa-sha2, AEAD hoặc CTR+ETM; bật strict KEX. |
-| KN017 | `unsigned_token` | Token JWT không ký (alg none) hoặc dùng thuật toán yếu | CWE-347 | high | high | dynamic_confirmed | Từ chối alg=none, cố định danh sách thuật toán ở phía verify, dùng RS256/ES256/EdDSA. |
-| KN018 | `cleartext_credential` | Thông tin xác thực đi qua kênh không mã hóa | CWE-319 | high | high | dynamic_confirmed | Bắt buộc TLS (STARTTLS/implicit TLS) trước khi xác thực; rotate credential đã lộ. |
-| KN019 | `vulnerable_crypto_dependency` | Thư viện mật mã/xác thực có lỗ hổng đã công bố áp dụng cho đúng version đang dùng | CWE-1395 | high | high | static_suspicion | Nâng cấp lên version đã vá (xem recommended_version); ưu tiên CVE nằm trong CISA KEV. |
-| KN020 | `vulnerable_dependency` | Thành phần phụ thuộc có lỗ hổng đã công bố áp dụng cho đúng version đang dùng | CWE-1395 | medium | high | static_suspicion | Nâng cấp lên version đã vá; ưu tiên CVE trong CISA KEV hoặc thành phần lộ ra mạng. |
-| KN021 | `secret_access_outside_baseline` | Secret/khóa KMS được dùng bởi principal hoặc từ region nằm ngoài baseline | — | medium | medium | needs_review | Xác minh principal/region với chủ hệ thống; nếu không hợp lệ thì thu hồi credential, xoay vòng secret và siết policy truy cập. |
-| KN022 | `secret_retrieval_burst` | Một principal đọc nhiều secret/khóa khác nhau trong thời gian ngắn | — | high | medium | needs_review | Đối chiếu với job triển khai/backup đã biết; nếu không giải thích được thì xoay vòng các secret liên quan và điều tra credential của principal. |
-| KN023 | `secret_access_denied_then_success` | Nhiều lần bị từ chối truy cập secret/khóa rồi thành công | — | high | medium | needs_review | Kiểm tra thay đổi policy/role ngay trước lần thành công; xoay vòng secret đã bị đọc nếu không có thay đổi được phê duyệt. |
-| KN024 | `key_destruction_by_unexpected_principal` | Khóa/secret bị disable, lên lịch xóa hoặc purge bởi principal không phải automation | — | high | medium | needs_review | Hủy lịch xóa (CancelKeyDeletion/khôi phục soft-delete) trong thời gian chờ; bật purge protection và giới hạn quyền hủy khóa cho role break-glass có phê duyệt. |
-| KN025 | `private_key_file_access_by_unexpected_process` | File private key bị đọc/ghi bởi process ngoài danh sách dịch vụ được phép | — | high | medium | needs_review | Xác minh process và người chạy; nếu không hợp lệ thì coi khóa đã lộ: thu hồi chứng chỉ, tạo khóa mới, chuyển khóa vào HSM/KMS và giới hạn quyền đọc file. |
-| KN026 | `nonce_state_reset_or_cloned` | Nonce lặp lại dưới cùng khóa sau khởi động lại, giữa các worker/fork hoặc thiết bị | CWE-323 | critical | high | dynamic_confirmed | Lưu bền trạng thái counter (ghi trước khi dùng) hoặc dùng nonce ngẫu nhiên 96 bit từ CSPRNG; reseed DRBG sau fork, cấp khóa hoặc không gian nonce riêng cho từng worker/thiết bị. Xoay vòng khóa đã dùng với nonce trùng. |
-| KN027 | `generated_material_repeated` | Khóa/token/salt sinh ra bị lặp giữa các lần boot hoặc thiết bị (entropy khi khởi động thấp) | CWE-331 | high | high | dynamic_confirmed | Chờ entropy pool sẵn sàng (getrandom/SP 800-90B health test) trước khi sinh khóa; không seed bằng thời gian hay pool cố định; thu hồi các khóa/token đã trùng. |
-| KN028 | `random_output_too_short` | Giá trị ngẫu nhiên ngắn hơn mức tối thiểu của profile (nonce/token/salt/khóa bị cắt) | CWE-331 | high | high | dynamic_confirmed | Dùng đủ độ dài theo profile (token/salt ≥128 bit, GCM nonce 96 bit, khóa đúng độ dài thuật toán); không cắt đầu ra CSPRNG. |
-| KN029 | `key_used_outside_cryptoperiod` | Khóa vẫn được dùng để mã hóa/ký sau khi hết hạn hoặc bị thu hồi | CWE-324 | high | high | dynamic_confirmed | Chặn mã hóa/ký với khóa hết hạn hoặc bị thu hồi (SP 800-57 Phần 1 §5.3); chỉ cho phép giải mã dữ liệu cũ trong thời gian recipient-usage, rồi hủy khóa. |
-| KN030 | `weak_generator_provenance` | Khóa/nonce/token được sinh bởi bộ sinh không mật mã hoặc seed bằng thời gian | CWE-338 | high | medium | needs_review | Dùng CSPRNG của hệ điều hành hoặc DRBG được phê duyệt (SP 800-90A/C); không dùng random/Math.random/rand() cho giá trị bảo mật. |
-| KN031 | `broken_cipher` | Dùng thuật toán mã hóa đã lỗi thời hoặc bị phá | CWE-327 | high | high | static_suspicion | Chuyển sang AES-GCM hoặc ChaCha20-Poly1305 và lập kế hoạch mã hóa lại dữ liệu cũ. |
-| KN032 | `broken_hash` | Dùng hàm băm MD2/MD4/MD5/SHA-1 | CWE-328 | medium | medium | needs_review | Dùng SHA-256 trở lên nếu hàm băm phục vụ mục đích bảo mật; ghi rõ lý do nếu chỉ là checksum. |
-| KN033 | `weak_key_derivation` | Dẫn xuất khóa yếu: salt cố định, ít vòng lặp, hoặc dùng thẳng bí mật ECDH làm khóa | CWE-916 | high | high | static_suspicion | Dùng salt ngẫu nhiên tối thiểu 128 bit cho từng mật khẩu và tăng số vòng lặp theo khuyến nghị hiện hành (OWASP: từ 600.000 với PBKDF2-HMAC-SHA256). Với bí mật ECDH, đưa qua HKDF kèm hai khóa công khai. |
-| KN034 | `weak_key_size` | Khóa bất đối xứng ngắn hơn mức tối thiểu | CWE-326 | high | high | static_suspicion | Dùng RSA/DH từ 2048 bit (khuyến nghị 3072) hoặc đường cong từ P-256. |
-| KN035 | `unverified_token` | Chấp nhận JWT mà không xác minh chữ ký | CWE-347 | high | medium | needs_review | Luôn xác minh chữ ký với danh sách thuật toán cố định; chỉ đọc token chưa xác minh để chọn khóa. |
-| KN036 | `nonce_counter_in_memory` | Bộ đếm nonce chỉ nằm trong bộ nhớ, khóa thì sống lâu hơn tiến trình | CWE-323 | high | medium | needs_review | Lưu bộ đếm xuống đĩa trước khi dùng, hoặc sinh khóa mới mỗi lần khởi động, hoặc dùng AES-GCM-SIV. Kiểm tra lại bằng PCAP hay telemetry của hai lần chạy. |
-| KN037 | `secret_in_url` | Khóa hoặc mật khẩu nằm trong URL | CWE-598 | high | high | needs_review | Đưa khóa vào phần fragment (#) để trình duyệt không gửi đi, hoặc vào thân request POST; tắt ghi đường dẫn này trong access log và đặt Referrer-Policy: no-referrer. |
-| KN038 | `weak_ipsec_or_kerberos` | VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu | CWE-327 | high | high | dynamic_confirmed | IPsec: dùng IKEv2 với AES-GCM, SHA-256 trở lên và nhóm DH 14, 19, 20 hoặc 31; tắt aggressive mode. Kerberos: chỉ cho phép AES (etype 17-20), đổi mật khẩu tài khoản dịch vụ để sinh khóa AES. |
-| KN039 | `broken_auth_or_link_protocol` | Giao thức xác thực hoặc mã hóa đường truyền đã lỗi thời | CWE-327 | high | high | dynamic_confirmed | Thay bằng giao thức còn an toàn: Kerberos AES thay NTLM; WPA2/WPA3 với AES thay WEP và TKIP; RDP qua TLS/NLA; VNC và R-command qua SSH; RADIUS qua TLS hoặc bắt buộc Message-Authenticator; SCRAM-SHA-256 cho PostgreSQL; HMAC-SHA-256 cho giao thức định tuyến. |
-| KN040 | `tls_verification_disabled` | Tắt kiểm tra chứng chỉ hoặc tên máy chủ TLS | CWE-295 | high | high | static_suspicion | Giữ kiểm tra chứng chỉ và tên máy chủ mặc định; với CA nội bộ thì nạp đúng CA đó (verify="ca.pem", ca: [...], TrustManager từ KeyStore) thay vì tắt kiểm tra. |
-| KN041 | `unsafe_rsa_padding` | RSA mã hóa không padding, PKCS#1 v1.5 hoặc số mũ nhỏ | CWE-780 | high | high | static_suspicion | Mã hóa RSA bằng OAEP (SHA-256), ký bằng PSS, số mũ công khai 65537; tốt hơn nữa là trao đổi khóa ECDH/ML-KEM rồi dùng AEAD. |
-| KN042 | `non_constant_time_compare` | So sánh MAC hoặc tag bằng phép so sánh thường | CWE-208 | medium | high | static_suspicion | Dùng hmac.compare_digest, crypto.timingSafeEqual hoặc MessageDigest.isEqual; tốt hơn là để thư viện tự kiểm tra (h.verify, AEAD decrypt). |
-| KN043 | `homemade_crypto` | Cơ chế mật mã tự chế: hash(khóa‖dữ liệu), XOR lặp khóa, CRC làm toàn vẹn | CWE-1240 | high | medium | static_suspicion | Dùng HMAC-SHA-256 thay hash(khóa‖dữ liệu), AEAD (AES-GCM, ChaCha20-Poly1305) thay XOR và CRC. |
-| KN044 | `unauthenticated_encryption` | Mã hóa không có bước xác thực bản mã, hoặc xác thực sau khi đã giải mã | CWE-353 | medium | medium | static_suspicion | Dùng AEAD (AES-GCM, ChaCha20-Poly1305) hoặc encrypt-then-MAC với khóa MAC riêng và kiểm tra MAC trước khi giải mã. |
-| KN045 | `network_exposure` | Cổng quản trị mở ra Internet hoặc tắt chống giả địa chỉ | CWE-1327 | high | high | static_suspicion | Chỉ mở cổng quản trị cho dải địa chỉ quản trị hoặc qua bastion/VPN/SSM; không đặt allowed_address_pairs 0.0.0.0/0. |
-| KN046 | `storage_exposure` | Dữ liệu lưu trữ công khai hoặc không mã hóa | CWE-312 | high | high | static_suspicion | Bật mã hóa ổ đĩa và cơ sở dữ liệu bằng khóa KMS; không chia sẻ snapshot hay bucket cho mọi người; bật Block Public Access. |
-| KN047 | `overbroad_identity` | Quyền IAM hoặc RBAC quá rộng, lộ khóa của role qua metadata | CWE-266 | high | high | static_suspicion | Giới hạn Action và Resource theo đúng việc cần làm; iam:PassRole chỉ cho role cụ thể; bắt buộc IMDSv2 (http_tokens = required); RBAC chỉ đọc secret theo tên. |
-| KN048 | `secret_in_infrastructure` | Secret hoặc private key nằm trong cấu hình hạ tầng hay tệp đi kèm | CWE-798 | high | high | static_suspicion | Lấy secret từ Secrets Manager, Vault hoặc Kubernetes Secret (secretKeyRef) lúc chạy; không để private key không mật khẩu trong bản phát hành; đổi secret đã lộ. |
-| KN049 | `mesh_identity_not_enforced` | Service mesh nhận kết nối không mTLS hoặc cho mọi dịch vụ gọi | CWE-319 | high | high | static_suspicion | PeerAuthentication mode STRICT; DestinationRule ISTIO_MUTUAL; AuthorizationPolicy liệt kê đúng principals được phép gọi. |
-| KN050 | `certificate_chain_problem` | Chứng chỉ, CRL hoặc CSR sai: hết hạn, bị thu hồi, chữ ký không khớp, cấp sai quyền | CWE-295 | high | high | static_suspicion | Cấp lại chứng chỉ từ CA đúng, có SAN, EKU đúng mục đích, hạn ngắn; cập nhật CRL; CA chỉ ký CSR sau khi bỏ các phần mở rộng do người xin tự ghi. |
-| KN051 | `factorable_rsa_key` | Khóa RSA phân tích được thành thừa số hoặc số mũ công khai quá nhỏ | CWE-326 | critical | high | static_suspicion | Thu hồi khóa và chứng chỉ, sinh khóa mới bằng thư viện chuẩn với bộ sinh ngẫu nhiên an toàn và số mũ 65537. |
-| KN052 | `overlay_not_encrypted` | Lưu lượng overlay VXLAN/Geneve đọc được trên mạng underlay | CWE-319 | high | high | dynamic_confirmed | Bọc đường hầm overlay bằng IPsec ESP (AES-256-GCM, có chống phát lại) hoặc MACsec; chỉnh MTU cho phần header thêm; giữ underlay ngoài tầm với của tenant. |
-| KN053 | `unpinned_image` | Image triển khai theo tag đổi được, không ghim digest | CWE-494 | medium | high | static_suspicion | Ghim image bằng digest (@sha256:...), ký image (cosign) và bắt buộc kiểm chữ ký khi triển khai (policy admission). |
-| KN054 | `smart_contract_crypto_misuse` | Hợp đồng thông minh dùng sai mật mã: ngẫu nhiên từ khối, chữ ký dùng lại được | CWE-347 | high | medium | static_suspicion | Lấy ngẫu nhiên từ VRF hoặc commit–reveal có salt; kiểm chữ ký bằng ECDSA của OpenZeppelin (chặn s cao và địa chỉ 0), ký theo EIP-712 với chainId, địa chỉ hợp đồng và nonce; dùng abi.encode thay abi.encodePacked khi có nhiều giá trị độ dài thay đổi. |
-| KN055 | `shared_symmetric_authenticator` | Một khóa MAC/bí mật đối xứng dùng chung cho nhiều thiết bị (không xác thực được nguồn gốc) | CWE-321 | high | high | dynamic_confirmed | MAC chỉ chứng minh người gửi biết khóa, không chứng minh là ai. Khi N thiết bị chung một khóa thì bất kỳ thiết bị nào (hoặc kẻ đọc được khóa trên một thiết bị) cũng giả được mọi thiết bị khác. Dùng chữ ký bất đối xứng (Ed25519/ECDSA) với khóa riêng cho từng thiết bị, hoặc khóa MAC riêng từng cặp. |
+13 luật, 32 dấu hiệu. Mỗi dấu hiệu ghi rõ phải **nhìn thấy gì** thì mới được trả lời “không thấy”; thiếu thứ đó thì câu trả lời là “không kiểm được”.
 
-## CVE ứng viên (import từ CVE List chính thức)
+## K01. Nonce hoặc IV bị lặp, cố định hay đoán được
 
-Snapshot `intel-2026-12-22-attack-20.1`, lấy lúc 2026-12-22T18:33:56+00:00 (có NVD).
+Cùng khóa mà nonce lặp thì lộ quan hệ giữa các bản rõ, GCM còn bị giả mạo.
 
-| CVE | CWE (từ bản ghi) | CVSS | Phiên bản bị ảnh hưởng | Reason code liên quan | Nguồn |
-|---|---|---|---|---|---|
-| CVE-2023-48795 | CWE-354 | 5.9 MEDIUM | OpenSSH < 9.6 (nvd.cpeMatch) | SSH_PREFIX_TRUNCATION_EXPOSURE_NO_STRICT_KEX | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2023/48xxx/CVE-2023-48795.json) |
-| CVE-2008-5161 | CWE-329 | 3.7 LOW | không có dải phiên bản máy đọc | SSH_NEGOTIATED_CIPHER_CBC_MODE, SSH_NEGOTIATED_CIPHER_3DES, SSH_NEGOTIATED_CIPHER_BLOWFISH, SSH_NEGOTIATED_CIPHER_CAST128 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2008/5xxx/CVE-2008-5161.json) |
-| CVE-2016-2183 | CWE-200 | 7.5 HIGH | không có dải phiên bản máy đọc | WEAK_CIPHER_3DES, SSH_NEGOTIATED_CIPHER_3DES, SSH_NEGOTIATED_CIPHER_BLOWFISH | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2016/2xxx/CVE-2016-2183.json) |
-| CVE-2013-2566 | CWE-327 | 5.9 MEDIUM | không có dải phiên bản máy đọc | WEAK_CIPHER_RC4, SSH_NEGOTIATED_CIPHER_ARCFOUR | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2013/2xxx/CVE-2013-2566.json) |
-| CVE-2015-2808 | CWE-327 | 3.7 LOW | không có dải phiên bản máy đọc | WEAK_CIPHER_RC4, SSH_NEGOTIATED_CIPHER_ARCFOUR | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/2xxx/CVE-2015-2808.json) |
-| CVE-2009-3555 | CWE-300 | 9.8 CRITICAL | không có dải phiên bản máy đọc | SERVER_LACKS_SECURE_RENEGOTIATION_RFC5746 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2009/3xxx/CVE-2009-3555.json) |
-| CVE-2015-4000 | CWE-295 | 3.7 LOW | không có dải phiên bản máy đọc | TLS_DHE_PRIME_BELOW_2048, SSH_NEGOTIATED_KEX_DH_GROUP1_1024_SHA1, DH_PRIME_BELOW_2048 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2015/4xxx/CVE-2015-4000.json) |
-| CVE-2014-3566 | CWE-329 | 3.4 LOW | không có dải phiên bản máy đọc | TLS_VERSION_BELOW_1_2 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2014/3xxx/CVE-2014-3566.json) |
-| CVE-2011-3389 | — | 4.3 MEDIUM | không có dải phiên bản máy đọc | TLS_VERSION_BELOW_1_2 | [record](https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2011/3xxx/CVE-2011-3389.json) |
-
-## MITRE ATT&CK (Enterprise 20.1)
-
-| Rule | Kỹ thuật | Tactic | Giả thuyết hunt | Loại trừ lành tính |
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
 |---|---|---|---|---|
-| KN001 | [T1552.001](https://attack.mitre.org/techniques/T1552/001) Credentials In Files | credential-access | Khóa hard-code trong source có thể bị trích xuất từ repo/artefact. | Literal là test vector công khai trong thư mục test. |
-| KN009 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
-| KN009 | [T1552.004](https://attack.mitre.org/techniques/T1552/004) Private Keys | credential-access | Private key/khóa đối xứng rời khỏi ranh giới bảo vệ (trong traffic, hoặc file khóa bị process lạ đọc/xuất). | Key là public test vector hoặc khóa lab dùng một lần. |
-| KN009 | [T1555.006](https://attack.mitre.org/techniques/T1555/006) Cloud Secrets Management Stores | credential-access | Kẻ tấn công lấy secret/khóa từ secret store hoặc KMS trên cloud (đọc trái phép, đọc hàng loạt), hoặc KMS trả khóa thô cho client. | Job triển khai/backup/rotation đã biết (principal automation), hoặc export khóa có chủ đích qua kênh được bảo vệ. |
-| KN010 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
-| KN010 | [T1557](https://attack.mitre.org/techniques/T1557) Adversary-in-the-Middle | credential-access, collection | Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh. | Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng). |
-| KN011 | [T1557](https://attack.mitre.org/techniques/T1557) Adversary-in-the-Middle | credential-access, collection | Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh. | Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng). |
-| KN011 | [T1689](https://attack.mitre.org/techniques/T1689) Downgrade Attack | defense-impairment | Server chọn phiên bản thấp hơn khả năng của client (downgrade). | Server thực sự chỉ hỗ trợ bản cũ (không có middlebox can thiệp) — kiểm tra cấu hình server. |
-| KN012 | [T1600.001](https://attack.mitre.org/techniques/T1600/001) Reduce Key Space | defense-impairment | Không gian khóa bị thu nhỏ (DH/RSA nhỏ) giúp phá mã offline. | Thiết bị legacy đã có kế hoạch thay thế được phê duyệt. |
-| KN012 | [T1557](https://attack.mitre.org/techniques/T1557) Adversary-in-the-Middle | credential-access, collection | Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh. | Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng). |
-| KN015 | [T1557](https://attack.mitre.org/techniques/T1557) Adversary-in-the-Middle | credential-access, collection | Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh. | Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng). |
-| KN015 | [T1600.001](https://attack.mitre.org/techniques/T1600/001) Reduce Key Space | defense-impairment | Không gian khóa bị thu nhỏ (DH/RSA nhỏ) giúp phá mã offline. | Thiết bị legacy đã có kế hoạch thay thế được phê duyệt. |
-| KN016 | [T1557](https://attack.mitre.org/techniques/T1557) Adversary-in-the-Middle | credential-access, collection | Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh. | Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng). |
-| KN017 | [T1550.001](https://attack.mitre.org/techniques/T1550/001) Application Access Token | lateral-movement | Token truy cập có thể bị giả mạo (alg=none) hoặc đánh cắp để tái sử dụng. | Server từ chối token alg=none (kiểm tra bằng negative test có kiểm soát). |
-| KN018 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
-| KN018 | [T1078](https://attack.mitre.org/techniques/T1078) Valid Accounts | stealth, persistence, privilege-escalation, initial-access | Credential lộ trên đường truyền có thể được dùng để đăng nhập hợp lệ. | Tài khoản đã bị vô hiệu hóa hoặc chỉ có quyền tối thiểu trong lab. |
-| KN021 | [T1555.006](https://attack.mitre.org/techniques/T1555/006) Cloud Secrets Management Stores | credential-access | Kẻ tấn công lấy secret/khóa từ secret store hoặc KMS trên cloud (đọc trái phép, đọc hàng loạt), hoặc KMS trả khóa thô cho client. | Job triển khai/backup/rotation đã biết (principal automation), hoặc export khóa có chủ đích qua kênh được bảo vệ. |
-| KN021 | [T1078.004](https://attack.mitre.org/techniques/T1078/004) Cloud Accounts | stealth, persistence, privilege-escalation, initial-access | Tài khoản cloud hợp lệ bị chiếm dụng được dùng để đọc secret/khóa. | Nhân sự mới/on-call được cấp quyền có ticket; region mới đã được phê duyệt cho DR. |
-| KN022 | [T1555.006](https://attack.mitre.org/techniques/T1555/006) Cloud Secrets Management Stores | credential-access | Kẻ tấn công lấy secret/khóa từ secret store hoặc KMS trên cloud (đọc trái phép, đọc hàng loạt), hoặc KMS trả khóa thô cho client. | Job triển khai/backup/rotation đã biết (principal automation), hoặc export khóa có chủ đích qua kênh được bảo vệ. |
-| KN023 | [T1555.006](https://attack.mitre.org/techniques/T1555/006) Cloud Secrets Management Stores | credential-access | Kẻ tấn công lấy secret/khóa từ secret store hoặc KMS trên cloud (đọc trái phép, đọc hàng loạt), hoặc KMS trả khóa thô cho client. | Job triển khai/backup/rotation đã biết (principal automation), hoặc export khóa có chủ đích qua kênh được bảo vệ. |
-| KN023 | [T1078.004](https://attack.mitre.org/techniques/T1078/004) Cloud Accounts | stealth, persistence, privilege-escalation, initial-access | Tài khoản cloud hợp lệ bị chiếm dụng được dùng để đọc secret/khóa. | Nhân sự mới/on-call được cấp quyền có ticket; region mới đã được phê duyệt cho DR. |
-| KN024 | [T1485](https://attack.mitre.org/techniques/T1485) Data Destruction | impact | Kẻ tấn công vô hiệu hóa hoặc xóa khóa KMS/secret để phá hủy khả năng giải mã dữ liệu (ransom/sabotage). | Quy trình rotation/decommission có change ticket, thực hiện bởi role automation. |
-| KN025 | [T1552.004](https://attack.mitre.org/techniques/T1552/004) Private Keys | credential-access | Private key/khóa đối xứng rời khỏi ranh giới bảo vệ (trong traffic, hoặc file khóa bị process lạ đọc/xuất). | Key là public test vector hoặc khóa lab dùng một lần. |
-| KN038 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
-| KN038 | [T1558.003](https://attack.mitre.org/techniques/T1558/003) Kerberoasting | credential-access | Vé Kerberos mã hóa bằng RC4 hoặc DES bị thu và dò mật khẩu tài khoản dịch vụ ngoại tuyến. | Dịch vụ cũ chỉ hỗ trợ RC4 với mật khẩu ngẫu nhiên dài; có kế hoạch chuyển sang AES. |
-| KN039 | [T1040](https://attack.mitre.org/techniques/T1040) Network Sniffing | credential-access, discovery | Kẻ tấn công có vị trí trên đường truyền thu được credential/khóa đi dạng rõ hoặc mã hóa yếu. | Credential là tài khoản test trong segment cô lập, đã được rotate; xác nhận bằng inventory tài khoản. |
-| KN039 | [T1557](https://attack.mitre.org/techniques/T1557) Adversary-in-the-Middle | credential-access, collection | Cấu hình TLS/SSH cho phép AitM hạ cấp, giả mạo hoặc phá kênh. | Endpoint chỉ phục vụ client legacy nội bộ có compensating control (mTLS, segment riêng). |
+| K01.1 | Nonce hoặc IV cố định | critical | CWE-323 | Nonce và bản mã của dữ liệu ứng dụng |
+| K01.2 | Tái sử dụng cặp key và nonce | critical | CWE-323 | Nonce và bản mã của dữ liệu ứng dụng; Bắt tay TLS 1.2 trở xuống (thấy nonce tường minh); Sự kiện sinh và dùng khóa/nonce |
+| K01.3 | Nonce lệch algorithm profile | medium | CWE-323 | Nonce và bản mã của dữ liệu ứng dụng |
+| K01.4 | Nonce lặp lại dưới cùng khóa sau khởi động lại, giữa các worker/fork hoặc thiết bị | critical | CWE-323 | Sự kiện qua nhiều lần khởi động hoặc nhiều worker |
 
-Ánh xạ reason → CVE và rule → kỹ thuật là đánh giá phân tích của dự án; CVE chỉ là ứng viên trừ khi phiên bản sản phẩm quan sát được nằm trong dải phiên bản import từ bản ghi gốc. Enrichment không đổi status/severity/confidence.
+## K02. Nonce chữ ký làm lộ khóa ký
+
+ECDSA/DSA lặp hoặc lệch nonce k cho phép giải ra khóa riêng.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K02.1 | Ephemeral signature nonce không an toàn | critical | CWE-338 | Sự kiện sinh và dùng khóa/nonce |
+
+## K03. Nguồn ngẫu nhiên yếu
+
+Giá trị bí mật lặp lại, quá ngắn hoặc sinh từ bộ sinh không dành cho mật mã.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K03.1 | Nguồn ngẫu nhiên không phù hợp | high | CWE-338 | Nonce và bản mã của dữ liệu ứng dụng |
+| K03.2 | Khóa/token/salt sinh ra bị lặp giữa các lần boot hoặc thiết bị (entropy khi khởi động thấp) | high | CWE-331 | Sự kiện sinh và dùng khóa/nonce |
+| K03.3 | Giá trị ngẫu nhiên ngắn hơn mức tối thiểu của profile (nonce/token/salt/khóa bị cắt) | high | CWE-331 | Sự kiện sinh và dùng khóa/nonce |
+| K03.4 | Khóa/nonce/token được sinh bởi bộ sinh không mật mã hoặc seed bằng thời gian | high | CWE-338 | Sự kiện sinh và dùng khóa/nonce |
+
+## K04. Khóa công khai phân tích được
+
+RSA hoặc tham số DH yếu về số học, kiểm được bằng phép tính.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K04.1 | Khóa RSA phân tích được thành thừa số hoặc số mũ công khai quá nhỏ | critical | CWE-326 | Chứng chỉ, CSR hoặc khóa công khai dạng tệp |
+
+## K05. Khóa hoặc bí mật bị lộ
+
+Khóa nằm cố định hoặc đi trên đường truyền không được bảo vệ.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K05.1 | Khóa nằm cố định trong thiết bị hoặc lưu không mã hóa | high | CWE-321 | Sự kiện sinh và dùng khóa/nonce; Chứng chỉ, CSR hoặc khóa công khai dạng tệp |
+| K05.2 | Khóa mật mã bị truyền/lưu ở dạng rõ trên mạng | critical | CWE-319 | Nội dung tầng ứng dụng |
+
+## K06. Khóa dùng sai vòng đời hoặc dùng chung
+
+Quá hạn, đã thu hồi mà còn dùng, hoặc một khóa cho nhiều thiết bị.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K06.1 | Vòng đời hoặc mục đích khóa chưa rõ | medium | CWE-324 | Kho khóa; Nội dung tầng ứng dụng |
+| K06.2 | Khóa vẫn được dùng để mã hóa/ký sau khi hết hạn hoặc bị thu hồi | high | CWE-324 | Trạng thái và hạn của khóa trong sự kiện |
+| K06.3 | Một khóa MAC/bí mật đối xứng dùng chung cho nhiều thiết bị (không xác thực được nguồn gốc) | high | CWE-321 | Sự kiện sinh và dùng khóa/nonce |
+
+## K07. Giao thức hoặc bộ mã yếu, bị hạ cấp
+
+TLS, SSH, VPN dùng hoặc còn cho phép thuật toán đã lỗi thời.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K07.1 | Phiên TLS dùng protocol/cipher suite yếu hoặc không có forward secrecy | high | CWE-327 | Bắt tay TLS/DTLS; Cấu hình TLS/SSH |
+| K07.2 | SSH thương lượng hoặc cho phép thuật toán yếu / phiên bản cũ | medium | CWE-327 | Bắt tay SSH; Cấu hình TLS/SSH |
+| K07.3 | VPN IPsec (IKE) hoặc Kerberos dùng thuật toán yếu | high | CWE-327 | Bắt tay IKE, Kerberos hoặc OpenVPN |
+| K07.4 | Giao thức xác thực hoặc mã hóa đường truyền đã lỗi thời | high | CWE-327 | Gói tin của phiên thật |
+| K07.5 | Server chấp nhận hạ cấp phiên bản TLS | high | CWE-757 | Bắt tay TLS/DTLS |
+
+## K08. Trao đổi khóa yếu
+
+Tham số Diffie–Hellman hoặc đường cong không đủ mạnh.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K08.1 | Trao đổi khóa yếu: tham số nhỏ hoặc khóa ephemeral bị tái sử dụng | high | CWE-326 | Bắt tay TLS/DTLS (và Nội dung tầng ứng dụng) |
+
+## K09. Chứng chỉ sai
+
+Hết hạn, sai tên, khóa yếu, chuỗi tin cậy hỏng.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K09.1 | Chứng chỉ server yếu, hết hạn hoặc chữ ký băm yếu | medium | CWE-295 | Chứng chỉ máy chủ |
+| K09.2 | Chứng chỉ, CRL hoặc CSR sai: hết hạn, bị thu hồi, chữ ký không khớp, cấp sai quyền | high | CWE-295 | Chứng chỉ, CSR hoặc khóa công khai dạng tệp; Cấu hình TLS/SSH |
+
+## K10. Bản mã làm lộ thông tin
+
+Mã hóa tất định hoặc máy chủ trả lời khác nhau cho phép dò bản rõ.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K10.1 | Ciphertext có mẫu lặp (ECB/mã hóa xác định) | high | CWE-327 | Nội dung tầng ứng dụng |
+| K10.2 | Endpoint giải mã trả lỗi phân biệt được (padding/MAC oracle) | high | CWE-209 | Nội dung tầng ứng dụng |
+
+## K11. Token không được ký
+
+JWT alg=none được chấp nhận.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K11.1 | Token JWT không ký (alg none) hoặc dùng thuật toán yếu | high | CWE-347 | Nội dung tầng ứng dụng |
+
+## K12. Truy cập khóa hoặc secret bất thường
+
+Hành vi lấy, đọc hàng loạt hay hủy khóa khác thường. Là giả thuyết để điều tra.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K12.1 | Secret/khóa KMS được dùng bởi principal hoặc từ region nằm ngoài baseline | medium | — | Mô tả hành vi bình thường |
+| K12.2 | Một principal đọc nhiều secret/khóa khác nhau trong thời gian ngắn | high | — | Log truy cập khóa/secret |
+| K12.3 | Nhiều lần bị từ chối truy cập secret/khóa rồi thành công | high | — | Log truy cập khóa/secret |
+| K12.4 | Khóa/secret bị disable, lên lịch xóa hoặc purge bởi principal không phải automation | high | — | Log truy cập khóa/secret |
+| K12.5 | File private key bị đọc/ghi bởi process ngoài danh sách dịch vụ được phép | high | — | Log tiến trình và tệp trên máy |
+
+## K13. Thư viện mật mã có CVE
+
+Đúng tên và đúng phiên bản nằm trong dải bị ảnh hưởng.
+
+| Mã | Dấu hiệu | Mức | CWE | Phải nhìn thấy (một trong) |
+|---|---|---|---|---|
+| K13.1 | Thư viện mật mã/xác thực có lỗ hổng đã công bố áp dụng cho đúng version đang dùng | high | CWE-1395 | Danh sách thư viện có phiên bản |

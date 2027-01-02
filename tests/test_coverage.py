@@ -145,3 +145,10 @@ def test_command_line_scan_review_and_compare(tmp_path, monkeypatch, capsys) -> 
                      "--reason", "b"]) == 2
     assert cli.main(["scan", str(tmp_path / "nothing")]) == 2
     assert cli.main(["rules"]) == 0 and cli.main(["ai-harness"]) == 0
+
+
+def test_the_generated_pages_are_current() -> None:
+    from scripts import build_docs
+
+    for name, page in (("RULES", build_docs.rules_page), ("TRACEABILITY", build_docs.trace_page)):
+        assert (ROOT / "docs" / f"{name}.md").read_text(encoding="utf-8") == page(), name
