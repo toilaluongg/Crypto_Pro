@@ -5,9 +5,7 @@ WORKDIR /app
 
 COPY pyproject.toml README.md requirements.lock ./
 COPY src ./src
-COPY corpus ./corpus
-COPY examples/assessment ./examples/assessment
-COPY docs/evidence ./docs/evidence
+COPY corpus/deps ./corpus/deps
 RUN pip install --no-cache-dir --require-hashes -r requirements.lock \
     && pip install --no-cache-dir --no-deps .
 

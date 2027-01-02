@@ -62,7 +62,7 @@ def tfidf(splits):
     vx = [t for _, t, _ in splits["validation"]]
     vy = [c for _, _, c in splits["validation"]]
     best = None
-    for c in (1.0, 4.0, 16.0):
+    for c in (1.0, 4.0, 16.0, 64.0, 256.0):
         model = make_pipeline(
             make_union(TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True),
                        TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=3,
