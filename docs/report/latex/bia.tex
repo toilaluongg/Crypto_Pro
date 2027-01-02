@@ -1,0 +1,36 @@
+% Trang bìa. Muốn thêm logo: đặt tệp logo.pdf hoặc logo.png cạnh main.tex.
+\begin{titlepage}
+\centering
+\setstretch{1.15}
+{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\par}
+{\large\bfseries TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN\par}
+{\large KHOA MẠNG MÁY TÍNH VÀ TRUYỀN THÔNG\par}
+\vspace{1cm}
+\IfFileExists{logo.pdf}{\includegraphics[height=3cm]{logo.pdf}\par}{%
+  \IfFileExists{logo.png}{\includegraphics[height=3cm]{logo.png}\par}{\vspace{0.6cm}}}
+\vspace{1cm}
+{\Large\bfseries BÁO CÁO CUỐI KỲ\par}
+\vspace{0.3cm}
+{\large Môn học: Mật mã học và ứng dụng (NT2205)\par}
+\vspace{1.2cm}
+{\color{vien}\rule{0.85\linewidth}{0.8pt}\par}
+\vspace{0.6cm}
+{\LARGE\bfseries\color{chinh} KeyNonce Guard\par}
+\vspace{0.35cm}
+{\Large\bfseries\color{chinh} Phát hiện lỗi quản lý khóa, nonce\\và bộ sinh ngẫu nhiên trước khi phát hành\par}
+\vspace{0.6cm}
+{\color{vien}\rule{0.85\linewidth}{0.8pt}\par}
+\vspace{0.5cm}
+{\large Topic 03, mức cao học\par}
+\vspace{1.3cm}
+{\large
+\begin{tabular}{@{}ll@{}}
+Giảng viên: & \textbf{\giangvien}\\[3pt]
+Học viên: & \textbf{\hocvien}\\[3pt]
+Mã học viên: & \textbf{\mahocvien}\\[3pt]
+Lớp: & \textbf{\lop}
+\end{tabular}\par}
+\vfill
+{\large\thoigian\par}
+\end{titlepage}
+\setcounter{page}{2}

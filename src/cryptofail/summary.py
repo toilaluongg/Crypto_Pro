@@ -201,6 +201,9 @@ def main() -> None:
                     for m in methods if (a := answers(m, "public", folder))}} for case in public]
     file = options.evidence / "results.json"
     file.write_text(json.dumps(results, ensure_ascii=False, indent=1) + "\n")
+    (options.evidence / "failures.json").write_text(json.dumps(
+        [{"id": f.id, "name": f.name, "week": f.week, "visible": f.visible}
+         for f in CATALOG.values()], ensure_ascii=False, indent=1) + "\n")
     for name, table in results["sets"].items():
         for method, x in table.items():
             print(f"{name:<4}{method:<7} right {x['accuracy']:.3f}  f1 {x['macro_f1']:.3f}  "

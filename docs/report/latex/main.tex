@@ -1,0 +1,26 @@
+% Báo cáo cuối kỳ. Dựng bằng XeLaTeX: latexmk -xelatex main.tex
+% Trên Overleaf: Menu > Compiler > XeLaTeX.
+%
+% Các tệp trong chuong/ do ../build_latex.py sinh ra từ ../BAO_CAO.md.
+\documentclass[a4paper,fontsize=13pt,oneside,chapterprefix=true,numbers=noenddot,
+  listof=totoc,bibliography=totoc,headings=normal]{scrreprt}
+\input{preamble}
+
+\begin{document}
+\pagenumbering{roman}
+\input{bia}
+\input{dau-bao-cao}
+
+\begingroup
+\hypersetup{linkcolor=black}
+\tableofcontents
+\listoffigures
+\listoftables
+\endgroup
+\input{tu-viet-tat}
+
+\cleardoublepage
+\pagenumbering{arabic}
+\input{chuong/noi-dung}
+
+\end{document}

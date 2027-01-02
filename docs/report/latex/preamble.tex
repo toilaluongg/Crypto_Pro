@@ -1,0 +1,115 @@
+% Chữ và ngôn ngữ
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\renewcaptionname{vietnamese}{\listfigurename}{Danh mục hình}
+\renewcaptionname{vietnamese}{\listtablename}{Danh mục bảng}
+\setotherlanguage{english}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Scale=0.92]
+\setmonofont{lmmono10}[Extension=.otf, UprightFont=*-regular, ItalicFont=*-italic,
+  BoldFont=lmmonolt10-bold, Scale=0.95]
+\usepackage{microtype}
+
+% Trang giấy: lề trái rộng hơn để đóng cuốn
+\usepackage[a4paper,left=3.2cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.22}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\emergencystretch=2.5em
+\clubpenalty=10000
+\widowpenalty=10000
+
+% Màu, tiêu đề, đầu trang
+\usepackage{xcolor}
+\definecolor{chinh}{HTML}{17302B}
+\definecolor{lienket}{HTML}{0B5E4A}
+\definecolor{nennhat}{HTML}{F3F5F4}
+\definecolor{vien}{HTML}{C9D3D0}
+\addtokomafont{disposition}{\rmfamily\color{chinh}}
+\setkomafont{chapterprefix}{\large\normalfont\bfseries\color{lienket}}
+\setkomafont{chapter}{\LARGE\bfseries}
+\setkomafont{section}{\Large\bfseries}
+\renewcommand*{\chapterheadmidvskip}{\par\nobreak\vskip 4pt}
+\RedeclareSectionCommand[beforeskip=0pt,afterskip=18pt plus 2pt]{chapter}
+\RedeclareSectionCommand[beforeskip=16pt plus 3pt minus 2pt,afterskip=5pt]{section}
+\usepackage[automark,headsepline]{scrlayer-scrpage}
+\clearpairofpagestyles
+\ihead{\small\normalfont KeyNonce Guard}
+\ohead{\small\normalfont\headmark}
+\cfoot*{\normalfont\pagemark}
+\automark{chapter}
+\renewcommand*{\chaptermarkformat}{Chương~\thechapter.\enskip}
+
+% Hình
+\usepackage{graphicx}
+\graphicspath{{../figures/}{figures/}}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,justification=centering,labelsep=period,skip=6pt]{caption}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\makeatletter\setlength{\@fptop}{0pt}\makeatother  % hình đứng riêng một trang thì nằm trên cùng
+
+% Đánh số hình và bảng liên tục, để số trong slide và tài liệu ôn khớp với báo cáo
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+
+% Bảng
+\usepackage{array,booktabs,longtable,calc,pdflscape}
+\usepackage{etoolbox}
+\usepackage{needspace}
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{10pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\cochubang}{\small}
+\AtBeginEnvironment{longtable}{\cochubang\setstretch{1.0}}
+\AtBeginEnvironment{landscape}{\renewcommand{\cochubang}{\footnotesize}}
+
+% Mã nguồn
+\usepackage{fvextra}
+\usepackage{csquotes}
+\DeclareQuoteAlias{english}{vietnamese}
+\DefineVerbatimEnvironment{khoima}{Verbatim}{fontsize=\fontsize{9.5}{11.5}\selectfont,frame=single,
+  framesep=7pt,rulecolor=\color{vien},breaklines=true,samepage=true,baselinestretch=1.05}
+\newcommand{\ma}[1]{\texttt{#1}}
+
+% Danh sách
+\usepackage{enumitem}
+\setlist{itemsep=3pt,topsep=3pt,parsep=0pt}
+\providecommand{\tightlist}{}
+
+% Tài liệu tham khảo: đánh số theo thứ tự trong refs.bib
+\usepackage[backend=biber,style=ieee,sorting=none,language=english,autolang=none]{biblatex}
+\addbibresource{refs.bib}
+\AtBeginBibliography{\raggedright\urlstyle{same}}
+\DeclareFieldFormat{sentencecase}{#1}  % giữ nguyên chữ hoa của nhan đề
+\DeclareFieldFormat{urldate}{(truy cập ngày \thefield{urlday}/\thefield{urlmonth}/\thefield{urlyear})}
+
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=lienket,citecolor=lienket,urlcolor=lienket,
+  pdftitle={KeyNonce Guard: phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên}}
+\usepackage{bookmark}
+
+% Dẫn chiếu. Trong BAO_CAO.md chúng là "mục 9", "mục 9.4", "Phụ lục A", "Hình 3".
+\newcommand{\chuong}[1]{\hyperref[ch:#1]{Chương~\ref*{ch:#1}}}
+\newcommand{\muc}[1]{\ref{sec:#1}}
+\newcommand{\phuluc}[1]{\hyperref[app:#1]{Phụ lục~\ref*{app:#1}}}
+\newcommand{\hinh}[1]{\hyperref[fig:#1]{Hình~\ref*{fig:#1}}}
+
+% Chương không đánh số nhưng có trong mục lục
+\newcommand{\chuongkhongso}[1]{\addchap{#1}}
+
+% Thông tin bìa
+\newcommand{\hocvien}{}
+\newcommand{\mahocvien}{}
+\newcommand{\lop}{}
+\newcommand{\giangvien}{}
+\newcommand{\thoigian}{}
+\input{thongtin}
+\InputIfFileExists{thongtin-rieng}{}{}
