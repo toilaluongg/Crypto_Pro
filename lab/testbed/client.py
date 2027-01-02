@@ -12,6 +12,7 @@ import http.client
 import json
 import ssl
 import sys
+from pathlib import Path
 
 SERVER, NAME = "10.77.0.2", "api.testbed.internal"
 VERSIONS = {"TLSv1": ssl.TLSVersion.TLSv1, "TLSv1.1": ssl.TLSVersion.TLSv1_1,
@@ -46,7 +47,7 @@ def get(conn: Connection, path: str, token: str = "") -> bytes:
 
 
 def main() -> None:
-    spec, keylog = json.loads(open(sys.argv[1], encoding="utf-8").read()), sys.argv[2]
+    spec, keylog = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")), sys.argv[2]
     conn = Connection(SERVER, 443, context=context(spec, keylog), timeout=10)
     get(conn, "/health")
     print(json.dumps({"version": conn.sock.version(), "cipher": conn.sock.cipher()[0]}), flush=True)

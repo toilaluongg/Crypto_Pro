@@ -53,6 +53,9 @@ class Connection:
     start_ts: float
     to_server: HalfStream = field(default_factory=HalfStream)
     to_client: HalfStream = field(default_factory=HalfStream)
+    # what the capture holds of it: packets from both ends, and the opening handshake
+    both_ways: bool = True
+    from_start: bool = True
 
     @property
     def flow(self) -> str:
@@ -80,7 +83,9 @@ def reassemble(segments: list[TcpSegment], max_flow_bytes: int) -> list[Connecti
             client, server = (answer.dst, answer.dport), (answer.src, answer.sport)
         elif syn is None and first.sport < first.dport:
             client, server = server, client
-        conn = Connection(items[0].file, index, client, server, items[0].ts)
+        conn = Connection(items[0].file, index, client, server, items[0].ts,
+                          both_ways=len({(s.src, s.sport) for s in items}) > 1,
+                          from_start=syn is not None or answer is not None)
         for direction, half in ((client, conn.to_server), (server, conn.to_client)):
             _assemble(
                 [s for s in items if (s.src, s.sport) == direction], half, max_flow_bytes

@@ -64,6 +64,17 @@ def test_a_key_log_decides_what_can_be_checked(tmp_path: Path) -> None:
     assert without["K08.1"] == "partly"
 
 
+@pytest.mark.parametrize(("condition", "verdict"), [
+    ("full", "found"), ("snaplen96", "partly"), ("client_only", "partly"), ("late_start", "blind"),
+])
+def test_a_damaged_capture_never_rules_a_weakness_out(tmp_path, condition, verdict) -> None:
+    """Real nginx with RSA key transport (testbed): the weakness is there in all four."""
+    folder = ROOT / "corpus" / "testbed" / "tls12-rsa-kx"
+    files = [(p.name, p.read_bytes()) for p in (folder / f"{condition}.pcap",
+                                                folder / "sslkeylog.txt")]
+    assert _verdicts(_scan(tmp_path, files))["K07.1"] == verdict
+
+
 def test_a_log_alone_judges_only_access(tmp_path: Path) -> None:
     result = _scan(tmp_path, _files(HUNT / "ct-burst"))
     assert result.observed == ["access_log", "baseline"]

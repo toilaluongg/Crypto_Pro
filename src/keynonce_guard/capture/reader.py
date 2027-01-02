@@ -78,6 +78,7 @@ class ReadStats:
     non_ip: int = 0
     unsupported_linktype: int = 0
     undecodable: int = 0  # the packet parser itself failed on these
+    cut_packets: int = 0  # stored shorter than they were on the wire (snapshot length)
     warnings: list[str] = field(default_factory=list)
     file_times: dict[str, list[float]] = field(default_factory=dict)  # path -> [first, last]
     messages: list[LinkMessage] = field(default_factory=list, repr=False)
@@ -114,7 +115,7 @@ def _interface(body: bytes, order: str) -> _Interface:
     return _Interface(linktype, snaplen, ticks, offset)
 
 
-def _pcapng(data: bytes) -> Iterator[tuple[float, int, bytes]]:
+def _pcapng(data: bytes, stats: ReadStats) -> Iterator[tuple[float, int, bytes]]:
     """(time, link type, packet). A capture that Wireshark merged or took from several devices
     has one clock resolution and one link type per interface, not one per file."""
     pos, order = 0, "<"
@@ -138,6 +139,7 @@ def _pcapng(data: bytes) -> Iterator[tuple[float, int, bytes]]:
                 index, _, high, low, size = struct.unpack_from(order + "HHIII", body)
             if index >= len(interfaces) or 20 + size > len(body) + 3:
                 raise ValueError("pcapng packet is damaged")
+            stats.cut_packets += struct.unpack_from(order + "I", body, 16)[0] > size
             source = interfaces[index]
             last = source.offset + ((high << 32) | low) / source.ticks
             yield last, source.linktype, body[20 : 20 + size]
@@ -157,14 +159,14 @@ PCAP_KINDS = {  # magic number, little-endian -> (byte order, ticks per second, 
 LARGEST_PACKET = 1 << 26
 
 
-def _record(data: bytes, pos: int, order: str) -> tuple[int, int, int] | None:
-    """(seconds, fraction, stored size) of a record header, or None when it cannot be one."""
+def _record(data: bytes, pos: int, order: str) -> tuple[int, int, int, int] | None:
+    """(seconds, fraction, stored size, size on the wire) of a record header, or None when it cannot be one."""
     if pos + 16 > len(data):
         return None
     seconds, fraction, size, original = struct.unpack_from(order + "IIII", data, pos)
     if size > LARGEST_PACKET or original > LARGEST_PACKET:
         return None
-    return seconds, fraction, size
+    return seconds, fraction, size, original
 
 
 def _fitting(data: bytes, order: str, header: int) -> int:
@@ -180,7 +182,7 @@ def _fitting(data: bytes, order: str, header: int) -> int:
     return 20
 
 
-def _pcap(data: bytes) -> Iterator[tuple[float, int, bytes]]:
+def _pcap(data: bytes, stats: ReadStats) -> Iterator[tuple[float, int, bytes]]:
     order, ticks, header = PCAP_KINDS[data[:4]]
     linktype = struct.unpack_from(order + "I", data, 20)[0] & 0xFFFF
     if header == 16:
@@ -191,7 +193,8 @@ def _pcap(data: bytes) -> Iterator[tuple[float, int, bytes]]:
         record = _record(data, pos, order)
         if record is None or pos + header > len(data):
             raise ValueError("pcap record is damaged")
-        seconds, fraction, size = record
+        seconds, fraction, size, original = record
+        stats.cut_packets += original > size
         pos += header
         yield seconds + fraction / ticks, linktype, data[pos : pos + size]
         pos += size
@@ -207,11 +210,11 @@ def read_packets(
         if capture.data[:4] == PCAPNG_MAGIC:
             if capture.data[8:12] not in (b"\x4d\x3c\x2b\x1a", b"\x1a\x2b\x3c\x4d"):
                 raise ValueError("byte order")
-            iterator = _pcapng(capture.data)
+            iterator = _pcapng(capture.data, stats)
         else:
             if capture.data[:4] not in PCAP_KINDS or len(capture.data) < 24:
                 raise ValueError("header")
-            iterator = _pcap(capture.data)
+            iterator = _pcap(capture.data, stats)
     except (ValueError, dpkt.dpkt.Error, struct.error) as exc:
         raise CaptureRejected(f"{capture.path}: header capture không hợp lệ") from exc
 

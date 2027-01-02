@@ -48,14 +48,14 @@ def inside(namespace: tuple, *command: str) -> list[str]:
 
 def network() -> None:
     for ns, _, _ in (CLIENT, SERVER):
-        subprocess.run(["ip", "netns", "del", ns], capture_output=True)
+        subprocess.run(["ip", "netns", "del", ns], check=False, capture_output=True)
         sh("ip", "netns", "add", ns)
     sh("ip", "link", "add", CLIENT[1], "netns", CLIENT[0], "type", "veth", "peer", "name",
        SERVER[1], "netns", SERVER[0])
     for ns, link, address in (CLIENT, SERVER):
         # keeps IPv6 chatter out of the captures; not every kernel allows it from here
         subprocess.run(["ip", "netns", "exec", ns, "sysctl", "-qw",
-                        "net.ipv6.conf.all.disable_ipv6=1"], capture_output=True)
+                        "net.ipv6.conf.all.disable_ipv6=1"], check=False, capture_output=True)
         sh("ip", "-n", ns, "addr", "add", f"{address}/24", "dev", link)
         sh("ip", "-n", ns, "link", "set", link, "up")
         sh("ip", "-n", ns, "link", "set", "lo", "up")
@@ -259,7 +259,7 @@ def main() -> None:
                 print(spec["id"], said, flush=True)
         finally:
             for ns, _, _ in (CLIENT, SERVER):
-                subprocess.run(["ip", "netns", "del", ns], capture_output=True)
+                subprocess.run(["ip", "netns", "del", ns], check=False, capture_output=True)
     software = {"nginx": sh("nginx", "-v").stderr.strip(), "ssh": sh("ssh", "-V").stderr.strip(),
                 "tcpdump": sh("tcpdump", "--version").stdout.splitlines()[0]}
     (args.out / "manifest.json").write_text(json.dumps(

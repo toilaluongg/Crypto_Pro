@@ -1,0 +1,1854 @@
+{
+ "source_sha256": "2e72195b88a20b5355586fbd013130d2daa36f224d044e902e26a6987321882c",
+ "summary": {
+  "full": {
+   "scenarios": 21,
+   "weaknesses": 17,
+   "found": 17,
+   "partly": 0,
+   "blind": 0,
+   "not_seen": 0,
+   "false_reassurance": 0.0,
+   "false_reassurance_ci95": [
+    0.0,
+    0.1843
+   ],
+   "false_alarms": 0,
+   "definite_negative_share": 0.23511904761904762
+  },
+  "no_keylog": {
+   "scenarios": 16,
+   "weaknesses": 13,
+   "found": 10,
+   "partly": 0,
+   "blind": 3,
+   "not_seen": 0,
+   "false_reassurance": 0.0,
+   "false_reassurance_ci95": [
+    0.0,
+    0.2281
+   ],
+   "false_alarms": 0,
+   "definite_negative_share": 0.103515625
+  },
+  "snaplen96": {
+   "scenarios": 21,
+   "weaknesses": 17,
+   "found": 0,
+   "partly": 1,
+   "blind": 7,
+   "not_seen": 9,
+   "false_reassurance": 0.5294117647058824,
+   "false_reassurance_ci95": [
+    0.3096,
+    0.7383
+   ],
+   "false_alarms": 0,
+   "definite_negative_share": 0.08630952380952381
+  },
+  "client_only": {
+   "scenarios": 21,
+   "weaknesses": 17,
+   "found": 2,
+   "partly": 1,
+   "blind": 7,
+   "not_seen": 7,
+   "false_reassurance": 0.4117647058823529,
+   "false_reassurance_ci95": [
+    0.2161,
+    0.6399
+   ],
+   "false_alarms": 0,
+   "definite_negative_share": 0.08333333333333333
+  },
+  "server_only": {
+   "scenarios": 21,
+   "weaknesses": 17,
+   "found": 13,
+   "partly": 0,
+   "blind": 3,
+   "not_seen": 1,
+   "false_reassurance": 0.058823529411764705,
+   "false_reassurance_ci95": [
+    0.0105,
+    0.2698
+   ],
+   "false_alarms": 0,
+   "definite_negative_share": 0.08928571428571429
+  },
+  "late_start": {
+   "scenarios": 21,
+   "weaknesses": 17,
+   "found": 0,
+   "partly": 0,
+   "blind": 17,
+   "not_seen": 0,
+   "false_reassurance": 0.0,
+   "false_reassurance_ci95": [
+    0.0,
+    0.1843
+   ],
+   "false_alarms": 0,
+   "definite_negative_share": 0.03125
+  }
+ },
+ "rows": [
+  {
+   "scenario": "tls13-good",
+   "kind": "tls",
+   "condition": "full",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 22,
+    "not_seen": 10
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls13-good",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls13-good",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls13-good",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls13-good",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls13-good",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-good",
+   "kind": "tls",
+   "condition": "full",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 21,
+    "not_seen": 11
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-good",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-good",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-good",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-good",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-good",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-rsa-kx",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 21,
+    "not_seen": 10,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-rsa-kx",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-rsa-kx",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-rsa-kx",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-rsa-kx",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-rsa-kx",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K07.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls10-only",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls10-only",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls10-only",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls10-only",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "found": 1,
+    "not_seen": 2,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls10-only",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls10-only",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K07.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls11-only",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls11-only",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls11-only",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls11-only",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "found": 1,
+    "not_seen": 2,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls11-only",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls11-only",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K07.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-dhe1024",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K08.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 21,
+    "not_seen": 10,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-dhe1024",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K08.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 1,
+    "not_seen": 4,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-dhe1024",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K08.1": "partly"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-dhe1024",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K08.1": "partly"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-dhe1024",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K08.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 1,
+    "not_seen": 4,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-dhe1024",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K08.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-null",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "FAIL"
+  },
+  {
+   "scenario": "tls12-null",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "FAIL"
+  },
+  {
+   "scenario": "tls12-null",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-null",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-null",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 3
+   },
+   "decision": "FAIL"
+  },
+  {
+   "scenario": "tls12-null",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K07.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-anon",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 22,
+    "not_seen": 9,
+    "found": 1
+   },
+   "decision": "FAIL"
+  },
+  {
+   "scenario": "tls12-anon",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 27,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 2
+   },
+   "decision": "FAIL"
+  },
+  {
+   "scenario": "tls12-anon",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-anon",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K07.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "tls12-anon",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K07.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 27,
+    "partly": 2,
+    "found": 1,
+    "not_seen": 2
+   },
+   "decision": "FAIL"
+  },
+  {
+   "scenario": "tls12-anon",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K07.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-rsa1024",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 21,
+    "not_seen": 10,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-rsa1024",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 3,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-rsa1024",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-rsa1024",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-rsa1024",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 3,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-rsa1024",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-expired",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 21,
+    "not_seen": 10,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-expired",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 3,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-expired",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-expired",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-expired",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 3,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-expired",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-sha1",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 21,
+    "not_seen": 10,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-sha1",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 3,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-sha1",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-sha1",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-sha1",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 3,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-sha1",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-wrong-name",
+   "kind": "tls",
+   "condition": "full",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 21,
+    "not_seen": 10,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-wrong-name",
+   "kind": "tls",
+   "condition": "no_keylog",
+   "required": {
+    "K09.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 3,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-wrong-name",
+   "kind": "tls",
+   "condition": "snaplen96",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-wrong-name",
+   "kind": "tls",
+   "condition": "client_only",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-wrong-name",
+   "kind": "tls",
+   "condition": "server_only",
+   "required": {
+    "K09.1": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "cert-wrong-name",
+   "kind": "tls",
+   "condition": "late_start",
+   "required": {
+    "K09.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-good",
+   "kind": "ssh",
+   "condition": "full",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-good",
+   "kind": "ssh",
+   "condition": "snaplen96",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-good",
+   "kind": "ssh",
+   "condition": "client_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-good",
+   "kind": "ssh",
+   "condition": "server_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-good",
+   "kind": "ssh",
+   "condition": "late_start",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-group1",
+   "kind": "ssh",
+   "condition": "full",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-group1",
+   "kind": "ssh",
+   "condition": "snaplen96",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-group1",
+   "kind": "ssh",
+   "condition": "client_only",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-group1",
+   "kind": "ssh",
+   "condition": "server_only",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-group1",
+   "kind": "ssh",
+   "condition": "late_start",
+   "required": {
+    "K07.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-3des",
+   "kind": "ssh",
+   "condition": "full",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-3des",
+   "kind": "ssh",
+   "condition": "snaplen96",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-3des",
+   "kind": "ssh",
+   "condition": "client_only",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-3des",
+   "kind": "ssh",
+   "condition": "server_only",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-3des",
+   "kind": "ssh",
+   "condition": "late_start",
+   "required": {
+    "K07.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-md5",
+   "kind": "ssh",
+   "condition": "full",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-md5",
+   "kind": "ssh",
+   "condition": "snaplen96",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-md5",
+   "kind": "ssh",
+   "condition": "client_only",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-md5",
+   "kind": "ssh",
+   "condition": "server_only",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-md5",
+   "kind": "ssh",
+   "condition": "late_start",
+   "required": {
+    "K07.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-rsa-sha1",
+   "kind": "ssh",
+   "condition": "full",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-rsa-sha1",
+   "kind": "ssh",
+   "condition": "snaplen96",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-rsa-sha1",
+   "kind": "ssh",
+   "condition": "client_only",
+   "required": {
+    "K07.2": "not_seen"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "not_seen": 2
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-rsa-sha1",
+   "kind": "ssh",
+   "condition": "server_only",
+   "required": {
+    "K07.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 30,
+    "found": 1,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "ssh-rsa-sha1",
+   "kind": "ssh",
+   "condition": "late_start",
+   "required": {
+    "K07.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-good",
+   "kind": "app",
+   "condition": "full",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "not_seen": 14,
+    "blind": 18
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-good",
+   "kind": "app",
+   "condition": "no_keylog",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-good",
+   "kind": "app",
+   "condition": "snaplen96",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-good",
+   "kind": "app",
+   "condition": "client_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-good",
+   "kind": "app",
+   "condition": "server_only",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-good",
+   "kind": "app",
+   "condition": "late_start",
+   "required": {},
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-jwt-none",
+   "kind": "app",
+   "condition": "full",
+   "required": {
+    "K11.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "not_seen": 13,
+    "blind": 18,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-jwt-none",
+   "kind": "app",
+   "condition": "no_keylog",
+   "required": {
+    "K11.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-jwt-none",
+   "kind": "app",
+   "condition": "snaplen96",
+   "required": {
+    "K11.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-jwt-none",
+   "kind": "app",
+   "condition": "client_only",
+   "required": {
+    "K11.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-jwt-none",
+   "kind": "app",
+   "condition": "server_only",
+   "required": {
+    "K11.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-jwt-none",
+   "kind": "app",
+   "condition": "late_start",
+   "required": {
+    "K11.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-fixed-nonce",
+   "kind": "app",
+   "condition": "full",
+   "required": {
+    "K01.1": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "found": 1,
+    "not_seen": 13,
+    "blind": 18
+   },
+   "decision": "FAIL"
+  },
+  {
+   "scenario": "app-fixed-nonce",
+   "kind": "app",
+   "condition": "no_keylog",
+   "required": {
+    "K01.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-fixed-nonce",
+   "kind": "app",
+   "condition": "snaplen96",
+   "required": {
+    "K01.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-fixed-nonce",
+   "kind": "app",
+   "condition": "client_only",
+   "required": {
+    "K01.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-fixed-nonce",
+   "kind": "app",
+   "condition": "server_only",
+   "required": {
+    "K01.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-fixed-nonce",
+   "kind": "app",
+   "condition": "late_start",
+   "required": {
+    "K01.1": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-raw-key",
+   "kind": "app",
+   "condition": "full",
+   "required": {
+    "K05.2": "found"
+   },
+   "false_alarms": [],
+   "answers": {
+    "not_seen": 13,
+    "blind": 18,
+    "found": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-raw-key",
+   "kind": "app",
+   "condition": "no_keylog",
+   "required": {
+    "K05.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-raw-key",
+   "kind": "app",
+   "condition": "snaplen96",
+   "required": {
+    "K05.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-raw-key",
+   "kind": "app",
+   "condition": "client_only",
+   "required": {
+    "K05.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 28,
+    "not_seen": 3,
+    "partly": 1
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-raw-key",
+   "kind": "app",
+   "condition": "server_only",
+   "required": {
+    "K05.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 26,
+    "partly": 2,
+    "not_seen": 4
+   },
+   "decision": "CONDITIONAL"
+  },
+  {
+   "scenario": "app-raw-key",
+   "kind": "app",
+   "condition": "late_start",
+   "required": {
+    "K05.2": "blind"
+   },
+   "false_alarms": [],
+   "answers": {
+    "blind": 31,
+    "not_seen": 1
+   },
+   "decision": "CONDITIONAL"
+  }
+ ]
+}

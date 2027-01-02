@@ -4,7 +4,8 @@ A scan of part of a system must not read as a clean bill for the rest. Every sig
 the observations it needs; without any of them its verdict is ``blind`` ("không kiểm được"), never
 ``not_seen``. A sign is ``partly`` checked when some place it can live in was not visible: TLS
 sessions that were not decrypted hide application data, and a weak key exchange can be in the
-handshake or inside that data. The observations come from the content that was parsed, not from the file names: a
+handshake or inside that data. A capture that does not hold everything that was sent (packets cut
+short, one direction only, missing pieces, joined late) cannot rule anything out either. The observations come from the content that was parsed, not from the file names: a
 TLS 1.3 capture without a key log holds no certificate and no plaintext, whatever it is called.
 """
 
@@ -37,6 +38,9 @@ OBSERVATIONS: dict[str, Observation] = {
                          "TLS key log, nếu dữ liệu mã hóa nằm trong phiên TLS"),
     "ssh": Observation("Bắt tay SSH", "PCAP có phiên SSH"),
     "vpn": Observation("Bắt tay IKE, Kerberos hoặc OpenVPN", "PCAP có phiên VPN hoặc Kerberos"),
+    "whole_capture": Observation(
+        "Bản bắt gói đầy đủ",
+        "PCAP không cắt gói (tcpdump -s 0), đủ hai chiều, bắt từ trước khi kết nối"),
     "config": Observation("Cấu hình TLS/SSH", "sshd_config, nginx, Apache hoặc openssl.cnf"),
     "cert_file": Observation("Chứng chỉ, CSR hoặc khóa công khai dạng tệp",
                              "Tệp .pem, .crt, .csr, .pub"),
@@ -73,6 +77,10 @@ NEEDS: dict[str, tuple[str, ...]] = {
 ALSO: dict[str, tuple[str, ...]] = {"K08.1": ("plaintext",)}
 APPLICATION_DATA = {"plaintext", "nonce"}
 UNREAD_TLS = "unread_tls"  # a marker: at least one TLS session was not decrypted
+INCOMPLETE = "incomplete_capture"  # a marker: the capture does not hold all that was sent
+FROM_CAPTURE = {"packets", "tls", "tls_old", "certificate", "plaintext", "nonce", "ssh", "vpn"}
+COMPLETENESS = ("cut_packets", "one_sided_connections", "connections_without_start",
+                "stream_gaps")
 ATTACK = {"K12.1": "T1555.006", "K12.2": "T1555.006", "K12.3": "T1555.006",
           "K12.4": "T1485", "K12.5": "T1552.004"}
 HOST_SOURCES = {"auditd", "sysmon"}
@@ -86,6 +94,8 @@ def observed(metadata: dict[str, dict[str, Any]]) -> set[str]:
         seen.add("packets")
     if capture.get("tls_sessions") or capture.get("dtls_sessions"):
         seen.add("tls")
+    if any(capture.get(name) for name in COMPLETENESS):
+        seen.add(INCOMPLETE)
     if capture.get("tls_not_decrypted"):
         seen.add(UNREAD_TLS)
     if capture.get("tls_before_13"):
@@ -141,6 +151,8 @@ def table(seen: set[str], findings: list[dict[str, Any]]) -> list[dict[str, Any]
             hidden = [o for o in also if o not in seen]
             if UNREAD_TLS in seen and APPLICATION_DATA & {*needs, *also}:
                 hidden = hidden or ["plaintext"]
+            if INCOMPLETE in seen and FROM_CAPTURE & {*needs, *also}:
+                hidden = [*hidden, "whole_capture"]
             if hits:
                 verdict, missing = FOUND, []
             elif not seen & set(needs):

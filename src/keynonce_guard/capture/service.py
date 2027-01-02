@@ -100,6 +100,10 @@ class CaptureStats:
     keylog_provided: bool = False
     aead_files: list[str] = field(default_factory=list)
     stream_gaps: int = 0
+    # signs that the capture does not hold everything that was sent
+    cut_packets: int = 0
+    one_sided_connections: int = 0
+    connections_without_start: int = 0
     unread: list[str] = field(default_factory=list)  # parts on which an analyser failed
     topology_roles: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
@@ -174,6 +178,9 @@ class CaptureScanService:
                 for conn in map(tls_roles, reassemble(segments, self.settings.max_flow_bytes)):
                     stats.tcp_connections += 1
                     stats.stream_gaps += conn.to_server.gaps + conn.to_client.gaps
+                    if conn.to_server.data or conn.to_client.data:
+                        stats.one_sided_connections += not conn.both_ways
+                        stats.connections_without_start += not conn.from_start
                     dissect(conn)
                     if not is_tls_connection(conn):
                         attempt(conn.flow, legacy.tcp, conn)
@@ -202,6 +209,7 @@ class CaptureScanService:
         finally:
             keylog.wipe()
         stats.packets = read_stats.packets
+        stats.cut_packets = read_stats.cut_packets
         stats.udp_datagrams = read_stats.udp_datagrams
         stats.protocols = dict(sorted(stats.protocols.items()))
         stats.analysis_coverage = {
