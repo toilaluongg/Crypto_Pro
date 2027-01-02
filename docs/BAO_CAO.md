@@ -6,7 +6,9 @@
 
 Người kiểm thử một hệ thống đang chạy hiếm khi có mã nguồn, và hiếm khi có đủ mọi dữ liệu: có nơi
 chỉ lấy được PCAP, có nơi chỉ có log, có nơi chỉ có chứng chỉ. Một công cụ chỉ liệt kê phát hiện sẽ
-để người đọc hiểu mọi thứ còn lại là an toàn. Đồ án đặt ba câu hỏi:
+để người đọc hiểu mọi thứ còn lại là an toàn. Ý chính của đồ án là **biết lúc nào không được trả
+lời**: công cụ kiểm chứng phải từ chối kết luận “không thấy” khi dữ liệu không cho phép kết luận, và
+mô hình phân loại phải từ chối gán nhãn khi không đủ chắc. Đồ án đặt ba câu hỏi:
 
 - **RQ1.** Khi thiếu một phần dữ liệu, công cụ có nói đúng được cái gì nó *không kiểm được* không?
 - **RQ2.** Mô hình tự huấn luyện trên dữ liệu thật có phân loại điểm yếu mật mã (CWE) tốt hơn luật
@@ -62,6 +64,43 @@ Bỏ TLS key log, 27 điểm yếu trong các ca có key log:
   đó, và các ca dùng để đo gồm cả tập giữ riêng.
 - Cái giá: công cụ nói “không kiểm được” nhiều hơn, kể cả khi thật sự không có lỗi.
 
+#### Trên phần mềm thật, với bản bắt gói bị hỏng theo các cách thường gặp
+
+Các ca ở trên do nhóm dựng cùng lúc với công cụ. Phép đo này độc lập hơn: 21 cấu hình thật của
+nginx 1.24 và OpenSSH 9.6p1, nối qua một cặp card mạng ảo, bắt bằng tcpdump
+([kịch bản](../lab/testbed/scenarios.json), [cách dựng](../lab/testbed/run.py),
+[tệp bắt được](../corpus/testbed)). Đáp án lấy từ cấu hình máy chủ, không lấy từ công cụ. Kịch bản và
+cách chấm được commit **trước** khi có tệp bắt gói nào. Mỗi cấu hình được bắt theo nhiều điều kiện.
+
+Lần chạy đầu, trước mọi sửa đổi ([testbed-first-run](evidence/testbed-first-run.json)):
+
+| Điều kiện | Điểm yếu | Phát hiện | Một phần | Không kiểm được | Trấn an sai |
+|---|---|---|---|---|---|
+| Đủ gói, có key log | 17 | 17 | 0 | 0 | 0 |
+| Đủ gói, không key log | 13 | 10 | 0 | 3 | 0 |
+| Cắt mỗi gói còn 96 byte | 17 | 0 | 1 | 7 | **9** |
+| Chỉ có chiều máy khách gửi | 17 | 2 | 1 | 7 | **7** |
+| Chỉ có chiều máy chủ gửi | 17 | 13 | 0 | 3 | **1** |
+| Bắt đầu bắt sau khi đã kết nối | 17 | 0 | 0 | 17 | 0 |
+
+Không có báo nhầm ở điều kiện nào. Nhưng giả định “đã thấy gói TLS/SSH thì kiểm được giao thức” sai:
+khi bản bắt thiếu dữ liệu, công cụ vẫn nói *không thấy*. Quy tắc được thêm sau đó: bản bắt có gói bị
+cắt, chỉ một chiều, vào giữa chừng, thiếu đoạn, hoặc có ACK cho dữ liệu không thấy thì mọi câu
+*không thấy* rút từ nó thành *một phần*. Chạy lại ([testbed](evidence/testbed.json), không còn độc
+lập): 0 trấn an sai ở mọi điều kiện; với bản đầy đủ kết quả không đổi.
+
+Quy tắc mới được thử trên một kiểu hỏng chưa dùng để thiết kế nó, đăng ký trước
+([kế hoạch](../lab/testbed/heldout-loss.json)): bỏ ngẫu nhiên 5% và 20% số gói, 5 hạt giống, tổng 170
+lượt điểm yếu. Giả thuyết “không còn trấn an sai” **bị bác một lần trong 170**
+([testbed-loss](evidence/testbed-loss.json)): mất đúng đoạn dữ liệu cuối nên luồng không có lỗ hổng.
+Dấu hiệu ACK được thêm vì ca đó ([sau khi sửa](evidence/testbed-loss-after-fix.json): 0/170, không
+độc lập).
+
+Giới hạn của quy tắc: nó chỉ **bác được** sự đầy đủ, không chứng minh được. Mất trọn một kết nối, mất
+gói UDP, hay mất đoạn cuối mà phía kia chưa kịp xác nhận đều không để lại dấu vết. Cái giá: bản bắt
+thiếu thì công cụ không đưa ra câu phủ định nào nữa. Trong 41 tệp PCAP mẫu công khai, 20 tệp bị đánh
+dấu là thiếu (phần lớn vì bắt giữa chừng hoặc một chiều); trong 52 ca do nhóm bắt đủ, không tệp nào.
+
 ### 3.2 RQ2: phân loại CWE cho CVE mật mã
 
 Dữ liệu: bản ghi NVD thật ([stasvinokur/cve-and-cwe-dataset-1999-2025](https://huggingface.co/datasets/stasvinokur/cve-and-cwe-dataset-1999-2025),
@@ -91,6 +130,7 @@ gần thực tế hơn.
 
 | Phần | Kết quả | Tệp |
 |---|---|---|
+| Testbed nginx/OpenSSH, bắt đủ, có key log | 17/17 điểm yếu, 0 báo nhầm, lần chạy đầu | [testbed-first-run](evidence/testbed-first-run.json) |
 | PCAP có nhãn (93 ca, 4 tập) | 55/55 nhãn dương, 0 báo nhầm | [capture-evaluation](evidence/capture-evaluation.json) |
 | Ngẫu nhiên và nonce (E1), tập giữ riêng | luật 12/12; RandomForest 9/12; kiểm định SP 800-90B 3/12 và 3 báo nhầm | [rng-evaluation](evidence/rng-evaluation.json) |
 | Khớp CVE theo phiên bản (E4), 1.291 cặp | precision 1,00; so tên thư viện 0,53 | [deps-evaluation](evidence/deps-evaluation.json) |
@@ -126,5 +166,5 @@ luật. Nó cho thấy luật làm đúng điều đã định, không phải đ
 ## 6. Việc tiếp theo
 
 1. Đo RQ1 trên dữ liệu thu từ một hệ thống do người khác vận hành, để con số của cách làm độc lập.
-2. Bỏ bớt nguồn theo nhiều cách hơn (mất phần bắt tay, mất một chiều, log bị lọc).
+2. Thử thiếu dữ liệu với log (log bị lọc, mất đoạn), và với giao thức không phải TCP.
 3. Nhờ người thứ hai gán nhãn và báo độ đồng thuận.
