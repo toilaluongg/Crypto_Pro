@@ -4,7 +4,8 @@ import random
 
 import pytest
 
-from cryptofail.summary import bootstrap, macro_f1, mcnemar, wilson
+from cryptofail.catalog import CATALOG
+from cryptofail.summary import FAMILIES, bootstrap, macro_f1, mcnemar, wilson
 
 
 def test_wilson():
@@ -33,3 +34,8 @@ def test_bootstrap_holds_the_value():
     pairs = [("a", "a")] * 80 + [("a", "b")] * 20
     low, high = bootstrap(pairs, lambda p: sum(x == y for x, y in p) / len(p), 500)
     assert low < 0.8 < high
+
+
+def test_every_failure_belongs_to_one_family():
+    ids = " ".join(FAMILIES.values()).split()
+    assert sorted(ids) == sorted(CATALOG)

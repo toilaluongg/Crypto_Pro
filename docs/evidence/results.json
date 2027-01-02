@@ -6279,11 +6279,6 @@
     "only_second": 112,
     "p": 0.0005092331512842402
    },
-   "label vs base": {
-    "only_first": 207,
-    "only_second": 4,
-    "p": 4.972700417992667e-56
-   },
    "both vs force": {
     "only_first": 5,
     "only_second": 0,
@@ -6311,11 +6306,6 @@
     "only_second": 84,
     "p": 0.6945673674329714
    },
-   "label vs base": {
-    "only_first": 208,
-    "only_second": 6,
-    "p": 9.719454513718525e-54
-   },
    "both vs force": {
     "only_first": 0,
     "only_second": 0,
@@ -6342,11 +6332,6 @@
     "only_first": 81,
     "only_second": 102,
     "p": 0.13907617727643085
-   },
-   "label vs base": {
-    "only_first": 193,
-    "only_second": 4,
-    "p": 6.1868280955315236e-52
    },
    "both vs force": {
     "only_first": 8,
@@ -6668,6 +6653,152 @@
   "t3": {
    "cases": 5,
    "right": 0
+  }
+ },
+ "families": {
+  "Mã cổ điển, mã dòng": {
+   "proof": {
+    "ids": 4,
+    "found": 108,
+    "failing": 120,
+    "quiet": 72,
+    "near": 72
+   },
+   "force": {
+    "ids": 4,
+    "found": 120,
+    "failing": 120,
+    "quiet": 72,
+    "near": 72
+   }
+  },
+  "Chế độ mã khối": {
+   "proof": {
+    "ids": 3,
+    "found": 65,
+    "failing": 90,
+    "quiet": 54,
+    "near": 54
+   },
+   "force": {
+    "ids": 3,
+    "found": 90,
+    "failing": 90,
+    "quiet": 54,
+    "near": 54
+   }
+  },
+  "AEAD lặp nonce": {
+   "proof": {
+    "ids": 2,
+    "found": 24,
+    "failing": 60,
+    "quiet": 36,
+    "near": 36
+   },
+   "force": {
+    "ids": 2,
+    "found": 50,
+    "failing": 60,
+    "quiet": 36,
+    "near": 36
+   }
+  },
+  "RSA": {
+   "proof": {
+    "ids": 6,
+    "found": 150,
+    "failing": 180,
+    "quiet": 108,
+    "near": 108
+   },
+   "force": {
+    "ids": 6,
+    "found": 180,
+    "failing": 180,
+    "quiet": 108,
+    "near": 108
+   }
+  },
+  "Logarit rời rạc": {
+   "proof": {
+    "ids": 2,
+    "found": 37,
+    "failing": 60,
+    "quiet": 36,
+    "near": 36
+   },
+   "force": {
+    "ids": 2,
+    "found": 46,
+    "failing": 60,
+    "quiet": 35,
+    "near": 36
+   }
+  },
+  "ECDSA": {
+   "proof": {
+    "ids": 3,
+    "found": 61,
+    "failing": 90,
+    "quiet": 54,
+    "near": 54
+   },
+   "force": {
+    "ids": 3,
+    "found": 89,
+    "failing": 90,
+    "quiet": 54,
+    "near": 54
+   }
+  },
+  "Hàm băm, MAC": {
+   "proof": {
+    "ids": 3,
+    "found": 77,
+    "failing": 90,
+    "quiet": 54,
+    "near": 54
+   },
+   "force": {
+    "ids": 3,
+    "found": 90,
+    "failing": 90,
+    "quiet": 54,
+    "near": 54
+   }
+  },
+  "JWT": {
+   "proof": {
+    "ids": 2,
+    "found": 59,
+    "failing": 60,
+    "quiet": 36,
+    "near": 36
+   },
+   "force": {
+    "ids": 2,
+    "found": 60,
+    "failing": 60,
+    "quiet": 36,
+    "near": 36
+   }
+  },
+  "Chứng chỉ, hậu lượng tử": {
+   "proof": {
+    "ids": 2,
+    "found": 54,
+    "failing": 60,
+    "quiet": 27,
+    "near": 36
+   },
+   "force": {
+    "ids": 2,
+    "found": 60,
+    "failing": 60,
+    "quiet": 18,
+    "near": 36
+   }
   }
  },
  "public": [

@@ -63,7 +63,7 @@ def read(method: str, name: str, folder: Path) -> dict[str, dict] | None:
 
 
 def answers(method: str, name: str, folder: Path) -> dict[str, dict] | None:
-    """One of the seven methods as {case: answer, proven, tried, seconds}."""
+    """One of the methods as {case: answer, proven, tried, seconds}."""
     kind, _, run = method.partition(":")
     lines = read(run or kind, name, folder)
     if lines is None or kind in ("names", "force", "tfidf"):
@@ -121,6 +121,29 @@ def by_failure(rows: list[dict], said: dict[str, dict]) -> dict:
                         "near": len(near),
                         "balanced": (sum(fail) / len(fail) + sum(near) / len(near)) / 2}
     return out
+
+
+FAMILIES = {
+    "Mã cổ điển, mã dòng": "vigenere repeating_xor keystream_reuse rc4_bias",
+    "Chế độ mã khối": "ecb_pattern cbc_iv_reuse padding_oracle",
+    "AEAD lặp nonce": "gcm_nonce_reuse chacha_nonce_reuse",
+    "RSA": "rsa_close_primes rsa_shared_prime rsa_common_modulus rsa_small_e rsa_small_d "
+    "rsa_crt_fault",
+    "Logarit rời rạc": "dh_smooth_group elgamal_k_reuse",
+    "ECDSA": "ecdsa_k_reuse ecdsa_k_biased ecdsa_malleable",
+    "Hàm băm, MAC": "length_extension crc_as_mac merkle_duplicate",
+    "JWT": "jwt_alg_confusion jwt_weak_secret",
+    "Chứng chỉ, hậu lượng tử": "cert_invalid pq_cert_classical_kex",
+}
+
+
+def by_family(results: dict) -> dict:
+    """T1, T2 and T3 together, for the two methods that prove what they say."""
+    return {title: {method: {"ids": len(names.split())} | {
+        key: sum(results["by_failure"][s][method][f][key]
+                 for s in ("t1", "t2", "t3") for f in names.split())
+        for key in ("found", "failing", "quiet", "near")} for method in ("proof", "force")}
+        for title, names in FAMILIES.items()}
 
 
 def visible_or_not(each: dict) -> dict:
@@ -193,6 +216,9 @@ def main() -> None:
         results["runs"][each] = {
             name: {kind: measure(rows[name], given) for kind in ("label", "proof")
                    if (given := answers(f"{kind}:{each}", name, folder))} for name in SETS}
+
+    if all("proof" in results["by_failure"].get(s, {}) for s in ("t1", "t2", "t3")):
+        results["families"] = by_family(results)
 
     public = load("public")
     results["public"] = [{

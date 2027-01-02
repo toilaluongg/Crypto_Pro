@@ -286,7 +286,7 @@ Hàm mất mát chỉ tính trên phần trả lời. Trong tập huấn luyện
 
 # 6. Cách đo
 
-## 6.1. Bảy cách được so
+## 6.1. Chín cách được so
 
 **Bảng 6.** Các cách được so trên cùng dữ liệu.
 
@@ -296,6 +296,8 @@ Hàm mất mát chỉ tính trên phần trả lời. Trong tập huấn luyện
 | Vét cạn | Thử mọi cách gán cột, tối đa 5.000 cách mỗi tấn công và 30 giây mỗi ca |
 | TF-IDF | Hồi quy logistic trên các cụm ký tự; chỉ đoán tên lỗi |
 | Qwen gốc | Chưa tinh chỉnh, được cho danh sách lỗi và bốn ví dụ |
+| Qwen gốc, hiệu chỉnh | Như trên, nhưng trừ điểm trung bình mà mỗi nhãn nhận được trên 40 ca huấn luyện |
+| Qwen gốc, hiệu chỉnh + chứng minh | Thêm bước chạy tấn công, để tách phần đóng góp của tinh chỉnh |
 | Qwen tinh chỉnh | Lấy nhãn có xác suất cao nhất, không kiểm chứng |
 | **Qwen + chứng minh** | Chỉ kết luận khi tấn công thành công, thử tối đa ba nhãn |
 | Qwen + chứng minh + vét cạn | Chuyển sang vét cạn khi chưa chứng minh được |

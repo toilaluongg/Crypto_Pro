@@ -38,7 +38,7 @@ const text = (s, value, o) => s.addText(value, { isTextBox: true, margin: 0, col
 function card(s, x, y, w, h, head, body, o = {}) {
   s.addShape(pres.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.08, fill: { color: o.fill || SOFT }, line: { color: o.fill || SOFT } });
   if (head) text(s, head, { x: x + 0.25, y: y + 0.18, w: w - 0.5, h: 0.45, fontSize: o.hs || 21, bold: true, color: o.hc || BLUE });
-  text(s, body, { x: x + 0.25, y: y + (head ? 0.72 : 0.2), w: w - 0.5, h: h - (head ? 0.85 : 0.35), fontSize: o.bs || 18, color: o.bc || INK, fontFace: o.mono ? "Courier New" : undefined });
+  if (body) text(s, body, { x: x + 0.25, y: y + (head ? 0.72 : 0.2), w: w - 0.5, h: h - (head ? 0.85 : 0.35), fontSize: o.bs || 18, color: o.bc || INK, fontFace: o.mono ? "Courier New" : undefined });
 }
 function figure(s, name, altText, o = {}) {
   const png = path.join(__dirname, "figures", name + ".png");

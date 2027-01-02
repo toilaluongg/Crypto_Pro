@@ -26,6 +26,8 @@ METHODS = {
     "force": "Vét cạn",
     "tfidf": "TF-IDF",
     "base": "Qwen gốc",
+    "calibrated": "Qwen gốc, hiệu chỉnh",
+    "baseproof": "Qwen gốc, hiệu chỉnh + chứng minh",
     "label": "Qwen tinh chỉnh",
     "proof": "**Qwen + chứng minh**",
     "both": "Qwen + chứng minh + vét cạn",
@@ -238,6 +240,26 @@ def main_table(name: str) -> str:
             ]
         )
     return table(rows)
+
+
+def family_table() -> str:
+    """The three test sets together, grouped the way chapter 3 groups the attacks."""
+
+    def share(x: dict, top: str, bottom: str) -> str:
+        return f"{x[top]}/{x[bottom]} ({pct(x[top] / x[bottom], 0)})"
+
+    return table(
+        [
+            [
+                title,
+                x["proof"]["ids"],
+                share(x["proof"], "found", "failing"),
+                share(x["proof"], "quiet", "near"),
+                share(x["force"], "found", "failing"),
+            ]
+            for title, x in R["families"].items()
+        ]
+    )
 
 
 def parts_table() -> str:
