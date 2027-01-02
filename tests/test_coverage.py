@@ -60,11 +60,13 @@ def test_a_key_log_decides_what_can_be_checked(tmp_path: Path) -> None:
     # the weakness is still there; the tool must say it cannot see it, not that it saw nothing
     assert without["K01.1"] == "blind"
     assert without["K10.1"] == "blind" and without["K07.1"] == "not_seen"
+    # the handshake was read but the data inside it was not: a key exchange can be in either
+    assert without["K08.1"] == "partly"
 
 
 def test_a_log_alone_judges_only_access(tmp_path: Path) -> None:
     result = _scan(tmp_path, _files(HUNT / "ct-burst"))
-    assert result.observed == ["access_log"]
+    assert result.observed == ["access_log", "baseline"]
     rows = {row["group"]: row["verdict"] for row in result.rules}
     assert rows.pop("K12") == "found"
     assert set(rows.values()) == {"blind"}

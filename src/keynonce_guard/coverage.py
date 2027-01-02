@@ -2,7 +2,9 @@
 
 A scan of part of a system must not read as a clean bill for the rest. Every sign therefore names
 the observations it needs; without any of them its verdict is ``blind`` ("không kiểm được"), never
-``not_seen``. The observations come from the content that was parsed, not from the file names: a
+``not_seen``. A sign is ``partly`` checked when some place it can live in was not visible: TLS
+sessions that were not decrypted hide application data, and a weak key exchange can be in the
+handshake or inside that data. The observations come from the content that was parsed, not from the file names: a
 TLS 1.3 capture without a key log holds no certificate and no plaintext, whatever it is called.
 """
 
@@ -46,6 +48,8 @@ OBSERVATIONS: dict[str, Observation] = {
     "lifecycle": Observation("Trạng thái và hạn của khóa trong sự kiện",
                              "Telemetry có lifecycle_state hoặc expires_at"),
     "access_log": Observation("Log truy cập khóa/secret", "CloudTrail, Key Vault hoặc GCP audit"),
+    "baseline": Observation("Mô tả hành vi bình thường",
+                            "Log truy cập kèm baseline.yaml do người vận hành viết"),
     "host_log": Observation("Log tiến trình và tệp trên máy", "auditd hoặc Sysmon"),
     "components": Observation("Danh sách thư viện có phiên bản", "SBOM hoặc lockfile"),
 }
@@ -62,9 +66,13 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "K07.4": ("packets",), "K07.5": ("tls",), "K08.1": ("tls",),
     "K09.1": ("certificate",), "K09.2": ("cert_file", "config"),
     "K10.1": ("plaintext",), "K10.2": ("plaintext",), "K11.1": ("plaintext",),
-    "K12.1": ("access_log",), "K12.2": ("access_log",), "K12.3": ("access_log",),
+    "K12.1": ("baseline",), "K12.2": ("access_log",), "K12.3": ("access_log",),
     "K12.4": ("access_log",), "K12.5": ("host_log",), "K13.1": ("components",),
 }
+# places a sign can live besides the ones in NEEDS; all must be visible before it is "not seen"
+ALSO: dict[str, tuple[str, ...]] = {"K08.1": ("plaintext",)}
+APPLICATION_DATA = {"plaintext", "nonce"}
+UNREAD_TLS = "unread_tls"  # a marker: at least one TLS session was not decrypted
 ATTACK = {"K12.1": "T1555.006", "K12.2": "T1555.006", "K12.3": "T1555.006",
           "K12.4": "T1485", "K12.5": "T1552.004"}
 HOST_SOURCES = {"auditd", "sysmon"}
@@ -78,6 +86,8 @@ def observed(metadata: dict[str, dict[str, Any]]) -> set[str]:
         seen.add("packets")
     if capture.get("tls_sessions") or capture.get("dtls_sessions"):
         seen.add("tls")
+    if capture.get("tls_not_decrypted"):
+        seen.add(UNREAD_TLS)
     if capture.get("tls_before_13"):
         seen.add("tls_old")
     if capture.get("server_certificates"):
@@ -105,6 +115,8 @@ def observed(metadata: dict[str, dict[str, Any]]) -> set[str]:
             seen.add("lifecycle")
     hunt = (metadata.get("log") or {}).get("hunt") or {}
     sources = set(hunt.get("sources") or ())
+    if sources and (hunt.get("baseline") or {}).get("source") not in (None, "learned"):
+        seen.add("baseline")
     if sources - HOST_SOURCES:
         seen.add("access_log")
     if sources & HOST_SOURCES:
@@ -125,27 +137,34 @@ def table(seen: set[str], findings: list[dict[str, Any]]) -> list[dict[str, Any]
         signs = []
         for rule in (r for r in RULES.values() if r.group == group.group_id):
             hits = by_sign.get(rule.rule_id, [])
-            checkable = bool(seen & set(NEEDS[rule.rule_id]))
+            needs, also = NEEDS[rule.rule_id], ALSO.get(rule.rule_id, ())
+            hidden = [o for o in also if o not in seen]
+            if UNREAD_TLS in seen and APPLICATION_DATA & {*needs, *also}:
+                hidden = hidden or ["plaintext"]
+            if hits:
+                verdict, missing = FOUND, []
+            elif not seen & set(needs):
+                verdict, missing = BLIND, list(needs)
+            else:
+                verdict, missing = (PARTLY, hidden) if hidden else (NOT_SEEN, [])
             signs.append({"rule_id": rule.rule_id, "title": rule.title_vi, "finding_ids": hits,
-                          "verdict": FOUND if hits else NOT_SEEN if checkable else BLIND,
-                          "provide": [] if checkable or hits else
-                          [OBSERVATIONS[o].provide for o in NEEDS[rule.rule_id]]})
+                          "verdict": verdict,
+                          "provide": [OBSERVATIONS[o].provide for o in missing]})
         verdicts = {s["verdict"] for s in signs}
         verdict = (FOUND if FOUND in verdicts else BLIND if verdicts == {BLIND} else
-                   PARTLY if BLIND in verdicts else NOT_SEEN)
+                   PARTLY if verdicts & {BLIND, PARTLY} else NOT_SEEN)
         rows.append({"group": group.group_id, "title": group.title_vi, "meaning": group.meaning_vi,
                      "verdict": verdict, "label": VERDICTS[verdict], "signs": signs})
     return rows
 
 
 def next_inputs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The inputs that would open the most signs that are still blind, best first. This is the
-    plan of the next collection step; a person decides and runs it."""
+    """The inputs that would open the most signs that are still blind or partly checked, best
+    first. This is the plan of the next collection step; a person decides and runs it."""
     opens: dict[str, set[str]] = {}
     for row in rows:
         for sign in row["signs"]:
-            if sign["verdict"] == BLIND:
-                for observation in NEEDS[sign["rule_id"]]:
-                    opens.setdefault(OBSERVATIONS[observation].provide, set()).add(sign["rule_id"])
+            for provide in sign["provide"]:
+                opens.setdefault(provide, set()).add(sign["rule_id"])
     return [{"provide": provide, "opens": sorted(signs)}
             for provide, signs in sorted(opens.items(), key=lambda x: (-len(x[1]), x[0]))]
