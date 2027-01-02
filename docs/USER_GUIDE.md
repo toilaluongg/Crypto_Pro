@@ -16,6 +16,12 @@ Lấy được gì thì nộp nấy. Bảng dưới xếp theo công sức thu t
 | Danh mục khóa | xuất từ AWS KMS, Azure Key Vault, GCP KMS | K06 |
 | Telemetry | ứng dụng ghi JSONL, **chỉ fingerprint**, không bao giờ ghi khóa hay nonce thật | K01, K02, K03, K06 |
 
+Bắt gói cho đủ thì công cụ mới loại trừ được lỗi:
+
+- `-s 0` (không cắt gói), cả hai chiều trên cùng một card, bắt **trước** khi client kết nối.
+- Bản bắt thiếu (gói bị cắt, một chiều, vào giữa chừng, mất đoạn) vẫn được đọc và vẫn báo lỗi tìm
+  thấy, nhưng mọi câu “không thấy” thành “mới kiểm một phần”.
+
 Chỉ bắt gói trên hệ thống mà bạn được phép. TLS key log giải được mọi phiên đã bắt: giữ nó như giữ
 khóa, và xóa sau khi phân tích.
 
