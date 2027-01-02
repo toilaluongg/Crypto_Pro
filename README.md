@@ -74,6 +74,15 @@ python ml/evaluate_cwe.py docs/evidence/cwe
 
 Đường tải và mã băm của `CVE_CWE_2025.csv` nằm ở đầu `ml/data.py`.
 
+Phép đo trên phần mềm thật (nginx, OpenSSH) chấm lại được từ các tệp đã bắt sẵn trong
+`corpus/testbed/`. Bắt lại thì cần Linux, quyền root, `nginx`, `openssh-server`, `tcpdump`,
+`ethtool`:
+
+```bash
+python scripts/evaluate_testbed.py corpus/testbed --out docs/evidence/testbed.json
+sudo python lab/testbed/run.py --out corpus/testbed   # dựng máy chủ và bắt lại
+```
+
 ## Bản đầy đủ trước đây
 
 Phân tích mã nguồn, hạ tầng (IaC) và 55 luật cũ không còn ở nhánh này; chúng vẫn nằm trên `main`.
