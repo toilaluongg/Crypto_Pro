@@ -66,9 +66,9 @@ def answers(method: str, name: str, folder: Path) -> dict[str, dict] | None:
     """One of the seven methods as {case: answer, proven, tried, seconds}."""
     kind, _, run = method.partition(":")
     lines = read(run or kind, name, folder)
-    if lines is None or kind in ("names", "force", "tfidf", "base"):
+    if lines is None or kind in ("names", "force", "tfidf"):
         return lines
-    if kind == "label":
+    if kind in ("base", "label"):
         return {i: {"answer": x["answer"], "proven": False, "tried": 0,
                     "seconds": x["label_seconds"]} for i, x in lines.items()}
     out = {i: {"answer": x["proven_as"], "proven": x["proven"], "tried": x["tried"],

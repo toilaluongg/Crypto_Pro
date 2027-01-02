@@ -18,7 +18,7 @@ from pathlib import Path
 import torch
 from peft import LoraConfig, get_peft_model
 from peft.utils import get_peft_model_state_dict, set_peft_model_state_dict
-from safetensors.torch import load_file, save_file
+from safetensors.torch import save_file
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from ..catalog import NONE
@@ -119,15 +119,19 @@ def main() -> None:
         state = torch.load(state_file)
         done = state["step"]
         optimizer.load_state_dict(state["optimizer"])
-        set_peft_model_state_dict(model, load_file(options.out / "adapter_model.safetensors"))
+        set_peft_model_state_dict(model, state["adapter"])
         kept = [x for x in log_file.read_text().splitlines() if json.loads(x)["step"] <= done]
         log_file.write_text("".join(x + "\n" for x in kept))
         print("continuing after step", done, flush=True)
 
     def save(step: int) -> None:
-        save_file(get_peft_model_state_dict(model), options.out / "adapter_model.safetensors")
+        """One file holds all of it and replaces the last one whole, so a crash cannot spoil it."""
+        adapter = {k: v.contiguous() for k, v in get_peft_model_state_dict(model).items()}
+        fresh = state_file.with_suffix(".new")
+        torch.save({"step": step, "adapter": adapter, "optimizer": optimizer.state_dict()}, fresh)
+        fresh.replace(state_file)
+        save_file(adapter, options.out / "adapter_model.safetensors")
         model.peft_config["default"].save_pretrained(options.out)
-        torch.save({"step": step, "optimizer": optimizer.state_dict()}, state_file)
 
     def dev_loss() -> float:
         model.eval()
@@ -157,10 +161,11 @@ def main() -> None:
         last = step == len(plan) or step == options.stop_after
         if step % 150 == 0 or last:
             entry["dev_loss"] = round(dev_loss(), 4)
-            save(step)
             print(entry, f"{seen / (time.time() - start):.0f} tokens/s", flush=True)
         with log_file.open("a") as file:
             file.write(json.dumps(entry) + "\n")
+        if step % 50 == 0 or last:
+            save(step)
         if last:
             break
     (options.out / "run.json").write_text(json.dumps({

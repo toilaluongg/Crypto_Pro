@@ -1,0 +1,164 @@
+[
+ {
+  "id": "vigenere",
+  "name": "Mã Vigenère khóa ngắn",
+  "week": 1,
+  "visible": false
+ },
+ {
+  "id": "repeating_xor",
+  "name": "XOR với khóa lặp",
+  "week": 1,
+  "visible": false
+ },
+ {
+  "id": "keystream_reuse",
+  "name": "Dùng lại keystream",
+  "week": 3,
+  "visible": true
+ },
+ {
+  "id": "rc4_bias",
+  "name": "Độ lệch byte thứ hai của RC4",
+  "week": 3,
+  "visible": false
+ },
+ {
+  "id": "ecb_pattern",
+  "name": "Chế độ ECB lộ mẫu",
+  "week": 5,
+  "visible": true
+ },
+ {
+  "id": "cbc_iv_reuse",
+  "name": "CBC lặp IV",
+  "week": 5,
+  "visible": true
+ },
+ {
+  "id": "gcm_nonce_reuse",
+  "name": "AES-GCM lặp nonce",
+  "week": 5,
+  "visible": true
+ },
+ {
+  "id": "chacha_nonce_reuse",
+  "name": "ChaCha20-Poly1305 lặp nonce",
+  "week": 3,
+  "visible": true
+ },
+ {
+  "id": "padding_oracle",
+  "name": "Padding oracle trên CBC",
+  "week": 5,
+  "visible": true
+ },
+ {
+  "id": "rsa_close_primes",
+  "name": "RSA có p và q gần nhau",
+  "week": 6,
+  "visible": false
+ },
+ {
+  "id": "rsa_shared_prime",
+  "name": "Hai khóa RSA chung số nguyên tố",
+  "week": 6,
+  "visible": false
+ },
+ {
+  "id": "rsa_common_modulus",
+  "name": "RSA dùng chung modulus",
+  "week": 6,
+  "visible": true
+ },
+ {
+  "id": "rsa_small_e",
+  "name": "RSA số mũ nhỏ, không có đệm",
+  "week": 6,
+  "visible": true
+ },
+ {
+  "id": "rsa_small_d",
+  "name": "RSA số mũ bí mật nhỏ",
+  "week": 6,
+  "visible": false
+ },
+ {
+  "id": "rsa_crt_fault",
+  "name": "Chữ ký RSA-CRT bị lỗi",
+  "week": 6,
+  "visible": false
+ },
+ {
+  "id": "dh_smooth_group",
+  "name": "Diffie–Hellman trên nhóm trơn",
+  "week": 7,
+  "visible": false
+ },
+ {
+  "id": "elgamal_k_reuse",
+  "name": "Chữ ký ElGamal lặp k",
+  "week": 8,
+  "visible": true
+ },
+ {
+  "id": "ecdsa_k_reuse",
+  "name": "ECDSA lặp nonce k",
+  "week": 8,
+  "visible": true
+ },
+ {
+  "id": "ecdsa_k_biased",
+  "name": "ECDSA có nonce k bị ngắn",
+  "week": 8,
+  "visible": false
+ },
+ {
+  "id": "ecdsa_malleable",
+  "name": "ECDSA có hai chữ ký cho một giao dịch",
+  "week": 14,
+  "visible": true
+ },
+ {
+  "id": "length_extension",
+  "name": "Tấn công mở rộng độ dài",
+  "week": 9,
+  "visible": true
+ },
+ {
+  "id": "crc_as_mac",
+  "name": "Dùng CRC thay cho MAC",
+  "week": 9,
+  "visible": true
+ },
+ {
+  "id": "jwt_alg_confusion",
+  "name": "JWT nhầm thuật toán",
+  "week": 10,
+  "visible": true
+ },
+ {
+  "id": "jwt_weak_secret",
+  "name": "JWT ký bằng khóa HMAC yếu",
+  "week": 10,
+  "visible": false
+ },
+ {
+  "id": "cert_invalid",
+  "name": "Chứng chỉ không vượt qua kiểm tra",
+  "week": 11,
+  "visible": true
+ },
+ {
+  "id": "pq_cert_classical_kex",
+  "name": "Chứng chỉ hậu lượng tử, trao khóa cổ điển",
+  "week": 12,
+  "visible": true
+ },
+ {
+  "id": "merkle_duplicate",
+  "name": "Cây Merkle nhân đôi lá",
+  "week": 14,
+  "visible": true
+ }
+]

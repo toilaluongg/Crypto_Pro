@@ -19,12 +19,17 @@ warnings.filterwarnings("ignore", message="`past_key_values`")
 logging.set_verbosity_error()
 
 
+EMPTY = "(không có dữ liệu)"
+
+
 class Finder:
     def __init__(self, base: str = prompt.BASE_MODEL, adapter: Path | None = None,
-                 system: str = prompt.FIND, shots: str = "") -> None:
-        """`system` and `shots` are only changed to ask the base model, which needs examples."""
-        self.tokenizer = AutoTokenizer.from_pretrained(base)
-        self.model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.bfloat16)
+                 system: str = prompt.FIND, shots: str = "", calibrate: bool = False) -> None:
+        """The last three are only for the base model, which needs examples. It then favours the
+        labels of those examples; `calibrate` subtracts what it would say about no data at all."""
+        which = {"revision": prompt.BASE_REVISION} if base == prompt.BASE_MODEL else {}
+        self.tokenizer = AutoTokenizer.from_pretrained(base, **which)
+        self.model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.bfloat16, **which)
         if adapter is not None:
             from peft import PeftModel
 
@@ -33,6 +38,9 @@ class Finder:
         self.system, self.shots = system, shots
         self._shots_read = None  # the same for every case, so it is read only once
         self._label_ids = [self._ids(f) for f in CATALOG] + [self._ids(NONE + prompt.END)]
+        self._bias = torch.zeros(len(self._label_ids))
+        if calibrate:
+            self._bias = self._scores(EMPTY)[0]
 
     def _ids(self, text: str) -> list[int]:
         return self.tokenizer(text, add_special_tokens=False).input_ids
@@ -51,10 +59,17 @@ class Finder:
                          past_key_values=known, logits_to_keep=1)
         return out.past_key_values, out.logits[0, -1].float()
 
-    @torch.inference_mode()
     def rank(self, table: Table) -> tuple[list[tuple[str, float]], object]:
         """All labels with their probabilities, likeliest first, and the cache to continue from."""
-        question = prompt.chat(self.system, self.shots + brief(table))
+        scores, cache = self._scores(brief(table))
+        chance = (scores - self._bias).softmax(0).tolist()
+        ranking = sorted(zip(prompt.LABELS, chance, strict=True), key=lambda x: -x[1])
+        return ranking, cache
+
+    @torch.inference_mode()
+    def _scores(self, shown: str) -> tuple[torch.Tensor, object]:
+        """The log-likelihood of each label as the answer to this data."""
+        question = prompt.chat(self.system, self.shots + shown)
         cache, first = self._read(question)
         size = max(map(len, self._label_ids))
         padded = torch.tensor([ids + [0] * (size - len(ids)) for ids in self._label_ids])
@@ -65,9 +80,7 @@ class Finder:
         each = logits.gather(2, padded.unsqueeze(2)).squeeze(2)
         total = torch.stack([row[: len(ids)].sum()
                              for row, ids in zip(each, self._label_ids, strict=True)])
-        chance = total.softmax(0).tolist()
-        ranking = sorted(zip(prompt.LABELS, chance, strict=True), key=lambda x: -x[1])
-        return ranking, cache
+        return total, cache
 
     @torch.inference_mode()
     def columns(self, failure: str, table: Table, cache) -> dict[str, str]:
