@@ -95,7 +95,7 @@ def _lines(text: str, table: Table) -> None:
             rows.append(line)
         elif re.fullmatch(r"\0\d+\0", bare):
             put(last, bare)
-        elif pairs := re.findall(r'([^\s=,;"]+)=("(?:[^"\\]|\\.)*"|[^\s;]+)', bare):
+        elif pairs := re.findall(r'(?<![^\s=,;"])([^\s=,;"]+)=("(?:[^"\\]|\\.)*"|[^\s;]+)', bare):
             if re.match(r"[#\-\s]*[\w.]+:\s", bare) and not re.match(r"\S+=", bare):
                 pairs = []
             for key, value in pairs:
@@ -183,7 +183,7 @@ def _open_containers(path: str, value: str) -> Table:
     return out
 
 
-def brief(table: Table, budget: int = 620, per_column: int = 6) -> str:
+def brief(table: Table, budget: int = 400, per_column: int = 9) -> str:
     """One line per column. Long values keep their head, tail and length, so equal values still
     look equal; the budget is shared among the long ones."""
     shown: list[tuple[str, list[str], int]] = []

@@ -75,7 +75,7 @@ def _can_be(value: str, kind: str) -> bool:
 
 def _assignments(id: str, attack: Attack, options: list[list[str]], limit: int
                  ) -> Iterator[tuple[str, dict[str, str]]]:
-    distinct = (c for c in product(*options) if len(set(filter(None, c))) == len([p for p in c if p]))
+    distinct = (c for c in product(*options) if len(set(filter(None, c))) == sum(map(bool, c)))
     for choice in islice(distinct, limit):
         yield id, {role: p for role, p in zip(attack.roles, choice, strict=True) if p}
 
