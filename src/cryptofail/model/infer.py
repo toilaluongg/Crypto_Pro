@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import copy
+import warnings
 from pathlib import Path
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers.utils import logging
 
 from ..attacks import ATTACKS
 from ..catalog import CATALOG, NONE
 from ..reading import Table, brief
 from . import prompt
+
+warnings.filterwarnings("ignore", message="`past_key_values`")
+logging.set_verbosity_error()
 
 
 class Finder:
@@ -26,6 +31,7 @@ class Finder:
             self.model = PeftModel.from_pretrained(self.model, str(adapter)).merge_and_unload()
         self.model.eval()
         self.system, self.shots = system, shots
+        self._shots_read = None  # the same for every case, so it is read only once
         self._label_ids = [self._ids(f) for f in CATALOG] + [self._ids(NONE + prompt.END)]
 
     def _ids(self, text: str) -> list[int]:
@@ -34,8 +40,15 @@ class Finder:
     @torch.inference_mode()
     def _read(self, text: str):
         """Run the prompt once; everything after it starts from the returned cache."""
+        known = None
+        if self.shots:
+            same, text = text[: text.index(self.shots) + len(self.shots)], text.split(self.shots)[1]
+            if self._shots_read is None:
+                self._shots_read = self.model(input_ids=torch.tensor([self._ids(same)]),
+                                              use_cache=True, logits_to_keep=1).past_key_values
+            known = copy.deepcopy(self._shots_read)
         out = self.model(input_ids=torch.tensor([self._ids(text)]), use_cache=True,
-                         logits_to_keep=1)
+                         past_key_values=known, logits_to_keep=1)
         return out.past_key_values, out.logits[0, -1].float()
 
     @torch.inference_mode()
@@ -63,6 +76,7 @@ class Finder:
         roles = dict(ATTACKS[failure].roles)
         chosen: dict[str, str] = {}
         waiting = self._ids(failure)  # tokens already decided but not yet read by the model
+        scores = None  # what the model expects after the last token it read
         while roles:
             options: dict[tuple[int, ...], tuple[str, str] | None] = {
                 tuple(self._ids(f" {role}={path}")): (role, path)
@@ -79,19 +93,19 @@ class Finder:
                 if len(following) == 1 and all(len(ids) > at for ids in left):
                     token = following.pop()
                 else:
-                    out = self.model(input_ids=torch.tensor([waiting]), past_key_values=cache,
-                                     logits_to_keep=1)
-                    cache, waiting = out.past_key_values, []
+                    if waiting:
+                        out = self.model(input_ids=torch.tensor([waiting]), past_key_values=cache,
+                                         logits_to_keep=1)
+                        cache, waiting, scores = out.past_key_values, [], out.logits[0, -1]
                     allowed = sorted(following)
                     if any(len(ids) == at for ids in left):  # one path is the start of another
-                        scores = out.logits[0, -1]
                         after = [self._ids(prompt.END)[0], *(self._ids(f" {r}")[0] for r in roles)]
                         space = scores[after].max()
                         if space > scores[allowed].max():
                             left = [ids for ids in left if len(ids) == at]
                             break
                         left = [ids for ids in left if len(ids) > at]
-                    token = allowed[int(out.logits[0, -1][allowed].argmax())]
+                    token = allowed[int(scores[allowed].argmax())]
                 waiting.append(token)
                 left = [ids for ids in left if len(ids) > at and ids[at] == token]
                 at += 1
