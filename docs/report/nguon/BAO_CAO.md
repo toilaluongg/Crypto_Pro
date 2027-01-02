@@ -248,3 +248,37 @@ Hai cách đầu dùng cùng bộ tấn công với mô hình, nên phép so tá
 - Khoảng tin cậy 95% dùng Wilson cho tỉ lệ và bootstrap 2.000 lần cho macro-F1. Hai cách được so trên cùng ca bằng kiểm định McNemar chính xác.
 
 Câu hỏi, giả thuyết, chỉ số và cách so được ghi trong `docs/DANG_KY_TRUOC.md` trước khi huấn luyện. Các thay đổi sau đó cũng được ghi ở cuối tệp này.
+
+# Phụ lục A. 27 lỗi theo năm bước
+
+Mỗi lỗi gồm năm dòng, theo thứ tự: tài sản cần bảo vệ, năng lực kẻ tấn công, giả định bị vỡ, thu được gì, sửa ở đâu.
+
+{{appendix_steps()}}
+
+# Phụ lục B. Đề tài và 15 tuần học
+
+**Bảng 11.** Nội dung từng tuần được đưa vào công cụ tới đâu.
+
+| Tuần | Nội dung | Có trong công cụ | Ngoài phạm vi, và lý do |
+|---|---|---|---|
+| 1–3 | Mã cổ điển, mã dòng | Vigenère, XOR lặp khóa, lặp keystream, RC4, ChaCha20-Poly1305 | Kênh kề: cần đo thời gian hoặc điện năng, không có trong dữ liệu |
+| 4–5 | AES và chế độ vận hành | ECB, CBC lặp IV, GCM lặp nonce, padding oracle | XTS và GCM-SIV: dùng đúng thì không có lỗi để tìm |
+| 6–8 | RSA, logarit rời rạc, đường cong | Sáu lỗi RSA, nhóm trơn, lặp k, k ngắn | Điểm trên đường cong sai: cần hỏi máy chủ nhiều lần |
+| 9–10 | Hàm băm, MAC, JWT | Mở rộng độ dài, CRC, nhầm thuật toán, khóa yếu | Băm mật khẩu: là lựa chọn cấu hình, không phải phép tính sai |
+| 11–13 | PKI, TLS, hậu lượng tử | Sáu mã lỗi chứng chỉ, chứng chỉ ML-DSA với trao khóa cổ điển | Thu hồi chứng chỉ (mã 23): cần danh sách thu hồi |
+| 14–15 | Đám mây, chuỗi khối | Merkle nhân đôi lá, chữ ký có hai dạng | Yêu cầu quản lý khóa và bất đẳng thức Mosca: là quy trình và kế hoạch |
+
+# Phụ lục C. Chạy lại
+
+Bản này chạy được sau khi cài, không cần mạng nếu đã có mô hình gốc.
+
+```
+git clone -b claude/wizardly-maxwell-gjh87s https://github.com/toilaluongg/Crypto_Pro.git
+cd Crypto_Pro
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[model,dev]"
+pytest -q
+cryptofail serve
+```
+
+Để đo lại từ các ca đã lưu, chạy `python -m cryptofail.summary`. Để dựng lại báo cáo, chạy `python docs/report/fill.py`, `node docs/report/build_figures.js`, rồi `python docs/report/build_latex.py`. Mọi số trong báo cáo được tính từ `docs/evidence/`, và có kiểm thử so khớp.
