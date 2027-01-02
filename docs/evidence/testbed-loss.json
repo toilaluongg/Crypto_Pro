@@ -1,0 +1,32 @@
+{
+ "source_sha256": "d95ff5d8ff65a3f76379981623801bc77ba0cb7d442befa50f150e1512fb4a76",
+ "rates": {
+  "0.05": {
+   "weaknesses": 85,
+   "found": 70,
+   "partly": 5,
+   "blind": 9,
+   "not_seen": 1,
+   "false_alarms": 0,
+   "false_reassurance_ci95": [
+    0.0021,
+    0.0637
+   ],
+   "not_seen_cases": [
+    "app-raw-key seed 2: K05.2"
+   ]
+  },
+  "0.2": {
+   "weaknesses": 85,
+   "found": 50,
+   "partly": 14,
+   "blind": 21,
+   "false_alarms": 0,
+   "false_reassurance_ci95": [
+    0.0,
+    0.0432
+   ],
+   "not_seen_cases": []
+  }
+ }
+}

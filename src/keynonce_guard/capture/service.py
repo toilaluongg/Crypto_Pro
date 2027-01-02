@@ -104,6 +104,7 @@ class CaptureStats:
     cut_packets: int = 0
     one_sided_connections: int = 0
     connections_without_start: int = 0
+    connections_with_unseen_bytes: int = 0
     unread: list[str] = field(default_factory=list)  # parts on which an analyser failed
     topology_roles: dict[str, str] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
@@ -181,6 +182,7 @@ class CaptureScanService:
                     if conn.to_server.data or conn.to_client.data:
                         stats.one_sided_connections += not conn.both_ways
                         stats.connections_without_start += not conn.from_start
+                        stats.connections_with_unseen_bytes += conn.unseen_acked
                     dissect(conn)
                     if not is_tls_connection(conn):
                         attempt(conn.flow, legacy.tcp, conn)

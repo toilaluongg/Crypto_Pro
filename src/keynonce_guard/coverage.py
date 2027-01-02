@@ -80,7 +80,7 @@ UNREAD_TLS = "unread_tls"  # a marker: at least one TLS session was not decrypte
 INCOMPLETE = "incomplete_capture"  # a marker: the capture does not hold all that was sent
 FROM_CAPTURE = {"packets", "tls", "tls_old", "certificate", "plaintext", "nonce", "ssh", "vpn"}
 COMPLETENESS = ("cut_packets", "one_sided_connections", "connections_without_start",
-                "stream_gaps")
+                "stream_gaps", "connections_with_unseen_bytes")
 ATTACK = {"K12.1": "T1555.006", "K12.2": "T1555.006", "K12.3": "T1555.006",
           "K12.4": "T1485", "K12.5": "T1552.004"}
 HOST_SOURCES = {"auditd", "sysmon"}

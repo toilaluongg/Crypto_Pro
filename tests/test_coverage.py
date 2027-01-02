@@ -75,6 +75,23 @@ def test_a_damaged_capture_never_rules_a_weakness_out(tmp_path, condition, verdi
     assert _verdicts(_scan(tmp_path, files))["K07.1"] == verdict
 
 
+def test_lost_last_packets_are_noticed_from_the_acknowledgement(tmp_path) -> None:
+    """Found by the packet-loss test: without frames 31 and 33 the server's direction has no hole,
+    only an acknowledgement from the client for bytes that are not there."""
+    folder = ROOT / "corpus" / "testbed" / "app-raw-key"
+    data = (folder / "full.pcap").read_bytes()
+    kept, pos, frame = [data[:24]], 24, 0
+    while pos < len(data):
+        end = pos + 16 + int.from_bytes(data[pos + 8 : pos + 12], "little")
+        frame += 1
+        if frame not in (31, 33):
+            kept.append(data[pos:end])
+        pos = end
+    files = [("lossy.pcap", b"".join(kept)),
+             ("sslkeylog.txt", (folder / "sslkeylog.txt").read_bytes())]
+    assert _verdicts(_scan(tmp_path, files))["K05.2"] == "partly"
+
+
 def test_a_log_alone_judges_only_access(tmp_path: Path) -> None:
     result = _scan(tmp_path, _files(HUNT / "ct-burst"))
     assert result.observed == ["access_log", "baseline"]

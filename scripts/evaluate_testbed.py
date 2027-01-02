@@ -5,6 +5,9 @@
 The truth of a scenario is what its configuration violates. Each capture condition is scanned on
 its own; for every required sign the verdict is counted, and every sign reported that the
 configuration does not explain is a false alarm.
+
+With ``--loss lab/testbed/heldout-loss.json`` the whole captures are scanned again with packets
+dropped at random, the test that was registered after the completeness rule was written.
 """
 
 from __future__ import annotations
@@ -12,6 +15,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import random
+import struct
 import tempfile
 from collections import Counter
 from dataclasses import replace
@@ -34,6 +39,45 @@ def source_digest() -> str:
     return digest.hexdigest()
 
 
+def lose(pcap: bytes, rate: float, seed: str) -> bytes:
+    """A classic little-endian pcap with each record dropped with probability `rate`."""
+    chance, out, pos = random.Random(seed), [pcap[:24]], 24
+    while pos + 16 <= len(pcap):
+        end = pos + 16 + struct.unpack_from("<I", pcap, pos + 8)[0]
+        if chance.random() >= rate:
+            out.append(pcap[pos:end])
+        pos = end
+    return b"".join(out)
+
+
+def loss_test(captures: Path, scenarios: list[dict], plan: dict) -> dict:
+    out = {}
+    for rate in plan["rates"]:
+        required: Counter = Counter()
+        false_alarms, missed = 0, []
+        for spec in scenarios:
+            folder = captures / spec["id"]
+            keylog = folder / "sslkeylog.txt"
+            for seed in plan["seeds"]:
+                with tempfile.TemporaryDirectory() as tmp:
+                    pcap = Path(tmp) / "lossy.pcap"
+                    pcap.write_bytes(lose((folder / "full.pcap").read_bytes(), rate,
+                                          f"{spec['id']}/{rate}/{seed}"))
+                    said = scan([pcap] + ([keylog] if keylog.exists() else []))["verdicts"]
+                for sign in spec["required"]:
+                    verdict = said.get(sign, "refused")
+                    required[verdict] += 1
+                    if verdict == "not_seen":
+                        missed.append(f"{spec['id']} seed {seed}: {sign}")
+                expected = set(spec["required"]) | set(spec["acceptable"])
+                false_alarms += sum(v == "found" and r not in expected for r, v in said.items())
+        n = sum(required.values())
+        out[str(rate)] = {"weaknesses": n, **dict(required), "false_alarms": false_alarms,
+                          "false_reassurance_ci95": wilson_interval(required["not_seen"], n),
+                          "not_seen_cases": missed}
+    return out
+
+
 def scan(files: list[Path]) -> dict:
     with tempfile.TemporaryDirectory() as tmp:
         settings = replace(Settings.from_env(), db_path=Path(tmp) / "db.sqlite",
@@ -52,8 +96,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("captures", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--loss", type=Path)
     args = parser.parse_args()
     registered = json.loads((ROOT / "lab" / "testbed" / "scenarios.json").read_text("utf-8"))
+    if args.loss:
+        plan = json.loads(args.loss.read_text("utf-8"))
+        result = loss_test(args.captures, registered["scenarios"], plan)
+        args.out.write_text(json.dumps({"source_sha256": source_digest(), "rates": result},
+                                       indent=1) + "\n", encoding="utf-8")
+        print(json.dumps(result, indent=1))
+        return
     rows = []
     for spec in registered["scenarios"]:
         folder = args.captures / spec["id"]

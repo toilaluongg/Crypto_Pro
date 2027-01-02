@@ -5,6 +5,8 @@ from __future__ import annotations
 import bisect
 from dataclasses import dataclass, field
 
+import dpkt
+
 from .reader import TcpSegment
 
 Endpoint = tuple[str, int]
@@ -56,10 +58,24 @@ class Connection:
     # what the capture holds of it: packets from both ends, and the opening handshake
     both_ways: bool = True
     from_start: bool = True
+    unseen_acked: bool = False  # an end acknowledged bytes that are not in the capture
 
     @property
     def flow(self) -> str:
         return f"{self.client[0]}:{self.client[1]}->{self.server[0]}:{self.server[1]}"
+
+
+def _acknowledges_unseen(items: list[TcpSegment], sender: Endpoint) -> bool:
+    """Did the other end confirm bytes of `sender` that the capture never held? The last packets
+    of a connection can be lost without leaving a hole in what follows."""
+    sent = [s for s in items if (s.src, s.sport) == sender]
+    answers = [s for s in items if (s.src, s.sport) != sender and s.ack]
+    if not sent or not answers:
+        return False
+    base = next((s.seq for s in sent if s.syn), min(s.seq for s in sent))
+    held = max((s.seq - base) % 2**32 + len(s.payload)
+               + bool(s.flags & (dpkt.tcp.TH_SYN | dpkt.tcp.TH_FIN)) for s in sent)
+    return any(held < (a.ack_number - base) % 2**32 < 2**31 for a in answers)
 
 
 def reassemble(segments: list[TcpSegment], max_flow_bytes: int) -> list[Connection]:
@@ -96,6 +112,7 @@ def reassemble(segments: list[TcpSegment], max_flow_bytes: int) -> list[Connecti
         if late or (_hello(conn.to_server.data) == 2 and _hello(conn.to_client.data) == 1):
             conn.client, conn.server = conn.server, conn.client
             conn.to_server, conn.to_client = conn.to_client, conn.to_server
+        conn.unseen_acked = any(_acknowledges_unseen(items, end) for end in (client, server))
         connections.append(conn)
     return connections
 

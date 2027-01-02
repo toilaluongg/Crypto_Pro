@@ -1,0 +1,29 @@
+{
+ "source_sha256": "2bb704d1c39d97e8b8740b78cca68ce272daa3b5bfce5801629deb4639e5da79",
+ "rates": {
+  "0.05": {
+   "weaknesses": 85,
+   "found": 70,
+   "partly": 6,
+   "blind": 9,
+   "false_alarms": 0,
+   "false_reassurance_ci95": [
+    0.0,
+    0.0432
+   ],
+   "not_seen_cases": []
+  },
+  "0.2": {
+   "weaknesses": 85,
+   "found": 50,
+   "partly": 14,
+   "blind": 21,
+   "false_alarms": 0,
+   "false_reassurance_ci95": [
+    0.0,
+    0.0432
+   ],
+   "not_seen_cases": []
+  }
+ }
+}

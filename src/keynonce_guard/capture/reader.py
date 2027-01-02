@@ -31,6 +31,7 @@ class TcpSegment:
     seq: int
     flags: int
     payload: bytes = field(repr=False)
+    ack_number: int = 0  # the next byte its sender expects from the other end
 
     @property
     def syn(self) -> bool:
@@ -330,6 +331,7 @@ def _transport(
         seq=tcp.seq,
         flags=tcp.flags,
         payload=bytes(tcp.data),
+        ack_number=tcp.ack,
     )
 
 
