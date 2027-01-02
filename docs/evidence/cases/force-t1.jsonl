@@ -1,0 +1,432 @@
+{"id": "t1-0000", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "access_token.*", "status": "response.*", "key": "version"}, "tried": 47, "seconds": 0.0047}
+{"id": "t1-0001", "answer": "elgamal_k_reuse", "proven": true, "columns": {"p": "modulus_p", "g": "g", "y": "y_pub", "r": "r_hex*", "s": "s*", "h": "digest*"}, "tried": 1105, "seconds": 0.3103}
+{"id": "t1-0002", "answer": "repeating_xor", "proven": true, "columns": {"ct": "cipher_text"}, "tried": 3, "seconds": 0.0081}
+{"id": "t1-0003", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "token*"}, "tried": 3, "seconds": 0.0057}
+{"id": "t1-0004", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "public_key", "r": "R", "s": "sig_s", "z": "digest", "msg": "region"}, "tried": 17115, "seconds": 1.547}
+{"id": "t1-0005", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "counter_block.*", "ct": "payload.*", "pt": "plaintext"}, "tried": 238, "seconds": 0.0436}
+{"id": "t1-0006", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "version", "ct": "payload.*", "pt": "pt"}, "tried": 242, "seconds": 0.043}
+{"id": "t1-0007", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "rsa_n.*"}, "tried": 399, "seconds": 0.0682}
+{"id": "t1-0008", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "modulus"}, "tried": 395, "seconds": 0.0396}
+{"id": "t1-0009", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "iv_hex.*", "ct": "payload.*"}, "tried": 30, "seconds": 0.0015}
+{"id": "t1-0010", "answer": "rsa_small_d", "proven": true, "columns": {"n": "modulus", "e": "pub_exp"}, "tried": 409, "seconds": 0.1369}
+{"id": "t1-0011", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "sig_alg.*", "group": "named_group.*"}, "tried": 460, "seconds": 0.013}
+{"id": "t1-0012", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "nonce.*", "ct": "cipher_text.*", "tag": "gcm_tag.*", "aad": "cipher"}, "tried": 4068, "seconds": 12.808}
+{"id": "t1-0013", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "byte2"}, "tried": 3, "seconds": 0.0275}
+{"id": "t1-0014", "answer": "rsa_small_e", "proven": true, "columns": {"n": "N", "e": "rsa_e", "c": "ct"}, "tried": 7258, "seconds": 1.0237}
+{"id": "t1-0015", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "byte2"}, "tried": 5, "seconds": 0.0275}
+{"id": "t1-0016", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "records.*.rsa_n", "e": "records.*.rsa_e", "c": "records.*.ciphertext"}, "tried": 413, "seconds": 0.0925}
+{"id": "t1-0017", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "pub", "r": "sig_r.*", "s": "S.*", "msg": "msg.*"}, "tried": 27, "seconds": 0.0211}
+{"id": "t1-0018", "answer": "repeating_xor", "proven": true, "columns": {"ct": "payload"}, "tried": 2, "seconds": 0.0078}
+{"id": "t1-0019", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "N*", "e": "e*", "c": "ct*"}, "tried": 1868, "seconds": 0.2071}
+{"id": "t1-0020", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "N", "e": "e", "msg": "body.*", "sig": "rsa_sig.*"}, "tried": 2035, "seconds": 0.4021}
+{"id": "t1-0021", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "pubkey", "r": "R", "s": "sig_s", "z": "hash", "msg": "seq"}, "tried": 5369, "seconds": 0.7603}
+{"id": "t1-0022", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "params.N"}, "tried": 21, "seconds": 0.0009}
+{"id": "t1-0023", "answer": "length_extension", "proven": true, "columns": {"msg": "msg*", "tag": "tag*"}, "tried": 37, "seconds": 0.0087}
+{"id": "t1-0024", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "iv_hex.*", "ct": "ciphertext.*"}, "tried": 2086, "seconds": 0.1439}
+{"id": "t1-0025", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "n"}, "tried": 86, "seconds": 0.047}
+{"id": "t1-0026", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "signature_algorithm*", "group": "named_group*"}, "tried": 97, "seconds": 0.0018}
+{"id": "t1-0027", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "p", "g": "algorithm", "public": "gen"}, "tried": 28, "seconds": 0.0433}
+{"id": "t1-0028", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "Q", "r": "r", "s": "s_hex", "msg": "m"}, "tried": 505, "seconds": 0.1064}
+{"id": "t1-0029", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "pubkey", "r": "r_hex", "s": "s_hex", "z": "msg_hash"}, "tried": 109, "seconds": 0.067}
+{"id": "t1-0030", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "rsa_n", "e": "e", "msg": "request.*", "sig": "sig.*"}, "tried": 7634, "seconds": 2.1314}
+{"id": "t1-0031", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "leaves*", "second": "tx_ids_alt*", "root": "root_hash"}, "tried": 1533, "seconds": 0.1756}
+{"id": "t1-0032", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "tx_ids", "second": "tx_ids_alt", "root": "tree_root"}, "tried": 350, "seconds": 0.042}
+{"id": "t1-0033", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "iv*", "ct": "ciphertext*", "tag": "gcm_tag*", "aad": "seq"}, "tried": 7999, "seconds": 12.9932}
+{"id": "t1-0034", "answer": "length_extension", "proven": true, "columns": {"msg": "body*", "tag": "auth_tag*"}, "tried": 261, "seconds": 0.0322}
+{"id": "t1-0035", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "msg", "tag": "tag"}, "tried": 68, "seconds": 0.0022}
+{"id": "t1-0036", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "msg.*", "tag": "tag.*"}, "tried": 15, "seconds": 0.0006}
+{"id": "t1-0037", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "pubkey", "r": "R*", "s": "sig_s*", "msg": "body*"}, "tried": 38, "seconds": 0.0459}
+{"id": "t1-0038", "answer": "rsa_small_d", "proven": true, "columns": {"n": "n", "e": "rsa_e"}, "tried": 402, "seconds": 0.081}
+{"id": "t1-0039", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "params.leaf", "chain": "params.ca_root", "root": "params.chain", "host": "params.host", "time": "params.time"}, "tried": 120, "seconds": 0.0119}
+{"id": "t1-0040", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "token.*", "status": "response.*", "key": "region"}, "tried": 162, "seconds": 0.0076}
+{"id": "t1-0041", "answer": "rsa_small_e", "proven": true, "columns": {"n": "modulus", "e": "rsa_e", "c": "c"}, "tried": 100, "seconds": 0.033}
+{"id": "t1-0042", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "Q", "r": "r*", "s": "s_hex*", "z": "digest*", "msg": "scheme"}, "tried": 158, "seconds": 0.0762}
+{"id": "t1-0043", "answer": "rsa_small_d", "proven": true, "columns": {"n": "n", "e": "e"}, "tried": 91, "seconds": 0.097}
+{"id": "t1-0044", "answer": "vigenere", "proven": true, "columns": {"text": "text"}, "tried": 2, "seconds": 0.0013}
+{"id": "t1-0045", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "c"}, "tried": 108, "seconds": 0.0162}
+{"id": "t1-0046", "answer": "rsa_small_e", "proven": true, "columns": {"n": "N.*", "e": "exponent.*", "c": "ct.*"}, "tried": 455, "seconds": 0.2726}
+{"id": "t1-0047", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "kid*", "ct": "ct*", "tag": "tag*"}, "tried": 7922, "seconds": 7.0993}
+{"id": "t1-0048", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "signature_algorithm.*", "group": "named_group.*"}, "tried": 817, "seconds": 0.0276}
+{"id": "t1-0049", "answer": "vigenere", "proven": true, "columns": {"text": "cipher_text"}, "tried": 1, "seconds": 0.0022}
+{"id": "t1-0050", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "certificate", "chain": "root_ca", "root": "issuer_cert", "host": "domain", "time": "now"}, "tried": 120, "seconds": 0.0196}
+{"id": "t1-0051", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "message*", "tag": "auth_tag*"}, "tried": 14, "seconds": 0.0007}
+{"id": "t1-0052", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "public_key", "r": "sig_r", "s": "S", "z": "digest", "msg": "region"}, "tried": 3075, "seconds": 0.5468}
+{"id": "t1-0053", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "N"}, "tried": 1814, "seconds": 0.2495}
+{"id": "t1-0054", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "samples.*.nonce_hex", "ct": "samples.*.cipher_text", "tag": "samples.*.auth_tag", "aad": "aad"}, "tried": 3774, "seconds": 12.8151}
+{"id": "t1-0055", "answer": "padding_oracle", "proven": true, "columns": {"query": "forged_iv", "status": "status", "target": "target", "iv": "init_vector"}, "tried": 4300, "seconds": 0.6171}
+{"id": "t1-0056", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "prime", "g": "size", "public": "seq"}, "tried": 112, "seconds": 0.0482}
+{"id": "t1-0057", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "rsa_n"}, "tried": 83, "seconds": 0.0084}
+{"id": "t1-0058", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "prime", "g": "size", "public": "cipher"}, "tried": 59, "seconds": 0.0471}
+{"id": "t1-0059", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "modulus", "e": "exponent", "msg": "msg.*", "sig": "sign.*"}, "tried": 2043, "seconds": 0.2608}
+{"id": "t1-0060", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "access_token*", "status": "result*", "key": "region"}, "tried": 171, "seconds": 0.0061}
+{"id": "t1-0061", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "cert", "chain": "root_ca", "root": "chain", "host": "domain", "time": "time"}, "tried": 120, "seconds": 0.0064}
+{"id": "t1-0062", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "public_key", "r": "list.*.R", "s": "list.*.s", "z": "list.*.hash", "msg": "list.*.status"}, "tried": 916, "seconds": 0.404}
+{"id": "t1-0063", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "version", "ct": "cipher_text*", "pt": "pt"}, "tried": 1155, "seconds": 0.0741}
+{"id": "t1-0064", "answer": "padding_oracle", "proven": true, "columns": {"query": "forged_iv.*", "status": "response.*", "target": "ct_block", "iv": "init_vector"}, "tried": 8807, "seconds": 1.9718}
+{"id": "t1-0065", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "list_a*", "second": "leaves_alt*", "root": "root"}, "tried": 350, "seconds": 0.047}
+{"id": "t1-0066", "answer": "vigenere", "proven": true, "columns": {"text": "ciphertext"}, "tried": 2, "seconds": 0.0013}
+{"id": "t1-0067", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "iv*", "ct": "ciphertext*", "tag": "gcm_tag*", "aad": "aad"}, "tried": 1055, "seconds": 7.9369}
+{"id": "t1-0068", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "access_token"}, "tried": 14, "seconds": 0.0079}
+{"id": "t1-0069", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "ct_byte_2"}, "tried": 6, "seconds": 0.0269}
+{"id": "t1-0070", "answer": "length_extension", "proven": true, "columns": {"msg": "msg*", "tag": "tag*"}, "tried": 1351, "seconds": 0.1074}
+{"id": "t1-0071", "answer": "repeating_xor", "proven": true, "columns": {"ct": "ciphertext"}, "tried": 4, "seconds": 0.0173}
+{"id": "t1-0072", "answer": "padding_oracle", "proven": true, "columns": {"query": "query.*", "status": "result.*", "target": "ct_block", "iv": "init_vector"}, "tried": 2524, "seconds": 0.4998}
+{"id": "t1-0073", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "rsa_n*", "e": "rsa_e*", "c": "c*"}, "tried": 7138, "seconds": 0.535}
+{"id": "t1-0074", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "ciphertext"}, "tried": 27, "seconds": 0.0093}
+{"id": "t1-0075", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "entries.*.ivec", "ct": "entries.*.c"}, "tried": 29, "seconds": 0.0013}
+{"id": "t1-0076", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "iv*", "ct": "cipher_text*", "tag": "tag*"}, "tried": 1057, "seconds": 9.0169}
+{"id": "t1-0077", "answer": "none", "proven": false, "columns": {}, "tried": 41776, "seconds": 7.2253}
+{"id": "t1-0078", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "c"}, "tried": 28, "seconds": 0.0113}
+{"id": "t1-0079", "answer": "none", "proven": false, "columns": {}, "tried": 41776, "seconds": 4.4807}
+{"id": "t1-0080", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "token.*"}, "tried": 38, "seconds": 0.005}
+{"id": "t1-0081", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "n.*", "e": "e.*", "c": "enc.*"}, "tried": 1837, "seconds": 0.1826}
+{"id": "t1-0082", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "pubkey", "r": "r_hex*", "s": "s*", "z": "hash*"}, "tried": 37, "seconds": 0.0335}
+{"id": "t1-0083", "answer": "padding_oracle", "proven": true, "columns": {"query": "sent_iv*", "status": "result*", "target": "target_block", "iv": "init_vector"}, "tried": 613, "seconds": 0.1518}
+{"id": "t1-0084", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "cert_alg", "group": "named_group"}, "tried": 161, "seconds": 0.0074}
+{"id": "t1-0085", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "block_b.*", "second": "block_a.*", "root": "root_hash"}, "tried": 1503, "seconds": 0.1317}
+{"id": "t1-0086", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "rsa_n", "e": "exponent", "msg": "m.*", "sig": "rsa_sig.*"}, "tried": 7505, "seconds": 0.7017}
+{"id": "t1-0087", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "modulus", "e": "e", "msg": "m*", "sig": "rsa_sig*"}, "tried": 3535, "seconds": 0.4006}
+{"id": "t1-0088", "answer": "length_extension", "proven": true, "columns": {"msg": "messages.*.body", "tag": "messages.*.mac"}, "tried": 257, "seconds": 0.0347}
+{"id": "t1-0089", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "messages.*.iv_hex", "ct": "messages.*.cipher_text"}, "tried": 489, "seconds": 0.0602}
+{"id": "t1-0090", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "messages.*.key_name", "ct": "messages.*.c", "tag": "messages.*.auth_tag", "aad": "messages.*.counter_block"}, "tried": 2293, "seconds": 7.1211}
+{"id": "t1-0091", "answer": "vigenere", "proven": true, "columns": {"text": "cipher_text"}, "tried": 2, "seconds": 0.0012}
+{"id": "t1-0092", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "body*", "tag": "auth_tag*"}, "tried": 6, "seconds": 0.0004}
+{"id": "t1-0093", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "access_token"}, "tried": 14, "seconds": 0.0064}
+{"id": "t1-0094", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "items.*.modulus"}, "tried": 85, "seconds": 0.0474}
+{"id": "t1-0095", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "Q", "r": "sig_r.*", "s": "s_hex.*", "msg": "request.*"}, "tried": 153, "seconds": 0.2531}
+{"id": "t1-0096", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "access_token*"}, "tried": 3, "seconds": 0.0077}
+{"id": "t1-0097", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "list.*.n"}, "tried": 398, "seconds": 0.17}
+{"id": "t1-0098", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "N"}, "tried": 21, "seconds": 0.002}
+{"id": "t1-0099", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "access_token*", "status": "scheme", "key": "verify_key"}, "tried": 39, "seconds": 0.0016}
+{"id": "t1-0100", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "n_once", "ct": "enc", "tag": "auth_tag", "aad": "alg"}, "tried": 4012, "seconds": 10.8636}
+{"id": "t1-0101", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "ct"}, "tried": 108, "seconds": 0.041}
+{"id": "t1-0102", "answer": "rsa_small_e", "proven": true, "columns": {"n": "n", "e": "exponent", "c": "ct"}, "tried": 100, "seconds": 0.051}
+{"id": "t1-0103", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "bearer.*", "status": "status.*", "key": "verify_key"}, "tried": 10, "seconds": 0.0026}
+{"id": "t1-0104", "answer": "length_extension", "proven": true, "columns": {"msg": "message*", "tag": "gcm_tag*"}, "tried": 37, "seconds": 0.0082}
+{"id": "t1-0105", "answer": "rsa_small_d", "proven": true, "columns": {"n": "N", "e": "rsa_e"}, "tried": 25, "seconds": 0.0399}
+{"id": "t1-0106", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "modulus"}, "tried": 395, "seconds": 0.0394}
+{"id": "t1-0107", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "cert_sig", "group": "key_share"}, "tried": 40, "seconds": 0.0008}
+{"id": "t1-0108", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "ivec*", "ct": "ciphertext*"}, "tried": 497, "seconds": 0.0592}
+{"id": "t1-0109", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "pubkey", "r": "R", "s": "s", "z": "msg_hash", "msg": "seq"}, "tried": 15572, "seconds": 2.0793}
+{"id": "t1-0110", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "block_b.*", "second": "leaves.*", "root": "merkle_root"}, "tried": 343, "seconds": 0.0425}
+{"id": "t1-0111", "answer": "vigenere", "proven": true, "columns": {"text": "ciphertext"}, "tried": 1, "seconds": 0.0013}
+{"id": "t1-0112", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "Q", "r": "r_hex*", "s": "S*", "z": "msg_hash*", "msg": "request_id"}, "tried": 190, "seconds": 0.0811}
+{"id": "t1-0113", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "samples.*.nonce", "ct": "samples.*.ct", "tag": "samples.*.tag", "aad": "ad"}, "tried": 1055, "seconds": 9.5472}
+{"id": "t1-0114", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "cipher", "ct": "records.*.ct", "pt": "known_plain"}, "tried": 1152, "seconds": 0.0825}
+{"id": "t1-0115", "answer": "length_extension", "proven": true, "columns": {"msg": "m", "tag": "auth_tag"}, "tried": 37, "seconds": 0.0086}
+{"id": "t1-0116", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "server_cert", "chain": "trust_anchor", "root": "issuer_cert", "host": "region", "time": "time"}, "tried": 1474, "seconds": 0.0232}
+{"id": "t1-0117", "answer": "rsa_small_d", "proven": true, "columns": {"n": "rsa_n", "e": "e"}, "tried": 91, "seconds": 0.0528}
+{"id": "t1-0118", "answer": "elgamal_k_reuse", "proven": true, "columns": {"p": "prime", "g": "g", "y": "pub", "r": "r_hex.*", "s": "sig_s.*", "h": "digest.*"}, "tried": 805, "seconds": 0.3774}
+{"id": "t1-0119", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "pubkey", "r": "R.*", "s": "S.*", "z": "hash.*", "msg": "cipher"}, "tried": 17328, "seconds": 2.5804}
+{"id": "t1-0120", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "nonce_hex.*", "ct": "data.*", "tag": "tag.*"}, "tried": 530, "seconds": 1.6382}
+{"id": "t1-0121", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "modulus_p", "g": "version", "public": "scheme"}, "tried": 59, "seconds": 0.4414}
+{"id": "t1-0122", "answer": "repeating_xor", "proven": true, "columns": {"ct": "enc"}, "tried": 4, "seconds": 0.0108}
+{"id": "t1-0123", "answer": "none", "proven": false, "columns": {}, "tried": 41776, "seconds": 2.8493}
+{"id": "t1-0124", "answer": "rsa_small_e", "proven": true, "columns": {"n": "modulus*", "e": "rsa_e*", "c": "ct*"}, "tried": 7258, "seconds": 0.5044}
+{"id": "t1-0125", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "rsa_n.*", "e": "pub_exp.*", "c": "enc.*"}, "tried": 1864, "seconds": 0.3009}
+{"id": "t1-0126", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "public_key", "r": "R*", "s": "s_hex*", "z": "digest*"}, "tried": 109, "seconds": 0.0693}
+{"id": "t1-0127", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "Q", "r": "R", "s": "sig_s", "z": "msg_hash", "msg": "cipher"}, "tried": 158, "seconds": 0.074}
+{"id": "t1-0128", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "rsa_n"}, "tried": 1809, "seconds": 0.1239}
+{"id": "t1-0129", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "jwt.*"}, "tried": 3, "seconds": 0.0045}
+{"id": "t1-0130", "answer": "rsa_small_d", "proven": true, "columns": {"n": "n", "e": "pub_exp"}, "tried": 409, "seconds": 0.0867}
+{"id": "t1-0131", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "Q", "r": "sig_r", "s": "s", "z": "digest", "msg": "region"}, "tried": 15572, "seconds": 1.5507}
+{"id": "t1-0132", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "seq", "ct": "payload", "pt": "plaintext"}, "tried": 240, "seconds": 0.0307}
+{"id": "t1-0133", "answer": "repeating_xor", "proven": true, "columns": {"ct": "ct"}, "tried": 6, "seconds": 0.0171}
+{"id": "t1-0134", "answer": "none", "proven": false, "columns": {}, "tried": 34920, "seconds": 3.0099}
+{"id": "t1-0135", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "z2_samples"}, "tried": 6, "seconds": 0.0272}
+{"id": "t1-0136", "answer": "vigenere", "proven": true, "columns": {"text": "enc"}, "tried": 1, "seconds": 0.0006}
+{"id": "t1-0137", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "modulus_p", "g": "gen", "public": "A"}, "tried": 13, "seconds": 0.0517}
+{"id": "t1-0138", "answer": "rsa_small_e", "proven": true, "columns": {"n": "items.*.rsa_n", "e": "items.*.exponent", "c": "items.*.ct"}, "tried": 446, "seconds": 0.13}
+{"id": "t1-0139", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "server_cert", "chain": "trust_anchor", "root": "issuer_cert", "host": "host", "time": "checked_at"}, "tried": 120, "seconds": 0.0065}
+{"id": "t1-0140", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "public_key", "r": "items.*.R", "s": "items.*.s_hex", "z": "items.*.digest", "msg": "client"}, "tried": 4689, "seconds": 0.5679}
+{"id": "t1-0141", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "list.*.counter_block", "ct": "list.*.ciphertext", "tag": "list.*.auth_tag"}, "tried": 7902, "seconds": 14.2631}
+{"id": "t1-0142", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "nonce*", "ct": "ciphertext*", "tag": "tag*", "aad": "kid*"}, "tried": 519, "seconds": 4.4345}
+{"id": "t1-0143", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "rsa_n*", "e": "e*", "c": "ct*"}, "tried": 94, "seconds": 0.0538}
+{"id": "t1-0144", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "request*", "tag": "gcm_tag*"}, "tried": 273, "seconds": 0.0234}
+{"id": "t1-0145", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "version", "ct": "entries.*.data", "pt": "plaintext"}, "tried": 1153, "seconds": 0.0973}
+{"id": "t1-0146", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "enc"}, "tried": 28, "seconds": 0.0377}
+{"id": "t1-0147", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "jwt.*", "status": "result.*", "key": "pub"}, "tried": 10, "seconds": 0.0038}
+{"id": "t1-0148", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "msg", "tag": "gcm_tag"}, "tried": 14, "seconds": 0.0006}
+{"id": "t1-0149", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "rsa_n", "e": "pub_exp", "msg": "body", "sig": "sig"}, "tried": 910, "seconds": 0.1252}
+{"id": "t1-0150", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "messages.*.cert_alg", "group": "messages.*.key_share"}, "tried": 804, "seconds": 0.032}
+{"id": "t1-0151", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "records.*.ivec", "ct": "records.*.ct"}, "tried": 109, "seconds": 0.0397}
+{"id": "t1-0152", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "n"}, "tried": 399, "seconds": 0.1249}
+{"id": "t1-0153", "answer": "repeating_xor", "proven": true, "columns": {"ct": "ciphertext"}, "tried": 2, "seconds": 0.0077}
+{"id": "t1-0154", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "ca_root", "chain": "chain", "root": "leaf", "host": "host", "time": "checked_at"}, "tried": 211, "seconds": 0.0066}
+{"id": "t1-0155", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "ct_byte_2"}, "tried": 12, "seconds": 0.0327}
+{"id": "t1-0156", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "p", "g": "B", "public": "public_a"}, "tried": 52, "seconds": 0.5398}
+{"id": "t1-0157", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "tx_ids.*", "second": "tx_ids_alt.*", "root": "merkle_root"}, "tried": 1488, "seconds": 0.1514}
+{"id": "t1-0158", "answer": "padding_oracle", "proven": true, "columns": {"query": "list.*.query", "status": "list.*.response", "target": "block", "iv": "iv"}, "tried": 8808, "seconds": 1.943}
+{"id": "t1-0159", "answer": "padding_oracle", "proven": true, "columns": {"query": "forged_iv.*", "status": "reply.*", "target": "target_block", "iv": "iv_hex"}, "tried": 26046, "seconds": 5.427}
+{"id": "t1-0160", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "z2_samples"}, "tried": 12, "seconds": 0.0266}
+{"id": "t1-0161", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "cipher_text"}, "tried": 27, "seconds": 0.0116}
+{"id": "t1-0162", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "pub", "r": "sig_r.*", "s": "sig_s.*", "z": "hash.*", "msg": "response.*"}, "tried": 14245, "seconds": 2.0975}
+{"id": "t1-0163", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "tx_ids", "second": "tx_ids_alt", "root": "root"}, "tried": 73, "seconds": 0.0079}
+{"id": "t1-0164", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "n", "e": "e", "msg": "request", "sig": "sig"}, "tried": 910, "seconds": 0.0994}
+{"id": "t1-0165", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "ct"}, "tried": 8, "seconds": 0.0285}
+{"id": "t1-0166", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "jwt*", "status": "result*", "key": "request_id"}, "tried": 53, "seconds": 0.0044}
+{"id": "t1-0167", "answer": "rsa_small_d", "proven": true, "columns": {"n": "rsa_n", "e": "exponent"}, "tried": 409, "seconds": 0.0848}
+{"id": "t1-0168", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "rsa_n*"}, "tried": 399, "seconds": 0.2134}
+{"id": "t1-0169", "answer": "padding_oracle", "proven": true, "columns": {"query": "items.*.sent_iv", "status": "items.*.result", "target": "ct_block", "iv": "iv"}, "tried": 2552, "seconds": 0.5083}
+{"id": "t1-0170", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "token*"}, "tried": 39, "seconds": 0.0083}
+{"id": "t1-0171", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "bearer"}, "tried": 39, "seconds": 0.0062}
+{"id": "t1-0172", "answer": "length_extension", "proven": true, "columns": {"msg": "message.*", "tag": "tag.*"}, "tried": 7, "seconds": 0.0006}
+{"id": "t1-0173", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "items.*.access_token", "status": "items.*.status", "key": "verify_key"}, "tried": 13, "seconds": 0.0039}
+{"id": "t1-0174", "answer": "padding_oracle", "proven": true, "columns": {"query": "forged_iv*", "status": "response*", "target": "block", "iv": "iv"}, "tried": 613, "seconds": 0.1932}
+{"id": "t1-0175", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "N"}, "tried": 1807, "seconds": 0.1199}
+{"id": "t1-0176", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "scheme", "ct": "records.*.cipher_text", "pt": "known_plain"}, "tried": 4308, "seconds": 0.202}
+{"id": "t1-0177", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "items.*.nonce_hex", "ct": "items.*.ct", "tag": "items.*.gcm_tag"}, "tried": 12534, "seconds": 16.5867}
+{"id": "t1-0178", "answer": "rsa_small_e", "proven": true, "columns": {"n": "N", "e": "exponent", "c": "ct"}, "tried": 446, "seconds": 0.1627}
+{"id": "t1-0179", "answer": "length_extension", "proven": true, "columns": {"msg": "body.*", "tag": "gcm_tag.*"}, "tried": 8, "seconds": 0.0007}
+{"id": "t1-0180", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "key_id*", "ct": "enc*", "tag": "gcm_tag*"}, "tried": 8402, "seconds": 14.5296}
+{"id": "t1-0181", "answer": "rsa_small_d", "proven": true, "columns": {"n": "N", "e": "e"}, "tried": 25, "seconds": 0.0404}
+{"id": "t1-0182", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "modulus", "e": "e", "c": "enc"}, "tried": 422, "seconds": 0.1665}
+{"id": "t1-0183", "answer": "repeating_xor", "proven": true, "columns": {"ct": "data"}, "tried": 6, "seconds": 0.0361}
+{"id": "t1-0184", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "key.rsa_n"}, "tried": 1808, "seconds": 0.125}
+{"id": "t1-0185", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "list.*.modulus", "e": "list.*.rsa_e", "c": "list.*.ct"}, "tried": 94, "seconds": 0.1071}
+{"id": "t1-0186", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "ct_byte_2"}, "tried": 6, "seconds": 0.0267}
+{"id": "t1-0187", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "nonce.*", "ct": "data.*", "tag": "tag.*", "aad": "client"}, "tried": 23966, "seconds": 3.1112}
+{"id": "t1-0188", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "modulus_p", "g": "client_pub", "public": "version"}, "tried": 20, "seconds": 0.9125}
+{"id": "t1-0189", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "list_a*", "second": "leaves_alt*", "root": "root"}, "tried": 1533, "seconds": 0.1257}
+{"id": "t1-0190", "answer": "vigenere", "proven": true, "columns": {"text": "text"}, "tried": 1, "seconds": 0.0007}
+{"id": "t1-0191", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "modulus", "e": "exponent", "msg": "message1", "sig": "rsa_sig1"}, "tried": 193, "seconds": 0.1018}
+{"id": "t1-0192", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "nonce*", "ct": "enc*", "tag": "mac*", "aad": "associated_data"}, "tried": 30290, "seconds": 17.9264}
+{"id": "t1-0193", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "seq", "ct": "samples.*.data", "pt": "known_plain"}, "tried": 240, "seconds": 0.0306}
+{"id": "t1-0194", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "issuer_cert", "chain": "trust_anchor", "root": "cert", "host": "domain", "time": "checked_at"}, "tried": 172, "seconds": 0.01}
+{"id": "t1-0195", "answer": "elgamal_k_reuse", "proven": true, "columns": {"p": "dh_p", "g": "generator", "y": "public_key", "r": "R.*", "s": "S.*", "h": "digest.*"}, "tried": 652, "seconds": 0.2544}
+{"id": "t1-0196", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "client", "ct": "ciphertext", "pt": "known"}, "tried": 4318, "seconds": 0.2651}
+{"id": "t1-0197", "answer": "vigenere", "proven": true, "columns": {"text": "enc"}, "tried": 2, "seconds": 0.0006}
+{"id": "t1-0198", "answer": "padding_oracle", "proven": true, "columns": {"query": "sent_iv", "status": "response", "target": "ct_block", "iv": "ivec"}, "tried": 236, "seconds": 0.0388}
+{"id": "t1-0199", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "iv_hex", "ct": "cipher_text"}, "tried": 497, "seconds": 0.0948}
+{"id": "t1-0200", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "cert_alg", "group": "group"}, "tried": 105, "seconds": 0.0017}
+{"id": "t1-0201", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "pub", "r": "sig_r*", "s": "s*", "msg": "body*"}, "tried": 405, "seconds": 0.0932}
+{"id": "t1-0202", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "rsa_n*"}, "tried": 86, "seconds": 0.207}
+{"id": "t1-0203", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "signature_algorithm", "group": "key_share"}, "tried": 1417, "seconds": 0.0201}
+{"id": "t1-0204", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "nonce_hex", "ct": "data", "tag": "tag", "aad": "ad"}, "tried": 2198, "seconds": 11.2149}
+{"id": "t1-0205", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "pub", "r": "r.*", "s": "s.*", "z": "z.*", "msg": "seq"}, "tried": 17441, "seconds": 1.6472}
+{"id": "t1-0206", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "certificate", "chain": "ca_root", "root": "ca_cert", "host": "request_id", "time": "time"}, "tried": 434, "seconds": 0.0146}
+{"id": "t1-0207", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "public_key", "r": "R.*", "s": "s.*", "z": "hash.*", "msg": "size"}, "tried": 2551, "seconds": 0.4227}
+{"id": "t1-0208", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "public_key", "r": "sig_r*", "s": "s_hex*", "z": "digest*", "msg": "request_id"}, "tried": 1515, "seconds": 0.2524}
+{"id": "t1-0209", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "c"}, "tried": 106, "seconds": 0.0135}
+{"id": "t1-0210", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "nonce.*", "ct": "cipher_text.*", "tag": "tag.*"}, "tried": 8090, "seconds": 18.3173}
+{"id": "t1-0211", "answer": "rsa_small_e", "proven": true, "columns": {"n": "rsa_n", "e": "e", "c": "ciphertext"}, "tried": 446, "seconds": 0.1626}
+{"id": "t1-0212", "answer": "rsa_small_e", "proven": true, "columns": {"n": "context.N", "e": "context.rsa_e", "c": "context.enc"}, "tried": 446, "seconds": 0.0662}
+{"id": "t1-0213", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "cipher_text"}, "tried": 488, "seconds": 0.037}
+{"id": "t1-0214", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "pubkey", "r": "messages.*.r_hex", "s": "messages.*.s_hex", "z": "messages.*.digest", "msg": "messages.*.status"}, "tried": 3979, "seconds": 0.6345}
+{"id": "t1-0215", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "byte2"}, "tried": 9, "seconds": 0.0268}
+{"id": "t1-0216", "answer": "elgamal_k_reuse", "proven": true, "columns": {"p": "p", "g": "gen", "y": "public_key", "r": "R*", "s": "S*", "h": "h*"}, "tried": 1105, "seconds": 0.427}
+{"id": "t1-0217", "answer": "vigenere", "proven": true, "columns": {"text": "ciphertext"}, "tried": 2, "seconds": 0.0004}
+{"id": "t1-0218", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "bearer"}, "tried": 3, "seconds": 0.0061}
+{"id": "t1-0219", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "modulus_p", "g": "scheme", "public": "base"}, "tried": 28, "seconds": 0.0446}
+{"id": "t1-0220", "answer": "rsa_small_d", "proven": true, "columns": {"n": "modulus", "e": "e"}, "tried": 1831, "seconds": 0.1597}
+{"id": "t1-0221", "answer": "repeating_xor", "proven": true, "columns": {"ct": "data"}, "tried": 6, "seconds": 0.0161}
+{"id": "t1-0222", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "n", "e": "exponent", "msg": "body", "sig": "rsa_sig"}, "tried": 910, "seconds": 0.1113}
+{"id": "t1-0223", "answer": "elgamal_k_reuse", "proven": true, "columns": {"p": "meta.dh_p", "g": "meta.base", "y": "meta.pub", "r": "samples.*.sig_r", "s": "samples.*.s", "h": "samples.*.digest"}, "tried": 241, "seconds": 0.2343}
+{"id": "t1-0224", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "iv_hex.*", "ct": "enc.*"}, "tried": 111, "seconds": 0.0376}
+{"id": "t1-0225", "answer": "repeating_xor", "proven": true, "columns": {"ct": "payload"}, "tried": 3, "seconds": 0.0246}
+{"id": "t1-0226", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "samples.*.request", "tag": "samples.*.gcm_tag"}, "tried": 9, "seconds": 0.0004}
+{"id": "t1-0227", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "root_ca", "chain": "leaf", "root": "intermediate", "host": "region", "time": "seq"}, "tried": 560, "seconds": 0.0109}
+{"id": "t1-0228", "answer": "length_extension", "proven": true, "columns": {"msg": "msg", "tag": "tag"}, "tried": 261, "seconds": 0.033}
+{"id": "t1-0229", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "access_token*", "status": "client", "key": "pem"}, "tried": 247, "seconds": 0.0106}
+{"id": "t1-0230", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "n.*", "e": "rsa_e.*", "c": "c.*"}, "tried": 7071, "seconds": 0.7819}
+{"id": "t1-0231", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "block_a.*", "second": "tx_ids_alt.*", "root": "root"}, "tried": 70, "seconds": 0.0082}
+{"id": "t1-0232", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "cert_alg", "group": "key_share"}, "tried": 1417, "seconds": 0.0197}
+{"id": "t1-0233", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "dh_p", "g": "client", "public": "size"}, "tried": 59, "seconds": 0.407}
+{"id": "t1-0234", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "ct_byte_2"}, "tried": 3, "seconds": 0.0266}
+{"id": "t1-0235", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "list.*.iv_hex", "ct": "list.*.cipher_text"}, "tried": 112, "seconds": 0.0253}
+{"id": "t1-0236", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "n"}, "tried": 1809, "seconds": 0.0919}
+{"id": "t1-0237", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "pubkey", "r": "samples.*.R", "s": "samples.*.s_hex", "msg": "samples.*.msg"}, "tried": 358, "seconds": 0.0786}
+{"id": "t1-0238", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "m", "tag": "tag"}, "tried": 273, "seconds": 0.0367}
+{"id": "t1-0239", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "modulus.*"}, "tried": 398, "seconds": 0.1671}
+{"id": "t1-0240", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "pub", "r": "messages.*.sig_r", "s": "messages.*.s_hex", "msg": "messages.*.request"}, "tried": 275, "seconds": 0.0781}
+{"id": "t1-0241", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "m.*", "tag": "gcm_tag.*"}, "tried": 10, "seconds": 0.0004}
+{"id": "t1-0242", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "pub", "r": "r_hex*", "s": "S*", "z": "z*"}, "tried": 109, "seconds": 0.1551}
+{"id": "t1-0243", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.0021}
+{"id": "t1-0244", "answer": "padding_oracle", "proven": true, "columns": {"query": "samples.*.forged_iv", "status": "samples.*.status", "target": "block", "iv": "init_vector"}, "tried": 8803, "seconds": 1.539}
+{"id": "t1-0245", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.069}
+{"id": "t1-0246", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0096}
+{"id": "t1-0247", "answer": "rc4_bias", "proven": true, "columns": {"second_bytes": "ct_byte_2"}, "tried": 9, "seconds": 0.027}
+{"id": "t1-0248", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.2729}
+{"id": "t1-0249", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 2.0315}
+{"id": "t1-0250", "answer": "vigenere", "proven": true, "columns": {"text": "text"}, "tried": 3, "seconds": 0.0007}
+{"id": "t1-0251", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 11.5638}
+{"id": "t1-0252", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0109}
+{"id": "t1-0253", "answer": "gcm_nonce_reuse", "proven": true, "columns": {"nonce": "counter_block", "ct": "c", "tag": "tag", "aad": "aad"}, "tried": 28503, "seconds": 16.0778}
+{"id": "t1-0254", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 12.0438}
+{"id": "t1-0255", "answer": "merkle_duplicate", "proven": true, "columns": {"first": "block_b.*", "second": "leaves.*", "root": "root_hash"}, "tried": 71, "seconds": 0.0078}
+{"id": "t1-0256", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.0101}
+{"id": "t1-0257", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0295}
+{"id": "t1-0258", "answer": "rsa_shared_prime", "proven": true, "columns": {"n": "modulus*"}, "tried": 23, "seconds": 0.1176}
+{"id": "t1-0259", "answer": "chacha_nonce_reuse", "proven": true, "columns": {"nonce": "entries.*.nonce_hex", "ct": "entries.*.cipher_text", "tag": "entries.*.auth_tag", "aad": "header"}, "tried": 25601, "seconds": 22.7147}
+{"id": "t1-0260", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 0.4613}
+{"id": "t1-0261", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.0889}
+{"id": "t1-0262", "answer": "rsa_close_primes", "proven": true, "columns": {"n": "n"}, "tried": 395, "seconds": 0.0307}
+{"id": "t1-0263", "answer": "jwt_alg_confusion", "proven": true, "columns": {"token": "samples.*.access_token", "status": "region", "key": "pem"}, "tried": 35, "seconds": 0.0023}
+{"id": "t1-0264", "answer": "rsa_crt_fault", "proven": true, "columns": {"n": "N", "e": "exponent", "msg": "message*", "sig": "rsa_sig*"}, "tried": 7455, "seconds": 0.62}
+{"id": "t1-0265", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0649}
+{"id": "t1-0266", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.1886}
+{"id": "t1-0267", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "leaf", "root": "trust_anchor", "host": "region", "time": "date"}, "tried": 729, "seconds": 0.0107}
+{"id": "t1-0268", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 1.048}
+{"id": "t1-0269", "answer": "keystream_reuse", "proven": true, "columns": {"nonce": "alg", "ct": "ct*", "pt": "pt"}, "tried": 240, "seconds": 0.0155}
+{"id": "t1-0270", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "cert", "chain": "root_ca", "root": "ca_cert", "host": "size", "time": "checked_at"}, "tried": 1474, "seconds": 0.0179}
+{"id": "t1-0271", "answer": "none", "proven": false, "columns": {}, "tried": 13545, "seconds": 11.5718}
+{"id": "t1-0272", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0496}
+{"id": "t1-0273", "answer": "none", "proven": false, "columns": {}, "tried": 34920, "seconds": 5.6308}
+{"id": "t1-0274", "answer": "rsa_small_e", "proven": true, "columns": {"n": "n", "e": "rsa_e", "c": "ct"}, "tried": 446, "seconds": 0.2735}
+{"id": "t1-0275", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 2.0781}
+{"id": "t1-0276", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 3.1935}
+{"id": "t1-0277", "answer": "crc_as_mac", "proven": true, "columns": {"msg": "messages.*.message", "tag": "messages.*.auth_tag"}, "tried": 65, "seconds": 0.0026}
+{"id": "t1-0278", "answer": "cbc_iv_reuse", "proven": true, "columns": {"iv": "ivec*", "ct": "cipher_text*"}, "tried": 29, "seconds": 0.0149}
+{"id": "t1-0279", "answer": "none", "proven": false, "columns": {}, "tried": 110, "seconds": 0.0115}
+{"id": "t1-0280", "answer": "none", "proven": false, "columns": {}, "tried": 31506, "seconds": 3.9292}
+{"id": "t1-0281", "answer": "ecb_pattern", "proven": true, "columns": {"ct": "ct"}, "tried": 28, "seconds": 0.0179}
+{"id": "t1-0282", "answer": "rsa_common_modulus", "proven": true, "columns": {"n": "modulus.*", "e": "e.*", "c": "enc.*"}, "tried": 417, "seconds": 0.1281}
+{"id": "t1-0283", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.1681}
+{"id": "t1-0284", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 0.0941}
+{"id": "t1-0285", "answer": "repeating_xor", "proven": true, "columns": {"ct": "payload"}, "tried": 2, "seconds": 0.0169}
+{"id": "t1-0286", "answer": "none", "proven": false, "columns": {}, "tried": 20, "seconds": 0.0056}
+{"id": "t1-0287", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "server_cert", "chain": "trust_anchor", "root": "chain", "host": "seq", "time": "now"}, "tried": 1474, "seconds": 0.0201}
+{"id": "t1-0288", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.0095}
+{"id": "t1-0289", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 1.9667}
+{"id": "t1-0290", "answer": "ecdsa_k_biased", "proven": true, "columns": {"public": "public_key", "r": "records.*.sig_r", "s": "records.*.S", "msg": "records.*.body"}, "tried": 765, "seconds": 0.1314}
+{"id": "t1-0291", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.0022}
+{"id": "t1-0292", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.1497}
+{"id": "t1-0293", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.237}
+{"id": "t1-0294", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.2801}
+{"id": "t1-0295", "answer": "pq_cert_classical_kex", "proven": true, "columns": {"signature": "cert_alg.*", "group": "named_group.*"}, "tried": 36, "seconds": 0.0009}
+{"id": "t1-0296", "answer": "none", "proven": false, "columns": {}, "tried": 8, "seconds": 0.0128}
+{"id": "t1-0297", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 1.1047}
+{"id": "t1-0298", "answer": "none", "proven": false, "columns": {}, "tried": 44, "seconds": 0.009}
+{"id": "t1-0299", "answer": "none", "proven": false, "columns": {}, "tried": 34920, "seconds": 3.2347}
+{"id": "t1-0300", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.3815}
+{"id": "t1-0301", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.0573}
+{"id": "t1-0302", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.1196}
+{"id": "t1-0303", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 2.372}
+{"id": "t1-0304", "answer": "ecdsa_malleable", "proven": true, "columns": {"public": "public_key", "r": "r", "s": "sig_s", "z": "z", "msg": "size"}, "tried": 15572, "seconds": 1.6149}
+{"id": "t1-0305", "answer": "none", "proven": false, "columns": {}, "tried": 13545, "seconds": 2.7674}
+{"id": "t1-0306", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "Q", "r": "r.*", "s": "s.*", "z": "h.*", "msg": "client"}, "tried": 1863, "seconds": 0.2894}
+{"id": "t1-0307", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 5.2695}
+{"id": "t1-0308", "answer": "none", "proven": false, "columns": {}, "tried": 44, "seconds": 0.0014}
+{"id": "t1-0309", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.2882}
+{"id": "t1-0310", "answer": "length_extension", "proven": true, "columns": {"msg": "msg", "tag": "mac"}, "tried": 1351, "seconds": 0.1025}
+{"id": "t1-0311", "answer": "dh_smooth_group", "proven": true, "columns": {"p": "dh_p", "g": "seq", "public": "version"}, "tried": 117, "seconds": 0.9542}
+{"id": "t1-0312", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 9.1502}
+{"id": "t1-0313", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.212}
+{"id": "t1-0314", "answer": "none", "proven": false, "columns": {}, "tried": 594, "seconds": 0.0143}
+{"id": "t1-0315", "answer": "none", "proven": false, "columns": {}, "tried": 8, "seconds": 0.0013}
+{"id": "t1-0316", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "messages.*.bearer"}, "tried": 39, "seconds": 0.0057}
+{"id": "t1-0317", "answer": "none", "proven": false, "columns": {}, "tried": 31506, "seconds": 18.7197}
+{"id": "t1-0318", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 12.8623}
+{"id": "t1-0319", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 4.5401}
+{"id": "t1-0320", "answer": "none", "proven": false, "columns": {}, "tried": 61, "seconds": 0.0146}
+{"id": "t1-0321", "answer": "none", "proven": false, "columns": {}, "tried": 61, "seconds": 0.0033}
+{"id": "t1-0322", "answer": "rsa_small_d", "proven": true, "columns": {"n": "rsa_n", "e": "rsa_e"}, "tried": 25, "seconds": 0.081}
+{"id": "t1-0323", "answer": "none", "proven": false, "columns": {}, "tried": 258, "seconds": 0.0083}
+{"id": "t1-0324", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.0975}
+{"id": "t1-0325", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 0.5048}
+{"id": "t1-0326", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.0977}
+{"id": "t1-0327", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.5543}
+{"id": "t1-0328", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.4194}
+{"id": "t1-0329", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0096}
+{"id": "t1-0330", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 8.8807}
+{"id": "t1-0331", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.9784}
+{"id": "t1-0332", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.3191}
+{"id": "t1-0333", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.9956}
+{"id": "t1-0334", "answer": "none", "proven": false, "columns": {}, "tried": 20, "seconds": 0.0092}
+{"id": "t1-0335", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0297}
+{"id": "t1-0336", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.1014}
+{"id": "t1-0337", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.015}
+{"id": "t1-0338", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.1835}
+{"id": "t1-0339", "answer": "none", "proven": false, "columns": {}, "tried": 258, "seconds": 0.0106}
+{"id": "t1-0340", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 5.4284}
+{"id": "t1-0341", "answer": "none", "proven": false, "columns": {}, "tried": 8, "seconds": 0.0009}
+{"id": "t1-0342", "answer": "none", "proven": false, "columns": {}, "tried": 41776, "seconds": 3.1959}
+{"id": "t1-0343", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 5.3808}
+{"id": "t1-0344", "answer": "none", "proven": false, "columns": {}, "tried": 61, "seconds": 0.0033}
+{"id": "t1-0345", "answer": "none", "proven": false, "columns": {}, "tried": 258, "seconds": 0.044}
+{"id": "t1-0346", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0427}
+{"id": "t1-0347", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.9661}
+{"id": "t1-0348", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 3.0757}
+{"id": "t1-0349", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "params.leaf", "root": "params.root", "host": "params.domain", "time": "params.now"}, "tried": 140, "seconds": 0.0129}
+{"id": "t1-0350", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0487}
+{"id": "t1-0351", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 2.11}
+{"id": "t1-0352", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 11.1683}
+{"id": "t1-0353", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0139}
+{"id": "t1-0354", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 1.5186}
+{"id": "t1-0355", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.18}
+{"id": "t1-0356", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0245}
+{"id": "t1-0357", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 0.0989}
+{"id": "t1-0358", "answer": "none", "proven": false, "columns": {}, "tried": 13545, "seconds": 2.1615}
+{"id": "t1-0359", "answer": "none", "proven": false, "columns": {}, "tried": 13545, "seconds": 0.9226}
+{"id": "t1-0360", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.2193}
+{"id": "t1-0361", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0451}
+{"id": "t1-0362", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.3447}
+{"id": "t1-0363", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 5.5066}
+{"id": "t1-0364", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.0168}
+{"id": "t1-0365", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.1101}
+{"id": "t1-0366", "answer": "none", "proven": false, "columns": {}, "tried": 61, "seconds": 0.0033}
+{"id": "t1-0367", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.1045}
+{"id": "t1-0368", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.0021}
+{"id": "t1-0369", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "cert", "chain": "root_ca", "root": "ca_cert", "host": "size", "time": "time"}, "tried": 434, "seconds": 0.0207}
+{"id": "t1-0370", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0536}
+{"id": "t1-0371", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.029}
+{"id": "t1-0372", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.0079}
+{"id": "t1-0373", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.7905}
+{"id": "t1-0374", "answer": "none", "proven": false, "columns": {}, "tried": 110, "seconds": 0.01}
+{"id": "t1-0375", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 2.0754}
+{"id": "t1-0376", "answer": "none", "proven": false, "columns": {}, "tried": 8, "seconds": 0.013}
+{"id": "t1-0377", "answer": "none", "proven": false, "columns": {}, "tried": 2396, "seconds": 1.0844}
+{"id": "t1-0378", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.1151}
+{"id": "t1-0379", "answer": "none", "proven": false, "columns": {}, "tried": 44, "seconds": 0.0076}
+{"id": "t1-0380", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0508}
+{"id": "t1-0381", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.0682}
+{"id": "t1-0382", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 1.2408}
+{"id": "t1-0383", "answer": "none", "proven": false, "columns": {}, "tried": 258, "seconds": 0.0863}
+{"id": "t1-0384", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.013}
+{"id": "t1-0385", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0342}
+{"id": "t1-0386", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.0607}
+{"id": "t1-0387", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 0.5108}
+{"id": "t1-0388", "answer": "none", "proven": false, "columns": {}, "tried": 61, "seconds": 0.0252}
+{"id": "t1-0389", "answer": "none", "proven": false, "columns": {}, "tried": 1199, "seconds": 0.0449}
+{"id": "t1-0390", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.1985}
+{"id": "t1-0391", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 6.8473}
+{"id": "t1-0392", "answer": "none", "proven": false, "columns": {}, "tried": 22, "seconds": 41.3745}
+{"id": "t1-0393", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "certificate", "chain": "trust_anchor", "root": "intermediate", "host": "request_id", "time": "now"}, "tried": 434, "seconds": 0.0126}
+{"id": "t1-0394", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 7.9142}
+{"id": "t1-0395", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0224}
+{"id": "t1-0396", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.0095}
+{"id": "t1-0397", "answer": "none", "proven": false, "columns": {}, "tried": 1584, "seconds": 0.0238}
+{"id": "t1-0398", "answer": "none", "proven": false, "columns": {}, "tried": 258, "seconds": 0.0117}
+{"id": "t1-0399", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 2.3111}
+{"id": "t1-0400", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 1.0938}
+{"id": "t1-0401", "answer": "none", "proven": false, "columns": {}, "tried": 8, "seconds": 0.0596}
+{"id": "t1-0402", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 12.2349}
+{"id": "t1-0403", "answer": "none", "proven": false, "columns": {}, "tried": 8, "seconds": 0.0325}
+{"id": "t1-0404", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.3234}
+{"id": "t1-0405", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 15.1698}
+{"id": "t1-0406", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0659}
+{"id": "t1-0407", "answer": "none", "proven": false, "columns": {}, "tried": 7632, "seconds": 1.0267}
+{"id": "t1-0408", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 2.0823}
+{"id": "t1-0409", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0213}
+{"id": "t1-0410", "answer": "none", "proven": false, "columns": {}, "tried": 258, "seconds": 0.0417}
+{"id": "t1-0411", "answer": "none", "proven": false, "columns": {}, "tried": 61, "seconds": 0.0136}
+{"id": "t1-0412", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.0798}
+{"id": "t1-0413", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 2.7979}
+{"id": "t1-0414", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "leaf", "root": "root", "host": "host", "time": "time"}, "tried": 140, "seconds": 0.0095}
+{"id": "t1-0415", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 2.9787}
+{"id": "t1-0416", "answer": "none", "proven": false, "columns": {}, "tried": 27022, "seconds": 2.2815}
+{"id": "t1-0417", "answer": "none", "proven": false, "columns": {}, "tried": 419, "seconds": 0.0127}
+{"id": "t1-0418", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.002}
+{"id": "t1-0419", "answer": "none", "proven": false, "columns": {}, "tried": 138, "seconds": 0.0406}
+{"id": "t1-0420", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.3416}
+{"id": "t1-0421", "answer": "none", "proven": false, "columns": {}, "tried": 8, "seconds": 0.002}
+{"id": "t1-0422", "answer": "none", "proven": false, "columns": {}, "tried": 4408, "seconds": 1.179}
+{"id": "t1-0423", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 2.8234}
+{"id": "t1-0424", "answer": "none", "proven": false, "columns": {}, "tried": 2660, "seconds": 0.1947}
+{"id": "t1-0425", "answer": "none", "proven": false, "columns": {}, "tried": 20, "seconds": 0.0009}
+{"id": "t1-0426", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 2.0586}
+{"id": "t1-0427", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 2.6337}
+{"id": "t1-0428", "answer": "none", "proven": false, "columns": {}, "tried": 32, "seconds": 0.0201}
+{"id": "t1-0429", "answer": "none", "proven": false, "columns": {}, "tried": 22, "seconds": 41.38}
+{"id": "t1-0430", "answer": "none", "proven": false, "columns": {}, "tried": 9168, "seconds": 12.7018}
+{"id": "t1-0431", "answer": "none", "proven": false, "columns": {}, "tried": 656, "seconds": 0.2061}

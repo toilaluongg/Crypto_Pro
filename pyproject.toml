@@ -8,7 +8,7 @@ dependencies = ["cryptography>=50,<52"]
 
 [project.optional-dependencies]
 model = ["torch>=2.6", "transformers>=5,<6", "peft>=0.17", "safetensors>=0.5"]
-dev = ["pytest>=9,<10", "ruff>=0.9,<1", "gmpy2>=2.2", "scikit-learn>=1.4,<2"]
+dev = ["pytest>=9,<10", "ruff>=0.9,<1", "gmpy2>=2.2", "scikit-learn>=1.4,<1.14"]
 
 [project.scripts]
 cryptofail = "cryptofail.cli:main"
