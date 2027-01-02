@@ -216,11 +216,11 @@ def smtp_starttls_auth(outdir: Path, start: datetime) -> None:
 
 Generator = Callable[[Path, datetime], None]
 PROTOCOL_SCENARIOS: dict[str, tuple[list[str], Generator]] = {
-    "ssh-weak-legacy": (["KN016"], ssh_weak_legacy),
+    "ssh-weak-legacy": (["K07.2"], ssh_weak_legacy),
     "ssh-modern-strict": ([], ssh_modern_strict),
-    "tls12-gcm-explicit-nonce-reuse": (["KN004"], tls12_gcm_explicit_nonce_reuse),
+    "tls12-gcm-explicit-nonce-reuse": (["K01.2"], tls12_gcm_explicit_nonce_reuse),
     "tls12-gcm-counter-nonce": ([], tls12_gcm_counter_nonce),
-    "jwt-alg-none-cleartext": (["KN017", "KN018"], jwt_alg_none_cleartext),
-    "ftp-cleartext-login": (["KN018"], ftp_cleartext_login),
+    "jwt-alg-none-cleartext": (["K11.1"], jwt_alg_none_cleartext),
+    "ftp-cleartext-login": ([], ftp_cleartext_login),
     "smtp-starttls-auth": ([], smtp_starttls_auth),
 }

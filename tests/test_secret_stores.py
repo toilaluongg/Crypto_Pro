@@ -1,4 +1,4 @@
-"""KN018/K05.2 for values that a secret store receives or returns in cleartext.
+"""K05.2 for values that a secret store receives or returns in cleartext.
 
 The Vault and Barbican messages have the form that Vault 2.2.3 and Barbican 23.0.0 really sent in
 the lab (values replaced); AWS and Kubernetes follow their published API formats.

@@ -55,51 +55,51 @@ SCENARIOS: dict[str, tuple[Profile, list[tuple[str, Phase]]]] = {
                                               counter_nonce=True), STANDARD),
     "safe-kms-wrapped-key-cleartext": (Profile("safe-kms-wrapped-key-cleartext",
                                                kms_transport="plain"), STANDARD),
-    "fixed-nonce": (Profile("fixed-nonce", fixed_nonce=True, expected_rules=["KN003"]),
+    "fixed-nonce": (Profile("fixed-nonce", fixed_nonce=True, expected_rules=["K01.1"]),
                     STANDARD),
     "counter-reset-on-restart": (
-        Profile("counter-reset-on-restart", counter_nonce=True, expected_rules=["KN004"]),
+        Profile("counter-reset-on-restart", counter_nonce=True, expected_rules=["K01.2"]),
         [("01-key-exchange", _kx), ("02-encrypt-decrypt", _encrypt),
          ("03-kms-store-key", _kms), ("04-after-service-restart", _restart_encrypt)],
     ),
     "time-derived-nonce": (Profile("time-derived-nonce", time_nonce=True,
-                                   expected_rules=["KN002"]), STANDARD),
-    "short-gcm-nonce": (Profile("short-gcm-nonce", short_nonce=True, expected_rules=["KN008"]),
+                                   expected_rules=["K03.1"]), STANDARD),
+    "short-gcm-nonce": (Profile("short-gcm-nonce", short_nonce=True, expected_rules=["K01.3"]),
                         STANDARD),
     "static-server-ecdh": (
-        Profile("static-server-ecdh", static_server_ecdh=True, expected_rules=["KN012"]),
+        Profile("static-server-ecdh", static_server_ecdh=True, expected_rules=["K08.1"]),
         [("01-key-exchange", _kx), ("02-encrypt-decrypt", _encrypt),
          ("03-key-exchange-again", _kx), ("04-key-exchange-third", _kx)],
     ),
-    "weak-ffdh-1024": (Profile("weak-ffdh-1024", weak_ffdh=True, expected_rules=["KN012"]),
+    "weak-ffdh-1024": (Profile("weak-ffdh-1024", weak_ffdh=True, expected_rules=["K08.1"]),
                        STANDARD),
     "kms-raw-key-cleartext": (
         Profile("kms-raw-key-cleartext", kms_transport="plain", kms_raw_key=True,
-                expected_rules=["KN009"]),
+                expected_rules=["K05.2"]),
         STANDARD,
     ),
-    "aes-ecb": (Profile("aes-ecb", ecb=True, expected_rules=["KN013"]), STANDARD),
+    "aes-ecb": (Profile("aes-ecb", ecb=True, expected_rules=["K10.1"]), STANDARD),
     "cbc-padding-oracle": (
-        Profile("cbc-padding-oracle", cbc_padding_oracle=True, expected_rules=["KN014"]),
+        Profile("cbc-padding-oracle", cbc_padding_oracle=True, expected_rules=["K10.2"]),
         [("01-key-exchange", _kx), ("02-encrypt-decrypt", _encrypt),
          ("03-kms-store-key", _kms), ("04-attacker-tamper-probe", _probe)],
     ),
     "expired-key-still-used": (
-        Profile("expired-key-still-used", expired_key_use=True, expected_rules=["KN006"]),
+        Profile("expired-key-still-used", expired_key_use=True, expected_rules=["K06.1"]),
         [("01-key-exchange", _kx), ("02-kms-store-key", _kms),
          ("03-encrypt-after-expiry", _encrypt)],
     ),
     "weak-cert-rsa1024-expired": (
         Profile("weak-cert-rsa1024-expired", tls_mode="tls12_ecdhe",
-                tls_cert="rsa1024_expired", expected_rules=["KN015"]),
+                tls_cert="rsa1024_expired", expected_rules=["K09.1"]),
         STANDARD,
     ),
     "tls12-static-rsa": (
-        Profile("tls12-static-rsa", tls_mode="tls12_static_rsa", expected_rules=["KN010"]),
+        Profile("tls12-static-rsa", tls_mode="tls12_static_rsa", expected_rules=["K07.1"]),
         STANDARD,
     ),
     "tls12-dhe-1024": (
-        Profile("tls12-dhe-1024", tls_mode="tls12_dhe1024", expected_rules=["KN012"]),
+        Profile("tls12-dhe-1024", tls_mode="tls12_dhe1024", expected_rules=["K08.1"]),
         STANDARD,
     ),
     "plaintext-app-cleartext-transport": (
@@ -109,7 +109,7 @@ SCENARIOS: dict[str, tuple[Profile, list[tuple[str, Phase]]]] = {
 }
 
 HANDCRAFTED: dict[str, list[str]] = {
-    "tls-downgrade-rc4": ["KN010", "KN011"],
+    "tls-downgrade-rc4": ["K07.1", "K07.5"],
     **{name: rules for name, (rules, _) in PROTOCOL_SCENARIOS.items()},
 }
 

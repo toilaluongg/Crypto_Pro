@@ -366,7 +366,6 @@
    }
   }
  },
- "unreadable": [],
  "cases": [
   {
    "case": "lab-hardened-tls13-dev",

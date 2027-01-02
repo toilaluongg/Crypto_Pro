@@ -31,16 +31,16 @@ BASIC = b"GET / HTTP/1.1\r\nHost: a\r\nAuthorization: Basic Ym9iOkNhbmFyeQ==\r\n
 def test_traffic_inside_one_machine_reaches_no_listener(flow, expected) -> None:
     evidence = {"reason_codes": ["HTTP_BASIC_AUTH_CLEARTEXT"], "occurrence_count": 1,
                 "occurrences": [{"flow": flow}]}
-    assert assess("KN018", evidence)["class"] == expected
+    assert assess("K07.4", evidence)["class"] == expected
     evidence["occurrences"].append({"flow": "10.0.0.1:5000->10.0.0.2:80"})
     evidence["occurrence_count"] = 2
-    assert assess("KN018", evidence)["class"] == "exploitable"
+    assert assess("K07.4", evidence)["class"] == "exploitable"
 
 
 def test_a_cut_list_of_occurrences_is_not_taken_for_all() -> None:
     evidence = {"reason_codes": ["HTTP_BASIC_AUTH_CLEARTEXT"], "occurrence_count": 90,
                 "occurrences": [{"flow": "127.0.0.1:1->127.0.0.1:80"}]}
-    assert assess("KN018", evidence)["class"] == "exploitable"
+    assert assess("K07.4", evidence)["class"] == "exploitable"
 
 
 def test_a_nonce_used_twice_counts_on_any_machine() -> None:

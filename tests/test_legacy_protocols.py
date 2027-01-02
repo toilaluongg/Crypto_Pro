@@ -1,4 +1,4 @@
-"""Old logon, routing and link protocols (K07.4 and the password forms of KN018).
+"""Old logon, routing and link protocols (K07.4).
 
 Each weak message has a twin that must stay silent. The bytes follow the specification of each
 protocol; the gaps were found with scripts/evaluate_blackbox.py on captures of other people.

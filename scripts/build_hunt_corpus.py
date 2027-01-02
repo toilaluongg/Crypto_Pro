@@ -89,13 +89,13 @@ def cloudtrail_cases() -> dict[str, tuple[dict, list[str], str | None]]:
     cases: dict[str, tuple[dict, list[str], str | None]] = {}
     cases["ct-new-principal"] = (
         {"Records": [*routine(), ct(late, 900, SM, "GetSecretValue", MALLORY, kind="IAMUser",
-                                    resource=secret(1))]}, ["KN021"], None)
+                                    resource=secret(1))]}, ["K12.1"], None)
     cases["ct-new-principal-benign"] = (
         {"Records": [*routine(), ct(late, 900, SM, "GetSecretValue", APP_ROLE,
                                     resource=secret(1))]}, [], None)
     cases["ct-unusual-region"] = (
         {"Records": [*routine(), ct(late, 900, KMS, "Decrypt", APP_ROLE, region="sa-east-1",
-                                    resource=KEY)]}, ["KN021"], None)
+                                    resource=KEY)]}, ["K12.1"], None)
     burst = [ct(late + timedelta(seconds=4 * i), 1000 + i, SM, "GetSecretValue", OPS_USER,
                 kind="IAMUser", resource=secret(i)) for i in range(25)]
     baseline = ("principals:\n"
@@ -104,7 +104,7 @@ def cloudtrail_cases() -> dict[str, tuple[dict, list[str], str | None]]:
                 f"  - arn:aws:iam::{ACCOUNT}:role/ci-*\n"
                 f"  - arn:aws:iam::{ACCOUNT}:role/key-rotation-*\n"
                 "regions: [ap-southeast-1]\nburst_threshold: 10\nburst_window_seconds: 300\n")
-    cases["ct-burst"] = ({"Records": [*routine(), *burst]}, ["KN022"], baseline)
+    cases["ct-burst"] = ({"Records": [*routine(), *burst]}, ["K12.2"], baseline)
     deploy_burst = [ct(late + timedelta(seconds=4 * i), 1000 + i, SM, "GetSecretValue",
                        DEPLOY_ROLE, resource=secret(i)) for i in range(25)]
     cases["ct-burst-benign-automation"] = ({"Records": [*routine(), *deploy_burst]}, [], baseline)
@@ -112,13 +112,13 @@ def cloudtrail_cases() -> dict[str, tuple[dict, list[str], str | None]]:
                  kind="IAMUser", error="AccessDenied", resource=secret(7)) for i in range(4)]
     success = ct(late + timedelta(minutes=3), 1110, SM, "GetSecretValue", OPS_USER,
                  kind="IAMUser", resource=secret(7))
-    cases["ct-denied-then-success"] = ({"Records": [*routine(), *denied, success]}, ["KN023"],
+    cases["ct-denied-then-success"] = ({"Records": [*routine(), *denied, success]}, ["K12.3"],
                                        baseline)
     cases["ct-denied-then-success-benign"] = (
         {"Records": [*routine(), denied[0], success]}, [], baseline)
     cases["ct-schedule-key-deletion"] = (
         {"Records": [*routine(), ct(late, 1200, KMS, "ScheduleKeyDeletion", MALLORY,
-                                    kind="IAMUser", resource=KEY)]}, ["KN024"], baseline)
+                                    kind="IAMUser", resource=KEY)]}, ["K12.4"], baseline)
     cases["ct-disable-key-benign-rotation"] = (
         {"Records": [*routine(), ct(late, 1200, KMS, "DisableKey", ROTATION_ROLE,
                                     resource=KEY)]}, [], baseline)
@@ -151,14 +151,14 @@ def azure_cases() -> dict[str, tuple[dict, list[str], str | None]]:
     return {
         "az-new-principal": ({"records": [*normal, az(late, 500, "SecretGet",
                                                        upn="eve@contoso.example")]},
-                             ["KN021"], None),
+                             ["K12.1"], None),
         "az-new-principal-benign": ({"records": [*normal, az(late, 500, "SecretGet")]}, [],
                                     None),
         "az-key-purge": ({"records": [*normal, az(late, 501, "KeyDelete",
                                                    upn="eve@contoso.example", obj="keys/cmk"),
                                       az(late + timedelta(minutes=1), 502, "KeyPurge",
                                          upn="eve@contoso.example", obj="keys/cmk")]},
-                         ["KN024"], None),
+                         ["K12.4"], None),
         "az-key-delete-benign-automation": (
             {"records": [*normal, az(late, 501, "KeyDelete", appid="rotation-automation-app",
                                      obj="keys/old-cmk")]}, [],
@@ -214,9 +214,9 @@ def gcp_cases() -> dict[str, tuple[str, list[str], str | None]]:
 
     base = f"principals:\n  - {SA_APP}\n  - {intruder}\nburst_threshold: 10\n"
     return {
-        "gcp-burst": (jsonl([*normal, *burst]), ["KN022"], base),
+        "gcp-burst": (jsonl([*normal, *burst]), ["K12.2"], base),
         "gcp-burst-benign-below-threshold": (jsonl([*normal, *small]), [], base),
-        "gcp-denied-then-success": (jsonl([*normal, *denied, ok]), ["KN023"], base),
+        "gcp-denied-then-success": (jsonl([*normal, *denied, ok]), ["K12.3"], base),
         "gcp-denied-benign-no-success": (jsonl([*normal, *denied]), [], base),
     }
 
@@ -243,7 +243,7 @@ def auditd_cases() -> dict[str, tuple[str, list[str], str | None]]:
     return {
         "auditd-key-read-unexpected": (
             normal + audit_record(late, 900, "/usr/bin/python3.12", key, uid=1001),
-            ["KN025"], None),
+            ["K12.5"], None),
         "auditd-key-read-benign-nginx": (normal + audit_record(late, 900, "/usr/sbin/nginx", key),
                                          [], None),
         "auditd-public-cert-benign": (
@@ -303,10 +303,10 @@ def sysmon_cases() -> dict[str, tuple[str, list[str], str | None]]:
         return "\n".join(json.dumps(i, sort_keys=True) for i in items) + "\n"
 
     return {
-        "sysmon-certutil-export": (sysmon_xml([*noise, export]), ["KN025"], None),
-        "sysmon-key-file-dropped": (sysmon_xml([*noise, drop]), ["KN025"], None),
+        "sysmon-certutil-export": (sysmon_xml([*noise, export]), ["K12.5"], None),
+        "sysmon-key-file-dropped": (sysmon_xml([*noise, drop]), ["K12.5"], None),
         "sysmon-benign-file-create": (sysmon_xml([*noise, benign_file]), [], None),
-        "sysmon-winlogbeat-openssl-pkcs12": (jsonl([*winlogbeat, pkcs]), ["KN025"], None),
+        "sysmon-winlogbeat-openssl-pkcs12": (jsonl([*winlogbeat, pkcs]), ["K12.5"], None),
         "sysmon-winlogbeat-benign": (jsonl(winlogbeat), [], None),
     }
 
@@ -319,7 +319,7 @@ def main() -> None:
                 "note": "Synthetic records in documented vendor schemas; each positive has a "
                         "benign control. Labels fixed before running analytics. Controlled "
                         "corpus only: not evidence of accuracy on production logs.",
-                "rules": ["KN021", "KN022", "KN023", "KN024", "KN025"], "cases": []}
+                "rules": ["K12.1", "K12.2", "K12.3", "K12.4", "K12.5"], "cases": []}
     groups = [
         ("cloudtrail.json", cloudtrail_cases(), "cloudtrail"),
         ("keyvault-audit.json", azure_cases(), "azure-keyvault"),

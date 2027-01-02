@@ -1,7 +1,7 @@
 {
   "experiment": "E6 hunting analytics",
   "note": "Synthetic records in documented vendor schemas; each positive has a benign control. Labels fixed before running analytics. Controlled corpus only: not evidence of accuracy on production logs.",
-  "decision_unit": "(case, rule) pairs over KN021-KN025",
+  "decision_unit": "(case, rule) pairs over K12.1-K12.5",
   "case_count": 25,
   "cases_passed": 25,
   "overall": {
@@ -41,7 +41,7 @@
     }
   },
   "per_rule": {
-    "KN021": {
+    "K12.1": {
       "pairs": 25,
       "tp": 3,
       "fp": 0,
@@ -53,7 +53,7 @@
       "mcc": 1.0,
       "false_linkage_rate": 0.0
     },
-    "KN022": {
+    "K12.2": {
       "pairs": 25,
       "tp": 2,
       "fp": 0,
@@ -65,7 +65,7 @@
       "mcc": 1.0,
       "false_linkage_rate": 0.0
     },
-    "KN023": {
+    "K12.3": {
       "pairs": 25,
       "tp": 2,
       "fp": 0,
@@ -77,7 +77,7 @@
       "mcc": 1.0,
       "false_linkage_rate": 0.0
     },
-    "KN024": {
+    "K12.4": {
       "pairs": 25,
       "tp": 2,
       "fp": 0,
@@ -89,7 +89,7 @@
       "mcc": 1.0,
       "false_linkage_rate": 0.0
     },
-    "KN025": {
+    "K12.5": {
       "pairs": 25,
       "tp": 4,
       "fp": 0,
@@ -169,10 +169,10 @@
       "case_id": "ct-new-principal",
       "label": "positive",
       "expected": [
-        "KN021"
+        "K12.1"
       ],
       "found": [
-        "KN021"
+        "K12.1"
       ],
       "events": 25,
       "baseline": "learned",
@@ -191,10 +191,10 @@
       "case_id": "ct-unusual-region",
       "label": "positive",
       "expected": [
-        "KN021"
+        "K12.1"
       ],
       "found": [
-        "KN021"
+        "K12.1"
       ],
       "events": 25,
       "baseline": "learned",
@@ -204,10 +204,10 @@
       "case_id": "ct-burst",
       "label": "positive",
       "expected": [
-        "KN022"
+        "K12.2"
       ],
       "found": [
-        "KN022"
+        "K12.2"
       ],
       "events": 49,
       "baseline": "file",
@@ -226,10 +226,10 @@
       "case_id": "ct-denied-then-success",
       "label": "positive",
       "expected": [
-        "KN023"
+        "K12.3"
       ],
       "found": [
-        "KN023"
+        "K12.3"
       ],
       "events": 29,
       "baseline": "file",
@@ -248,10 +248,10 @@
       "case_id": "ct-schedule-key-deletion",
       "label": "positive",
       "expected": [
-        "KN024"
+        "K12.4"
       ],
       "found": [
-        "KN024"
+        "K12.4"
       ],
       "events": 25,
       "baseline": "file",
@@ -270,10 +270,10 @@
       "case_id": "az-new-principal",
       "label": "positive",
       "expected": [
-        "KN021"
+        "K12.1"
       ],
       "found": [
-        "KN021"
+        "K12.1"
       ],
       "events": 13,
       "baseline": "learned",
@@ -292,10 +292,10 @@
       "case_id": "az-key-purge",
       "label": "positive",
       "expected": [
-        "KN024"
+        "K12.4"
       ],
       "found": [
-        "KN024"
+        "K12.4"
       ],
       "events": 14,
       "baseline": "learned",
@@ -314,10 +314,10 @@
       "case_id": "gcp-burst",
       "label": "positive",
       "expected": [
-        "KN022"
+        "K12.2"
       ],
       "found": [
-        "KN022"
+        "K12.2"
       ],
       "events": 27,
       "baseline": "file",
@@ -336,10 +336,10 @@
       "case_id": "gcp-denied-then-success",
       "label": "positive",
       "expected": [
-        "KN023"
+        "K12.3"
       ],
       "found": [
-        "KN023"
+        "K12.3"
       ],
       "events": 16,
       "baseline": "file",
@@ -358,10 +358,10 @@
       "case_id": "auditd-key-read-unexpected",
       "label": "positive",
       "expected": [
-        "KN025"
+        "K12.5"
       ],
       "found": [
-        "KN025"
+        "K12.5"
       ],
       "events": 13,
       "baseline": "learned",
@@ -389,10 +389,10 @@
       "case_id": "sysmon-certutil-export",
       "label": "positive",
       "expected": [
-        "KN025"
+        "K12.5"
       ],
       "found": [
-        "KN025"
+        "K12.5"
       ],
       "events": 1,
       "baseline": "learned",
@@ -402,10 +402,10 @@
       "case_id": "sysmon-key-file-dropped",
       "label": "positive",
       "expected": [
-        "KN025"
+        "K12.5"
       ],
       "found": [
-        "KN025"
+        "K12.5"
       ],
       "events": 1,
       "baseline": "learned",
@@ -424,10 +424,10 @@
       "case_id": "sysmon-winlogbeat-openssl-pkcs12",
       "label": "positive",
       "expected": [
-        "KN025"
+        "K12.5"
       ],
       "found": [
-        "KN025"
+        "K12.5"
       ],
       "events": 1,
       "baseline": "learned",

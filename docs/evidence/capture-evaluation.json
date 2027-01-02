@@ -3,18 +3,18 @@
   "metrics_by_split": {
     "development": {
       "cases": 26,
-      "tp": 20,
+      "tp": 18,
       "fp": 0,
       "fn": 0,
-      "tn": 8,
+      "tn": 9,
       "ci95": {
         "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
         "precision": [
-          0.8389,
+          0.8241,
           1.0
         ],
         "recall": [
-          0.8389,
+          0.8241,
           1.0
         ],
         "f1": [
@@ -32,15 +32,15 @@
       "f1": 1.0,
       "macro_f1": 1.0,
       "case_level": {
-        "tp": 18,
+        "tp": 17,
         "fp": 0,
         "fn": 0,
-        "tn": 8,
+        "tn": 9,
         "mcc": 1.0,
         "mcc_note": null
       },
       "per_rule": {
-        "KN002": {
+        "K01.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -48,15 +48,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN003": {
-          "tp": 1,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN004": {
+        "K01.2": {
           "tp": 2,
           "fp": 0,
           "fn": 0,
@@ -64,7 +56,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN006": {
+        "K01.3": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -72,7 +64,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN008": {
+        "K03.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -80,7 +72,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN009": {
+        "K05.2": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -88,7 +80,15 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN010": {
+        "K06.1": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "K07.1": {
           "tp": 2,
           "fp": 0,
           "fn": 0,
@@ -96,7 +96,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN011": {
+        "K07.2": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -104,7 +104,15 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN012": {
+        "K07.5": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "K08.1": {
           "tp": 3,
           "fp": 0,
           "fn": 0,
@@ -112,7 +120,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN013": {
+        "K09.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -120,7 +128,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN014": {
+        "K10.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -128,7 +136,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN015": {
+        "K10.2": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -136,24 +144,8 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN016": {
+        "K11.1": {
           "tp": 1,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN017": {
-          "tp": 1,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN018": {
-          "tp": 2,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -164,18 +156,18 @@
     },
     "heldout": {
       "cases": 26,
-      "tp": 20,
+      "tp": 18,
       "fp": 0,
       "fn": 0,
-      "tn": 8,
+      "tn": 9,
       "ci95": {
         "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
         "precision": [
-          0.8389,
+          0.8241,
           1.0
         ],
         "recall": [
-          0.8389,
+          0.8241,
           1.0
         ],
         "f1": [
@@ -193,15 +185,15 @@
       "f1": 1.0,
       "macro_f1": 1.0,
       "case_level": {
-        "tp": 18,
+        "tp": 17,
         "fp": 0,
         "fn": 0,
-        "tn": 8,
+        "tn": 9,
         "mcc": 1.0,
         "mcc_note": null
       },
       "per_rule": {
-        "KN002": {
+        "K01.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -209,15 +201,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN003": {
-          "tp": 1,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN004": {
+        "K01.2": {
           "tp": 2,
           "fp": 0,
           "fn": 0,
@@ -225,7 +209,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN006": {
+        "K01.3": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -233,7 +217,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN008": {
+        "K03.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -241,7 +225,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN009": {
+        "K05.2": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -249,7 +233,15 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN010": {
+        "K06.1": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "K07.1": {
           "tp": 2,
           "fp": 0,
           "fn": 0,
@@ -257,7 +249,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN011": {
+        "K07.2": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -265,7 +257,15 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN012": {
+        "K07.5": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "K08.1": {
           "tp": 3,
           "fp": 0,
           "fn": 0,
@@ -273,7 +273,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN013": {
+        "K09.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -281,7 +281,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN014": {
+        "K10.1": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -289,7 +289,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN015": {
+        "K10.2": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -297,24 +297,8 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN016": {
+        "K11.1": {
           "tp": 1,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN017": {
-          "tp": 1,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN018": {
-          "tp": 2,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -362,7 +346,7 @@
         "mcc_note": null
       },
       "per_rule": {
-        "KN010": {
+        "K07.1": {
           "tp": 5,
           "fp": 0,
           "fn": 0,
@@ -370,7 +354,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN015": {
+        "K09.1": {
           "tp": 4,
           "fp": 0,
           "fn": 0,
@@ -382,18 +366,18 @@
     },
     "public-unseen": {
       "cases": 23,
-      "tp": 19,
+      "tp": 10,
       "fp": 0,
       "fn": 0,
-      "tn": 9,
+      "tn": 14,
       "ci95": {
         "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
         "precision": [
-          0.8318,
+          0.7225,
           1.0
         ],
         "recall": [
-          0.8318,
+          0.7225,
           1.0
         ],
         "f1": [
@@ -411,15 +395,15 @@
       "f1": 1.0,
       "macro_f1": 1.0,
       "case_level": {
-        "tp": 14,
+        "tp": 9,
         "fp": 0,
         "fn": 0,
-        "tn": 9,
+        "tn": 14,
         "mcc": 1.0,
         "mcc_note": null
       },
       "per_rule": {
-        "KN010": {
+        "K07.1": {
           "tp": 2,
           "fp": 0,
           "fn": 0,
@@ -427,15 +411,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN015": {
-          "tp": 1,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN016": {
+        "K07.2": {
           "tp": 2,
           "fp": 0,
           "fn": 0,
@@ -443,15 +419,7 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN018": {
-          "tp": 9,
-          "fp": 0,
-          "fn": 0,
-          "precision": 1.0,
-          "recall": 1.0,
-          "f1": 1.0
-        },
-        "KN038": {
+        "K07.3": {
           "tp": 1,
           "fp": 0,
           "fn": 0,
@@ -459,8 +427,16 @@
           "recall": 1.0,
           "f1": 1.0
         },
-        "KN039": {
+        "K07.4": {
           "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "K09.1": {
+          "tp": 1,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -472,18 +448,18 @@
   },
   "metrics_overall_lab": {
     "cases": 52,
-    "tp": 40,
+    "tp": 36,
     "fp": 0,
     "fn": 0,
-    "tn": 16,
+    "tn": 18,
     "ci95": {
       "method": "Wilson score (micro precision/recall over rule decisions); seeded percentile bootstrap over cases (F1, case-level MCC; 1000 resamples, seed 219)",
       "precision": [
-        0.9124,
+        0.9036,
         1.0
       ],
       "recall": [
-        0.9124,
+        0.9036,
         1.0
       ],
       "f1": [
@@ -501,15 +477,15 @@
     "f1": 1.0,
     "macro_f1": 1.0,
     "case_level": {
-      "tp": 36,
+      "tp": 34,
       "fp": 0,
       "fn": 0,
-      "tn": 16,
+      "tn": 18,
       "mcc": 1.0,
       "mcc_note": null
     },
     "per_rule": {
-      "KN002": {
+      "K01.1": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -517,15 +493,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN003": {
-        "tp": 2,
-        "fp": 0,
-        "fn": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0
-      },
-      "KN004": {
+      "K01.2": {
         "tp": 4,
         "fp": 0,
         "fn": 0,
@@ -533,7 +501,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN006": {
+      "K01.3": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -541,7 +509,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN008": {
+      "K03.1": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -549,7 +517,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN009": {
+      "K05.2": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -557,7 +525,15 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN010": {
+      "K06.1": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "K07.1": {
         "tp": 4,
         "fp": 0,
         "fn": 0,
@@ -565,7 +541,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN011": {
+      "K07.2": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -573,7 +549,15 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN012": {
+      "K07.5": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "K08.1": {
         "tp": 6,
         "fp": 0,
         "fn": 0,
@@ -581,7 +565,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN013": {
+      "K09.1": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -589,7 +573,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN014": {
+      "K10.1": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -597,7 +581,7 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN015": {
+      "K10.2": {
         "tp": 2,
         "fp": 0,
         "fn": 0,
@@ -605,24 +589,8 @@
         "recall": 1.0,
         "f1": 1.0
       },
-      "KN016": {
+      "K11.1": {
         "tp": 2,
-        "fp": 0,
-        "fn": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0
-      },
-      "KN017": {
-        "tp": 2,
-        "fp": 0,
-        "fn": 0,
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0
-      },
-      "KN018": {
-        "tp": 4,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -678,10 +646,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN003"
+        "K01.1"
       ],
       "observed": [
-        "KN003"
+        "K01.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -692,10 +660,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN004"
+        "K01.2"
       ],
       "observed": [
-        "KN004"
+        "K01.2"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -706,10 +674,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN002"
+        "K03.1"
       ],
       "observed": [
-        "KN002"
+        "K03.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -720,10 +688,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN008"
+        "K01.3"
       ],
       "observed": [
-        "KN008"
+        "K01.3"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -734,10 +702,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN012"
+        "K08.1"
       ],
       "observed": [
-        "KN012"
+        "K08.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -748,10 +716,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN012"
+        "K08.1"
       ],
       "observed": [
-        "KN012"
+        "K08.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -762,10 +730,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN009"
+        "K05.2"
       ],
       "observed": [
-        "KN009"
+        "K05.2"
       ],
       "passed": true,
       "tls_sessions": 3,
@@ -776,10 +744,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN013"
+        "K10.1"
       ],
       "observed": [
-        "KN013"
+        "K10.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -790,10 +758,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN014"
+        "K10.2"
       ],
       "observed": [
-        "KN014"
+        "K10.2"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -804,10 +772,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN006"
+        "K06.1"
       ],
       "observed": [
-        "KN006"
+        "K06.1"
       ],
       "passed": true,
       "tls_sessions": 3,
@@ -818,10 +786,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN015"
+        "K09.1"
       ],
       "observed": [
-        "KN015"
+        "K09.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -832,10 +800,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN010"
+        "K07.1"
       ],
       "observed": [
-        "KN010"
+        "K07.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -846,10 +814,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN012"
+        "K08.1"
       ],
       "observed": [
-        "KN012"
+        "K08.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -870,12 +838,12 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN010",
-        "KN011"
+        "K07.1",
+        "K07.5"
       ],
       "observed": [
-        "KN010",
-        "KN011"
+        "K07.1",
+        "K07.5"
       ],
       "passed": true,
       "tls_sessions": 2,
@@ -886,10 +854,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN016"
+        "K07.2"
       ],
       "observed": [
-        "KN016"
+        "K07.2"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -910,10 +878,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN004"
+        "K01.2"
       ],
       "observed": [
-        "KN004"
+        "K01.2"
       ],
       "passed": true,
       "tls_sessions": 2,
@@ -934,12 +902,10 @@
       "split": "development",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN017",
-        "KN018"
+        "K11.1"
       ],
       "observed": [
-        "KN017",
-        "KN018"
+        "K11.1"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -949,12 +915,8 @@
       "case_id": "lab-ftp-cleartext-login-dev",
       "split": "development",
       "label_source": "injected_lab_flaw",
-      "expected": [
-        "KN018"
-      ],
-      "observed": [
-        "KN018"
-      ],
+      "expected": [],
+      "observed": [],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0
@@ -1014,10 +976,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN003"
+        "K01.1"
       ],
       "observed": [
-        "KN003"
+        "K01.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1028,10 +990,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN004"
+        "K01.2"
       ],
       "observed": [
-        "KN004"
+        "K01.2"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1042,10 +1004,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN002"
+        "K03.1"
       ],
       "observed": [
-        "KN002"
+        "K03.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1056,10 +1018,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN008"
+        "K01.3"
       ],
       "observed": [
-        "KN008"
+        "K01.3"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1070,10 +1032,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN012"
+        "K08.1"
       ],
       "observed": [
-        "KN012"
+        "K08.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1084,10 +1046,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN012"
+        "K08.1"
       ],
       "observed": [
-        "KN012"
+        "K08.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1098,10 +1060,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN009"
+        "K05.2"
       ],
       "observed": [
-        "KN009"
+        "K05.2"
       ],
       "passed": true,
       "tls_sessions": 3,
@@ -1112,10 +1074,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN013"
+        "K10.1"
       ],
       "observed": [
-        "KN013"
+        "K10.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1126,10 +1088,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN014"
+        "K10.2"
       ],
       "observed": [
-        "KN014"
+        "K10.2"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1140,10 +1102,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN006"
+        "K06.1"
       ],
       "observed": [
-        "KN006"
+        "K06.1"
       ],
       "passed": true,
       "tls_sessions": 3,
@@ -1154,10 +1116,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN015"
+        "K09.1"
       ],
       "observed": [
-        "KN015"
+        "K09.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1168,10 +1130,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN010"
+        "K07.1"
       ],
       "observed": [
-        "KN010"
+        "K07.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1182,10 +1144,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN012"
+        "K08.1"
       ],
       "observed": [
-        "KN012"
+        "K08.1"
       ],
       "passed": true,
       "tls_sessions": 4,
@@ -1206,12 +1168,12 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN010",
-        "KN011"
+        "K07.1",
+        "K07.5"
       ],
       "observed": [
-        "KN010",
-        "KN011"
+        "K07.1",
+        "K07.5"
       ],
       "passed": true,
       "tls_sessions": 2,
@@ -1222,10 +1184,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN016"
+        "K07.2"
       ],
       "observed": [
-        "KN016"
+        "K07.2"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1246,10 +1208,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN004"
+        "K01.2"
       ],
       "observed": [
-        "KN004"
+        "K01.2"
       ],
       "passed": true,
       "tls_sessions": 2,
@@ -1270,12 +1232,10 @@
       "split": "heldout",
       "label_source": "injected_lab_flaw",
       "expected": [
-        "KN017",
-        "KN018"
+        "K11.1"
       ],
       "observed": [
-        "KN017",
-        "KN018"
+        "K11.1"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1285,12 +1245,8 @@
       "case_id": "lab-ftp-cleartext-login-hel",
       "split": "heldout",
       "label_source": "injected_lab_flaw",
-      "expected": [
-        "KN018"
-      ],
-      "observed": [
-        "KN018"
-      ],
+      "expected": [],
+      "observed": [],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0
@@ -1310,12 +1266,12 @@
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
       "expected": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "observed": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "passed": true,
       "tls_sessions": 2,
@@ -1326,12 +1282,12 @@
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
       "expected": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "observed": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "passed": true,
       "tls_sessions": 1,
@@ -1342,10 +1298,10 @@
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
       "expected": [
-        "KN010"
+        "K07.1"
       ],
       "observed": [
-        "KN010"
+        "K07.1"
       ],
       "passed": true,
       "tls_sessions": 1,
@@ -1356,12 +1312,12 @@
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
       "expected": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "observed": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "passed": true,
       "tls_sessions": 1,
@@ -1372,12 +1328,12 @@
       "split": "public-regression",
       "label_source": "protocol_facts_pending_independent_review",
       "expected": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "observed": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "passed": true,
       "tls_sessions": 22,
@@ -1518,10 +1474,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN016"
+        "K07.2"
       ],
       "observed": [
-        "KN016"
+        "K07.2"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1532,10 +1488,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN016"
+        "K07.2"
       ],
       "observed": [
-        "KN016"
+        "K07.2"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1546,12 +1502,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN010",
-        "KN018"
+        "K07.1"
       ],
       "observed": [
-        "KN010",
-        "KN018"
+        "K07.1"
       ],
       "passed": true,
       "tls_sessions": 1,
@@ -1561,12 +1515,8 @@
       "case_id": "wsu-pop-coverage",
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "expected": [
-        "KN018"
-      ],
-      "observed": [
-        "KN018"
-      ],
+      "expected": [],
+      "observed": [],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0
@@ -1575,12 +1525,8 @@
       "case_id": "wsu-imap-coverage",
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "expected": [
-        "KN018"
-      ],
-      "observed": [
-        "KN018"
-      ],
+      "expected": [],
+      "observed": [],
       "passed": true,
       "tls_sessions": 2,
       "tls_decrypted": 0
@@ -1590,12 +1536,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN018",
-        "KN039"
+        "K07.4"
       ],
       "observed": [
-        "KN018",
-        "KN039"
+        "K07.4"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1605,12 +1549,8 @@
       "case_id": "wsu-telnet-coverage",
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "expected": [
-        "KN018"
-      ],
-      "observed": [
-        "KN018"
-      ],
+      "expected": [],
+      "observed": [],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0
@@ -1619,12 +1559,8 @@
       "case_id": "wsu-ldap-coverage",
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "expected": [
-        "KN018"
-      ],
-      "observed": [
-        "KN018"
-      ],
+      "expected": [],
+      "observed": [],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0
@@ -1634,12 +1570,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN018",
-        "KN039"
+        "K07.4"
       ],
       "observed": [
-        "KN018",
-        "KN039"
+        "K07.4"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1650,12 +1584,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN018",
-        "KN039"
+        "K07.4"
       ],
       "observed": [
-        "KN018",
-        "KN039"
+        "K07.4"
       ],
       "passed": true,
       "tls_sessions": 1,
@@ -1665,12 +1597,8 @@
       "case_id": "wsu-mqtt-coverage",
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
-      "expected": [
-        "KN018"
-      ],
-      "observed": [
-        "KN018"
-      ],
+      "expected": [],
+      "observed": [],
       "passed": true,
       "tls_sessions": 0,
       "tls_decrypted": 0
@@ -1680,12 +1608,12 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "observed": [
-        "KN010",
-        "KN015"
+        "K07.1",
+        "K09.1"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1736,10 +1664,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN039"
+        "K07.4"
       ],
       "observed": [
-        "KN039"
+        "K07.4"
       ],
       "passed": true,
       "tls_sessions": 0,
@@ -1760,10 +1688,10 @@
       "split": "public-unseen",
       "label_source": "protocol_facts_post_hoc_pending_independent_review",
       "expected": [
-        "KN038"
+        "K07.3"
       ],
       "observed": [
-        "KN038"
+        "K07.3"
       ],
       "passed": true,
       "tls_sessions": 0,

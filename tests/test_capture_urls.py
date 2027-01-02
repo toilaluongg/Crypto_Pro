@@ -1,4 +1,4 @@
-"""KN037: keys and passwords inside a URL, URLs that only look like it, and no leak into evidence."""
+"""K05.2: keys inside a URL, URLs that only look like it, and no leak into evidence."""
 
 from __future__ import annotations
 

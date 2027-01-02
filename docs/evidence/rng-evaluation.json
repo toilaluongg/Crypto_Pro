@@ -18,7 +18,7 @@
       "hardcoded_key",
       "expired_key_use"
     ],
-    "digests_match_manifest": true
+    "digests_match_manifest": null
   },
   "rules": {
     "all": {
@@ -54,7 +54,7 @@
         },
         "case_mcc": 1.0,
         "per_rule": {
-          "KN001": {
+          "K01.2": {
             "tp": 2,
             "fp": 0,
             "fn": 0,
@@ -62,7 +62,31 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN004": {
+          "K01.4": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "K02.1": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "K03.2": {
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "K03.3": {
             "tp": 2,
             "fp": 0,
             "fn": 0,
@@ -70,7 +94,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN007": {
+          "K03.4": {
             "tp": 4,
             "fp": 0,
             "fn": 0,
@@ -78,23 +102,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN026": {
-            "tp": 4,
-            "fp": 0,
-            "fn": 0,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0
-          },
-          "KN027": {
-            "tp": 4,
-            "fp": 0,
-            "fn": 0,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0
-          },
-          "KN028": {
+          "K05.1": {
             "tp": 2,
             "fp": 0,
             "fn": 0,
@@ -102,7 +110,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN029": {
+          "K06.2": {
             "tp": 2,
             "fp": 0,
             "fn": 0,
@@ -110,15 +118,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN030": {
-            "tp": 4,
-            "fp": 0,
-            "fn": 0,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0
-          },
-          "KN055": {
+          "K06.3": {
             "tp": 2,
             "fp": 0,
             "fn": 0,
@@ -215,10 +215,10 @@
             "scenario_id": "D1-weak_prng-mt-08",
             "split": "development",
             "expected": [
-              "KN030"
+              "K03.4"
             ],
             "observed": [
-              "KN030"
+              "K03.4"
             ],
             "reasons": [
               "NON_CSPRNG_PROVIDER"
@@ -228,10 +228,10 @@
             "scenario_id": "D1-weak_prng-lcg-09",
             "split": "heldout",
             "expected": [
-              "KN030"
+              "K03.4"
             ],
             "observed": [
-              "KN030"
+              "K03.4"
             ],
             "reasons": [
               "NON_CSPRNG_PROVIDER"
@@ -243,12 +243,12 @@
             "scenario_id": "D1-timestamp_seed-same_second-10",
             "split": "development",
             "expected": [
-              "KN027",
-              "KN030"
+              "K03.2",
+              "K03.4"
             ],
             "observed": [
-              "KN027",
-              "KN030"
+              "K03.2",
+              "K03.4"
             ],
             "reasons": [
               "NON_CSPRNG_PROVIDER",
@@ -260,12 +260,12 @@
             "scenario_id": "D1-timestamp_seed-racks-11",
             "split": "heldout",
             "expected": [
-              "KN027",
-              "KN030"
+              "K03.2",
+              "K03.4"
             ],
             "observed": [
-              "KN027",
-              "KN030"
+              "K03.2",
+              "K03.4"
             ],
             "reasons": [
               "NON_CSPRNG_PROVIDER",
@@ -279,10 +279,10 @@
             "scenario_id": "D1-low_entropy_boot-pool4-12",
             "split": "development",
             "expected": [
-              "KN027"
+              "K03.2"
             ],
             "observed": [
-              "KN027"
+              "K03.2"
             ],
             "reasons": [
               "BOOT_SEQUENCE_REPEATED",
@@ -293,10 +293,10 @@
             "scenario_id": "D1-low_entropy_boot-pool2-13",
             "split": "heldout",
             "expected": [
-              "KN027"
+              "K03.2"
             ],
             "observed": [
-              "KN027"
+              "K03.2"
             ],
             "reasons": [
               "BOOT_SEQUENCE_REPEATED",
@@ -309,10 +309,10 @@
             "scenario_id": "D1-nonce_reuse-every7-14",
             "split": "development",
             "expected": [
-              "KN004"
+              "K01.2"
             ],
             "observed": [
-              "KN004"
+              "K01.2"
             ],
             "reasons": [
               "KEY_NONCE_PAIR_REPEATED"
@@ -322,10 +322,10 @@
             "scenario_id": "D1-nonce_reuse-every13-15",
             "split": "heldout",
             "expected": [
-              "KN004"
+              "K01.2"
             ],
             "observed": [
-              "KN004"
+              "K01.2"
             ],
             "reasons": [
               "KEY_NONCE_PAIR_REPEATED"
@@ -337,10 +337,10 @@
             "scenario_id": "D1-counter_reset-default-16",
             "split": "development",
             "expected": [
-              "KN026"
+              "K01.4"
             ],
             "observed": [
-              "KN026"
+              "K01.4"
             ],
             "reasons": [
               "NONCE_REUSED_AFTER_RESTART"
@@ -350,10 +350,10 @@
             "scenario_id": "D1-counter_reset-default-17",
             "split": "heldout",
             "expected": [
-              "KN026"
+              "K01.4"
             ],
             "observed": [
-              "KN026"
+              "K01.4"
             ],
             "reasons": [
               "NONCE_REUSED_AFTER_RESTART"
@@ -365,10 +365,10 @@
             "scenario_id": "D1-fork_clone-two_workers-18",
             "split": "development",
             "expected": [
-              "KN026"
+              "K01.4"
             ],
             "observed": [
-              "KN026"
+              "K01.4"
             ],
             "reasons": [
               "NONCE_REUSED_ACROSS_WORKERS"
@@ -378,10 +378,10 @@
             "scenario_id": "D1-fork_clone-three_workers-19",
             "split": "heldout",
             "expected": [
-              "KN026"
+              "K01.4"
             ],
             "observed": [
-              "KN026"
+              "K01.4"
             ],
             "reasons": [
               "NONCE_REUSED_ACROSS_WORKERS"
@@ -393,10 +393,10 @@
             "scenario_id": "D1-truncated_output-bits32-20",
             "split": "development",
             "expected": [
-              "KN028"
+              "K03.3"
             ],
             "observed": [
-              "KN028"
+              "K03.3"
             ],
             "reasons": [
               "OUTPUT_TRUNCATED"
@@ -406,10 +406,10 @@
             "scenario_id": "D1-truncated_output-bits64-21",
             "split": "heldout",
             "expected": [
-              "KN028"
+              "K03.3"
             ],
             "observed": [
-              "KN028"
+              "K03.3"
             ],
             "reasons": [
               "OUTPUT_TRUNCATED"
@@ -421,10 +421,10 @@
             "scenario_id": "D1-hardcoded_key-firmware-22",
             "split": "development",
             "expected": [
-              "KN001"
+              "K05.1"
             ],
             "observed": [
-              "KN001"
+              "K05.1"
             ],
             "reasons": [
               "KEY_IDENTICAL_ACROSS_DEVICES"
@@ -434,10 +434,10 @@
             "scenario_id": "D1-hardcoded_key-image-23",
             "split": "heldout",
             "expected": [
-              "KN001"
+              "K05.1"
             ],
             "observed": [
-              "KN001"
+              "K05.1"
             ],
             "reasons": [
               "KEY_IDENTICAL_ACROSS_DEVICES"
@@ -449,10 +449,10 @@
             "scenario_id": "D1-expired_key_use-after_expiry-24",
             "split": "development",
             "expected": [
-              "KN029"
+              "K06.2"
             ],
             "observed": [
-              "KN029"
+              "K06.2"
             ],
             "reasons": [
               "KEY_USED_AFTER_EXPIRY"
@@ -462,10 +462,10 @@
             "scenario_id": "D1-expired_key_use-revoked-25",
             "split": "heldout",
             "expected": [
-              "KN029"
+              "K06.2"
             ],
             "observed": [
-              "KN029"
+              "K06.2"
             ],
             "reasons": [
               "KEY_USED_AFTER_REVOCATION"
@@ -477,10 +477,10 @@
             "scenario_id": "D1-sig_nonce_reuse-ecdsa-29",
             "split": "development",
             "expected": [
-              "KN007"
+              "K02.1"
             ],
             "observed": [
-              "KN007"
+              "K02.1"
             ],
             "reasons": [
               "SIGNATURE_NONCE_REUSED"
@@ -490,10 +490,10 @@
             "scenario_id": "D1-sig_nonce_reuse-elgamal-30",
             "split": "heldout",
             "expected": [
-              "KN007"
+              "K02.1"
             ],
             "observed": [
-              "KN007"
+              "K02.1"
             ],
             "reasons": [
               "SIGNATURE_NONCE_REUSED"
@@ -505,10 +505,10 @@
             "scenario_id": "D1-sig_nonce_biased-p256_240-31",
             "split": "development",
             "expected": [
-              "KN007"
+              "K02.1"
             ],
             "observed": [
-              "KN007"
+              "K02.1"
             ],
             "reasons": [
               "SIGNATURE_NONCE_BIASED"
@@ -518,10 +518,10 @@
             "scenario_id": "D1-sig_nonce_biased-p256_232-32",
             "split": "heldout",
             "expected": [
-              "KN007"
+              "K02.1"
             ],
             "observed": [
-              "KN007"
+              "K02.1"
             ],
             "reasons": [
               "SIGNATURE_NONCE_BIASED"
@@ -533,10 +533,10 @@
             "scenario_id": "D1-shared_mac-three-33",
             "split": "development",
             "expected": [
-              "KN055"
+              "K06.3"
             ],
             "observed": [
-              "KN055"
+              "K06.3"
             ],
             "reasons": [
               "MAC_KEY_SHARED_ACROSS_DEVICES"
@@ -546,10 +546,10 @@
             "scenario_id": "D1-shared_mac-five-34",
             "split": "heldout",
             "expected": [
-              "KN055"
+              "K06.3"
             ],
             "observed": [
-              "KN055"
+              "K06.3"
             ],
             "reasons": [
               "MAC_KEY_SHARED_ACROSS_DEVICES"
@@ -591,7 +591,7 @@
         },
         "case_mcc": 1.0,
         "per_rule": {
-          "KN001": {
+          "K01.2": {
             "tp": 1,
             "fp": 0,
             "fn": 0,
@@ -599,7 +599,31 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN004": {
+          "K01.4": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "K02.1": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "K03.2": {
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "K03.3": {
             "tp": 1,
             "fp": 0,
             "fn": 0,
@@ -607,7 +631,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN007": {
+          "K03.4": {
             "tp": 2,
             "fp": 0,
             "fn": 0,
@@ -615,23 +639,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN026": {
-            "tp": 2,
-            "fp": 0,
-            "fn": 0,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0
-          },
-          "KN027": {
-            "tp": 2,
-            "fp": 0,
-            "fn": 0,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0
-          },
-          "KN028": {
+          "K05.1": {
             "tp": 1,
             "fp": 0,
             "fn": 0,
@@ -639,7 +647,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN029": {
+          "K06.2": {
             "tp": 1,
             "fp": 0,
             "fn": 0,
@@ -647,15 +655,7 @@
             "recall": 1.0,
             "f1": 1.0
           },
-          "KN030": {
-            "tp": 2,
-            "fp": 0,
-            "fn": 0,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0
-          },
-          "KN055": {
+          "K06.3": {
             "tp": 1,
             "fp": 0,
             "fn": 0,
@@ -1205,7 +1205,7 @@
   },
   "limitations": [
     "Lab corpus: generator and detectors were written by the same project, so rule results show the invariants are implemented, not that they generalise to other systems.",
-    "KN030 relies on the declared generator_provider/seed_source; a system that does not report provenance is only caught when the weakness produces repeats (KN026/KN027).",
+    "K03.4 relies on the declared generator_provider/seed_source; a system that does not report provenance is only caught when the weakness produces repeats (K01.4/K03.2).",
     "Health tests run on raw lab output only; production telemetry carries fingerprints.",
     "Isolation Forest on invariant features trains on good windows where every feature is 0; it has nothing to split on and cannot alert. This is a limit of that setup.",
     "Scenario counts are small (one held-out scenario per family); intervals are wide."

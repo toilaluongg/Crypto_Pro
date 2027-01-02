@@ -84,10 +84,11 @@ def main() -> None:
                 kept = np.array([row[3] for row in run["test"]]) >= cut
                 out[name]["with_refusal"] = {
                     "threshold": cut, "answered": float(kept.mean()),
-                    "accuracy_when_answered": float(right[name][kept].mean()) if kept.any() else None}
-    for name in out:
+                    "accuracy_when_answered":
+                        float(right[name][kept].mean()) if kept.any() else None}
+    for name, row in out.items():
         if name != REFERENCE and REFERENCE in right:
-            out[name][f"against_{REFERENCE}"] = mcnemar(right[name], right[REFERENCE])
+            row[f"against_{REFERENCE}"] = mcnemar(right[name], right[REFERENCE])
     seeds = [v for k, v in out.items() if k.startswith("distilbert")]
     summary = {"test_records": len(records), "classes": len(classes), "target": TARGET,
                "models": out}
