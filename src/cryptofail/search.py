@@ -13,6 +13,10 @@ from .attacks.common import decode
 from .reading import Table
 
 
+# A repeated GCM nonce also repeats the keystream, so the general failure is tried last.
+ORDER = sorted(ATTACKS, key=lambda id: id == "keystream_reuse")
+
+
 @dataclass
 class Found:
     """What a search ended with. `tried` counts attacks that were run on some columns."""
@@ -44,7 +48,8 @@ def by_name(table: Table, names: dict[tuple[str, str], set[str]], fuzzy: bool,
             len(k) > 2 and (k in name or SequenceMatcher(None, k, name).ratio() > 0.75)
             for k in known)
 
-    for id, attack in ATTACKS.items():
+    for id in ORDER:
+        attack = ATTACKS[id]
         options = [[p for p in table if fits(p, names[id, role])] or
                    ([""] if role not in _required(attack) else []) for role in attack.roles]
         yield from _assignments(id, attack, options, per_attack)
@@ -52,7 +57,8 @@ def by_name(table: Table, names: dict[tuple[str, str], set[str]], fuzzy: bool,
 
 def by_force(table: Table, per_attack: int = 5000) -> Iterator[tuple[str, dict[str, str]]]:
     """Every assignment of columns whose values can be read as the role's kind, names ignored."""
-    for id, attack in ATTACKS.items():
+    for id in ORDER:
+        attack = ATTACKS[id]
         options = []
         for role, spec in attack.roles.items():
             kind = spec.rstrip("*?")

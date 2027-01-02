@@ -113,7 +113,7 @@ def keystream_reuse(nonce: list[bytes], ct: list[bytes], pt: list[bytes]) -> Pro
                 other = bytes(a ^ b for a, b in zip(stream, second, strict=False))
                 if i != j and first != second and readable(other):
                     return Proof(
-                        f"Z = P₁ ⊕ C₁ mở được {len(other)} byte của bản mã thứ {j + 1}, "
+                        f"với P₁ đã cho, Z = P₁ ⊕ C₁ mở được {len(other)} byte của bản mã thứ {j + 1}, "
                         "không cần khóa",
                         {"số byte đọc được": str(len(other))},
                         {"i": i, "j": j, "known": known},

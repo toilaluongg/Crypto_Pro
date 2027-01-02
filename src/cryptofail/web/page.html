@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CryptoFail</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f6f7f9; --card: #fff; --ink: #17202b; --soft: #5a6675; --line: #dce1e7;
+  --main: #1c5d99; --on-main: #fff; --bar: #9dbcd9;
+  --bad: #a3261d; --bad-bg: #fbeae8; --warn: #7a4f00; --warn-bg: #fdf2d9; --calm: #33475b; --calm-bg: #e9eef3;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --page: #12161b; --card: #1a2027; --ink: #e8edf2; --soft: #a0acb9; --line: #303944;
+  --main: #7db4e6; --on-main: #0d1822; --bar: #3c5f80;
+  --bad: #ffb0a8; --bad-bg: #43201d; --warn: #f5cf83; --warn-bg: #3b2f16; --calm: #c5d2de; --calm-bg: #26303a;
+} }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+h1 { font-size: 26px; margin: 0 0 2px; }
+h2 { font-size: 22px; line-height: 1.3; margin: 12px 0 2px; }
+h3 { font-size: 15px; margin: 24px 0 8px; }
+p { margin: 0 0 10px; }
+.soft { color: var(--soft); }
+.two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; margin-top: 20px; align-items: start; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+select, textarea, button { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 7px; background: var(--card); }
+select { width: 100%; padding: 8px 10px; margin-bottom: 16px; }
+textarea { width: 100%; height: 380px; padding: 10px; resize: vertical; font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--page); }
+button { padding: 9px 18px; cursor: pointer; }
+button.main { margin-top: 12px; background: var(--main); border-color: var(--main); color: var(--on-main); font-weight: 600; }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--bar); outline-offset: 1px; }
+.state { display: inline-block; padding: 3px 12px; border-radius: 99px; font-weight: 600; background: var(--calm-bg); color: var(--calm); }
+.state.bad { background: var(--bad-bg); color: var(--bad); }
+.state.warn { background: var(--warn-bg); color: var(--warn); }
+.proof { background: var(--page); border-radius: 8px; padding: 12px 14px; margin: 14px 0; overflow-wrap: anywhere; }
+ol { margin: 0; padding-left: 22px; }
+li { margin-bottom: 8px; }
+li b { display: block; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+td { padding: 7px 10px 7px 0; border-top: 1px solid var(--line); vertical-align: middle; }
+td:last-child { padding-right: 0; }
+.track { width: 90px; height: 8px; border-radius: 4px; background: var(--page); }
+.fill { height: 8px; border-radius: 4px; background: var(--bar); }
+.number { text-align: right; font-variant-numeric: tabular-nums; }
+details { margin-top: 18px; }
+summary { cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, Menlo, monospace; background: var(--page); padding: 12px; border-radius: 8px; }
+</style>
+<main>
+  <h1>CryptoFail</h1>
+  <p class="soft">Dán dữ liệu mật mã. Mô hình đoán lỗi, rồi phép tính chứng minh.</p>
+  <div class="two">
+    <section class="card">
+      <label for="example">Ví dụ</label>
+      <select id="example"><option value="">Chọn một ví dụ</option></select>
+      <label for="text">Dữ liệu</label>
+      <textarea id="text" spellcheck="false" aria-describedby="hint"
+        placeholder="Bản mã, nonce, chữ ký, khóa công khai, JWT hoặc chứng chỉ"></textarea>
+      <p id="hint" class="soft">JSON, CSV, YAML, XML hoặc log, tối đa 64 KB. Dữ liệu không rời máy này.</p>
+      <button class="main" id="go">Tìm lỗi</button>
+    </section>
+    <section class="card" id="result" aria-live="polite"><p class="soft">Kết quả hiện ở đây.</p></section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id), box = $("result");
+let examples = [], hasModel = false;
+function add(parent, tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return parent.appendChild(e);
+}
+async function post(path, body) {
+  const r = await fetch(path, {method: "POST", body: JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error);
+  return data;
+}
+function fail(error) {
+  box.replaceChildren();
+  add(box, "p", error instanceof TypeError ? "Máy chủ không trả lời. Hãy chạy lại cryptofail serve." : error.message);
+}
+const percent = x => (100 * x).toLocaleString("vi", {maximumFractionDigits: 1}) + "%";
+function show(r, text) {
+  box.replaceChildren();
+  const proven = r.proof != null, kind = proven ? "bad" : r.failure ? "warn" : "";
+  add(box, "span", r.state, "state " + kind);
+  if (r.failure) {
+    add(box, "h2", r.failure.name);
+    add(box, "p", `Tuần ${r.failure.week}`, "soft");
+  } else {
+    add(box, "p", "Điều này không có nghĩa là hệ thống an toàn.").style.marginTop = "14px";
+  }
+  if (proven) {
+    const p = add(box, "div", null, "proof");
+    add(p, "b", "Chứng minh");
+    add(p, "div", r.proof.statement);
+    add(p, "div", "Cột đã dùng: " + Object.entries(r.columns).map(([a, b]) => `${a} = ${b}`).join(", "), "soft");
+    if (r.by !== "mô hình") add(p, "div", "Tìm ra bằng vét cạn, không phải mô hình.", "soft");
+  } else if (r.failure) {
+    add(box, "p", "Mô hình nêu lỗi này nhưng phép tính chưa xác nhận. Cần người xem lại.");
+  }
+  if (r.failure) {
+    add(box, "h3", "Năm bước");
+    const list = add(box, "ol");
+    for (const s of r.failure.steps) { const li = add(list, "li"); add(li, "b", s.title); li.append(s.text); }
+  }
+  if (r.guesses.length) {
+    add(box, "h3", "Mô hình đoán");
+    const t = add(box, "table");
+    const row = (name, chance, note) => {
+      const tr = add(t, "tr"); add(tr, "td", name);
+      const bar = add(add(add(tr, "td"), "div", null, "track"), "div", null, "fill"); bar.style.width = 100 * chance + "%";
+      add(tr, "td", percent(chance), "number"); add(tr, "td", note, "soft");
+    };
+    for (const g of r.guesses) row(g.name, g.chance, g.proven ? "đã chứng minh" : "phép tính không khớp");
+    row("Không có lỗi", r.chance_of_none, "");
+  }
+  if (r.failure && hasModel) {
+    const d = add(box, "details"); add(d, "summary", "Lời giải thích do mô hình tự viết");
+    let asked = false;
+    d.addEventListener("toggle", async () => {
+      if (asked || !d.open) return;
+      asked = true;
+      const wait = add(d, "p", "Mô hình đang viết, khoảng nửa phút.", "soft");
+      try { const e = await post("/explain", {text, failure: r.failure.id}); wait.remove(); add(d, "pre", e.text); }
+      catch (error) { wait.textContent = error.message; asked = false; }
+    });
+  }
+  const d = add(box, "details"); add(d, "summary", "Dữ liệu mô hình nhìn thấy"); add(d, "pre", r.view);
+  add(box, "p", `${r.seconds.toLocaleString("vi")} giây`, "soft");
+}
+$("go").addEventListener("click", async () => {
+  const text = $("text").value;
+  if (!text.trim()) return fail(new Error("Hãy dán dữ liệu hoặc chọn một ví dụ."));
+  $("go").disabled = true;
+  box.replaceChildren(); add(box, "p", "Đang phân tích, có thể mất đến nửa phút.", "soft");
+  try { show(await post("/analyze", {text}), text); } catch (error) { fail(error); }
+  $("go").disabled = false;
+});
+$("example").addEventListener("change", e => { if (e.target.value) $("text").value = examples[e.target.value].text; });
+fetch("/start").then(r => r.json()).then(s => {
+  examples = s.examples; hasModel = s.model;
+  examples.forEach((x, i) => { add($("example"), "option", x.name).value = i; });
+  if (!s.model) $("hint").textContent += " Chưa có mô hình, nên chỉ dùng vét cạn.";
+}).catch(fail);
+</script>
+</html>

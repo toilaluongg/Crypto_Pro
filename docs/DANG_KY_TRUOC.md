@@ -51,4 +51,9 @@ T1–T3 là dữ liệu do nhóm sinh ra. Chúng đo khả năng trên các dạ
 
 ## Thay đổi sau khi đăng ký
 
-Chưa có.
+Các thay đổi dưới đây đều có trước khi đo bất kỳ cách nào trên T1–T4, trừ chỗ ghi khác.
+
+- Trước khi viết tệp này, tôi đã chạy thử vét cạn với giới hạn 200 cách gán trên 200 ca đầu của T1 để soát nhãn. Nó đúng 172 ca. Vì vậy giới hạn được nâng lên 5.000.
+- Phần rút gọn cho mô hình đọc hiện 9 giá trị mỗi cột thay vì 6, vì khoảng 5% ca có cặp trùng nằm ngoài 6 giá trị đầu. Đổi trước lần huấn luyện đầu tiên.
+- Hai cách không dùng AI thử "lặp keystream" sau cùng. Lặp nonce GCM cũng làm lặp keystream, nên thử lỗi chung trước sẽ gọi sai tên.
+- Mô hình chỉ được chọn cột trong số các cột có thật trong dữ liệu.

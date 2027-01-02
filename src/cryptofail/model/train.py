@@ -96,7 +96,7 @@ def main() -> None:
     parser.add_argument("--rows", type=int, default=6000)
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--stop-after", type=int, help="end after this many steps, for a speed test")
+    parser.add_argument("--stop-after", type=int, help="end early, to measure speed")
     options = parser.parse_args()
     options.out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(options.seed)
