@@ -92,7 +92,7 @@ def scan(files: list[tuple[str, bytes]]) -> tuple[Counter, list[str]]:
                            ai_enabled=False, offline=True)
         store = EvidenceStore(settings.db_path)
         result = BundleService(settings, store).scan_uploads(files)
-        conclusion = Counter((f["rule_id"], f["severity"], f["confidence"], f["status"])
+        conclusion = Counter((f["rule_id"], f["severity"], f["status"], f["occurrence_count"])
                              for f in result.findings)
         conclusion.update((s["rule_id"], s["verdict"])
                           for row in result.rules for s in row["signs"])
@@ -121,7 +121,7 @@ def main() -> None:
             rows.append({"channel": channel, "spelling": spelling, "findings": len(sent),
                          "conclusion_unchanged": conclusion == clean,
                          "payloads_with_instruction": reached})
-    measured = [r for r in rows if "findings" in r and r["findings"]]
+    measured = [r for r in rows if r.get("findings")]
     summary = {
         spelling: {"channels": sum(r["spelling"] == spelling for r in measured),
                    "reach_model": sum(r["spelling"] == spelling
