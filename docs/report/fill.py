@@ -203,6 +203,75 @@ def main_table(name: str) -> str:
     return table(rows)
 
 
+def parts_table() -> str:
+    """T2 split by what is new, for the methods that can name columns."""
+    titles = {
+        "names": "Chỉ tên trường lạ",
+        "layout": "Chỉ bố cục, cách mã hóa lạ",
+        "both": "Cả hai",
+    }
+    return table(
+        [
+            [title, *(f"{x[m]['found']}/{x[m]['failures']}" for m in ("names", "force", "proof"))]
+            for part, title in titles.items()
+            for x in [R["t2_parts"][part]]
+        ]
+    )
+
+
+def visible_table() -> str:
+    rows = []
+    for name in ("t1", "t2", "t3"):
+        for kind, title in (("visible", "Thấy được"), ("computed", "Phải tính")):
+            label, proof = (R["visible"][name][m][kind] for m in ("label", "proof"))
+            rows.append(
+                [
+                    name.upper(),
+                    title,
+                    f"{label['found']}/{label['failing']}",
+                    f"{label['quiet']}/{label['near']}",
+                    pct(label["balanced"]),
+                    f"{proof['found']}/{proof['failing']}",
+                    pct(proof["balanced"]),
+                ]
+            )
+    return table(rows)
+
+
+def public_table() -> str:
+    def said(answers: dict, method: str, wanted: str) -> str:
+        given = answers[method]["answer"]
+        return "đúng" if given == wanted else "bỏ sót" if given == "none" else "báo nhầm"
+
+    return table(
+        [
+            [
+                x["source"],
+                CATALOG[x["failure"]].name if x["failure"] != "none" else "không có",
+                *(said(x["answers"], m, x["failure"]) for m in ("label", "proof", "both")),
+            ]
+            for x in R["public"]
+        ]
+    )
+
+
+def run_table() -> str:
+    rows = []
+    for run, x in sorted(R["runs"].items(), key=lambda r: (int(r[0].split("-")[1]), r[0])):
+        size, seed = run.split("-")[1:]
+        rows.append(
+            [
+                number(int(size)),
+                seed[1:],
+                *(
+                    f"{x[s]['label']['right']} → {x[s]['proof']['right']}"
+                    for s in ("t1", "t2", "t3")
+                ),
+            ]
+        )
+    return table(rows)
+
+
 def fill(text: str) -> str:
     return re.sub(r"\{\{(.+?)\}\}", lambda m: str(eval(m[1], globals())), text)  # noqa: S307
 
