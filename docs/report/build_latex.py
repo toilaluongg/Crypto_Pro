@@ -101,7 +101,7 @@ def prepare(markdown: str) -> str:
             "".join(
                 p
                 if p.startswith("`")
-                else link_references(re.sub('"', lambda _: next(quotes), p), keys, figures)
+                else link_references(re.sub('"', lambda _, q=quotes: next(q), p), keys, figures)
                 for p in parts
             )
         )
