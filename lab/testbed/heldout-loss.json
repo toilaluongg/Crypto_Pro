@@ -1,0 +1,10 @@
+{
+ "title": "Phép thử giữ riêng cho quy tắc “bản bắt không đầy đủ”: mất gói ngẫu nhiên",
+ "registered_on": "2027-01-02",
+ "status": "Viết và commit sau khi sửa quy tắc và trước khi chạy công cụ trên bất kỳ bản mất gói nào",
+ "degradation": "Bỏ ngẫu nhiên từng gói của full.pcap trong corpus/testbed (như tcpdump làm rơi gói), giữ nguyên key log",
+ "rates": [0.05, 0.2],
+ "seeds": [1, 2, 3, 4, 5],
+ "hypothesis": "Không có điểm yếu nào trong required được trả lời not_seen",
+ "scoring": "như scenarios.json"
+}
