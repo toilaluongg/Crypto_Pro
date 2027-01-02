@@ -1,0 +1,95 @@
+{
+  "title": "Chạy thử gói npm trong lab cô lập để kiểm chứng phát hiện từ mã nguồn",
+  "measured_on": "2026-12-25",
+  "script": "scripts/run_npm_lab.py",
+  "files_sha256": {
+    "scripts/run_npm_lab.py": "1db24dd051df6d4c143bb6f1c95f5bc798d3a874c2e4fde236aa503490f95c55",
+    "lab/npm/recorder.cjs": "b64ce1d08bc878c700aa3ef4092302093a85356c4db4341acc2dee4edbfca9bb",
+    "lab/npm/driver.mjs": "a60fd2694c510491cb0bbe50a84aa58491c1ea2276fd71c2c6e3179496cb69d9",
+    "lab/npm/probe.cjs": "e9635bfe177ea6d598d31d0849c8c5e93fdd85d25afb334682b88636154684d3"
+  },
+  "scope": "Chủ dự án cho phép ngày 2026-12-25. Chỉ là thí nghiệm; sản phẩm không chạy mã người dùng tải lên.",
+  "isolation_checked_from_inside": {
+    "uid": 65534,
+    "gid": 65534,
+    "groups": [
+      65534
+    ],
+    "interfaces": [],
+    "environment": [
+      "_"
+    ],
+    "root": [
+      "app",
+      "dev",
+      "lab",
+      "lib",
+      "lib64",
+      "node",
+      "old",
+      "proc",
+      "setpriv",
+      "tmp"
+    ],
+    "old_root": [],
+    "host_folders_hidden": true,
+    "package_read_only": true,
+    "system_read_only": true,
+    "processes": 2,
+    "capabilities": "0000000000000000",
+    "bounding": "0000000000000000",
+    "no_new_privileges": true,
+    "limits": {
+      "cpu time": "60",
+      "file size": "20000000",
+      "data size": "1500000000",
+      "processes": "64"
+    },
+    "names_resolve": false,
+    "network_reached": false
+  },
+  "packages": {
+    "with_open_finding": 36,
+    "drawn_controls": 40,
+    "loaded": 57,
+    "reached_crypto": 26,
+    "names": "withheld"
+  },
+  "findings": {
+    "open_in_these_packages": 70,
+    "kind_that_a_repeat_can_settle": 51,
+    "confirmed": 8,
+    "refuted": 0,
+    "unsettled": 3,
+    "not_reached": 40,
+    "packages_with_a_confirmed_finding": 6,
+    "by_class": {
+      "likely": {
+        "yes": 2,
+        "mixed": 1,
+        "not reached": 4,
+        "not judged": 1
+      },
+      "unproven": {
+        "not reached": 36,
+        "yes": 6,
+        "unknown": 1,
+        "not judged": 18,
+        "mixed": 1
+      }
+    }
+  },
+  "controls": {
+    "packages_reached": 9,
+    "call_sites_seen": 55,
+    "repeated_key_and_nonce_that_the_analyser_did_not_report": 0
+  },
+  "how_it_is_judged": "Gói được gọi với hai nội dung dưới cùng bí mật, một nội dung dưới bí mật khác, trong hai tiến trình. Khóa cố định: cùng khóa dưới hai bí mật và sau khi khởi động lại. Nonce cố định: cùng nonce cho hai nội dung. Salt cố định: cùng salt cho hai bí mật. Giá trị do driver đưa vào không được tính.",
+  "limitations": [
+    "Gói lấy từ hai bộ JS-1 và JS-2 sau khi đã sửa công cụ theo hai bộ đó, nên đây không phải số đo mù.",
+    "Driver được mở rộng ba lần sau khi xem vì sao gói không chạm tới mã hóa; phép ghép dòng cũng được sửa. Không có đoạn nào viết riêng cho một gói.",
+    "Phần lớn phát hiện không chạm tới được: hàm nằm trong lệnh dòng lệnh, máy chủ, tệp TypeScript chưa dịch hoặc cần dịch vụ ngoài.",
+    "Chỉ nghe node:crypto và WebCrypto; crypto-js, @noble và các bản cài đặt riêng không được ghi.",
+    "Giá trị lặp lại chứng minh mô tả đúng, chưa chứng minh có người khai thác được trong hệ thống dùng gói đó."
+  ]
+}

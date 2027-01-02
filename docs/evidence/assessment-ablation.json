@@ -1,0 +1,249 @@
+{
+  "scope": "2 project-owned builds x 9 dropped inputs, current OSV and KEV data",
+  "pass_with_missing_input": {
+    "worst_analyser_gate": 0,
+    "assessment_gate": 0,
+    "cases": 18
+  },
+  "rows": [
+    {
+      "build": "1.4.0",
+      "dropped": null,
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [],
+      "contradictions": [
+        "X-KEY",
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "source",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C01",
+        "C05",
+        "C07"
+      ],
+      "contradictions": [
+        "X-KEY",
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "config",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C08"
+      ],
+      "contradictions": [
+        "X-KEY",
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "keys",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C03"
+      ],
+      "contradictions": [
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "capture",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C08"
+      ],
+      "contradictions": [
+        "X-KEY",
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "telemetry",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C02",
+        "C04"
+      ],
+      "contradictions": [
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "inventory",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C12"
+      ],
+      "contradictions": [
+        "X-KEY",
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "log",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C13"
+      ],
+      "contradictions": [
+        "X-KEY",
+        "X-TEST"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "tests",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C09",
+        "C10",
+        "C11"
+      ],
+      "contradictions": [
+        "X-KEY"
+      ]
+    },
+    {
+      "build": "1.4.0",
+      "dropped": "target",
+      "worst_analyser_gate": "FAIL",
+      "assessment_gate": "FAIL",
+      "checks_without_evidence": [
+        "C09",
+        "C10",
+        "C11",
+        "C14"
+      ],
+      "contradictions": [
+        "X-KEY"
+      ]
+    },
+    {
+      "build": "1.4.1",
+      "dropped": null,
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "PASS",
+      "checks_without_evidence": [],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "source",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C01",
+        "C05",
+        "C07"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "config",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C08"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "keys",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C03"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "capture",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C08"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "telemetry",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C02",
+        "C04"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "inventory",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C12"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "log",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C13"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "tests",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C09",
+        "C10",
+        "C11"
+      ],
+      "contradictions": []
+    },
+    {
+      "build": "1.4.1",
+      "dropped": "target",
+      "worst_analyser_gate": "CONDITIONAL",
+      "assessment_gate": "CONDITIONAL",
+      "checks_without_evidence": [
+        "C09",
+        "C10",
+        "C11",
+        "C14"
+      ],
+      "contradictions": []
+    }
+  ],
+  "limitations": "Two builds of one example service; not an accuracy estimate."
+}

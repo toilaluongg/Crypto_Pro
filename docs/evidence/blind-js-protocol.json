@@ -1,0 +1,86 @@
+{
+ "title": "Đăng ký trước: đo mù bộ phân tích JavaScript/TypeScript trên gói npm lạ, vòng JS-1",
+ "registered_on": "2026-12-25",
+ "status": "Viết và commit trước khi tìm tên và tải gói của vòng này",
+ "frozen_source_sha256": "5dcb192b3fe87c87a5bd39c72126c2acad244d236fd3bdb1c069bda34e9b886f",
+ "hash_command": "find src -name '*.py' | LC_ALL=C sort | xargs sha256sum | sha256sum",
+ "questions": [
+  "Lỗi khóa hoặc nonce được cấy vào vị trí sinh ngẫu nhiên thật có bị phát hiện không (recall)",
+  "Phát hiện có mô tả đúng mã nguồn không",
+  "Phát hiện ở mức likely hoặc unproven có là điểm yếu mà người khác dùng được không",
+  "So với njsscan trên cùng tệp thì sao"
+ ],
+ "sampling": {
+  "script": "scripts/sample_npm.py",
+  "seed": 20261226,
+  "packages": 200,
+  "per_scope": 2,
+  "search_words": [
+   "encrypt",
+   "decrypt data",
+   "aes gcm",
+   "crypto helper",
+   "cipher",
+   "session store",
+   "jwt authentication",
+   "signed url",
+   "webhook signature",
+   "password manager",
+   "secret vault",
+   "encrypted cookie",
+   "license key",
+   "file encryption",
+   "secure storage",
+   "hmac",
+   "payment sdk",
+   "oauth server",
+   "api token",
+   "csrf token",
+   "two factor otp",
+   "end to end encryption",
+   "key derivation",
+   "express auth",
+   "wallet keystore",
+   "backup encrypted",
+   "config secrets",
+   "database field encryption"
+  ],
+  "search_from": [
+   0,
+   250,
+   500
+  ],
+  "kept_when": "Có ít nhất một tệp nguồn dùng randomBytes, getRandomValues, createCipheriv, subtle.encrypt hoặc WordArray.random. Kết quả của công cụ không ảnh hưởng tới việc chọn",
+  "excluded": {
+   "what": "Mọi gói đã dùng để phát triển và mọi gói cùng scope",
+   "names": 270,
+   "list_sha256": "b965f2f05b63b8c06cde07b96e44c61994f40df1fa3058a3c2d052317d04b53d"
+  }
+ },
+ "recall": {
+  "sites": "scripts/evaluate_js.py sites, tối đa 3 vị trí mỗi gói, seed 20261226",
+  "labels": "Gán bằng cách đọc mã quanh vị trí, trước khi có kết quả nào của công cụ; ghi sha256 của tệp nhãn trước khi chạy",
+  "in_scope": "Giá trị là khóa đối xứng, khóa MAC, hoặc nonce/IV dùng để mã hóa hay xác thực trong chính mã đã quét của gói, không phải test (như định nghĩa của bộ Python)",
+  "separate": "salt, token/ID phiên, và vị trí ngoài phạm vi (id ngẫu nhiên, hàm tiện ích trả byte ra ngoài gói) được đếm riêng, không gộp",
+  "mutations": [
+   "zeros: thay bằng mảng byte 0 cố định",
+   "math_random: thay bằng Math.random"
+  ],
+  "detected": "Có phát hiện mới KN001, KN002, KN003, KN006, KN008 hoặc KN033 so với gói gốc",
+  "headline": "Số trong phạm vi của từng kiểu cấy"
+ },
+ "precision": {
+  "pool": "Mọi phát hiện ngoài mã test/ví dụ trên 200 gói gốc",
+  "judge_all_up_to": 150,
+  "above_that": "rút ngẫu nhiên 150 theo seed, giữ mọi mục likely",
+  "described_correctly": "Mã đúng là làm điều phát hiện nói: đúng vị trí, đúng thao tác, đúng nguồn của giá trị",
+  "real_weakness": "Chỉ chấm cho mức likely và unproven: người ngoài có mã nguồn công khai hoặc bản mã thì dùng được, với cách dùng bình thường của gói. Giao thức bên ngoài bắt buộc, dữ liệu công khai hoặc mã không ai gọi thì không tính",
+  "informational": "Chỉ chấm mô tả đúng; công cụ không gọi chúng là lỗi"
+ },
+ "comparison": "njsscan 1.0.2, chỉ luật về mật mã, JWT và bí mật; cùng tệp gốc và cùng tệp đã cấy",
+ "interval": "Wilson 95%; thêm bootstrap theo gói",
+ "after": "Công bố số lần chạy đầu. Nếu sửa mã thì đo thêm nhiều nhất một vòng trên gói khác và công bố cả hai",
+ "judge": "Nhóm làm công cụ; chưa phải người chấm độc lập",
+ "jscamd": "Đã tìm bộ dữ liệu của JScamd (USENIX Security 2026) ngày 2026-12-25, chưa thấy bản công khai nên không dùng",
+ "withheld": "Tên gói và vị trí của điểm yếu chưa công bố không ghi vào bằng chứng"
+}

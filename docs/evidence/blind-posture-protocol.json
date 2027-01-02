@@ -1,0 +1,173 @@
+{
+ "title": "Đăng ký trước: đo mù phần hạ tầng, chứng chỉ, hợp đồng Solidity và cấu hình TLS phía client, vòng PX-1",
+ "registered_on": "2026-12-26",
+ "status": "Viết và commit trước khi tìm tên và tải gói của vòng này",
+ "frozen_source_sha256": "eb992723cf63bbc497942bc0ac84e816af4fd37f3b6b556631ee4a5b476196f8",
+ "hash_command": "find src -name '*.py' | LC_ALL=C sort | xargs sha256sum | sha256sum",
+ "runs_from": "Bản xuất bằng git archive của commit chứa tệp này, chạy với python -I, không sửa gì giữa lúc lấy mẫu và lúc đọc kết quả",
+ "questions": [
+  "Phát hiện có mô tả đúng tệp không (đúng dòng, đúng thuộc tính, đúng ý nghĩa)",
+  "Phát hiện xếp 'Nghi là lỗi' có là điểm yếu mà người khác dùng được không",
+  "Phát hiện xếp 'Cần xác minh' có đặt câu hỏi đúng chỗ không: câu trả lời 'có' thì thành điểm yếu",
+  "Lỗi cấy vào vị trí có thật trong tệp lạ có bị phát hiện không (recall), chỉ cho ba toán tử dưới đây"
+ ],
+ "sampling": {
+  "script": "scripts/sample_posture.py",
+  "seed": 20261226,
+  "per_scope": 2,
+  "search_from": [
+   0,
+   250
+  ],
+  "kinds": {
+   "solidity": {
+    "files": [
+     ".sol"
+    ],
+    "kept_when": "\\bfunction\\b",
+    "packages": 40,
+    "search_words": [
+     "solidity",
+     "smart contract",
+     "erc20",
+     "erc721 nft",
+     "solidity contracts",
+     "defi protocol contracts",
+     "hardhat contracts",
+     "signature verification solidity",
+     "token vesting",
+     "staking contract",
+     "lottery solidity",
+     "multisig wallet contract"
+    ]
+   },
+   "terraform": {
+    "files": [
+     ".tf"
+    ],
+    "kept_when": "resource\\s+\\\"",
+    "packages": 40,
+    "search_words": [
+     "terraform",
+     "terraform module",
+     "terraform aws",
+     "cdktf",
+     "infrastructure as code aws",
+     "terraform template",
+     "aws infrastructure",
+     "terraform gcp"
+    ]
+   },
+   "kubernetes": {
+    "files": [
+     ".yaml",
+     ".yml"
+    ],
+    "kept_when": "(?m)^kind:\\s*\\w",
+    "packages": 40,
+    "search_words": [
+     "kubernetes",
+     "k8s manifests",
+     "helm chart",
+     "kubernetes deployment",
+     "istio",
+     "kubernetes operator",
+     "k8s yaml",
+     "kustomize"
+    ]
+   },
+   "dockerfile": {
+    "files": [
+     "dockerfile"
+    ],
+    "kept_when": "(?im)^\\s*FROM\\s",
+    "packages": 40,
+    "search_words": [
+     "docker",
+     "dockerfile",
+     "docker image",
+     "container",
+     "microservice template",
+     "boilerplate docker",
+     "starter kit docker"
+    ]
+   },
+   "pki": {
+    "files": [
+     ".pem",
+     ".crt",
+     ".cer",
+     ".key",
+     ".pub",
+     ".csr",
+     ".crl"
+    ],
+    "kept_when": "-----BEGIN|ssh-rsa",
+    "packages": 40,
+    "search_words": [
+     "ssl certificate",
+     "tls certificate",
+     "https server",
+     "self signed certificate",
+     "mtls",
+     "x509",
+     "certificate authority",
+     "dhparam",
+     "ssh key",
+     "public key"
+    ]
+   },
+   "tls_js": {
+    "files": [
+     ".js",
+     ".mjs",
+     ".cjs",
+     ".ts",
+     ".mts",
+     ".cts"
+    ],
+    "kept_when": "https\\.(?:request|get)\\s*\\(|tls\\.connect\\s*\\(|new\\s+(?:https\\.)?Agent\\s*\\(",
+    "packages": 60,
+    "search_words": [
+     "https client",
+     "http request",
+     "tls client",
+     "proxy agent",
+     "api client",
+     "webhook client",
+     "mqtt client",
+     "websocket client",
+     "rest client",
+     "smtp client"
+    ]
+   }
+  },
+  "excluded": {
+   "what": "Gói npm toàn cục trên máy phát triển (kể cả phụ thuộc lồng), mọi gói của JS-1 và JS-2, và 48 gói của bộ phát triển rút cho vòng này",
+   "names": 642,
+   "list_sha256": "7b1b3de6d2089597d64c9ab508af247beb0f700aaea050fff1ac07deccd61610"
+  },
+  "kept_when": "Gói có ít nhất một tệp đúng loại khớp biểu thức kept_when của loại đó. Kết quả của công cụ không ảnh hưởng tới việc chọn. Mỗi gói chỉ vào một loại (gói đã lấy cho loại trước bị loại khỏi loại sau)"
+ },
+ "precision": {
+  "script": "scripts/evaluate_posture_blind.py scan",
+  "read": "Đọc tay mọi phát hiện nếu một loại có không quá 80; nhiều hơn thì đọc 80 phát hiện rút ngẫu nhiên với random.Random('20261226-<loại>').sample, và báo số còn lại theo lớp",
+  "judged": {
+   "described": "Dòng và tệp nói đúng điều phát hiện mô tả",
+   "real": "Với 'Nghi là lỗi': có cách dùng được điểm yếu trong cách tệp được phát hành hoặc triển khai. Với 'Cần xác minh': câu hỏi đúng, trả lời 'có' thì dùng được. Với 'Chỉ ghi nhận': tệp là test, ví dụ hoặc mã bên thứ ba thật",
+   "third_party": "Phát hiện trong thư mục mã nhúng của bên khác (deps/, vendor/, third_party/) đếm riêng"
+  }
+ },
+ "recall": {
+  "script": "scripts/evaluate_posture_blind.py planted --seed 20261226 --per-package 3",
+  "operators": {
+   "tls_off": "Thêm 'rejectUnauthorized: false,' làm khóa đầu tiên của object truyền cho https.request, https.get, tls.connect hoặc new (https.)Agent",
+   "unencrypted": "Đổi 'encrypted = true' hoặc 'storage_encrypted = true' trong một khối resource Terraform thành false",
+   "env_secret": "Đổi một cặp '- name:'/'value:' có giá trị chữ trong manifest workload Kubernetes thành DB_PASSWORD với giá trị không phải placeholder"
+  },
+  "detected": "Số phát hiện cùng luật và lý do tăng khi quét riêng tệp đã sửa so với tệp gốc",
+  "not_measured": "Recall của Solidity, chứng chỉ, Dockerfile, IAM và mesh không đo ở vòng này; chỉ có ca có nhãn trong tests/test_misuse_posture.py"
+ },
+ "publish": "Công bố mọi con số, kể cả thấp. Tên gói có điểm yếu chưa công bố ghi là withheld. Không commit tệp của bên thứ ba",
+ "rounds": "Một vòng. Sửa sau vòng này thì đo lại trên mẫu mới, theo giao thức mới"
+}

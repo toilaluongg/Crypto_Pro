@@ -1,0 +1,39 @@
+type=SYSCALL msg=audit(1793581200.000:100): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4100 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793581200.000:100): cwd="/root"
+type=PATH msg=audit(1793581200.000:100): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793584800.000:101): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4101 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793584800.000:101): cwd="/root"
+type=PATH msg=audit(1793584800.000:101): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793588400.000:102): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4102 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793588400.000:102): cwd="/root"
+type=PATH msg=audit(1793588400.000:102): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793592000.000:103): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4103 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793592000.000:103): cwd="/root"
+type=PATH msg=audit(1793592000.000:103): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793595600.000:104): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4104 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793595600.000:104): cwd="/root"
+type=PATH msg=audit(1793595600.000:104): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793599200.000:105): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4105 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793599200.000:105): cwd="/root"
+type=PATH msg=audit(1793599200.000:105): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793602800.000:106): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4106 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793602800.000:106): cwd="/root"
+type=PATH msg=audit(1793602800.000:106): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793606400.000:107): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4107 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793606400.000:107): cwd="/root"
+type=PATH msg=audit(1793606400.000:107): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793610000.000:108): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4108 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793610000.000:108): cwd="/root"
+type=PATH msg=audit(1793610000.000:108): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793613600.000:109): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4109 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793613600.000:109): cwd="/root"
+type=PATH msg=audit(1793613600.000:109): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793617200.000:110): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4110 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793617200.000:110): cwd="/root"
+type=PATH msg=audit(1793617200.000:110): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793620800.000:111): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4111 auid=0 uid=0 gid=0 euid=0 tty=pts0 ses=3 comm="nginx" exe="/usr/sbin/nginx" key="tls_private_keys"
+type=CWD msg=audit(1793620800.000:111): cwd="/root"
+type=PATH msg=audit(1793620800.000:111): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL
+type=SYSCALL msg=audit(1793617500.000:900): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a1b a2=80000 a3=0 items=1 ppid=1201 pid=4900 auid=1001 uid=1001 gid=0 euid=1001 tty=pts0 ses=3 comm="python3.12" exe="/usr/bin/python3.12" key="tls_private_keys"
+type=CWD msg=audit(1793617500.000:900): cwd="/root"
+type=PATH msg=audit(1793617500.000:900): item=0 name="/etc/ssl/private/payments.key" inode=393218 dev=08:01 mode=0100600 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL

@@ -1,0 +1,127 @@
+{
+  "evaluator": "keynonce-guard dependency applicability (E4)",
+  "corpus_retrieved_at": "2026-12-19T03:52:08+00:00",
+  "oracle": "OSV service answer for the exact (ecosystem, package, version) query",
+  "packages": 19,
+  "version_aware": {
+    "pairs": 1291,
+    "tp": 683,
+    "fp": 0,
+    "fn": 0,
+    "tn": 608,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "mcc": 1.0,
+    "false_linkage_rate": 0.0,
+    "ci95": {
+      "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+      "precision": [
+        0.9944,
+        1.0
+      ],
+      "recall": [
+        0.9944,
+        1.0
+      ],
+      "specificity": [
+        0.9937,
+        1.0
+      ],
+      "f1": [
+        1.0,
+        1.0
+      ],
+      "mcc": [
+        1.0,
+        1.0
+      ],
+      "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+    }
+  },
+  "name_only_baseline": {
+    "pairs": 1291,
+    "tp": 683,
+    "fp": 608,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.529,
+    "recall": 1.0,
+    "f1": 0.692,
+    "mcc": null,
+    "false_linkage_rate": 0.471,
+    "ci95": {
+      "method": "Wilson score (precision/recall/specificity); seeded percentile bootstrap (F1/MCC, 1000 resamples, seed 219)",
+      "precision": [
+        0.5018,
+        0.5561
+      ],
+      "recall": [
+        0.9944,
+        1.0
+      ],
+      "specificity": [
+        0.0,
+        0.0063
+      ],
+      "f1": [
+        0.6725,
+        0.7141
+      ],
+      "mcc": null,
+      "note": "sampling uncertainty on this corpus only; with no observed error the bootstrap collapses to the point estimate, so read the Wilson bounds"
+    }
+  },
+  "version_aware_by_ecosystem": {
+    "Go": {
+      "pairs": 240,
+      "tp": 154,
+      "fp": 0,
+      "fn": 0,
+      "tn": 86,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    },
+    "Maven": {
+      "pairs": 135,
+      "tp": 46,
+      "fp": 0,
+      "fn": 0,
+      "tn": 89,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    },
+    "PyPI": {
+      "pairs": 714,
+      "tp": 326,
+      "fp": 0,
+      "fn": 0,
+      "tn": 388,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    },
+    "npm": {
+      "pairs": 202,
+      "tp": 157,
+      "fp": 0,
+      "fn": 0,
+      "tn": 45,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "mcc": 1.0,
+      "false_linkage_rate": 0.0
+    }
+  },
+  "disagreements": [],
+  "note": "Labels come from OSV's own matcher, independent of KeyNonce Guard's local range engine; they inherit any error in the upstream advisories."
+}

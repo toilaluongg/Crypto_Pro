@@ -1,0 +1,70 @@
+{
+  "title": "Đăng ký trước: đo mù bộ phân tích Java trên thư viện Maven Central lạ, vòng JV-3",
+  "registered_on": "2026-12-26",
+  "status": "Viết và commit trước khi đọc chỉ mục và tải gói của vòng này",
+  "frozen_source_sha256": "b429ec0cabbb932f09ab15171eaa51721ffbea6d31702917193634343794c84f",
+  "hash_command": "find src -name '*.py' | LC_ALL=C sort | xargs sha256sum | sha256sum",
+  "scripts_sha256": {
+    "scripts/sample_maven.py": "7412b74282288cab84d5d922939c1ad12a266542d635e342177344bb376a559e",
+    "scripts/evaluate_java_blind.py": "787243a588196fe69c2d7e0d40fb3aef852d56b7489fddacae452daff694d36e"
+  },
+  "questions": [
+    "Khóa, nonce hoặc IV bị làm yếu ở vị trí sinh ngẫu nhiên thật có bị phát hiện không (recall)",
+    "Phát hiện có mô tả đúng mã nguồn không",
+    "Phát hiện ở mức likely hoặc unproven có là điểm yếu mà người khác dùng được không"
+  ],
+  "sampling": {
+    "script": "scripts/sample_maven.py",
+    "frame": "Chỉ mục hằng tuần chính thức của Maven Central: mọi artifact phát hành trong bốn tuần, có tệp sources.jar",
+    "index_weeks": [
+      937,
+      938,
+      939,
+      940
+    ],
+    "seed": 20261230,
+    "packages": 300,
+    "per_group": 1,
+    "tries_per_group": 2,
+    "kept_when": "Có ít nhất một tệp .java dùng SecureRandom, Cipher.getInstance, SecretKeySpec hoặc PBEKeySpec, và không trùng tệp đó với gói đã lấy. Kết quả của công cụ không ảnh hưởng tới việc chọn",
+    "excluded": {
+      "what": "Nhóm của mọi gói đã dùng để phát triển và của 600 gói hai vòng JV-1, JV-2",
+      "names": 835,
+      "list_sha256": "b6e58ccaa3bca10a306e76f8078025b418586e056b7715d68e6f4d5dc579aa55"
+    }
+  },
+  "development": "Xem changes_since_round_2",
+  "recall": {
+    "sites": "scripts/evaluate_java_blind.py sites: lời gọi nextBytes hoặc generateSeed trong tệp có SecureRandom, tối đa 3 vị trí mỗi gói, seed 20261230",
+    "labels": "Gán bằng cách đọc mã quanh vị trí, trước khi có kết quả nào của công cụ; ghi sha256 của tệp nhãn trước khi chạy",
+    "in_scope": "Giá trị là khóa đối xứng, khóa MAC, hoặc nonce/IV dùng để mã hóa hay xác thực trong chính mã đã quét của gói, không phải test (như định nghĩa của bộ Python và JavaScript)",
+    "separate": "salt và token/ID phiên cấy và đếm riêng, không gộp vào số chính. Vị trí khác không cấy, chỉ đếm số lượng",
+    "mutations": [
+      "zeros: bỏ lời gọi nextBytes nên mảng giữ byte 0; generateSeed(n) thành new byte[n]",
+      "random: java.util.Random sinh thay SecureRandom"
+    ],
+    "detected": "Có phát hiện mới KN001, KN002, KN003, KN006, KN008 hoặc KN033 so với gói gốc (KN002 gồm cả hai luật mới); lỗi chạy tính là sót",
+    "headline": "Số trong phạm vi (khóa và nonce) của từng kiểu cấy"
+  },
+  "precision": {
+    "pool": "Mọi phát hiện trong mã sản phẩm trên 300 gói gốc",
+    "judge": "Mọi mục likely và unproven, tới 150 mục; quá thì giữ mọi likely và rút ngẫu nhiên phần còn lại theo seed. Mục informational: rút ngẫu nhiên 50 theo seed",
+    "described_correctly": "Mã đúng là làm điều phát hiện nói: đúng vị trí, đúng thao tác, đúng nguồn của giá trị",
+    "real_weakness": "Người ngoài có mã nguồn công khai hoặc bản mã thì dùng được, với cách dùng bình thường của gói. Giao thức bên ngoài bắt buộc, dữ liệu công khai hoặc mã không ai gọi thì không tính",
+    "lost": "Rủi ro của thay đổi này là hạ nhầm điểm yếu thật xuống informational. Vì vậy mẫu 50 mục informational được chấm cả câu hỏi điểm yếu thật, và bản JV-2 được chạy trên cùng mẫu: mọi mục bản cũ để mở mà bản mới hạ xuống hoặc bỏ đi cũng được chấm (tới 150 mục, quá thì rút ngẫu nhiên theo seed)"
+  },
+  "comparison": "Bản JV-2 (b608b3a) chạy trên cùng 300 gói, để biết phần chênh nào do sửa và phần nào do mẫu",
+  "interval": "Wilson 95%; thêm bootstrap theo gói",
+  "rounds": "Vòng JV-2 đã đăng ký là vòng cuối. Quy định đó bị phá: người dùng xem kết quả JV-2 rồi yêu cầu sửa và đo thêm vòng ba. Vì có thêm một lần thử sau khi biết kết quả, công bố cả ba vòng, kể cả khi vòng này thấp hơn, và nêu rõ điều này cạnh con số",
+  "rule": "Không sửa src/ cho tới khi mọi phán quyết và mọi số của vòng này được ghi. Chạy từ bản xuất của commit, không từ thư mục làm việc",
+  "judge": "Người chấm là bên làm công cụ; chưa phải người chấm độc lập",
+  "withheld": "Tên gói và vị trí của điểm yếu chưa công bố không ghi vào bằng chứng",
+  "changes_since_round_2": [
+    "Vòng JV-2: recall 53/67 (byte 0) và 56/67 (java.util.Random); mô tả đúng 123/127; điểm yếu thật 42/127",
+    "Sau đó 300 gói JV-2 được mở ra. Đọc 85 phát hiện còn mở mà không phải điểm yếu rồi đổi cách phân loại; cách tìm lỗi gần như giữ nguyên",
+    "Theo từng Cipher, IvParameterSpec, GCMParameterSpec tới lời gọi init: phía chỉ giải mã thành informational. Khóa cố định không áp dụng quy tắc này",
+    "Mật khẩu cố định chỉ để mở KeyStore, KeyStore chỉ có chứng chỉ, salt từ java.util.Random, KeyGenerator của thuật toán cũ, RSA/DSA/DH từ 1024 bit, đường cong từ 160 bit, hàm chỉ hỏi nền tảng có hỗ trợ không: informational",
+    "Bảng giao thức và định dạng công bố (NTLM, ICAO 9303, SNMPv3, SSH, ZIP, PDF, QUIC, Noise...) nhận theo tên gói, lớp, hàm: thuật toán, IV, salt do giao thức quy định thành informational. Khóa cố định chỉ được bỏ khi có chính hằng số công bố",
+    "Số đo lại trên hai bộ đã mở, không phải số mù: phát hiện còn mở trong phần đã chấm 129 xuống 59 (JV-1) và 127 xuống 66 (JV-2), không mất điểm yếu thật nào đã chấm"
+  ]
+}

@@ -1,0 +1,53 @@
+[
+  {
+    "KeyMetadata": {
+      "AWSAccountId": "111122223333",
+      "KeyId": "1234abcd-12ab-34cd-56ef-1234567890ab",
+      "Arn": "arn:aws:kms:us-east-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+      "CreationDate": "2024-01-10T08:00:00+00:00",
+      "Enabled": true,
+      "Description": "payments data key",
+      "KeyUsage": "ENCRYPT_DECRYPT",
+      "KeyState": "Enabled",
+      "Origin": "AWS_KMS",
+      "KeyManager": "CUSTOMER",
+      "KeySpec": "SYMMETRIC_DEFAULT"
+    },
+    "KeyRotationEnabled": true,
+    "RotationPeriodInDays": 365,
+    "NextRotationDate": "2027-01-10T08:00:00+00:00",
+    "Tags": [{"TagKey": "owner", "TagValue": "payments-team"}]
+  },
+  {
+    "KeyMetadata": {
+      "AWSAccountId": "111122223333",
+      "KeyId": "0987dcba-09fe-87dc-65ba-ab0987654321",
+      "Arn": "arn:aws:kms:us-east-1:111122223333:key/0987dcba-09fe-87dc-65ba-ab0987654321",
+      "CreationDate": 1704873600.0,
+      "Enabled": true,
+      "Description": "legacy app key",
+      "KeyUsage": "ENCRYPT_DECRYPT",
+      "KeyState": "Enabled",
+      "Origin": "AWS_KMS",
+      "KeyManager": "CUSTOMER",
+      "KeySpec": "SYMMETRIC_DEFAULT"
+    },
+    "KeyRotationEnabled": false,
+    "Tags": []
+  },
+  {
+    "KeyMetadata": {
+      "AWSAccountId": "111122223333",
+      "KeyId": "aaaa1111-2222-3333-4444-555566667777",
+      "Arn": "arn:aws:kms:us-east-1:111122223333:key/aaaa1111-2222-3333-4444-555566667777",
+      "CreationDate": "2025-06-01T00:00:00Z",
+      "Enabled": true,
+      "Description": "Default key that protects my S3 objects when no other key is defined",
+      "KeyUsage": "ENCRYPT_DECRYPT",
+      "KeyState": "Enabled",
+      "Origin": "AWS_KMS",
+      "KeyManager": "AWS",
+      "KeySpec": "SYMMETRIC_DEFAULT"
+    }
+  }
+]

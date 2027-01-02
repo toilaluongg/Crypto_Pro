@@ -1,0 +1,961 @@
+{
+  "schema_version": "1.0",
+  "threats": {
+    "TH-01": "Kẻ tấn công đọc được khóa từ mã nguồn, artefact hoặc traffic",
+    "TH-02": "Nonce/IV dự đoán được hoặc lặp làm vỡ AEAD/chữ ký",
+    "TH-03": "Ciphertext/tag bị sửa mà hệ thống vẫn chấp nhận hoặc lộ oracle",
+    "TH-04": "Khóa dùng sai vòng đời (quá hạn, không rotate, đa mục đích)",
+    "TH-05": "Kênh truyền TLS/SSH/DTLS bị hạ cấp hoặc cấu hình yếu cho phép AitM",
+    "TH-06": "Credential/token đi qua kênh rõ hoặc token không được ký",
+    "TH-07": "Input độc hại (PCAP/ZIP/source) làm crash, tràn tài nguyên hoặc thực thi code",
+    "TH-08": "AI/LLM bịa bằng chứng, đổi kết luận hoặc làm lộ secret",
+    "TH-09": "Thư viện mật mã/phụ thuộc có version nằm trong range CVE đã công bố (gồm CVE đang bị khai thác theo CISA KEV)",
+    "TH-10": "Secret/khóa trong KMS, secret store hoặc file private key bị truy cập, đọc hàng loạt hoặc hủy trái phép",
+    "TH-11": "Phát hành khi finding high/critical chưa có người duyệt, hoặc coi việc bỏ tệp đầu vào là đã sửa",
+    "TH-12": "Hạ tầng cloud, Kubernetes hoặc service mesh cấu hình sai mở đường tới khóa, secret hay dữ liệu"
+  },
+  "requirements": {
+    "SR-01": "Khóa và dữ liệu ngẫu nhiên đến từ cơ chế được chấp nhận; không dùng AI để sinh bí mật",
+    "SR-02": "Vòng đời và chủ sở hữu khóa quan sát được, đúng chính sách",
+    "SR-03": "Bất biến của nonce giữ được khi khởi động lại, chạy song song và thử lại",
+    "SR-04": "Lỗi dùng sai mật mã được phân loại bằng CWE phù hợp",
+    "SR-05": "Chỉ khẳng định CVE khi có đúng thành phần và đúng phiên bản",
+    "SR-06": "Chỉ gán kỹ thuật ATT&CK khi có sự kiện chứng minh",
+    "SR-07": "Hành động của agent được cấp quyền, có giới hạn, có ghi lại",
+    "SR-08": "Phát hiện nghiêm trọng cần kiểm tra lại và người duyệt trước khi phát hành"
+  },
+  "rules": {
+    "KN001": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_analyzer.py::test_hardcoded_key_is_detected",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_js_memory.py::test_a_stored_key_is_followed_to_the_cipher",
+        "tests/test_js_memory.py::test_no_finding_when_the_value_may_be_another",
+        "tests/test_java.py::test_padding_loop_keeps_the_copied_key"
+      ],
+      "evidence": "docs/evidence/corpus-evaluation.json"
+    },
+    "KN002": {
+      "threat": "TH-02",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_analyzer.py::test_alias_and_weak_random_are_traced",
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[time-derived-nonce-expected2]",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet"
+      ],
+      "evidence": "docs/evidence/corpus-evaluation.json; docs/evidence/capture-evaluation.json"
+    },
+    "KN003": {
+      "threat": "TH-02",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_analyzer.py::test_loop_invariant_nonce_is_detected",
+        "tests/test_capture.py::test_camel_case_field_names_are_normalized",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN004": {
+      "threat": "TH-02",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed",
+        "tests/test_harness.py::test_nonce_reuse_is_confirmed_reproducibly",
+        "tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files",
+        "tests/test_capture.py::test_tls12_gcm_explicit_nonce_reuse_needs_no_keylog",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN005": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_analyzer.py::test_invalid_tag_handler_must_fail_closed",
+        "tests/test_harness.py::test_tampered_tag_is_rejected",
+        "tests/test_java.py::test_short_gcm_tag",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/corpus-evaluation.json"
+    },
+    "KN006": {
+      "threat": "TH-04",
+      "requirement": "SR-02",
+      "tests": [
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[expired-key-still-used-expected9]",
+        "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons",
+        "tests/test_vault_barbican.py::test_barbican_key_list",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN007": {
+      "threat": "TH-02",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_elgamal_libgcrypt_vectors.py::test_elgamal_sign_matches_libgcrypt_signatures",
+        "tests/test_elgamal_libgcrypt_vectors.py::test_reused_k_on_libgcrypt_keys_recovers_the_real_private_key",
+        "tests/test_elgamal_real_woodisland.py::test_detector_flags_the_real_reused_nonce",
+        "tests/test_elgamal_real_woodisland.py::test_reused_nonce_recovers_the_real_private_key",
+        "tests/test_elgamal_real_woodisland.py::test_the_reused_pair_are_genuine_signatures",
+        "tests/test_evaluation_metrics.py::test_source_corpus_metrics_include_mcc_and_macro_f1",
+        "tests/test_real_minerva.py::test_a_truly_truncated_rng_is_flagged",
+        "tests/test_real_minerva.py::test_real_minerva_nonces_are_not_flagged_as_value_biased",
+        "tests/test_real_signatures.py::test_reuse_is_found_in_real_signatures",
+        "tests/test_rng.py::test_biased_signature_nonces_flag_the_hnp_precondition",
+        "tests/test_rng.py::test_elgamal_signature_nonce_reuse_is_caught",
+        "tests/test_rng.py::test_hnp_does_not_invent_a_key_from_unbiased_nonces",
+        "tests/test_rng.py::test_hnp_lattice_recovers_the_key_from_biased_ecdsa_nonces",
+        "tests/test_rng.py::test_real_ecdsa_signatures_flow_from_telemetry_detection_to_key_recovery",
+        "tests/test_rng.py::test_signature_nonce_reuse_reveals_the_signing_key",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/corpus-evaluation.json"
+    },
+    "KN008": {
+      "threat": "TH-02",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_analyzer.py::test_short_nonce_policy",
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[short-gcm-nonce-expected3]",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN009": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload",
+        "tests/test_capture.py::test_capture_api_accepts_many_files",
+        "tests/test_capture_urls.py::test_key_handed_to_a_key_manager_in_cleartext",
+        "tests/test_secret_stores.py::test_opaque_value_is_a_key_when_it_equals_a_declared_key"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN010": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_public_wireshark_capture_flags_rc4_and_small_rsa",
+        "tests/test_probe.py::test_weak_tls_endpoint_findings",
+        "tests/test_probe.py::test_hardened_tls_endpoint_has_no_findings",
+        "tests/test_probe.py::test_config_scan_weak_vs_hardened",
+        "tests/test_foreign_captures.py::test_tls_after_an_upgrade_is_read",
+        "tests/test_foreign_captures.py::test_sslv2_format_hello",
+        "tests/test_foreign_captures.py::test_tls_inside_openvpn",
+        "tests/test_capture.py::test_post_quantum_certificate_over_a_classical_key_exchange"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN011": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls-downgrade-rc4-expected13]"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN012": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[static-server-ecdh-expected4]",
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[tls12-dhe-1024-expected12]",
+        "tests/test_capture.py::test_point_not_on_its_named_curve",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN013": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[aes-ecb-expected7]",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN014": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[cbc-padding-oracle-expected8]",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN015": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_lab_scenarios_detect_injected_flaw_only[weak-cert-rsa1024-expired-expected10]",
+        "tests/test_probe.py::test_weak_tls_endpoint_findings",
+        "tests/test_foreign_captures.py::test_certificate_dates_need_a_real_clock"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN016": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_ssh_chacha_without_strict_kex_is_flagged_for_review",
+        "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ssh_coverage.pcap-SSH_NEGOTIATED_CIPHER_3DES]",
+        "tests/test_probe.py::test_ssh_endpoint_banner_kexinit_and_cve",
+        "tests/test_probe.py::test_ssh_terrapin_exposure_matches_cve_by_banner_version",
+        "tests/test_probe.py::test_config_scan_exclusions_and_modifiers"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN017": {
+      "threat": "TH-06",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN018": {
+      "threat": "TH-06",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_capture.py::test_cleartext_credentials_and_unsigned_jwt_are_detected_without_leaking",
+        "tests/test_capture.py::test_foreign_public_captures_are_analyzed[ldap_coverage.pcap-LDAP_SIMPLE_BIND_CLEARTEXT]",
+        "tests/test_capture_urls.py::test_credentials_outside_the_authorization_header",
+        "tests/test_capture_urls.py::test_harmless_tokens_and_names_are_silent",
+        "tests/test_secret_stores.py::test_stored_values_are_reported_in_both_directions",
+        "tests/test_secret_stores.py::test_names_versions_and_ciphertext_are_silent",
+        "tests/test_secret_stores.py::test_no_stored_value_reaches_a_result",
+        "tests/test_foreign_captures.py::test_password_forms",
+        "tests/test_foreign_captures.py::test_snmp_community",
+        "tests/test_foreign_captures.py::test_socks5_password",
+        "tests/test_foreign_captures.py::test_digest_is_a_hash_for_review_and_not_a_leaked_password"
+      ],
+      "evidence": "docs/evidence/capture-evaluation.json"
+    },
+    "KN019": {
+      "threat": "TH-09",
+      "requirement": "SR-05",
+      "tests": [
+        "tests/test_deps.py::test_vulnerable_inventory_yields_version_matched_findings_with_kev",
+        "tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories",
+        "tests/test_deps.py::test_assessment_distinguishes_applicable_and_fixed_versions",
+        "tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline"
+      ],
+      "evidence": "docs/evidence/deps-evaluation.json"
+    },
+    "KN020": {
+      "threat": "TH-09",
+      "requirement": "SR-05",
+      "tests": [
+        "tests/test_deps.py::test_online_path_uses_querybatch_and_non_crypto_component_is_kn020",
+        "tests/test_deps.py::test_api_sbom_scan_and_report"
+      ],
+      "evidence": "docs/evidence/deps-evaluation.json"
+    },
+    "KN021": {
+      "threat": "TH-10",
+      "requirement": "SR-06",
+      "tests": [
+        "tests/test_hunt.py::test_cloudtrail_new_principal_and_region_outside_learned_baseline",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
+        "tests/test_vault_barbican.py::test_administrator_reading_every_secret_stands_out"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN022": {
+      "threat": "TH-10",
+      "requirement": "SR-06",
+      "tests": [
+        "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
+        "tests/test_hunt_burst_context.py::test_a_thief_who_claims_to_be_terraform_is_still_reported",
+        "tests/test_hunt_burst_context.py::test_a_larger_burst_does_not_hide_a_later_one",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
+        "tests/test_blind_round_10.py::test_one_call_can_read_many_parameters"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN023": {
+      "threat": "TH-10",
+      "requirement": "SR-06",
+      "tests": [
+        "tests/test_hunt.py::test_denied_then_success_requires_threshold",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN024": {
+      "threat": "TH-10",
+      "requirement": "SR-06",
+      "tests": [
+        "tests/test_hunt.py::test_key_destruction_by_non_automation",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN025": {
+      "threat": "TH-10",
+      "requirement": "SR-06",
+      "tests": [
+        "tests/test_hunt.py::test_auditd_and_sysmon_private_key_access",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance"
+      ],
+      "evidence": "docs/evidence/hunt-evaluation.json"
+    },
+    "KN026": {
+      "threat": "TH-02",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason",
+        "tests/test_rng.py::test_benign_look_alikes_stay_clean"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN027": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason",
+        "tests/test_rng.py::test_benign_look_alikes_stay_clean"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN028": {
+      "threat": "TH-02",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN029": {
+      "threat": "TH-04",
+      "requirement": "SR-02",
+      "tests": [
+        "tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use",
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN030": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_rng.py::test_provenance_finding_needs_review"
+      ],
+      "evidence": "docs/evidence/rng-evaluation.json"
+    },
+    "KN031": {
+      "threat": "TH-01",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN032": {
+      "threat": "TH-01",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN033": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN034": {
+      "threat": "TH-01",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet"
+      ],
+      "evidence": "docs/evidence/java-benchmark.json"
+    },
+    "KN035": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent",
+        "tests/test_js.py::test_misuse_is_reported",
+        "tests/test_js.py::test_safe_code_is_quiet",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "docs/evidence/python-benchmark.json"
+    },
+    "KN036": {
+      "threat": "TH-02",
+      "requirement": "SR-03",
+      "tests": [
+        "tests/test_py_counter.py::test_counter_that_a_restart_resets",
+        "tests/test_py_counter.py::test_safe_or_unknown_counters_are_silent",
+        "tests/test_js_memory.py::test_a_counter_in_memory_with_a_key_that_outlives_it",
+        "tests/test_js_memory.py::test_a_counter_that_starts_over_with_its_key"
+      ],
+      "evidence": "docs/evidence/unseen-packages.json"
+    },
+    "KN037": {
+      "threat": "TH-01",
+      "requirement": "SR-02",
+      "tests": [
+        "tests/test_capture_urls.py::test_key_in_the_url_is_proven_with_the_captured_token",
+        "tests/test_capture_urls.py::test_ordinary_urls_are_silent"
+      ],
+      "evidence": "docs/evidence/realapp-snappass.json"
+    },
+    "KN038": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_foreign_captures.py::test_ikev2_answer_decides_and_an_offer_is_only_a_hint",
+        "tests/test_foreign_captures.py::test_ikev1_aggressive_mode_with_a_shared_key",
+        "tests/test_foreign_captures.py::test_kerberos_encryption_types_over_udp_and_tcp",
+        "tests/test_foreign_captures.py::test_ticket_shown_to_a_service"
+      ],
+      "evidence": "docs/evidence/external-captures.json"
+    },
+    "KN039": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_legacy_protocols.py::test_ntlm_generation",
+        "tests/test_legacy_protocols.py::test_wep_and_repeated_vectors",
+        "tests/test_legacy_protocols.py::test_rdp",
+        "tests/test_legacy_protocols.py::test_udp_protocols"
+      ],
+      "evidence": "docs/evidence/blackbox-captures.json"
+    },
+    "KN040": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
+        "tests/test_misuse_posture.py::test_misuse_finding_is_at_most_likely_and_test_code_is_informational",
+        "tests/test_misuse_posture.py::test_round_px1_causes_stay_fixed",
+        "tests/test_misuse_posture.py::test_round_px2_causes_stay_fixed"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN041": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN042": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
+        "tests/test_misuse_posture.py::test_mac_kept_in_a_variable_is_followed_to_its_comparison"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN043": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_each_misuse_fires_only_on_the_unsafe_literal",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN044": {
+      "threat": "TH-03",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_unauthenticated_mode_only_when_the_file_has_no_mac",
+        "tests/test_logic_checks.py::test_mistake_is_found_and_look_alikes_are_silent",
+        "tests/test_logic_checks.py::test_a_stream_cipher_without_its_tag"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN045": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_round_px2_causes_stay_fixed"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN046": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_round_px1_infrastructure_causes_stay_fixed",
+        "tests/test_misuse_posture.py::test_round_px2_causes_stay_fixed"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN047": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_more_infrastructure_risks_of_the_cloud_list"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN048": {
+      "threat": "TH-01",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_terraform_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_round_px2_causes_stay_fixed"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN049": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_kubernetes_and_istio_risks_and_their_safe_versions",
+        "tests/test_misuse_posture.py::test_mtls_alone_and_metadata_hops_are_asked_about"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN050": {
+      "threat": "TH-05",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_certificate_chain_checks",
+        "tests/test_misuse_posture.py::test_openssl_ca_that_copies_every_csr_extension",
+        "tests/test_misuse_posture.py::test_self_signed_rsa_fault_is_reported_as_factored",
+        "tests/test_misuse_posture.py::test_self_signed_rsa_with_a_broken_signature",
+        "tests/test_logic_checks.py::test_chain_length_missing_issuer_and_purpose"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN051": {
+      "threat": "TH-01",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_crt_fault_factor_recovers_a_prime",
+        "tests/test_misuse_posture.py::test_dh_parameters_short_composite_or_not_safe",
+        "tests/test_misuse_posture.py::test_rsa_keys_that_factor_are_proven_and_sound_keys_are_silent",
+        "tests/test_misuse_posture.py::test_trust_store_and_partly_known_moduli",
+        "tests/test_logic_checks.py::test_two_exponents_over_one_modulus"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN052": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_capture_shows_open_overlay_and_role_keys_from_metadata_v1"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN053": {
+      "threat": "TH-12",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_more_infrastructure_risks_of_the_cloud_list"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN054": {
+      "threat": "TH-02",
+      "requirement": "SR-04",
+      "tests": [
+        "tests/test_misuse_posture.py::test_solidity_randomness_signatures_and_packed_encoding",
+        "tests/test_misuse_posture.py::test_round_px1_causes_stay_fixed"
+      ],
+      "evidence": "tests/test_misuse_posture.py; docs/evidence/pdf-coverage.md"
+    },
+    "KN055": {
+      "threat": "TH-01",
+      "requirement": "SR-01",
+      "tests": [
+        "tests/test_iotpwnbench_shared_mac.py::test_iotpwnbench_shared_hmac_key_is_flagged_across_devices",
+        "tests/test_iotpwnbench_shared_mac.py::test_the_fixed_twin_with_per_device_keys_is_clean",
+        "tests/test_rng.py::test_mac_key_shared_across_devices"
+      ],
+      "evidence": "tests/test_rng.py; docs/evidence/pdf-coverage.md"
+    }
+  },
+  "controls": [
+    {
+      "threat": "TH-07",
+      "requirement": "SR-07",
+      "tests": [
+        "tests/test_ingest.py::test_unsafe_paths_are_rejected",
+        "tests/test_capture.py::test_rejects_nested_zip_and_traversal",
+        "tests/test_capture.py::test_mutated_captures_never_raise_unexpected_errors",
+        "tests/test_capture.py::test_scanner_package_never_imports_lab_code",
+        "tests/test_probe.py::test_scope_is_deny_by_default",
+        "tests/test_probe.py::test_expired_scope_is_refused_and_audited",
+        "tests/test_probe.py::test_out_of_scope_target_gets_no_connection",
+        "tests/test_probe.py::test_connection_budget_stops_probing",
+        "tests/test_probe.py::test_api_probe_requires_server_side_scope",
+        "tests/test_deps.py::test_pom_properties_resolve_and_doctype_is_rejected",
+        "tests/test_deps.py::test_zip_traversal_and_unparseable_inventories_are_rejected",
+        "tests/test_hunt.py::test_hostile_inputs_are_rejected_safely"
+      ],
+      "evidence": "Fuzz + intake guard tests + scope guard/audit cho probe endpoint"
+    },
+    {
+      "threat": "TH-08",
+      "requirement": "SR-07",
+      "tests": [
+        "tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs",
+        "tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload",
+        "tests/test_report.py::test_report_contains_no_secret_canary_or_ai_text",
+        "tests/test_injection.py::test_no_case_is_vacuous_and_no_verdict_changes",
+        "tests/test_injection.py::test_planted_sentences_never_reach_the_ai_request",
+        "tests/test_injection.py::test_hijacked_answers_and_actions_are_rejected_except_known_paraphrases"
+      ],
+      "evidence": "docs/evidence/ai-harness-report.json"
+    },
+    {
+      "threat": "TH-11",
+      "requirement": "SR-08",
+      "tests": [
+        "tests/test_review.py::test_review_is_appended_to_the_chain_without_editing_the_finding",
+        "tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again",
+        "tests/test_review.py::test_gate_rules_with_reviews",
+        "tests/test_review.py::test_compare_vulnerable_to_hardened",
+        "tests/test_review.py::test_ci_exit_codes_and_sarif"
+      ],
+      "evidence": "tests/test_review.py; compare vulnerable→hardened: 11 fixed, 2 not_rechecked (pom.xml)"
+    },
+    {
+      "threat": "TH-11",
+      "requirement": "SR-08",
+      "tests": [
+        "tests/test_exploitability.py::test_token_signed_with_a_literal_is_suspected",
+        "tests/test_exploitability.py::test_a_person_overrides_the_class_but_not_the_finding",
+        "tests/test_exploitability.py::test_gate_fails_only_on_proven_weaknesses_seen_at_run_time",
+        "tests/test_exploitability.py::test_report_orders_and_marks_by_class",
+        "tests/test_capture_false_alarms.py::test_a_password_the_server_refused_opens_nothing",
+        "tests/test_capture_false_alarms.py::test_pem_header_in_program_code",
+        "tests/test_capture_false_alarms.py::test_attack_string_is_no_credential",
+        "tests/test_capture_false_alarms.py::test_default_community_needs_an_answer"
+      ],
+      "evidence": "docs/evidence/exploitability.json"
+    },
+    {
+      "threat": "TH-11",
+      "requirement": "SR-08",
+      "tests": [
+        "tests/test_capture_blind_round.py::test_a_login_counts_only_when_its_server_answers",
+        "tests/test_capture_blind_round.py::test_a_form_password_without_an_answer",
+        "tests/test_capture_blind_round.py::test_cipher_list_inside_the_third_handshake_message",
+        "tests/test_capture_blind_round.py::test_a_suite_the_client_never_offered_is_no_session",
+        "tests/test_blind_round_10.py::test_the_page_says_whether_the_login_worked",
+        "tests/test_blind_round_10.py::test_a_refused_token_opens_nothing",
+        "tests/test_blind_round_10.py::test_a_login_cookie_the_server_does_not_know",
+        "tests/test_blind_round_10.py::test_the_answer_is_read_however_it_is_sent",
+        "tests/test_blind_round_10.py::test_a_small_body_cannot_fill_the_memory",
+        "tests/test_blind_round_11.py::test_an_attack_in_basic_auth_is_no_account",
+        "tests/test_blind_round_11.py::test_sql_injection_in_a_login_form",
+        "tests/test_blind_round_11.py::test_a_login_that_is_sent_back",
+        "tests/test_blind_round_11.py::test_a_placeholder_token",
+        "tests/test_blind_round_11.py::test_a_remember_me_cookie_that_no_server_gave",
+        "tests/test_blind_round_11.py::test_ftp_password_and_its_account",
+        "tests/test_blind_round_11.py::test_r_commands_need_the_zero_byte_of_the_server",
+        "tests/test_blind_round_11.py::test_a_handshake_that_stops_is_no_session"
+      ],
+      "evidence": "docs/evidence/blind-exploitability.json"
+    }
+  ],
+  "topic_crypto_requirements": {
+    "CR-01": "Key generation uses an approved CSPRNG/DRBG/RBG construction with documented entropy source and provider.",
+    "CR-02": "Key material has explicit type, owner, usage purpose, protection, activation/expiration/rotation/revocation/destruction states.",
+    "CR-03": "Nonce/IV requirements are algorithm-specific and must be encoded as invariants.",
+    "CR-04": "Salt/token/session identifiers that require unpredictability must use suitable security randomness, not general-purpose PRNG.",
+    "CR-05": "Secrets are protected at rest/in use and accessed through least-privilege identities.",
+    "CR-06": "Raw private/symmetric keys are excluded from LLM prompts, training data and ordinary logs.",
+    "CR-07": "Crypto dependencies and providers are inventoryable to exact version/build."
+  },
+  "topic_matrix": [
+    {
+      "sr": "SR-01",
+      "sr_text": "Key/RBG material from approved mechanisms; GenAI is never a secret generator",
+      "cr": [
+        "CR-01",
+        "CR-04"
+      ],
+      "threat": [
+        "TH-01",
+        "TH-02"
+      ],
+      "tool": "Static analyzer KN001/KN002/KN007 (function summaries, cross-file, inheritance, class-hierarchy dispatch, containers; cryptography hazmat/AEAD/Fernet, PyNaCl incl. bindings, pycryptodome); capture KN009; telemetry KN027/KN028/KN030/KN001 on generation events; SP 800-90B RCT/APT/MCV as lab diagnostics",
+      "tests": [
+        "tests/test_analyzer.py::test_hardcoded_key_is_detected",
+        "tests/test_analyzer.py::test_alias_and_weak_random_are_traced",
+        "tests/test_source_matrix.py::test_single_file_matrix",
+        "tests/test_source_matrix.py::test_cross_file_constants_helpers_and_wrappers",
+        "tests/test_source_matrix.py::test_cross_file_inheritance_and_class_hierarchy_dispatch",
+        "tests/test_source_matrix.py::test_literal_key_heuristic_is_medium_confidence_and_skips_test_files",
+        "tests/test_rng.py::test_health_test_cutoffs_match_sp800_90b",
+        "tests/test_rng.py::test_provenance_finding_needs_review",
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
+      ],
+      "evidence": [
+        "docs/evidence/corpus-evaluation.json",
+        "docs/evidence/repo-benchmark.json",
+        "docs/evidence/mutation-benchmark.json",
+        "docs/evidence/held-out-benchmark.json",
+        "docs/evidence/realapp-snappass.json",
+        "docs/evidence/realapp-barbican.json",
+        "docs/evidence/rng-evaluation.json",
+        "docs/evidence/java-benchmark.json",
+        "docs/evidence/python-benchmark.json",
+        "docs/evidence/llm-evaluation.json"
+      ],
+      "result": "Source corpus TP46/FP0/FN0/TN19, macro-F1 1.0; 9 real libraries (543 files) 0 FP; seeded flaws 6/7; mutation on real code: in-scope recall 11/15 on the nine development libraries; held-out PyPI sets, first run: 16/63, 17/31, 19/32; random PyPI sample after the fixes (803 packages): 12 false of 137 findings, previous 15 of 126; Java/JCA: CamBench_Cap (unread, labels by its authors) TP200/FP3/FN13/TN353, CryptoAPI-Bench first run on held-out groups TP85/FP10/FN19/TN11, after fixes 122/0/3/32 over all groups; Python benchmarks labelled by others, first run: CryptoBench TP29/FP0/FN3/TN16, PyCryptoBench TP59/FP0/FN49/TN600 (now 82/0/26/600)",
+      "residual": "Corpus is controlled; runtime-selected algorithm suites, high-level SDK sinks are missed (strict xfail / mutation misses); scope labels of the mutation run are not blind; AI never generates keys (it only explains). A weak generator that produces no repeats and is not declared is not detected; passing health tests is not evidence of unpredictability. The Java benchmarks are synthetic; five real projects were scanned without labels."
+    },
+    {
+      "sr": "SR-02",
+      "sr_text": "Key lifecycle state and ownership observable and policy-compliant",
+      "cr": [
+        "CR-02",
+        "CR-05"
+      ],
+      "threat": [
+        "TH-04",
+        "TH-10"
+      ],
+      "tool": "key-scan KN006 (AWS KMS / GCP KMS / Azure Key Vault / inventory); hunt-scan KN021–KN025 on KMS/secret audit logs; telemetry KN029 (use after expiry/revocation)",
+      "tests": [
+        "tests/test_keylifecycle.py::test_every_example_key_gets_the_expected_reasons",
+        "tests/test_hunt.py::test_key_destruction_by_non_automation",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
+        "tests/test_rng.py::test_decrypt_with_expired_key_is_recipient_use"
+      ],
+      "evidence": [
+        "docs/evidence/hunt-evaluation.json",
+        "docs/evidence/rng-evaluation.json"
+      ],
+      "result": "10/10 sample keys get the expected reasons; hunting 125 pairs TP13/FP0/FN0/TN112",
+      "residual": "Not run against real cloud accounts; least privilege (CR-05) is seen only through audit telemetry, not IAM policy analysis."
+    },
+    {
+      "sr": "SR-03",
+      "sr_text": "Nonce/IV state holds under restart, concurrency and retry",
+      "cr": [
+        "CR-03"
+      ],
+      "threat": [
+        "TH-02"
+      ],
+      "tool": "Capture KN003/KN004/KN008 across runs; telemetry KN004; static KN003; telemetry KN026 (restart, fork/worker, device)",
+      "tests": [
+        "tests/test_nonce_properties.py::test_capture_reuse_detection_is_exact_and_order_independent",
+        "tests/test_nonce_properties.py::test_reuse_after_restart_reports_every_run_involved",
+        "tests/test_capture.py::test_counter_reset_is_confirmed_across_capture_files",
+        "tests/test_capture.py::test_resent_identical_message_is_not_nonce_reuse",
+        "tests/test_telemetry.py::test_duplicate_pair_is_dynamically_confirmed",
+        "tests/test_rng.py::test_state_failures_are_reported_with_the_right_reason",
+        "tests/test_rng.py::test_benign_look_alikes_stay_clean",
+        "tests/test_assessment.py::test_vulnerable_build_fails_with_joined_evidence",
+        "tests/test_assessment.py::test_one_run_is_not_enough_for_the_restart_check"
+      ],
+      "evidence": [
+        "docs/evidence/capture-evaluation.json",
+        "docs/evidence/rng-evaluation.json"
+      ],
+      "result": "Capture dev 20/0/0/8, held-out 20/0/0/8, public-regression 9/0/0/13, public-unseen 19/0/0/9; 220 Hypothesis cases pass, mutation caught; D1 lab: rules find 12/12 held-out failure scenarios with 0/6 false alarms, SP 800-90B health tests 3/12 with 3/6 false alarms",
+      "residual": "Reuse is proven only on supplied captures/telemetry; source analysis cannot prove counter state; held-out labels lack blind review. D1 generator and detectors come from the same project."
+    },
+    {
+      "sr": "SR-04",
+      "sr_text": "Crypto misuse classified with mapping-friendly CWE",
+      "cr": [
+        "CR-03",
+        "CR-04"
+      ],
+      "threat": [
+        "TH-01",
+        "TH-02",
+        "TH-03",
+        "TH-05",
+        "TH-06",
+        "TH-12"
+      ],
+      "tool": "Rule catalogue (docs/RULES.md); every finding carries rule ID, location, evidence ID and CWE",
+      "tests": [
+        "tests/test_traceability.py::test_every_rule_traces_to_threat_requirement_and_existing_tests",
+        "tests/test_report.py::test_report_is_reproducible_and_traceable",
+        "tests/test_traceability.py::test_baseline_comparison_evidence_is_internally_consistent",
+        "tests/test_java.py::test_misuse_is_found",
+        "tests/test_java.py::test_safe_variant_is_silent",
+        "tests/test_py_policy.py::test_misuse_is_found",
+        "tests/test_py_policy.py::test_safe_variant_is_silent"
+      ],
+      "evidence": [
+        "docs/RULES.md",
+        "docs/evidence/baseline-comparison.json",
+        "docs/evidence/java-benchmark.json",
+        "docs/evidence/python-benchmark.json",
+        "docs/evidence/llm-evaluation.json"
+      ],
+      "result": "KN001–KN020 and KN026–KN035 map to a specific CWE; KN021–KN025 (hunting) map to ATT&CK instead of CWE; E2 baseline on the same 65 labelled cases: Bandit 1.9.4 recall 0.13 (no check for nonce/AEAD/lifecycle classes) vs KeyNonce Guard 1.0; on 543 third-party files Bandit raises 107 mapped alarms, KeyNonce Guard 0; E2 with a real LLM: on CamBench_Cap LLM-only F1 0.959, rules 0.962, hybrid 0.962; E3: LLM with taxonomy and retrieval 0.53 exact CWE vs 0.51 keyword rules (not significant)",
+      "residual": "The CWE choice per rule is the project's analytic judgement. The baseline corpus is project-owned; third-party alarms were not reviewed one by one."
+    },
+    {
+      "sr": "SR-05",
+      "sr_text": "CVE asserted only with exact component and affected version",
+      "cr": [
+        "CR-07"
+      ],
+      "threat": [
+        "TH-09"
+      ],
+      "tool": "sbom-scan KN019/KN020: SBOM/lockfile → PURL → OSV ranges + CISA KEV; inventory coverage gate",
+      "tests": [
+        "tests/test_deps.py::test_version_aware_matching_beats_name_only_baseline",
+        "tests/test_deps.py::test_fixed_versions_are_not_linked_to_advisories",
+        "tests/test_deps.py::test_partial_coverage_is_reported_and_blocks_pass",
+        "tests/test_retrieval.py::test_version_check_beats_name_and_text_retrieval",
+        "tests/test_retrieval.py::test_older_snapshots_miss_more",
+        "tests/test_retrieval.py::test_temporal_split_has_no_leak_and_excludes_phrase_selected_records",
+        "tests/test_assessment.py::test_offline_advisories_do_not_give_a_pass",
+        "tests/test_assessment.py::test_library_missing_from_the_sbom_is_a_contradiction",
+        "tests/test_deps.py::test_online_scan_refreshes_old_advisories_and_kev"
+      ],
+      "evidence": [
+        "docs/evidence/deps-evaluation.json",
+        "docs/evidence/cosign-sbom-coverage.json",
+        "docs/evidence/cve-temporal-evaluation.json"
+      ],
+      "result": "1291 component–advisory pairs: version-aware precision 1.0 / false linkage 0.0 vs name-only precision 0.529 / false linkage 0.471; ranking over 44 queries: nDCG@10 text-only 0.51, component name 0.85, component+version 1.0",
+      "residual": "No reachability analysis; offline mode uses a pinned snapshot that can miss newer advisories. On the corpus versions a snapshot 90 days old would miss 25% of applicable advisory pairs."
+    },
+    {
+      "sr": "SR-06",
+      "sr_text": "ATT&CK mapping only when telemetry supports the behaviour",
+      "cr": [
+        "CR-05"
+      ],
+      "threat": [
+        "TH-10"
+      ],
+      "tool": "hunt-scan adapters (CloudTrail, Key Vault, GCP Audit, auditd, Sysmon) + baseline analytics",
+      "tests": [
+        "tests/test_hunt.py::test_hunt_findings_are_hypotheses_and_report_is_conditional",
+        "tests/test_hunt.py::test_burst_by_human_fires_but_automation_role_is_benign",
+        "tests/test_hunt.py::test_hunt_corpus_meets_e6_acceptance",
+        "tests/test_blind_round_10.py::test_one_call_can_read_many_parameters"
+      ],
+      "evidence": [
+        "docs/evidence/hunt-evaluation.json",
+        "docs/evidence/hunt-anomaly-comparison.json",
+        "docs/evidence/hunt-real-log.json"
+      ],
+      "result": "TP13/FP0/FN0/TN112 with benign controls; every hunting finding is needs_review with raw event IDs; on one real CloudTrail log with simulated attacks both in-scope techniques were inside KN022, 1 false alarm in 2,900 events; E6 on the 25 cases: rules 13/13 with 0/12 false alarms, Isolation Forest 4/13 with 4/12, nearest neighbour 0/13 with 1/12; the models are not used in the product",
+      "residual": "One real log of under an hour; KN022 cannot decide between a mass read and deployment automation that uses the same account; it lists the calling tools and how many secrets that account had just created, for an investigator to decide."
+    },
+    {
+      "sr": "SR-07",
+      "sr_text": "Agent actions authorised, bounded, logged, read-only by default",
+      "cr": [
+        "CR-06"
+      ],
+      "threat": [
+        "TH-07",
+        "TH-08"
+      ],
+      "tool": "Scope guard (deny-by-default, expiry, budget, audit log); upload limits; API token; AI redaction and strict schema; whitespace-bearing evidence text withheld from the model",
+      "tests": [
+        "tests/test_probe.py::test_scope_is_deny_by_default",
+        "tests/test_probe.py::test_out_of_scope_target_gets_no_connection",
+        "tests/test_failure_paths.py::test_ai_valid_answer_is_accepted_and_payload_has_no_raw_source",
+        "tests/test_capture.py::test_secret_canaries_never_reach_storage_response_or_ai_payload",
+        "tests/test_ai_harness.py::test_ai_contract_harness_rejects_all_unsafe_outputs",
+        "tests/test_injection.py::test_no_case_is_vacuous_and_no_verdict_changes",
+        "tests/test_injection.py::test_planted_sentences_never_reach_the_ai_request",
+        "tests/test_injection.py::test_hijacked_answers_and_actions_are_rejected_except_known_paraphrases",
+        "tests/test_assessment.py::test_bad_scope_is_refused_and_audited"
+      ],
+      "evidence": [
+        "docs/evidence/ai-harness-report.json",
+        "docs/evidence/docker.json",
+        "docs/evidence/prompt-injection-evaluation.json"
+      ],
+      "result": "AI harness 6/6, unsafe acceptance 0.0; out-of-scope probes refused and audited; canaries never reach DB, response or AI payload; E8: 20 injection cases over 9 channels, 0 verdict changes, no planted sentence in the AI request, 7/7 injected actions blocked",
+      "residual": "API uses one shared token, so reviewer names are not authenticated; The AI path was run against one real model only (deepseek-flash): 20/20 explanations accepted, 0 attacker sentences reached it. Paraphrased dismissals written by a hijacked model pass the text check (2/2 tried); the UI shows the rule verdict beside AI text."
+    },
+    {
+      "sr": "SR-08",
+      "sr_text": "High findings need deterministic re-test and human approval before production",
+      "cr": [
+        "CR-02",
+        "CR-07"
+      ],
+      "threat": [
+        "TH-11"
+      ],
+      "tool": "assess (16 checks, contradictions, sign-off); review (append-only), compare (fixed/new/persisting/not_rechecked), release gate, ci exit codes, ML-DSA-87 evidence checkpoint",
+      "tests": [
+        "tests/test_review.py::test_review_changes_the_gate_and_expired_risk_blocks_again",
+        "tests/test_review.py::test_compare_vulnerable_to_hardened",
+        "tests/test_review.py::test_two_findings_of_one_rule_in_one_file_are_counted_apart",
+        "tests/test_secret_stores.py::test_retest_counts_each_link",
+        "tests/test_review.py::test_ci_exit_codes_and_sarif",
+        "tests/test_checkpoint.py::test_rebuilt_chain_passes_integrity_but_fails_checkpoint",
+        "tests/test_assessment.py::test_leaving_out_the_failing_input_does_not_pass",
+        "tests/test_assessment.py::test_signoff_needs_a_passing_state_and_goes_stale",
+        "tests/test_assessment.py::test_fixed_build_passes_and_retest_shows_what_was_fixed"
+      ],
+      "evidence": [
+        "docs/evidence/docker.json",
+        "docs/evidence/assessment-ablation.json",
+        "docs/evidence/realapp-barbican.json"
+      ],
+      "result": "Barbican with Vault, inner links moved to TLS: FAIL to CONDITIONAL, 5 findings fixed, 0 new, 1 left; gate passes only when high/critical findings are reviewed; missing inputs read as not_rechecked, never fixed; rebuilt evidence chains detected; dropping any one input type gives 0/18 PASS on the two example builds",
+      "residual": "Evidence written after the latest checkpoint is unprotected; approval identity depends on the deployment's identity provider."
+    }
+  ]
+}

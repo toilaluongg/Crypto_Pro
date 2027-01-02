@@ -1,0 +1,18 @@
+# Phạm vi được phép probe (deny-by-default). Chỉ dùng cho hệ thống bạn sở hữu hoặc có văn bản
+# cho phép kiểm thử. Mọi kết nối (cho phép hay bị từ chối) đều được ghi vào audit log.
+name: staging-securevault
+authorized_by: "Chủ hệ thống staging — ticket SEC-2026-014"
+expires_at: 2027-03-31T23:59:59Z
+rate_limit_per_second: 2      # tối đa 2 kết nối/giây
+timeout_seconds: 5
+max_connections: 64           # ngân sách kết nối cho một lần chạy
+targets:
+  - host: staging.securevault.internal   # tên miền phải khớp chính xác
+    ports: [443, 8443]
+    protocols: [tls]
+  - host: 10.20.30.0/28                  # CIDR tối đa 1024 địa chỉ
+    ports: [22]
+    protocols: [ssh]
+  - host: 127.0.0.1
+    ports: [8443, 2222]
+    protocols: [tls, ssh]

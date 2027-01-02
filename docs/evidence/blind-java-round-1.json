@@ -1,0 +1,299 @@
+{
+  "title": "Đo mù bộ phân tích Java, vòng JV-1",
+  "protocol": "blind-java-protocol.json",
+  "protocol_commit": "e8a591876dfabae3cb17ea6da70d3b38bc19564f",
+  "frozen_source_sha256": "d7b96cca021eb9ffd501e267b77883c012ae10d384e5ff9aeee2256c39b01fa4",
+  "sample": {
+    "packages": 300,
+    "looked_at": 4160,
+    "java_files": 87071,
+    "list_sha256": "0088038c0ed3c59589f591f6d7ce3c5091c2ae705a0f8dff5a5b457a02af881c"
+  },
+  "scan": {
+    "crashed_packages": 1,
+    "files_not_read_out_of_budget": 6020,
+    "files_with_syntax_errors": 29,
+    "slowest_seconds": 43.86,
+    "findings": {
+      "product/informational": 136,
+      "product/likely": 36,
+      "product/unproven": 113,
+      "test/informational": 5,
+      "tooling/informational": 3,
+      "tooling/unproven": 16
+    }
+  },
+  "precision": {
+    "judged_likely_and_unproven": 149,
+    "described_correctly": {
+      "hits": 106,
+      "total": 149,
+      "rate": 0.711,
+      "wilson_95": [
+        0.634,
+        0.778
+      ],
+      "bootstrap_by_package_95": [
+        0.581,
+        0.815
+      ],
+      "packages": 56
+    },
+    "real_weakness": {
+      "hits": 27,
+      "total": 149,
+      "rate": 0.181,
+      "wilson_95": [
+        0.128,
+        0.251
+      ],
+      "bootstrap_by_package_95": [
+        0.099,
+        0.27
+      ],
+      "packages": 56
+    },
+    "by_class": {
+      "likely": {
+        "described_correctly": {
+          "hits": 6,
+          "total": 36,
+          "rate": 0.167,
+          "wilson_95": [
+            0.079,
+            0.319
+          ],
+          "bootstrap_by_package_95": [
+            0.049,
+            0.333
+          ],
+          "packages": 27
+        },
+        "real_weakness": {
+          "hits": 3,
+          "total": 36,
+          "rate": 0.083,
+          "wilson_95": [
+            0.029,
+            0.218
+          ],
+          "bootstrap_by_package_95": [
+            0.0,
+            0.216
+          ],
+          "packages": 27
+        }
+      },
+      "unproven": {
+        "described_correctly": {
+          "hits": 100,
+          "total": 113,
+          "rate": 0.885,
+          "wilson_95": [
+            0.813,
+            0.932
+          ],
+          "bootstrap_by_package_95": [
+            0.773,
+            0.964
+          ],
+          "packages": 41
+        },
+        "real_weakness": {
+          "hits": 24,
+          "total": 113,
+          "rate": 0.212,
+          "wilson_95": [
+            0.147,
+            0.297
+          ],
+          "bootstrap_by_package_95": [
+            0.117,
+            0.321
+          ],
+          "packages": 41
+        }
+      }
+    },
+    "informational_sample_described_correctly": {
+      "hits": 47,
+      "total": 50,
+      "rate": 0.94,
+      "wilson_95": [
+        0.838,
+        0.979
+      ],
+      "bootstrap_by_package_95": [
+        0.857,
+        1.0
+      ],
+      "packages": 31
+    },
+    "wrong_by_reason": {
+      "KEY_CONSTANT": 33,
+      "KEYSTORE_PASSWORD_CONSTANT": 3,
+      "IV_CONSTANT": 2,
+      "PASSWORD_CONSTANT": 2,
+      "SEED_CONSTANT": 1,
+      "NONCE_CONSTANT": 1,
+      "KEY_FROM_PRNG": 1
+    },
+    "verdicts_sha256": "3e7b115e79e92880eb1802423cc38a08afdd1cc35c37cb82c0349908411431c4"
+  },
+  "recall_planted": {
+    "labels": {
+      "token": 45,
+      "other": 66,
+      "nonce": 34,
+      "salt": 21,
+      "key": 20
+    },
+    "labels_sha256_before_run": "1afb4f1020acaccd094dd65ba688bbde08e19d600ddc8a7e6b3b1d5593b27672",
+    "zeros": {
+      "in_scope_key_and_nonce": {
+        "hits": 25,
+        "total": 54,
+        "rate": 0.463,
+        "wilson_95": [
+          0.337,
+          0.594
+        ],
+        "bootstrap_by_package_95": [
+          0.327,
+          0.617
+        ],
+        "packages": 40
+      },
+      "key": {
+        "hits": 4,
+        "total": 20,
+        "rate": 0.2,
+        "wilson_95": [
+          0.081,
+          0.416
+        ],
+        "bootstrap_by_package_95": [
+          0.048,
+          0.412
+        ],
+        "packages": 17
+      },
+      "nonce": {
+        "hits": 21,
+        "total": 34,
+        "rate": 0.618,
+        "wilson_95": [
+          0.45,
+          0.761
+        ],
+        "bootstrap_by_package_95": [
+          0.457,
+          0.781
+        ],
+        "packages": 28
+      },
+      "salt_separate": {
+        "hits": 2,
+        "total": 21,
+        "rate": 0.095,
+        "wilson_95": [
+          0.027,
+          0.289
+        ],
+        "bootstrap_by_package_95": [
+          0.0,
+          0.25
+        ],
+        "packages": 20
+      },
+      "token_separate": {
+        "hits": 0,
+        "total": 45,
+        "rate": 0.0,
+        "wilson_95": [
+          0.0,
+          0.079
+        ],
+        "bootstrap_by_package_95": [
+          0.0,
+          0.0
+        ],
+        "packages": 37
+      }
+    },
+    "random": {
+      "in_scope_key_and_nonce": {
+        "hits": 30,
+        "total": 54,
+        "rate": 0.556,
+        "wilson_95": [
+          0.424,
+          0.68
+        ],
+        "bootstrap_by_package_95": [
+          0.418,
+          0.704
+        ],
+        "packages": 40
+      },
+      "key": {
+        "hits": 8,
+        "total": 20,
+        "rate": 0.4,
+        "wilson_95": [
+          0.219,
+          0.613
+        ],
+        "bootstrap_by_package_95": [
+          0.158,
+          0.64
+        ],
+        "packages": 17
+      },
+      "nonce": {
+        "hits": 22,
+        "total": 34,
+        "rate": 0.647,
+        "wilson_95": [
+          0.479,
+          0.785
+        ],
+        "bootstrap_by_package_95": [
+          0.5,
+          0.794
+        ],
+        "packages": 28
+      },
+      "salt_separate": {
+        "hits": 2,
+        "total": 21,
+        "rate": 0.095,
+        "wilson_95": [
+          0.027,
+          0.289
+        ],
+        "bootstrap_by_package_95": [
+          0.0,
+          0.25
+        ],
+        "packages": 20
+      },
+      "token_separate": {
+        "hits": 0,
+        "total": 45,
+        "rate": 0.0,
+        "wilson_95": [
+          0.0,
+          0.079
+        ],
+        "bootstrap_by_package_95": [
+          0.0,
+          0.0
+        ],
+        "packages": 37
+      }
+    }
+  },
+  "judge": "Bên làm công cụ, chưa phải người chấm độc lập",
+  "withheld": "Tên gói và vị trí của điểm yếu không ghi ở đây"
+}
