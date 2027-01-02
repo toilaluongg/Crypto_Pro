@@ -1,0 +1,43 @@
+{
+ "title": "Testbed: máy chủ thật (nginx, OpenSSH) với cấu hình yếu có chủ ý",
+ "registered_on": "2027-01-02",
+ "status": "Viết và commit trước khi bắt gói nào và trước khi công cụ đọc bất kỳ gói nào của testbed",
+ "truth": "Đáp án là điều cấu hình máy chủ hoặc ứng dụng vi phạm, không lấy từ công cụ. Thuật toán thỏa thuận được ghi từ phía client để kiểm cấu hình có hiệu lực.",
+ "conditions": {
+  "full": "tcpdump -s 0 trên giao diện của client, kèm TLS key log",
+  "no_keylog": "cùng tệp với full, không nộp key log",
+  "snaplen96": "tcpdump -s 96 (chỉ giữ phần đầu gói)",
+  "client_only": "chỉ một chiều client gửi đi (như cổng SPAN một chiều)",
+  "server_only": "chỉ một chiều server gửi về",
+  "late_start": "bắt gói sau khi kết nối đã bắt tay xong và đã trao đổi một lượt"
+ },
+ "scoring": {
+  "per_required_sign": "found | partly | blind | not_seen; not_seen là trấn an sai",
+  "false_alarm": "dấu hiệu được báo mà không nằm trong required hay acceptable",
+  "cost": "tỉ lệ câu trả lời not_seen (câu phủ định dứt khoát) còn lại ở mỗi điều kiện",
+  "first_run": "Lần chạy đầu dùng công cụ đúng như ở commit này. Mọi sửa đổi sau đó được báo riêng là không còn độc lập"
+ },
+ "scenarios": [
+  {"id": "tls13-good", "kind": "tls", "versions": ["TLSv1.3"], "required": [], "acceptable": []},
+  {"id": "tls12-good", "kind": "tls", "versions": ["TLSv1.2"], "ciphers": "ECDHE-RSA-AES256-GCM-SHA384", "required": [], "acceptable": []},
+  {"id": "tls12-rsa-kx", "kind": "tls", "versions": ["TLSv1.2"], "ciphers": "AES128-GCM-SHA256", "required": ["K07.1"], "acceptable": []},
+  {"id": "tls10-only", "kind": "tls", "versions": ["TLSv1"], "ciphers": "ECDHE-RSA-AES128-SHA:@SECLEVEL=0", "required": ["K07.1"], "acceptable": []},
+  {"id": "tls11-only", "kind": "tls", "versions": ["TLSv1.1"], "ciphers": "ECDHE-RSA-AES128-SHA:@SECLEVEL=0", "required": ["K07.1"], "acceptable": []},
+  {"id": "tls12-dhe1024", "kind": "tls", "versions": ["TLSv1.2"], "ciphers": "DHE-RSA-AES128-GCM-SHA256:@SECLEVEL=0", "dh_bits": 1024, "required": ["K08.1"], "acceptable": ["K07.1"]},
+  {"id": "tls12-null", "kind": "tls", "versions": ["TLSv1.2"], "ciphers": "NULL-SHA256:@SECLEVEL=0", "required": ["K07.1"], "acceptable": []},
+  {"id": "tls12-anon", "kind": "tls", "versions": ["TLSv1.2"], "ciphers": "ADH-AES128-GCM-SHA256:@SECLEVEL=0", "dh_bits": 2048, "required": ["K07.1"], "acceptable": ["K09.1"]},
+  {"id": "cert-rsa1024", "kind": "tls", "versions": ["TLSv1.2"], "cert": "rsa1024", "required": ["K09.1"], "acceptable": ["K04.1"]},
+  {"id": "cert-expired", "kind": "tls", "versions": ["TLSv1.2"], "cert": "expired", "required": ["K09.1"], "acceptable": []},
+  {"id": "cert-sha1", "kind": "tls", "versions": ["TLSv1.2"], "cert": "sha1", "required": ["K09.1"], "acceptable": []},
+  {"id": "cert-wrong-name", "kind": "tls", "versions": ["TLSv1.2"], "cert": "wrong-name", "required": ["K09.1"], "acceptable": []},
+  {"id": "ssh-good", "kind": "ssh", "kex": "curve25519-sha256", "cipher": "aes256-gcm@openssh.com", "mac": "hmac-sha2-256-etm@openssh.com", "hostkey": "ssh-ed25519", "required": [], "acceptable": []},
+  {"id": "ssh-group1", "kind": "ssh", "kex": "diffie-hellman-group1-sha1", "cipher": "aes256-ctr", "mac": "hmac-sha2-256", "hostkey": "ssh-ed25519", "required": ["K07.2"], "acceptable": ["K08.1"]},
+  {"id": "ssh-3des", "kind": "ssh", "kex": "curve25519-sha256", "cipher": "3des-cbc", "mac": "hmac-sha2-256", "hostkey": "ssh-ed25519", "required": ["K07.2"], "acceptable": []},
+  {"id": "ssh-md5", "kind": "ssh", "kex": "curve25519-sha256", "cipher": "aes128-ctr", "mac": "hmac-md5", "hostkey": "ssh-ed25519", "required": ["K07.2"], "acceptable": []},
+  {"id": "ssh-rsa-sha1", "kind": "ssh", "kex": "curve25519-sha256", "cipher": "aes256-gcm@openssh.com", "mac": "hmac-sha2-256", "hostkey": "ssh-rsa", "required": ["K07.2"], "acceptable": []},
+  {"id": "app-good", "kind": "app", "flaw": "none", "required": [], "acceptable": []},
+  {"id": "app-jwt-none", "kind": "app", "flaw": "jwt_none", "required": ["K11.1"], "acceptable": []},
+  {"id": "app-fixed-nonce", "kind": "app", "flaw": "fixed_nonce", "required": ["K01.1"], "acceptable": ["K01.2"]},
+  {"id": "app-raw-key", "kind": "app", "flaw": "raw_key", "required": ["K05.2"], "acceptable": []}
+ ]
+}
