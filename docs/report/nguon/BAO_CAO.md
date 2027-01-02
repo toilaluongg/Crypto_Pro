@@ -75,35 +75,45 @@ Một số nội dung của môn học không thể thấy từ dữ liệu, nê
 
 # 3. Tấn công và chứng minh
 
-Mỗi tấn công gồm hai hàm. Hàm `find` đi tìm bí mật. Hàm `check` nhận bí mật đó và dữ liệu gốc, rồi kiểm một đẳng thức. Kết luận chỉ được đưa ra khi `check` chấp nhận. Chương này trình bày sáu tấn công tiêu biểu. Phụ lục A liệt kê đủ 27.
+Mỗi tấn công gồm hai hàm. Hàm `find` đi tìm bí mật. Hàm `check` nhận bí mật đó và dữ liệu gốc, rồi kiểm một đẳng thức. Kết luận chỉ được đưa ra khi `check` chấp nhận. Chương này đi theo thứ tự các tuần học. Phụ lục A liệt kê đủ 27 lỗi theo năm bước.
 
-## 3.1. ECDSA lặp nonce
+## 3.1. Mã cổ điển và mã dòng
 
-Với khóa riêng `d`, mỗi chữ ký cần một số `k` mới:
+**Vigenère.** Nếu khóa dài `L` thì các chữ cách nhau `L` vị trí dùng chung một phép dịch. Chương trình thử từng `L` và đo chỉ số trùng khớp của mỗi cột. Chữ ngẫu nhiên cho khoảng 0,038, còn tiếng Anh cho khoảng 0,066. Khi `L` đúng, so tần suất chữ cái sẽ tìm ra từng chữ của khóa. XOR với khóa lặp bị phá theo cùng cách, chỉ khác là bảng chữ có 256 giá trị.
 
-$$r = ([k]G)_x \bmod n, \qquad s = k^{-1}(z + rd) \bmod n$$
+**Dùng lại keystream.** Mã dòng tính `C = P ⊕ Z`. Hai bản mã cùng `Z` cho:
 
-Hai chữ ký cùng `k` thì cùng `r`. Lấy hiệu hai phương trình:
+$$C_1 \oplus C_2 = P_1 \oplus P_2$$
 
-$$k = \frac{z_1 - z_2}{s_1 - s_2} \bmod n, \qquad d = \frac{s_1 k - z_1}{r} \bmod n$$
+Khóa biến mất khỏi phương trình. Biết `P₁` là đọc được `P₂`, dù khóa dài bao nhiêu. CTR, GCM và ChaCha20 đều là mã dòng, nên lỗi này áp dụng cho cả ba khi lặp nonce.
 
-**Chứng minh:** `[d]G = Q`, với `Q` là khóa công khai đã cho. Chữ ký `(r, n − s)` cũng hợp lệ, nên chương trình thử cả hai dấu của `s`.
+**Độ lệch của RC4.** Byte thứ hai của keystream RC4 bằng 0 với xác suất khoảng 1/128, gấp đôi mức ngẫu nhiên [20]. Khi cùng một bản rõ được mã hóa dưới nhiều khóa, giá trị xuất hiện nhiều nhất ở byte thứ hai của bản mã chính là byte thứ hai của bản rõ. Đây là lỗi của thuật toán, nên đổi khóa thường xuyên không sửa được.
 
-**Ca gần giống:** nhiều chữ ký có `r` khác nhau, hoặc cùng `r` nhưng là cùng một chữ ký được ghi hai lần.
+## 3.2. Chế độ của mã khối
 
-## 3.2. ECDSA có nonce ngắn
+**ECB.** Cùng khối rõ cho cùng khối mã, nên cấu trúc của bản rõ lộ ra. **CBC lặp IV.** Hai bản tin có phần đầu giống nhau cho các khối mã đầu giống nhau. Ở cả hai trường hợp, AES không hề bị phá. Chế độ vận hành đã làm mất tính không phân biệt được.
 
-Nếu các bit cao của mọi `k` đều bằng 0 thì không có cặp `r` nào trùng, và mắt thường không thấy gì. Từ mỗi chữ ký:
+**Padding oracle** [18]. Khi giải mã CBC:
 
-$$k_i = t_i d + u_i \bmod n, \qquad t_i = s_i^{-1} r_i, \quad u_i = s_i^{-1} z_i$$
+$$P_i = D_K(C_i) \oplus C_{i-1}$$
 
-Mỗi `k` nhỏ bất thường, nên bộ số này tương ứng với một vector ngắn trong một lưới. Thuật toán LLL tìm vector đó và cho ra `d` [16]. Phép chứng minh vẫn là `[d]G = Q`.
+Kẻ tấn công thay `C` của khối trước bằng giá trị tự chọn. Máy chủ chỉ cần để lộ "đệm đúng" hay "đệm sai" là đủ để tìm từng byte của `D_K(C_i)`, mỗi byte tối đa 256 lần hỏi. Một khối 16 byte tốn nhiều nhất 4.096 lần hỏi, so với 2¹²⁸ khóa.
 
-## 3.3. AES-GCM lặp nonce
+**Chứng minh:** từ nhật ký hỏi đáp, chương trình dựng lại `D_K(C_i)`, rồi kiểm rằng giá trị này giải thích đúng **mọi** câu trả lời trong nhật ký.
 
-Tag của GCM là một đa thức tính tại khóa xác thực `H` trên trường `GF(2^128)`, cộng với một mặt nạ chỉ phụ thuộc nonce. Hai bản tin cùng nonce có cùng mặt nạ. Cộng hai tag lại, mặt nạ biến mất và còn một đa thức nhận `H` làm nghiệm [17].
+## 3.3. Mã hóa có xác thực khi lặp nonce
 
-**Chứng minh:** tìm các nghiệm, rồi dùng một bản tin thứ ba cùng nonce để kiểm. Nếu `H` đoán được tính đúng tag của bản tin thứ ba thì nó là khóa thật. Với `H`, kẻ tấn công giả được tag.
+**AES-GCM.** Tag là một đa thức tính tại khóa xác thực `H` trên trường `GF(2^128)`, cộng với một mặt nạ chỉ phụ thuộc khóa và nonce. Hai bản tin cùng nonce có cùng mặt nạ. Cộng hai tag lại, mặt nạ biến mất:
+
+$$T_1 \oplus T_2 = \mathrm{GHASH}_H(A_1, C_1) \oplus \mathrm{GHASH}_H(A_2, C_2)$$
+
+`H` là một nghiệm của phương trình này [17]. Một phương trình có thể có nhiều nghiệm, nên một cặp bản tin chưa đủ để kết luận.
+
+**Chứng minh:** `H` phải dự đoán đúng tag của thêm ít nhất một bản tin khác. Với `H`, kẻ tấn công giả được tag. Vì vậy NIST yêu cầu nonce của GCM không được lặp dưới một khóa [22].
+
+**ChaCha20-Poly1305.** Mỗi nonce sinh một khóa dùng một lần `(r, s)`, và tag là một đa thức tính tại `r` theo modulo `2^130 − 5`, cộng `s`. Lặp nonce là lặp `(r, s)`. Trừ hai tag sẽ loại `s` và còn một phương trình theo `r`. Một `r` hợp lệ phải có 22 bit bằng 0 ở các vị trí định trước, nên hầu hết nghiệm sai bị loại ngay.
+
+Hai trường hợp khác nhau ở mức thiệt hại. `H` của GCM dùng chung cho mọi nonce dưới khóa đó, còn `(r, s)` chỉ dùng cho một nonce. Lặp nonce một lần với GCM vì thế nặng hơn.
 
 ## 3.4. RSA
 
@@ -118,25 +128,77 @@ Có sáu lỗi RSA, mỗi lỗi vỡ một giả định khác nhau:
 
 **Chứng minh:** `p · q = n`, hoặc `mᵉ mod n = c`.
 
-## 3.5. Mở rộng độ dài
+Không lỗi nào trong số này phân tích được một modulus tổng quát. Chúng dùng được vì khóa có thêm một quan hệ mà RSA không lường trước.
 
-Với SHA-256, kết quả băm chính là trạng thái trong sau khối cuối. Ai có `H(K ‖ M)` và độ dài của `K` thì băm tiếp được. Trong dữ liệu, lỗi này để lại hai yêu cầu: `M` với tag thật, và `M ‖ đệm ‖ M′` với tag giả.
+## 3.5. Logarit rời rạc
 
-**Chứng minh:** nạp tag thứ nhất làm trạng thái trong, băm tiếp `M′`, và được đúng tag thứ hai. Điều này không xảy ra với HMAC.
+**Diffie–Hellman trên nhóm trơn.** Nếu `p − 1` chỉ có thừa số nguyên tố nhỏ thì bài toán tách ra. Pohlig–Hellman giải `a` theo modulo từng thừa số, rồi ghép lại bằng định lý số dư Trung Hoa. Chi phí phụ thuộc vào thừa số lớn nhất của `p − 1`, không phụ thuộc vào độ dài của `p`. Chương trình nhận các nhóm có mọi thừa số nhỏ hơn 2¹⁶. **Chứng minh:** `gᵃ = A mod p`.
 
-## 3.6. Chứng chỉ
+**ElGamal lặp k.** Hai chữ ký cùng `k` cho một phương trình tuyến tính theo `k`, rồi một phương trình theo khóa `x`, đều modulo `p − 1`. Khác với ECDSA, `p − 1` là số chẵn nên phép chia có thể không duy nhất. Chương trình thử mọi nghiệm và giữ nghiệm có `gˣ = y`.
 
-Chữ ký đúng chưa đủ để tin một chứng chỉ. Chương trình kiểm chữ ký từng mắt xích, thời hạn, tên máy chủ trong SAN, mục đích sử dụng (EKU), và quyền cấp chứng chỉ. Kết quả dùng mã lỗi của OpenSSL: 7, 10, 20, 26, 62, 79. Bộ kiểm thử dùng cả các chứng chỉ của NIST PKITS [24].
+## 3.6. ECDSA
 
-## 3.7. Chứng minh nói lên điều gì
+Với khóa riêng `d`, mỗi chữ ký cần một số `k` mới:
+
+$$r = ([k]G)_x \bmod n, \qquad s = k^{-1}(z + rd) \bmod n$$
+
+**Lặp k.** Hai chữ ký cùng `k` thì cùng `r`. Lấy hiệu hai phương trình:
+
+$$k = \frac{z_1 - z_2}{s_1 - s_2} \bmod n, \qquad d = \frac{s_1 k - z_1}{r} \bmod n$$
+
+**Chứng minh:** `[d]G = Q`, với `Q` là khóa công khai đã cho. Chữ ký `(r, n − s)` cũng hợp lệ, nên chương trình thử cả hai dấu của `s`. **Ca gần giống:** nhiều chữ ký có `r` khác nhau, hoặc cùng `r` nhưng là cùng một chữ ký được ghi hai lần.
+
+**k bị ngắn.** Nếu các bit cao của mọi `k` đều bằng 0 thì không có cặp `r` nào trùng, và mắt thường không thấy gì. Từ mỗi chữ ký:
+
+$$k_i = t_i d + u_i \bmod n, \qquad t_i = s_i^{-1} r_i, \quad u_i = s_i^{-1} z_i$$
+
+Mỗi `k` nhỏ bất thường, nên bộ số này tương ứng với một vector ngắn trong một lưới. Thuật toán LLL tìm vector đó và cho ra `d` [16]. Với P-256, khi nửa cao của `k` bằng 0 thì chương trình chỉ dùng bốn chữ ký. Phép chứng minh vẫn là `[d]G = Q`.
+
+**Hai chữ ký cho một giao dịch.** Ai cũng đổi được `(r, s)` thành `(r, n − s)` mà không cần khóa. Khóa vẫn an toàn. Lỗi nằm ở hệ thống dùng chữ ký làm mã định danh của giao dịch.
+
+## 3.7. Hàm băm và xác thực
+
+**Mở rộng độ dài.** Với SHA-256, kết quả băm chính là trạng thái trong sau khối cuối. Ai có `H(K ‖ M)` và độ dài của `K` thì băm tiếp được. Trong dữ liệu, lỗi này để lại hai yêu cầu: `M` với tag thật, và `M ‖ đệm ‖ M′` với tag giả. **Chứng minh:** nạp tag thứ nhất làm trạng thái trong, băm tiếp `M′`, và được đúng tag thứ hai. Điều này không xảy ra với HMAC.
+
+**CRC thay cho MAC.** CRC không có khóa, nên ai cũng tính được tag. Chương trình tính lại CRC-32 và đối chiếu mọi tag.
+
+**Cây Merkle nhân đôi lá.** Bitcoin nhân đôi nút cuối khi một tầng có số nút lẻ. Vì vậy hai danh sách giao dịch khác nhau có thể cho cùng một gốc, mà không cần tìm va chạm của SHA-256. Lỗi nằm ở cách mã hóa cây, không nằm ở hàm băm.
+
+## 3.8. JWT, chứng chỉ và hậu lượng tử
+
+**JWT nhầm thuật toán.** Token tự khai thuật toán dùng để kiểm nó. Nếu máy chủ tin lời khai này, kẻ tấn công đổi RS256 thành HS256 và dùng khóa công khai làm khóa HMAC. **JWT có khóa yếu.** HMAC vẫn an toàn, nhưng khóa là một từ đoán được. Chỉ cần một token là thử được khóa ngoại tuyến.
+
+**Chứng chỉ.** Chữ ký đúng chưa đủ để tin một chứng chỉ. Chương trình kiểm chữ ký từng mắt xích, thời hạn, tên máy chủ trong SAN, mục đích sử dụng (EKU), và quyền cấp chứng chỉ. Kết quả dùng mã lỗi của OpenSSL: 7, 10, 20, 26, 62, 79. Bộ kiểm thử dùng cả các chứng chỉ của NIST PKITS [24].
+
+**Chứng chỉ hậu lượng tử, trao khóa cổ điển.** Chữ ký ML-DSA bảo vệ danh tính. Khóa phiên lại đến từ phần trao khóa. Nếu phần đó chỉ dùng X25519, kẻ nghe lén có thể lưu lưu lượng hôm nay và giải mã khi có máy tính lượng tử đủ lớn. Muốn bảo vệ bí mật, phần trao khóa phải có ML-KEM [23].
+
+## 3.9. Chứng minh nói lên điều gì
 
 **Đã chứng minh** nghĩa là đẳng thức đúng với các cột đã chọn. Xác suất để một đẳng thức như `[d]G = Q` đúng do tình cờ là không đáng kể. Ba chỗ yếu hơn:
 
-- **RC4** [20] dựa vào thống kê, với ngưỡng 10⁻⁵ cho mỗi lần thử. Nó cũng bỏ sót khoảng 2% ca lỗi.
-- **Vigenère và XOR lặp khóa** dựa vào việc bản rõ tìm được là văn bản đọc được.
+- **RC4** dựa vào thống kê, với ngưỡng 10⁻⁵ cho mỗi lần thử. Nó cũng bỏ sót khoảng 2% ca lỗi.
+- **Vigenère, XOR lặp khóa và dùng lại keystream** dựa vào việc bản rõ tìm được là văn bản đọc được.
 - **Chứng chỉ, JWT và trao khóa** là kiểm tra quy tắc. Kết luận đúng hay sai phụ thuộc vào việc chọn đúng cột: nếu lấy chứng chỉ trung gian làm chứng chỉ máy chủ thì tên máy chủ dĩ nhiên không khớp.
 
+Chiều ngược lại không đúng. "Không thấy lỗi" chỉ có nghĩa là 27 tấn công này không thành công trên dữ liệu này, không có nghĩa là hệ thống an toàn.
+
 Chương trình không in khóa tìm được. Nó chỉ in phép kiểm, ví dụ "giải ra khóa d và [d]G = Q".
+
+## 3.10. Lỗi nằm ở tầng nào, và sửa thế nào
+
+Xếp 27 lỗi theo bảy tầng của môn học cho thấy phần lớn không nằm ở thuật toán.
+
+**Bảng 3.** 27 lỗi theo tầng cần sửa.
+
+| Tầng | Số lỗi | Giả định chung bị vỡ | Nguyên tắc sửa |
+|---|---|---|---|
+{{layer_table()}}
+
+Ba điều rút ra:
+
+- **Nonce là tầng có nhiều lỗi nhất.** Cùng một sai lầm, lặp một giá trị phải dùng một lần, cho hậu quả khác nhau: lộ quan hệ giữa các bản rõ với mã dòng, mất toàn vẹn với GCM và Poly1305, mất khóa ký với ElGamal và ECDSA. Mất khóa ký là nặng nhất, vì kẻ tấn công ký được mọi thông điệp về sau.
+- **Tăng độ dài khóa hiếm khi sửa được lỗi.** Nó chỉ giúp khi chính khóa quá ngắn hoặc đoán được, như Vigenère, XOR lặp khóa và JWT có khóa yếu. AES-256 lặp nonce vẫn hỏng giống AES-128, và RSA-4096 chung số nguyên tố vẫn bị phân tích bằng một phép `gcd`.
+- **Thiết kế tốt loại bỏ khả năng dùng sai.** RFC 6979 [21] tính nonce của chữ ký từ khóa và thông điệp, nên không cần bộ sinh ngẫu nhiên khi ký. AES-GCM-SIV giữ được tính xác thực khi lặp nonce, và chỉ lộ việc hai bản tin giống hệt nhau. TLS 1.3 bỏ hẳn CBC và trao khóa RSA.
 
 # 4. Thiết kế hệ thống
 
@@ -200,7 +262,7 @@ Mỗi ca được tạo bằng phép toán thật: sinh khóa, ký, mã hóa, r�
 
 Mỗi loại lỗi có **ca gần giống**. Đó là dữ liệu cùng dạng nhưng không lỗi, và nhiều ca cố ý gây nhầm: cùng nonce nhưng khác khóa, RSA `e = 3` nhưng có đệm ngẫu nhiên, HMAC trên bản tin trông như đã bị nối thêm. Không có các ca này, mô hình chỉ cần nhận ra "đây là chữ ký ECDSA" là đủ điểm.
 
-**Bảng 3.** Các tập dữ liệu.
+**Bảng 4.** Các tập dữ liệu.
 
 | Tập | Số ca | Ca lỗi | Khác tập huấn luyện ở đâu |
 |---|---|---|---|
@@ -210,7 +272,7 @@ Mọi ca trong T1, T2 và T3 đều đã được chạy tấn công với đún
 
 ## 5.2. Huấn luyện
 
-**Bảng 4.** Cấu hình huấn luyện.
+**Bảng 5.** Cấu hình huấn luyện.
 
 | Mục | Giá trị |
 |---|---|
@@ -226,7 +288,7 @@ Hàm mất mát chỉ tính trên phần trả lời. Trong tập huấn luyện
 
 ## 6.1. Bảy cách được so
 
-**Bảng 5.** Các cách được so trên cùng dữ liệu.
+**Bảng 6.** Các cách được so trên cùng dữ liệu.
 
 | Cách | Mô tả |
 |---|---|
@@ -257,7 +319,7 @@ Mỗi lỗi gồm năm dòng, theo thứ tự: tài sản cần bảo vệ, năn
 
 # Phụ lục B. Đề tài và 15 tuần học
 
-**Bảng 11.** Nội dung từng tuần được đưa vào công cụ tới đâu.
+**Bảng 13.** Nội dung từng tuần được đưa vào công cụ tới đâu.
 
 | Tuần | Nội dung | Có trong công cụ | Ngoài phạm vi, và lý do |
 |---|---|---|---|

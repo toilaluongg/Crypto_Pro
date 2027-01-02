@@ -37,8 +37,8 @@ PROVED_BY = {
     "rc4_bias": "Kiểm định tần số Z₂",
     "ecb_pattern": "Khối bản mã trùng nhau",
     "cbc_iv_reuse": "Cùng IV, cùng khối đầu",
-    "gcm_nonce_reuse": "H tính đúng tag thứ ba",
-    "chacha_nonce_reuse": "(r, s) tính đúng tag thứ ba",
+    "gcm_nonce_reuse": "H tính đúng tag của bản tin khác",
+    "chacha_nonce_reuse": "(r, s) tạo lại đúng hai tag",
     "padding_oracle": "Bản rõ từ các câu trả lời",
     "rsa_close_primes": "p · q = n",
     "rsa_shared_prime": "gcd chia hết cả hai n",
@@ -121,6 +121,43 @@ def failure_table() -> str:
             for f in sorted(CATALOG.values(), key=lambda f: f.week)
         ]
     )
+
+
+LAYERS = {
+    "Nonce": (
+        "Giá trị dùng một lần thì không lặp và không đoán được",
+        "Bộ đếm lưu bền, RFC 6979, hoặc AES-GCM-SIV",
+    ),
+    "Giữ khóa": (
+        "Khóa ngẫu nhiên, riêng cho từng bên",
+        "Sinh khóa bằng CSPRNG đủ entropy, thay khóa đã lộ",
+    ),
+    "Toán học": ("Bài toán nền tảng là khó", "Dùng thuật toán, chế độ và nhóm chuẩn hiện hành"),
+    "Hàm băm": (
+        "Giá trị băm gắn với khóa và với đúng một dữ liệu",
+        "HMAC hoặc KMAC; gắn nhãn lá và nút của cây",
+    ),
+    "Ngữ nghĩa giao thức": (
+        "Hai bên hiểu giống nhau về thuật toán và danh tính",
+        "Ghim thuật toán, kiểm đủ các bước của chứng chỉ",
+    ),
+    "Mã hóa biểu diễn": (
+        "Mỗi giá trị có đúng một cách biểu diễn hợp lệ",
+        "OAEP, PSS, quy tắc low-s",
+    ),
+    "Cài đặt": (
+        "Chương trình không để lộ gì ngoài kết quả",
+        "Kiểm MAC trước khi giải mã, kiểm lại chữ ký",
+    ),
+}
+
+
+def layer_table() -> str:
+    def count(layer: str) -> int:
+        return sum(f.steps[4].startswith(f"Tầng {layer}") for f in CATALOG.values())
+
+    assert sum(map(count, LAYERS)) == len(CATALOG)
+    return table([[x, count(x), *LAYERS[x]] for x in sorted(LAYERS, key=count, reverse=True)])
 
 
 def data_table() -> str:
