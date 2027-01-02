@@ -1,0 +1,340 @@
+{
+ "captured_on": "2027-01-02",
+ "software": {
+  "nginx": "nginx version: nginx/1.24.0 (Ubuntu)",
+  "ssh": "OpenSSH_9.6p1 Ubuntu-3ubuntu13.20, OpenSSL 3.0.13 30 Jan 2024",
+  "tcpdump": "tcpdump version 4.99.4"
+ },
+ "cases": [
+  {
+   "id": "tls13-good",
+   "negotiated": {
+    "version": "TLSv1.3",
+    "cipher": "TLS_AES_256_GCM_SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:4227943cfb8770516bb62f18f7ae8d510c9a2202675ce9c7cccd067ea27139c8",
+    "full.pcap": "sha256:37a344f7fffa5e8a6377daa57a4389d84a33f9161fbfb9f2465b31ffe62d8604",
+    "late_start.pcap": "sha256:7c8d7c601e7e6e9f1e643e396e62daf7b391e34f4b2409b57a082e5e74438e41",
+    "server_only.pcap": "sha256:6e937f4c9563f1895c8bcebc007064c26c8ce13ea1a713b9db2128bdcd96da89",
+    "snaplen96.pcap": "sha256:fd1df007991048083c37fac030010086be27716e632b4aff7919efe0f7c650da",
+    "sslkeylog.txt": "sha256:e3fc659417b47547788590d17be1fafe3901388d0ba24a98835a6acebe42f540"
+   }
+  },
+  {
+   "id": "tls12-good",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:b249381d7f77ce707b7feb97ff830115dd52304403e82386fbbce598b3d4edd8",
+    "full.pcap": "sha256:b5bb34ffd1f3829c144088c9e8a27fd0d594d2638c1f2eb1b04efcc5abd0aaca",
+    "late_start.pcap": "sha256:8023376b6557a85ef4e718e6daf0cca50dd7c555f3f70b47dd626f9e8c5d7361",
+    "server_only.pcap": "sha256:917a51f1e5e0a47aecbc7dc2e1d93cc2d9f65cb7ec2a3c346864b64e0e7ed3d7",
+    "snaplen96.pcap": "sha256:8a862a84f27383a95bcfa6ec8c8e17d4973f211e0e889f060e7924e386041ecf",
+    "sslkeylog.txt": "sha256:d16db0d958b9604298b5cc8868e3c517164acc2a8e4187bf09fd117b3a9733e4"
+   }
+  },
+  {
+   "id": "tls12-rsa-kx",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "AES128-GCM-SHA256"
+   },
+   "files": {
+    "client_only.pcap": "sha256:0261cfab06ef887d5ca6923e2ddc044a59e25633f19fb52f2dd22e6a7d080f35",
+    "full.pcap": "sha256:17cb53d917a4c77fe68175c2ee926d7c3101fe8790a91f0886f74ed75ee58d0d",
+    "late_start.pcap": "sha256:2d38894caea364ce5e4d9f7f1b16eddab4ceac2b2db246d9a309b6c44e0f58a8",
+    "server_only.pcap": "sha256:be68bfa7f1c34e61b6cc600c9f7e9af9a788cf9ad32fe7031f346ceb130382fb",
+    "snaplen96.pcap": "sha256:070a5d80962f507b663356789a5a011e887e428f3ce577a6b79a26879a596f8a",
+    "sslkeylog.txt": "sha256:47800a18f4bfe77117b21184eb6559607bcb3685e68f752c656e16860e83dc94"
+   }
+  },
+  {
+   "id": "tls10-only",
+   "negotiated": {
+    "version": "TLSv1",
+    "cipher": "ECDHE-RSA-AES128-SHA"
+   },
+   "files": {
+    "client_only.pcap": "sha256:905c4ecf88604385c3e2dc6b68ee6da5951817b7003d78e7883294f93c8d0f4b",
+    "full.pcap": "sha256:9101ad795c135747eecd2a176348e48072acb3435078a33550dcfecf72c0a496",
+    "late_start.pcap": "sha256:b4833accd391ff555f1a0740fc4b978231ea83405f1f51e65ccf8e0da114207c",
+    "server_only.pcap": "sha256:8a6f51ac3823cc088d132711632e67d69efdfd3461d47e7a21cfb4edb0f64856",
+    "snaplen96.pcap": "sha256:eb3641ad988e4bae3a7d2bdfe5ec1c51e656d12c596acfff966338d2c0daa61e",
+    "sslkeylog.txt": "sha256:8bf28d124a0c472f8c566cc326da45b2bfa19b45d6345e9d7c236a379ee098fa"
+   }
+  },
+  {
+   "id": "tls11-only",
+   "negotiated": {
+    "version": "TLSv1.1",
+    "cipher": "ECDHE-RSA-AES128-SHA"
+   },
+   "files": {
+    "client_only.pcap": "sha256:ecb5696554ac049b77fc635f93d151d93c5e30874dc35a3d7a05a760188ff1b9",
+    "full.pcap": "sha256:b963646a00b219d73c096138af3dc34685c2ff0c08c4b8033450d55ea9732892",
+    "late_start.pcap": "sha256:d009af64d9b81563b89ac68eaae1b16019063444d1902e75ea5bab4ec75f235a",
+    "server_only.pcap": "sha256:4c3a467fc6eb3aabc8bac006830a7efc10a465d8afa8b55248eca827faf0b824",
+    "snaplen96.pcap": "sha256:5063d226f150aed9209c13c6aa3b7f640c43a5d25462d13d8be9a0dd20d9b2d1",
+    "sslkeylog.txt": "sha256:b17549e3f215067b1a1533e40dbb902ba49bb758986fa0628d2be419b2f2ddd3"
+   }
+  },
+  {
+   "id": "tls12-dhe1024",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "DHE-RSA-AES128-GCM-SHA256"
+   },
+   "files": {
+    "client_only.pcap": "sha256:c543435a26d8b07909b1785e0cf7df2ccda25494c9b40f6c4f160684e8f63423",
+    "full.pcap": "sha256:25884b407f845c19bad763a379254348ea767a0f216847c0fea25f9c5a93d9b0",
+    "late_start.pcap": "sha256:c5cd31703a5f016b7d68195e9baa85bd4ac16dfebd853c0cd6117883784ed9f3",
+    "server_only.pcap": "sha256:c895036bc153b57069646fd898d66212fa89063d23628d0866ad8be02a11dfda",
+    "snaplen96.pcap": "sha256:57c08724e784978ab9e280cf771818c041ee838bb0e66d99dfff9278d94f2b93",
+    "sslkeylog.txt": "sha256:f594373530ff124f7d9929caadb6417a4cbb62d50bf3cf5972894a3018d33da2"
+   }
+  },
+  {
+   "id": "tls12-null",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "NULL-SHA256"
+   },
+   "files": {
+    "client_only.pcap": "sha256:771a6571e8a60ad13f836014b57d2693bcc0bf9347473695d287904aac4e6028",
+    "full.pcap": "sha256:ac84f1af4af24607341bbc2a895d70c56c1610ddfb4a53f775dacfa6ef77bd9b",
+    "late_start.pcap": "sha256:e7a60e5050747ac99616ef90f60d393e6c4ae944821389aa837b691a73c56d87",
+    "server_only.pcap": "sha256:dbc3a07f80d9a1b96bc33c596e048c91a32613d1ed3a5c58cde0b5c6963710a0",
+    "snaplen96.pcap": "sha256:0e4f309470ea22ec0985ebb7b3967a23e044cc77ac4cf3e17ffc2cbd792efa62",
+    "sslkeylog.txt": "sha256:20e7b941d2471e5d98083248861bfd212720da198c69e9a1c7afdb9cdc0347b3"
+   }
+  },
+  {
+   "id": "tls12-anon",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ADH-AES128-GCM-SHA256"
+   },
+   "files": {
+    "client_only.pcap": "sha256:1c8a414d35ef9e844f74e1739a3f24af33aece1a91c2a966f30ec24b989b02d1",
+    "full.pcap": "sha256:ae79a4828c490f186362983975252da77cfbb2b8b980908cd8d96790e5ade962",
+    "late_start.pcap": "sha256:b6650b2026ad62d5ee4fb6b07f84f9e6c1252a3893c757e48c402c5b4eb54df8",
+    "server_only.pcap": "sha256:2c4fed9d4e4b369f55dd4f0e559ad9358c03689f2f5e61e4a0e4b947548fa120",
+    "snaplen96.pcap": "sha256:9e05312183009d33ae04a9ce964def5f8c69adcaf5e87239ff38529714f3eed9",
+    "sslkeylog.txt": "sha256:455ee97f82101da9d28f1674581571934cb35c2e6637be7883479ca56a71d5bf"
+   }
+  },
+  {
+   "id": "cert-rsa1024",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:5ac9d62f26d452a1e18e1c94be00db3232514c3de32fc972f8fb1669755da859",
+    "full.pcap": "sha256:711cde07281744abb8c9b5ce62fa6cd4bd8b43ac6c4db1bca5ce59667492cde4",
+    "late_start.pcap": "sha256:fed86837de628b5f5dd6934745c267049354993e5b66fc54508f9f5d787dd8ae",
+    "server_only.pcap": "sha256:ede6f5a50ac68d17f122a7eb72ac45cfe49c8b9710c0fe2ffcab465e0218b640",
+    "snaplen96.pcap": "sha256:3f1825117e7fb36c84b69bec14a1c1cee03c351d563f59500acfd950f6afd786",
+    "sslkeylog.txt": "sha256:46f68ce252ea222c346fd3a910c3dae0d994eea18d0aa5f5e71362271ac29e0a"
+   }
+  },
+  {
+   "id": "cert-expired",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:435620556c16ddf398da8b9d99cfbc999e9d6a6b5a23975fb6c8e52d5ea2a06e",
+    "full.pcap": "sha256:17eb394e268f37ce7d898d8e9ca863af113d8cb9d1fa2bec2b669134eaa98c77",
+    "late_start.pcap": "sha256:3f3a2ab329a4d448e0dc7deb7c71921694d7587448a0aaad90a8b31a76fce45a",
+    "server_only.pcap": "sha256:879bda8da3df696267ac05ee904e9d930eaa4ccc0f2f13f74b4b625d5de47a97",
+    "snaplen96.pcap": "sha256:8ce74d7cf7edb3ca8e6a97787f7d08d6b1fab8af3ba7e38f7762d8e48b4680d1",
+    "sslkeylog.txt": "sha256:87fb15b3c75ce6f07a28a1c5928f98d5083967dde7ca36bc3f08e6961034a8d3"
+   }
+  },
+  {
+   "id": "cert-sha1",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:0f23b166c4d269bbd3da4fd58e5e9f3e65846b324ef5869491ec2c4d67ea2848",
+    "full.pcap": "sha256:4acf3e2c7e3a98309ed37ef0ae3a46f938f3ea9f0a93d32f5703e1094f3adc59",
+    "late_start.pcap": "sha256:f5af66d32dc64c70d5d902106064e17028b30cb6e7354801069f8138ad37fe11",
+    "server_only.pcap": "sha256:4aa8b48c73d581cfce51b1329bb160d7f32cf85bd30984a5c5e2f544d2f8d609",
+    "snaplen96.pcap": "sha256:b231bc8ee6cff74a11c0ea286f5944c35ccfee49b1d2bcd3d07cf3db138ca783",
+    "sslkeylog.txt": "sha256:5e9c2e9f0bdbdf490c08aefb7c89b1840ed9113ba592af906bc79fc8f01ab839"
+   }
+  },
+  {
+   "id": "cert-wrong-name",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:8d0ef77599f931b99b55e02731c6c988a1c2577726ae2b44a9b7d592cc62c6a0",
+    "full.pcap": "sha256:6dd52e443e6a5d939c58846f82c265824350cf6d404781c4fec334e9d1ea5503",
+    "late_start.pcap": "sha256:bfab7c6688672b9de7f89dab8b2824428c3cd5a6646beae58d0e4f9cdb6c5506",
+    "server_only.pcap": "sha256:e70dab771876cdd28da4b9fcabe4fee7ac764b7f514ed0309dbcb497f2a6e2dd",
+    "snaplen96.pcap": "sha256:fc54249a2261e4e92300ecb7ceb7177d0fa5bdb5599c8431344785ffe08f9ecb",
+    "sslkeylog.txt": "sha256:1b62a68ccae29028dcdfb7512bff12157a727eb3c2cac1cfaf0005e6786060c7"
+   }
+  },
+  {
+   "id": "ssh-good",
+   "negotiated": {
+    "agreed": [
+     "algorithm: curve25519-sha256",
+     "host key algorithm: ssh-ed25519",
+     "server->client cipher: aes256-gcm@openssh.com MAC: <implicit> compression: none",
+     "client->server cipher: aes256-gcm@openssh.com MAC: <implicit> compression: none"
+    ]
+   },
+   "files": {
+    "client_only.pcap": "sha256:fb52744b5433dc1459ebed9644f812773c649bf99954bc24dbdb50e3efeffd2e",
+    "full.pcap": "sha256:abd895a3cf12071964da909ba8f2bd2b4235a17e9133d5f3df9b712afde0c27f",
+    "late_start.pcap": "sha256:becfee3cf4bf03404cc37c1df2258a967c57dad0b60d7b3eff7bf6bb73fae1c9",
+    "server_only.pcap": "sha256:22a1efb738204b3bf8f523aae2c59f611c809bb8bdbc8b157bf70d4850a3d2e2",
+    "snaplen96.pcap": "sha256:f5bd51ee3179d127fe60d8f76a7d3a740588ee8dbe73c59ccad1d03143c9bc98"
+   }
+  },
+  {
+   "id": "ssh-group1",
+   "negotiated": {
+    "agreed": [
+     "algorithm: diffie-hellman-group1-sha1",
+     "host key algorithm: ssh-ed25519",
+     "server->client cipher: aes256-ctr MAC: hmac-sha2-256 compression: none",
+     "client->server cipher: aes256-ctr MAC: hmac-sha2-256 compression: none"
+    ]
+   },
+   "files": {
+    "client_only.pcap": "sha256:e718fd19b3b37ba5360e3fd5582ebdad41c5b143d503cb332819ae0fcf5d1003",
+    "full.pcap": "sha256:2caeee68ec53973c418a86bcc86388631a2f98cdd02ced79617f6c7615cdaa65",
+    "late_start.pcap": "sha256:113372a10af32d0007391443ced7fddea9b7db7724ca3c37f638abbe4f8f62cf",
+    "server_only.pcap": "sha256:71cbaf22ac62b43ac3d2134b0b25c65782aac40f2c1fe72e62638a18fe5cde40",
+    "snaplen96.pcap": "sha256:45e50e1fc1ee84e1e8ba54cc81319cfd772d1d816678a7aa4d00129a43adfb58"
+   }
+  },
+  {
+   "id": "ssh-3des",
+   "negotiated": {
+    "agreed": [
+     "algorithm: curve25519-sha256",
+     "host key algorithm: ssh-ed25519",
+     "server->client cipher: 3des-cbc MAC: hmac-sha2-256 compression: none",
+     "client->server cipher: 3des-cbc MAC: hmac-sha2-256 compression: none"
+    ]
+   },
+   "files": {
+    "client_only.pcap": "sha256:d1c79059419d32821f0fd1efa3e743a947c085fc3be218fcdbcde14e1181f7ff",
+    "full.pcap": "sha256:c7ab9031cbce800085327149d688d25a7ee3c02a61e1da35e834f86096007337",
+    "late_start.pcap": "sha256:2d1d3b34263eb11280deeac1fe9de7e089ccabff4c03b3479cb40e9fe487552b",
+    "server_only.pcap": "sha256:931757522024653975b57c09d4f12ab206a7893b6b722c21fffbed59620cf51a",
+    "snaplen96.pcap": "sha256:19f5c6f9ef7cbb92f2d18047619f701876fdabc5cda50f844bd77bdf5000ebf6"
+   }
+  },
+  {
+   "id": "ssh-md5",
+   "negotiated": {
+    "agreed": [
+     "algorithm: curve25519-sha256",
+     "host key algorithm: ssh-ed25519",
+     "server->client cipher: aes128-ctr MAC: hmac-md5 compression: none",
+     "client->server cipher: aes128-ctr MAC: hmac-md5 compression: none"
+    ]
+   },
+   "files": {
+    "client_only.pcap": "sha256:cf46665a8db65dd172695572a0d65584f43d52f3123b16406d44d9510aae87fb",
+    "full.pcap": "sha256:02401788df5dd7aaafc81d38937af80f9833dd0ccb37602b5f0391a21554b58b",
+    "late_start.pcap": "sha256:043a6ddbd89c97a31e49d1564f1f4d4e4042cf3d5a3c1b2be4bd6aaf2b0b1944",
+    "server_only.pcap": "sha256:11b8946d6548126eafe22747101adce64e9ce60f1f871427e48d6e885e3682a4",
+    "snaplen96.pcap": "sha256:d076a06d6b133758c4cfbd4a48d609384bc8a578d8229999e87299ed5144c495"
+   }
+  },
+  {
+   "id": "ssh-rsa-sha1",
+   "negotiated": {
+    "agreed": [
+     "algorithm: curve25519-sha256",
+     "host key algorithm: ssh-rsa",
+     "server->client cipher: aes256-gcm@openssh.com MAC: <implicit> compression: none",
+     "client->server cipher: aes256-gcm@openssh.com MAC: <implicit> compression: none"
+    ]
+   },
+   "files": {
+    "client_only.pcap": "sha256:deed6cb33bbc33ce6d0abe02cebc96280301187e52d1e63faf3e87653d4d37b3",
+    "full.pcap": "sha256:7fa510c8ddc42a1653ad41c204d3237a154819db583e7052475de9f49c08f82a",
+    "late_start.pcap": "sha256:63303d74830f5d7d51e8a4eed870934f97e48f1003de7d9827b0cb7da1c555f6",
+    "server_only.pcap": "sha256:dac6c8d48ebdebbbe0031dc0aab32f8ed58ad433e1aa1e29b90647418708de2c",
+    "snaplen96.pcap": "sha256:c97a94dbcfc101e825a9cde1f0e8cc2bb1f4272b4bf8817371ac9bef4e748892"
+   }
+  },
+  {
+   "id": "app-good",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:50c65ad0d14984ad9644156c26c9e6b93bc94adee4907f99c8df0e77c6ea7bdf",
+    "full.pcap": "sha256:c7a01e27be2847438259ef98c9137fca08b01b4ec5494105ba5464aa89976dd0",
+    "late_start.pcap": "sha256:5004d200cc71af03c8ff7b2216a0e3c66bd902505a7b2d14e1caec4d78efac3b",
+    "server_only.pcap": "sha256:ee7e06a505788656126366c1ee96fe65ab27914f39b98080323b1b08d4e20e24",
+    "snaplen96.pcap": "sha256:d0155404078cda54c35a47637cf222467b1c8b6bfa49dcc52a525495bfae6330",
+    "sslkeylog.txt": "sha256:132ebbd165434e839b678d8cd65425bd9659fcb6dafdde08dbccdf9b7d7309fe"
+   }
+  },
+  {
+   "id": "app-jwt-none",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:42041739b7744a007f5f538b9aa8e1bbf2227df8a41aaf462081bc6f97ba4250",
+    "full.pcap": "sha256:1464014affc776595884a01925a0dc8048a5c9d75e7b4ade8fa6038004d12d00",
+    "late_start.pcap": "sha256:9efd8054d4d09bb6bbd4c2df62f26be4f62029ae14be29c1d3578890fc9a18e3",
+    "server_only.pcap": "sha256:af15c6ce138318b9ec0bd4c81434f43786099e4914ec33ce001f9c9cc2bac399",
+    "snaplen96.pcap": "sha256:9e7070ae10621420d3dc048d2f3ac4def1d6cbd4672114573fac08d9749fe4d0",
+    "sslkeylog.txt": "sha256:33e7bd197b0bf589463f973722c1e60ad222ad77b7d540a9d41e9fc343d4df70"
+   }
+  },
+  {
+   "id": "app-fixed-nonce",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:13f36505bc9975b79ae99084bab4e36ba6690b0a33c61da3828f9e3fd3862b92",
+    "full.pcap": "sha256:3eca6e2d839ea18048216a467a77937b6f796025581a22dac169b002747bbfee",
+    "late_start.pcap": "sha256:c1d3d51c262486f0714be965a97b2037b8e9ff13a8652174110258c6bc9b3ff6",
+    "server_only.pcap": "sha256:a50e9391e449b2a0433cadc1c41597e0b9e09d3167b8e891347aa092c1002fa5",
+    "snaplen96.pcap": "sha256:8059fd8b7f67105f42d263cab608b2ed83583ba42652ec6a72e1a48bca552538",
+    "sslkeylog.txt": "sha256:ab6f11a8d910075084abd818efff061a41b6e796975292544d4e4ac5fb573a8b"
+   }
+  },
+  {
+   "id": "app-raw-key",
+   "negotiated": {
+    "version": "TLSv1.2",
+    "cipher": "ECDHE-RSA-AES256-GCM-SHA384"
+   },
+   "files": {
+    "client_only.pcap": "sha256:5c0429855c8cf84ec30a4924c08c0c507b405a7e99fd411a32fdc06540a48d72",
+    "full.pcap": "sha256:aedba9c62df27f97823b39520f44ecf3ae2d758e938a988fa78714cf31fa0cd6",
+    "late_start.pcap": "sha256:7055a4efa73d5726c46d5972b51a9ab47cfdf785133e403953124e326cd49bb5",
+    "server_only.pcap": "sha256:27a645b5909f4c5121b7db5cc8d2e92fc5f99877c4fda19e7ad6cef70e9ef210",
+    "snaplen96.pcap": "sha256:9e60cb386891d63ae9f3081cb9d2f3e4b616f7c474216e7ab9792ebb3d25f510",
+    "sslkeylog.txt": "sha256:89cbfeaad4ed77c0eb83c67340ebeafc91e4747ba97e40a87507d9c3d9c3e5ee"
+   }
+  }
+ ]
+}
