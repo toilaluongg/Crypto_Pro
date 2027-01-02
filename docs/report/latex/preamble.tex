@@ -25,10 +25,10 @@
 
 % Màu, tiêu đề, đầu trang
 \usepackage{xcolor}
-\definecolor{chinh}{HTML}{17302B}
-\definecolor{lienket}{HTML}{0B5E4A}
-\definecolor{nennhat}{HTML}{F3F5F4}
-\definecolor{vien}{HTML}{C9D3D0}
+\definecolor{chinh}{HTML}{17202B}
+\definecolor{lienket}{HTML}{1C5D99}
+\definecolor{nennhat}{HTML}{F3F5F7}
+\definecolor{vien}{HTML}{C5CED8}
 \addtokomafont{disposition}{\rmfamily\color{chinh}}
 \setkomafont{chapterprefix}{\large\normalfont\bfseries\color{lienket}}
 \setkomafont{chapter}{\LARGE\bfseries}
@@ -38,7 +38,7 @@
 \RedeclareSectionCommand[beforeskip=16pt plus 3pt minus 2pt,afterskip=5pt]{section}
 \usepackage[automark,headsepline]{scrlayer-scrpage}
 \clearpairofpagestyles
-\ihead{\small\normalfont KeyNonce Guard}
+\ihead{\small\normalfont CryptoFail}
 \ohead{\small\normalfont\headmark}
 \cfoot*{\normalfont\pagemark}
 \automark{chapter}
@@ -93,7 +93,7 @@
 
 \usepackage[hidelinks,unicode]{hyperref}
 \hypersetup{colorlinks=true,linkcolor=lienket,citecolor=lienket,urlcolor=lienket,
-  pdftitle={KeyNonce Guard: phát hiện lỗi quản lý khóa, nonce và bộ sinh ngẫu nhiên}}
+  pdftitle={CryptoFail: mô hình ngôn ngữ nhỏ đoán lỗi mật mã, phép tính chứng minh}}
 \usepackage{bookmark}
 
 % Dẫn chiếu. Trong BAO_CAO.md chúng là "mục 9", "mục 9.4", "Phụ lục A", "Hình 3".
