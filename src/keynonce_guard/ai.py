@@ -18,10 +18,29 @@ Return only JSON matching the requested schema. Every claim must cite supplied e
 """
 
 
-# Machine tokens (reason codes, API names, IDs, ARNs, versions, timestamps) carry no whitespace.
-# Anything else in evidence may be text written by whoever produced the scanned input (advisory
-# summary, process name, field name, ...), so it is not forwarded to the model.
+# What may reach the model. Anyone who can write a log record, a certificate or a file name can
+# write an instruction into it, with or without spaces, so the test is not what a value looks like
+# but who wrote it: fields the tool fills from its own vocabulary, and shapes that cannot carry a
+# sentence. Numbers and booleans always pass.
 _TOKEN = re.compile(r"[^\s\x00-\x1f\x7f]{1,200}")
+_OWN_FIELDS = frozenset({
+    "reason_codes", "evidence_scope", "transport", "protocol", "principal_type",
+    "baseline_source", "sources", "results", "resource_types", "component.ecosystem",
+    "component.name",  # a component has findings only when its name is in the advisory corpus
+    # looked up in the tool's own tables from numbers in the handshake
+    "occurrences.protocol", "occurrences.version", "occurrences.client_max_version",
+    "occurrences.cipher_suite", "occurrences.direction", "occurrences.reason",
+    # from the advisory database, which whoever is scanned cannot write
+    "vulnerabilities.severity", "vulnerabilities.cvss", "vulnerabilities.match",
+})
+_ADDRESS = r"(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?"
+_CLOSED_SHAPE = re.compile(
+    r"(?:sha256|hmac-sha256):[0-9a-f]{8,64}|[0-9a-f]{64}"                    # digests
+    r"|\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?"   # times
+    r"|" + _ADDRESS + r"(?:->" + _ADDRESS + r")?"                            # addresses and flows
+    r"|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"                          # UUIDs
+    r"|CVE-\d{4}-\d{4,}|GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}|CWE-\d+"          # advisory ids
+    r"|v?\d{1,6}(?:\.\d{1,6}){0,3}(?:-?(?:alpha|beta|rc|post|dev)\.?\d{0,4})?")  # versions
 _CVE = re.compile(r"cve-\d{4}-\d{4,}", re.IGNORECASE)
 _CWE = re.compile(r"cwe-\d+", re.IGNORECASE)
 _LINK = re.compile(r"(?:https?|ftp)://|\bdata:\w+/|javascript:|!\[|\bwww\.", re.IGNORECASE)
@@ -41,14 +60,19 @@ _DISMISS = re.compile(
     re.IGNORECASE)
 
 
-def _forwardable(value: object) -> object:
+def _forwardable(value: object, field: str = "") -> object:
     if isinstance(value, dict):
-        return {str(_forwardable(str(k))): _forwardable(v) for k, v in value.items()}
+        if field == "capture_digests":  # the keys are the names of the uploaded files
+            return [_forwardable(v) for v in value.values()]
+        return {str(k): _forwardable(v, f"{field}.{k}" if field else str(k))
+                for k, v in value.items()}
     if isinstance(value, (list, tuple)):
-        return [_forwardable(v) for v in value]
-    if isinstance(value, str) and not _TOKEN.fullmatch(value):
-        return f"[free text withheld: {len(value)} chars]" if value else ""
-    return value
+        return [_forwardable(v, field) for v in value]
+    if not isinstance(value, str) or not value:
+        return value
+    if _TOKEN.fullmatch(value) and (field in _OWN_FIELDS or _CLOSED_SHAPE.fullmatch(value)):
+        return value
+    return f"[value withheld: {len(value)} chars]"
 
 
 class AIValidationError(ValueError):

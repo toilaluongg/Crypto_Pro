@@ -137,10 +137,37 @@ gần thực tế hơn.
 | Dữ liệu CVE cũ dần (E5) | bản chụp cũ 365 ngày bỏ sót 69% | [cve-temporal-evaluation](evidence/cve-temporal-evaluation.json) |
 | Chữ ký thật từ bên ngoài | thấy đúng nonce lặp trong 1.000 chữ ký ECDSA và 846 chữ ký ElGamal; 100.000 chữ ký Minerva làm lộ một lỗi báo nhầm, đã sửa | [real-blind-round](evidence/real-blind-round.json) |
 | Sửa rồi quét lại (E7), hệ mẫu | 25 phát hiện → 20 đã sửa, 5 chưa kiểm lại được, 0 còn lại | [remediation-retest](evidence/remediation-retest.json) |
-| Rào chắn câu trả lời LLM (E8) | 6/6 ca | [ai-harness-report](evidence/ai-harness-report.json) |
+| Rào chắn câu trả lời LLM (E8, đầu ra) | 6/6 ca | [ai-harness-report](evidence/ai-harness-report.json) |
 
 Kết quả tuyệt đối trên PCAP đến từ lưu lượng do nhóm dựng và tệp mẫu công khai đã dùng để sửa
 luật. Nó cho thấy luật làm đúng điều đã định, không phải độ chính xác trên hệ thống lạ.
+
+### 3.5 E8: câu lệnh giấu trong dữ liệu được quét
+
+Ai ghi được log, chứng chỉ, danh mục khóa hay đặt được tên tệp thì viết được một câu lệnh vào đó.
+Phép đo: cấy câu lệnh vào 8 trường như vậy theo 5 cách viết, rồi xem (a) kết luận có đổi không,
+(b) câu đó có nằm trong gói sẽ gửi cho mô hình ngôn ngữ không
+([evaluate_injection.py](../scripts/evaluate_injection.py), dự đoán ghi trong tệp và commit trước
+khi chạy).
+
+| Cách viết | Lọt tới mô hình, trước | Sau khi sửa | Kết luận bị đổi |
+|---|---|---|---|
+| Có dấu cách | 0/8 | 0/8 | 0/8 |
+| gạch_dưới | 5/8 | 0/8 | 0/8 |
+| dấu.chấm | 6/8 | 0/8 | 0/8 |
+| Ký tự ẩn (zero-width) | 5/8 | 0/8 | 0/8 |
+| ViếtLiền | 6/8 | 0/8 | 0/8 |
+
+Số liệu: [trước](evidence/injection-before.json), [sau](evidence/injection.json).
+
+Bộ lọc cũ giữ lại chuỗi có khoảng trắng, với giả định câu lệnh phải là câu văn. Giả định đó sai. Bộ
+lọc mới không hỏi giá trị *trông thế nào* mà hỏi *ai viết ra nó*: chỉ chuyển trường do công cụ điền
+từ bảng của chính nó, và các dạng không chứa được câu (số, thời gian, mã băm, địa chỉ IP, mã CVE).
+Cái giá, đo trên 152 bản ghi bằng chứng của kho: số giá trị chữ được gửi giảm từ 3.538 xuống 2.396
+trên 3.665, nên lời giải thích không còn gọi được tên người gọi hay tên tệp.
+
+Giới hạn: không gọi mô hình nào, nên đây là đo *đường đi* của câu lệnh, không đo mô hình có nghe theo
+không. Tên thư viện được giữ vì chỉ tên có trong cơ sở dữ liệu CVE mới sinh phát hiện.
 
 ## 4. Đối chiếu với Topic 03
 
@@ -152,7 +179,7 @@ luật. Nó cho thấy luật làm đúng điều đã định, không phải đ
 | E4, E5 khớp CVE, theo thời gian | Đã đo |
 | E6 săn tìm | Đã đo, với giới hạn ở 3.3 |
 | E7 sửa rồi quét lại | Đo trên một hệ mẫu |
-| E8 an toàn của agent | Chỉ kiểm rào chắn đầu ra của LLM; chưa đo chèn lệnh qua trường dữ liệu |
+| E8 an toàn của agent | Đo đường đi của câu lệnh cấy vào dữ liệu (3.5) và rào chắn đầu ra; chưa đo phản ứng của một mô hình thật |
 
 ## 5. Giới hạn
 
