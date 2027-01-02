@@ -1,0 +1,13 @@
+{
+  "findings": {
+    "vulnerable": 25,
+    "hardened": 0
+  },
+  "after_repair": {
+    "fixed": 20,
+    "new": 0,
+    "persisting": 0,
+    "not_rechecked": 5
+  },
+  "reading": "A finding is counted as fixed only when the later capture could have shown it again; otherwise it is reported as not re-checked."
+}

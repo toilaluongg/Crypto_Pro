@@ -22,4 +22,4 @@ chữ ký ECDSA thật rút từ các cert ECDSA đã thu.
 `raw.githubusercontent.com/celic/ecdsa-repeat-nonce/master/signatures`, sha256
 `fb2a0ba0cf2a57fa644b159eaabc14671f6f452162b8ca2bdc33ea6baa642da5`. Không commit cả tệp (của bên thứ
 ba); `tests/test_real_signatures.py` nhúng đúng cặp r lặp thật + vài chữ ký duy nhất để tái lập. Dùng
-để **phát hiện** (KN007), không khôi phục khóa.
+để **phát hiện** (K02.1), không khôi phục khóa.
