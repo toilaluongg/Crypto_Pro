@@ -1,0 +1,15 @@
+{"id": "bitcoin-2012", "answer": "ecdsa_k_reuse", "proven": true, "columns": {"public": "pubkey", "r": "inputs.*.r", "s": "inputs.*.s", "z": "inputs.*.z"}, "tried": 1, "seconds": 0.0217}
+{"id": "boston-key-party-2015", "answer": "elgamal_k_reuse", "proven": true, "columns": {"p": "p", "g": "g", "y": "y", "r": "sigs.*.r", "s": "sigs.*.s", "h": "sigs.*.h"}, "tried": 1, "seconds": 0.0907}
+{"id": "jwt-io-example", "answer": "jwt_weak_secret", "proven": true, "columns": {"token": "token"}, "tried": 2, "seconds": 0.0078}
+{"id": "rfc7515-a1", "answer": "none", "proven": false, "columns": {}, "tried": 2, "seconds": 0.0146}
+{"id": "rfc6979-p256", "answer": "none", "proven": false, "columns": {}, "tried": 4, "seconds": 0.0446}
+{"id": "nist-pkits-3", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "cert", "chain": "intermediate", "root": "root", "host": "hostname", "time": "checked_at"}, "tried": 1, "seconds": 0.0389}
+{"id": "nist-pkits-6", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "cert", "chain": "intermediate", "root": "root", "host": "hostname", "time": "checked_at"}, "tried": 1, "seconds": 0.0414}
+{"id": "nist-pkits-bc1", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "cert", "chain": "intermediate", "root": "root", "host": "hostname", "time": "checked_at"}, "tried": 1, "seconds": 0.0362}
+{"id": "cryptography-io", "answer": "none", "proven": false, "columns": {}, "tried": 1, "seconds": 0.0544}
+{"id": "cryptography-io-expired", "answer": "cert_invalid", "proven": true, "columns": {"leaf": "cert", "root": "root", "host": "hostname", "time": "checked_at"}, "tried": 1, "seconds": 0.028}
+{"id": "nist-gcm-256", "answer": "none", "proven": false, "columns": {}, "tried": 6, "seconds": 0.0345}
+{"id": "nist-cbc-128", "answer": "none", "proven": false, "columns": {}, "tried": 4, "seconds": 0.0231}
+{"id": "nist-ecb-128", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.0145}
+{"id": "nist-pkits-keys", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.2431}
+{"id": "cryptography-io-key", "answer": "none", "proven": false, "columns": {}, "tried": 3, "seconds": 0.1167}
